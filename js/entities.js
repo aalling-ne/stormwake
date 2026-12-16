@@ -243,9 +243,25 @@ function launchMissile(x, y, rot, opts = {}) {
   }
   const m = { missile: true, x, y, rot, speed: 150, accel: 120, maxSpeed: 250, turn: 1.7, life: 5.5, hp: 2, dmg: 16, r: 6, smokeT: 0, flash: 0, target };
   if (opts.strike) Object.assign(m, { strike: true, speed: 60, accel: 40, maxSpeed: 112, turn: 1.5, life: 14, hp: 3, dmg: opts.dmg || STRIKE_HALF });
+  else ecmJam(m);
   Game.eBullets.push(m);
   Sfx.missile();
   return m;
+}
+
+// ECM pod: a guided missile coming for you (or Tinker, with the upgrade) may
+// lose its lock as it leaves the rail. It wanders off and burns out.
+function ecmJam(m) {
+  const e = Game.player && Game.player.ecm;
+  if (!e || (m.target && !e.wing) || !chance(e.chance)) return;
+  m.jam = rand(0.5, 0.9) * (chance(0.5) ? 1 : -1);
+  m.life = rand(1.6, 2.4);
+  m.maxSpeed *= 0.8;
+  Game.stats.jammed = (Game.stats.jammed || 0) + 1;
+  if (!Game.flags.jamPop || Game.t - Game.flags.jamPop > 2) {
+    Game.flags.jamPop = Game.t;
+    scorePop(clamp(m.x, 40, W - 40), clamp(m.y, 60, H - 40), 'JAMMED', PC.blueHi);
+  }
 }
 
 // Aimed flak: a shell that flies to where you were and bursts into a ring.
@@ -278,6 +294,7 @@ function updateEnemyBullets(dt) {
     if (b.missile) {
       b.life -= dt;
       if (b.decoy) b.rot = turnToward(b.rot, headingOf(b.decoy.x - b.x, b.decoy.y - b.y), 4 * dt);
+      else if (b.jam) { b.rot += b.jam * dt * (1 + Math.sin(b.life * 9)); }
       else if (b.life > 1 || b.strike) {
         const goal = missileGoal(b);
         if (goal) b.rot = turnToward(b.rot, headingOf(goal[0] - b.x, goal[1] - b.y), b.turn * dt);
@@ -309,7 +326,7 @@ function drawEnemyBullets(ctx) {
       const spr = b.strike ? SPR.strikeMissile : b.mspr || SPR.missile;
       drawSpr(ctx, spr, b.x + 10, b.y + 16, b.rot, 1, 0.28, 1, 'shadow');
       ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage((b.strike ? SPR.glowR : SPR.glowO).img, b.x - Math.sin(b.rot) * 12 - 7, b.y + Math.cos(b.rot) * 12 - 7, 14, 14);
+      ctx.drawImage((b.strike ? SPR.glowR : b.jam ? SPR.glowC : SPR.glowO).img, b.x - Math.sin(b.rot) * 12 - 7, b.y + Math.cos(b.rot) * 12 - 7, 14, 14);
       ctx.globalCompositeOperation = 'source-over';
       drawSpr(ctx, spr, b.x, b.y, b.rot);
     }
@@ -850,6 +867,7 @@ function drawGround(ctx, o) {
       ctx.globalCompositeOperation = 'source-over';
     }
   }
+  if (def.draw && sink === 1) def.draw(ctx, o);
   if (def.dish) {
     drawSpr(ctx, SPR.radarDish, o.sx + 6, o.sy + 7, o.dishRot || 0, 1, 0.3, 1, 'shadow');
     drawSpr(ctx, SPR.radarDish, o.sx, o.sy - 2, o.dishRot || 0);
@@ -1218,6 +1236,7 @@ function collectPickup(k) {
     p.armor = Math.min(p.maxArmor, p.armor + 25);
     if (p.armor > p.maxArmor * 0.45) p.warned = false;
     wingRepair(20);
+    if (Game.mission.onRepair) Game.mission.onRepair(Game, 20);
     scorePop(p.x, p.y - 40, 'ARMOR +25', '#8fbf5c');
   } else if (k.kind === 'ammoMain' || k.kind === 'ammoSpecial') {
     const rack = k.kind === 'ammoMain' ? p.main : p.special, max = rack.def.ammo;

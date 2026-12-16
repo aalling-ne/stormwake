@@ -46,11 +46,18 @@ const WEAPONS = {
       quip: "Thirty-mil thumper. You'll feel every round in your teeth, and so will they.",
       rate: 0.22, dmg: 12, speed: 760, heat: 4.2, cool: 12, barrels: [0], shell: true,
     },
+    rotary: {
+      name: 'Rotary cannon', short: 'ROTARY', tag: 'Spins up into a hose of fire', tier: 3,
+      desc: 'A six-barrel rotary cannon. It takes a second to spin up to speed, then pours out more rounds than any gun before it, scattered a little either side of the line. Short taps keep the barrels turning. Overheats after about 10 seconds at full speed.',
+      quip: "Six barrels off a wrecked Directorate gunship. Give her a second to wind up, then hang on.",
+      shopQuip: "She's in. Squeeze and wait for the whine, then everything in front of you stops existing.",
+      rate: 0.035, rate0: 0.13, spin: 1.0, dmg: 2.6, speed: 1050, heat: 0.91, cool: 16, barrels: [0], spread: 1.8 * DEG,
+    },
     pulse: {
-      name: 'Pulse laser', short: 'PULSE', tag: 'Hits the instant you fire',
-      desc: 'Fires pulses of light that strike instantly, all the way up the screen, so there is nothing to lead. Low damage per pulse, and it runs the hottest of any gun.',
-      quip: "Tinker talked me into this one. No travel time, no drop. Runs hot as a kettle, mind.",
-      rate: 0.07, dmg: 2.5, heat: 1.9, cool: 17, barrels: [0], beam: true,
+      name: 'Pulse laser', short: 'PULSE', tag: 'Hits the instant you fire', tier: 4,
+      desc: 'A focused laser from the Aurora files. Each pulse strikes the first thing in line the instant it fires, all the way up the screen, so there is nothing to lead and nothing to dodge. Hits hard and fast, and runs hot: about 12 seconds of nonstop fire.',
+      quip: "Dr. Sand's drawings, my soldering. No travel time, no drop. Runs hot as a kettle, mind.",
+      rate: 0.06, dmg: 4.6, heat: 1.58, cool: 18, barrels: [0], beam: true,
     },
     rail: {
       name: 'Rail cannon', short: 'RAIL', tag: 'Punches through everything', tier: 4,
@@ -98,6 +105,15 @@ const WEAPONS = {
       speed0: 150, accel: 1500, maxSpeed: 640, ignite: 0.1, seek: true, smart: true, turn: 6, cone: 1.5, range: 680,
       drift: 26, driftRate: 6,
     },
+    volley: {
+      kind: 'lock', name: 'Volley missiles', short: 'VOLLEY', tag: 'Paint targets, let go to fire', tier: 3, spr: 'pVolley',
+      desc: "Hold the trigger and the seeker sweeps the sky ahead, painting up to four aircraft, one every fifth of a second. Anything one missile won't kill gets a second lock. Let go and a missile leaves for every lock, agile enough to run down almost anything. Tap it with nothing painted and one missile goes looking on its own. Aircraft only.",
+      quip: "Hold, let it paint them, let go. The missiles already know who they're for before they leave the rail.",
+      shopQuip: "Volley rails are on. Hold the trigger and listen for the chirps, then let go.",
+      ammo: 16, locks: 4, paint: 0.2, paintCone: 42 * DEG, reach: 640, refire: 0.07, dmg: 72, splash: 30, splashDmg: 14, blast: 20,
+      speed0: 160, accel: 1700, maxSpeed: 720, ignite: 0.08, seek: true, smart: true, turn: 5, cone: 1.4, range: 700,
+      drift: 18, driftRate: 6,
+    },
     arc: {
       kind: 'arc', name: 'Arc projector', short: 'ARC', tag: 'Chain lightning, recharges', tier: 4,
       desc: 'Throws a bolt of lightning at the nearest aircraft or missile ahead, which then jumps to up to four more nearby. Holds five charges and makes a new one every 3 seconds, so it never runs dry for long. Aircraft and missiles only.',
@@ -139,6 +155,13 @@ const WEAPONS = {
       quip: "Bolt a brain and some fins on a bomb and it finds its own way down. Ten of them, use them on the big stuff.",
       ammo: 10, cooldown: 0.35, dmg: 120, radius: 40, blast: 30,
       speed0: 140, accel: 600, maxSpeed: 420, turn: 1.8, cone: 0.9, range: 560, life: 1.6,
+    },
+    napalm: {
+      kind: 'napalm', name: 'Napalm', short: 'NAPALM', tag: 'Lays a strip of fire', tier: 3, spr: 'napalmCan',
+      desc: 'A tumbling canister of jellied fuel. It lands a short way ahead and splashes into a long strip of fire along your flight path. Anything on the ground in the strip burns for as long as the fire does, 4 seconds. Six canisters. Ground targets only.',
+      quip: "Jellied fuel in a thin can. Lay it down a road and watch the convoy try to drive out of it.",
+      shopQuip: "Napalm's racked. Lay it along the road, not across it. Stand well back from the smell.",
+      ammo: 6, cooldown: 0.8, ahead: 210, fall: 0.6, len: 260, wid: 30, burn: 4, dps: 34,
     },
     moab: {
       kind: 'bomb', moab: true, name: 'MOAB', short: 'MOAB', tag: 'Flattens most of the screen', spr: 'moabBomb',
@@ -211,10 +234,11 @@ function weaponStats(slot, w) {
     const net = (w.heat / w.rate) - w.cool;
     return [
       ['Damage per hit', w.dmg / 24, w.dmg.toFixed(1) + (n > 1 ? ` x${n}` : '')],
-      ['Rate of fire', rps / 25, `${Math.round(rps)} rounds/s`],
+      ['Rate of fire', rps / 30, `${Math.round(rps)} rounds/s` + (w.spin ? ' once spun up' : '')],
       ['Firepower', dps / 90, `${Math.round(dps)} per second` + (w.rail ? ', every target in line' : '')],
       ['Heat', net / 16, net <= 0.2 ? 'Never overheats' : `Overheats after ${Math.round(100 / net)}s of nonstop fire`],
-      ['Shell speed', w.beam || w.rail ? 1 : w.speed / 1000, w.rail ? 'Instant, goes through targets' : w.beam ? 'Instant' : w.speed >= 900 ? 'Fast' : 'Slower'],
+      w.spin ? ['Spin-up', 1 - w.spin, `${w.spin}s to full speed`]
+        : ['Shell speed', w.beam || w.rail ? 1 : w.speed / 1000, w.rail ? 'Instant, goes through targets' : w.beam ? 'Instant' : w.speed >= 900 ? 'Fast' : 'Slower'],
     ];
   }
   if (slot === 'main') {
@@ -236,6 +260,12 @@ function weaponStats(slot, w) {
         ['Targets', (w.chains + 1) / 6, `Up to ${w.chains + 1} per bolt`],
         ['Charges', 0.5, `${w.ammo}, one more every ${w.recharge}s`],
         ['Guidance', 1, 'Instant, jumps between targets'],
+      ];
+      case 'lock': return [
+        ['Warhead', w.dmg / 70, `${w.dmg} + blast`],
+        ['Ammo', w.ammo / 64, `${w.ammo} missiles`],
+        ['Locks', w.locks / 6, `Paints up to ${w.locks} at a time`],
+        ['Guidance', 1, 'Locked before launch, very agile'],
       ];
       case 'drones': return [
         ['Firepower', ((w.count || 2) * w.dmg / w.rate) / 90, `${Math.round((w.count || 2) * w.dmg / w.rate)} per second, ${w.count === 3 ? 'three drones' : 'both drones'}`],
@@ -270,6 +300,12 @@ function weaponStats(slot, w) {
       ['Ammo', w.ammo / 10, `${w.ammo} canisters`],
       ['Guidance', 1, 'Each bomblet picks its own target'],
     ];
+    case 'napalm': return [
+      ['Burn', (w.dps * w.burn) / 250, `${w.dps} a second for ${w.burn}s`],
+      ['Fire strip', w.len / 300, 'Long and narrow, along your path'],
+      ['Ammo', w.ammo / 10, `${w.ammo} canisters`],
+      ['Guidance', 0, 'None: lands ahead of you'],
+    ];
     case 'emp': return [
       ['Damage', w.dmg / 120, `${w.dmg} to everything on screen`],
       ['Shield', w.stun / 5, `Enemy fire fizzles for ${w.stun}s`],
@@ -289,15 +325,16 @@ function weaponStats(slot, w) {
 function armPlayer(p, l) {
   p.loadout = l;
   p.gun = weaponDef('gun', l.gun, l);
-  p.heat = 0; p.overheat = false; p.coolT = 9; p.gunAng = 0; p.autoTarget = null; p.autoMem = null; p.steamT = 0;
+  p.heat = 0; p.overheat = false; p.coolT = 9; p.gunAng = 0; p.autoTarget = null; p.autoMem = null; p.steamT = 0; p.spin = 0;
   const m = weaponDef('main', l.main, l), s = weaponDef('special', l.special, l);
-  p.main = { def: m, ammo: m.ammo, cd: 0, side: 1, clicked: false, rc: 0, drones: null };
+  p.main = { def: m, ammo: m.ammo, cd: 0, side: 1, clicked: false, rc: 0, drones: null, locks: [], paintT: 0, held: 0 };
   p.special = { def: s, ammo: s.ammo, cd: 0, side: 1 };
   p.sys = {};
   for (const id of Object.keys(SYSTEMS)) if (l[id]) p.sys[id] = systemDef(id, l);
   p.flares = l.flares ? { n: p.sys.flares.count, max: p.sys.flares.count, cd: 0, t: 0 } : null;
   p.firesup = l.firesup ? { on: false, puffT: 0 } : null;
   p.pdl = l.pdl ? { cd: 0 } : null;
+  p.ecm = l.ecm ? p.sys.ecm : null;
   p.lastHit = -99;
 }
 
@@ -308,8 +345,15 @@ function updateWeapons(p, dt) {
   // gun: one shot per frame at most; heat drains all the time, faster once
   // the trigger has been off for a moment, fastest while locked out
   p.fireCD -= dt; p.coolT += dt;
+  let rate = g.rate;
+  if (g.spin) {
+    // the rotary winds up while the trigger's held and runs down over 0.7s after
+    const want = Input.firing() && !p.overheat;
+    p.spin = clamp(p.spin + (want ? dt / g.spin : -dt / 0.7), 0, 1);
+    rate = 1 / lerp(1 / g.rate0, 1 / g.rate, p.spin);
+  }
   if (Input.firing() && !p.overheat) {
-    if (p.fireCD <= 0) { fireGun(p); p.fireCD = Math.max(0, p.fireCD + g.rate); }
+    if (p.fireCD <= 0) { fireGun(p); p.fireCD = Math.max(0, p.fireCD + rate); }
   } else if (p.fireCD < 0) p.fireCD = 0;
   const boost = p.overheat ? 2.2 : p.coolT > 0.3 ? 1.8 : 1;
   p.heat = Math.max(0, p.heat - g.cool * boost * dt);
@@ -330,7 +374,8 @@ function updateWeapons(p, dt) {
     if (m.rc >= md.recharge) { m.rc = 0; m.ammo++; }
   } else m.rc = 0;
   if (m.drones) updateDrones(p, dt);
-  if (Input.mainHeld()) {
+  if (md.kind === 'lock') updateVolley(p, m, dt);
+  else if (Input.mainHeld()) {
     if (m.cd <= 0) {
       if (m.ammo > 0) viaRack('main', () => fireMain(p, m));
       else if (!m.clicked) {
@@ -470,9 +515,11 @@ function fireGun(p) {
   else if (g.rail) fireRail(p, g);
   else {
     const a0 = g.track ? p.gunAng : 0;
-    for (const ox of g.barrels) {
+    for (const ox0 of g.barrels) {
+      // the rotary's barrels come round past the muzzle, scattering a little
+      const ox = g.spread ? ox0 + rand(-1.5, 1.5) : ox0;
       // converged mounts: the barrels toe in so both streams meet ahead
-      const a = a0 + (g.converge ? -ox / g.converge : 0);
+      const a = a0 + (g.converge ? -ox / g.converge : 0) + (g.spread ? rand(-g.spread, g.spread) : 0);
       G.pBullets.push({ x: p.x + ox, y: p.y - 34, vx: Math.sin(a) * g.speed, vy: -Math.cos(a) * g.speed, rot: a, dmg: g.dmg, spr: g.shell ? SPR.shell : SPR.tracer, pierce: g.pierce || 0 });
     }
     G.stats.shots += g.barrels.length;
@@ -633,6 +680,79 @@ function launchMicro(p, def, side) {
   const t = smartAcquire(m, Game.aimList);
   if (t) { m.lock = t.ref; m.lx = t.x; m.ly = t.y; }
   Game.pMissiles.push(m);
+}
+
+// ---- volley missiles: paint while the trigger's held, fire on release ----
+
+// Locks follow their targets; one whose target is gone drops off.
+function updateVolley(p, m, dt) {
+  const d = m.def, list = Game.aimList;
+  m.locks = m.locks.filter(L => {
+    const t = list.find(q => q.ref === L.ref);
+    if (t) { L.x = t.x; L.y = t.y; L.t += dt; }
+    return !!t;
+  });
+  if (Input.mainHeld()) {
+    m.held += dt;
+    if (m.ammo <= 0) {
+      if (!m.clicked) { m.clicked = true; Sfx.empty(); scorePop(p.x, p.y - 44, d.empty || 'NO MISSILES', PC.ash); }
+      return;
+    }
+    m.paintT -= dt;
+    if (m.paintT <= 0 && m.locks.length < Math.min(d.locks, m.ammo)) {
+      const t = volleyPick(p, m);
+      if (t) {
+        m.locks.push({ ref: t.ref, x: t.x, y: t.y, t: 0 });
+        m.paintT = d.paint;
+        Sfx.paint(m.locks.length / d.locks);
+      }
+    }
+    return;
+  }
+  if (m.held > 0) {
+    if (m.ammo > 0 && m.cd <= 0) {
+      const shots = m.locks.length ? m.locks.map(L => L.ref) : [null];
+      shots.forEach((ref, i) => Game.later(i * d.refire, () => {
+        const q = Game.player;
+        if (!q.alive || q.departing || q.main !== m || m.ammo <= 0) return;
+        m.side = -m.side; m.ammo--;
+        launchVolley(q, d, m.side, ref);
+      }));
+      m.cd = shots.length * d.refire + 0.12;
+    }
+    m.locks = [];
+  }
+  m.held = 0; m.paintT = 0.08; m.clicked = false;
+}
+
+// The next thing to paint: aircraft in the cone ahead that the locks so far
+// won't already kill, nearest and closest to the nose first.
+function volleyPick(p, m) {
+  const d = m.def, mx = p.x, my = p.y - 20;
+  let best = null, bs = Infinity;
+  for (const t of Game.aimList) {
+    if (!t.seek || t.y > my - 10) continue;
+    const dx = t.x - mx, dy = t.y - my, dist = Math.hypot(dx, dy);
+    if (dist > d.reach) continue;
+    const off = Math.abs(headingOf(dx, dy));
+    if (off > d.paintCone) continue;
+    const n = m.locks.reduce((k, L) => k + (L.ref === t.ref), 0);
+    if (n * d.dmg >= targetHp(t.ref) - pendingOn(t.ref)) continue;
+    const s = dist * (1 + off) + n * 500;
+    if (s < bs) { bs = s; best = t; }
+  }
+  return best;
+}
+
+function launchVolley(p, def, side, ref) {
+  const m = {
+    def, kind: 'msl', x: p.x + side * 19, y: p.y + 6, rot: side * 0.22, speed: def.speed0, drift: side * def.drift * def.driftRate,
+    t: 0, smokeT: 0, lock: null, lx: 0, ly: 0,
+  };
+  const t = ref && Game.aimList.find(q => q.ref === ref);
+  if (t) { m.lock = t.ref; m.lx = t.x; m.ly = t.y; }
+  Game.pMissiles.push(m);
+  Sfx.launch();
 }
 
 function seekerAcquire(m, list) {
@@ -914,6 +1034,10 @@ function dropSpecial(p, s) {
     case 'emp':
       empBurst(p, def);
       return;
+    case 'napalm':
+      Game.bombs.push(Object.assign(makeBomb(p.x, p.y + 10, p.x, p.y - def.ahead, def), { spin: rand(-9, 9) }));
+      Sfx.bombDrop();
+      return;
   }
   // a stick of bomblets
   for (let i = 0; i < def.count; i++) {
@@ -951,6 +1075,7 @@ const worldD = y => Game.rcam + H - y;
 function bombImpact(b) {
   const def = b.def, x = b.tx, y = groundY(b.d), water = onWater(x, b.d);
   if (def.kind === 'smart') { canisterBurst(x, y, def); return; }
+  if (def.kind === 'napalm') { napalmSplash(x, y, b.d, def); return; }
   if (def.moab) moabBlast(x, y, b.d, water, def);
   else if (def.kind === 'bomb') heavyBlast(x, y, b.d, water, def);
   else {
@@ -1219,6 +1344,103 @@ function fizzleEnemyFire() {
 
 // While the EMP lasts, whatever they fire fizzles as it leaves the barrel,
 // and their machines spit sparks.
+// ---- napalm: a strip of fire anchored to the ground ----
+
+// The canister splashes forward along your path: a little behind where it
+// lands, most of the strip ahead of it.
+function napalmSplash(x, y, d, def) {
+  const G = Game;
+  if (G.mission.airBurst) {
+    // no ground up here: it goes off as a fireball at altitude
+    explosion(x, y, 44);
+    for (let k = 0; k < 10; k++) FX.add({ kind: 'glow', spr: k % 2 ? SPR.glowO : SPR.glowY, x: x + rand(-40, 40), y: y + rand(-40, 40), size: rand(14, 24), grow: 30, life: rand(0.5, 0.9), alpha: 0.9, layer: 'high' });
+    blastAir(x, y, 100, def.dps * def.burn * 0.6);
+    Sfx.napalm();
+    return;
+  }
+  const d0 = d - def.len * 0.2, d1 = d + def.len * 0.8;
+  G.fires.push({ def, x, d0, d1, t: 0, life: def.burn, tickT: 0.05, flameT: 0, smokeT: 0, ph: rand(0, TAU) });
+  explosion(x, y, 24, { ground: true });
+  Sfx.napalm();
+  G.shake(4);
+  const seg = 5;
+  for (let k = 0; k < seg; k++) {
+    const dd = lerp(d0, d1, (k + 0.5) / seg);
+    if (!onWater(x, dd)) Terrain.decal(x, dd, def.wid + def.len / seg, decalScorch(def.wid, def.len / seg / 2 + 6));
+  }
+}
+
+function updateFires(dt) {
+  const L = Game.fires;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const f = L[i], def = f.def;
+    f.t += dt;
+    const top = groundY(f.d1), bot = groundY(f.d0), k = fireStrength(f);
+    f.flameT -= dt;
+    if (f.flameT <= 0 && bot > -20 && top < H + 20) {
+      f.flameT = 0.035;
+      for (let j = 0; j < 3; j++) {
+        const y = rand(top, bot), x = f.x + rand(-def.wid, def.wid) * 0.85;
+        FX.add({ kind: 'glow', spr: chance(0.55) ? SPR.glowO : SPR.glowY, x, y, vy: rand(-30, -10), size: rand(8, 16) * k, grow: 18, life: rand(0.25, 0.5), alpha: 0.85 * k, ground: true, layer: 'low' });
+      }
+      f.smokeT -= 0.035;
+      if (f.smokeT <= 0) {
+        f.smokeT = 0.12;
+        FX.add({ kind: 'smoke', x: f.x + rand(-def.wid, def.wid), y: rand(top, bot), vx: rand(-10, 10), vy: rand(-25, -5), size: 8, grow: 22, life: rand(0.9, 1.5), alpha: 0.45 * k, layer: 'high' });
+      }
+    }
+    f.tickT -= dt;
+    if (f.tickT <= 0) { f.tickT += 0.2; burnStrip(f, def.dps * 0.2); }
+    if (f.t >= f.life) { L[i] = L[L.length - 1]; L.pop(); }
+  }
+}
+// flares up fast, burns steady, dies down over the last second
+const fireStrength = f => clamp(f.t / 0.15, 0, 1) * clamp((f.life - f.t) / 1.0, 0, 1);
+
+// Everything on the ground inside the strip takes a tick of burn.
+function burnStrip(f, dmg) {
+  const top = groundY(f.d1), bot = groundY(f.d0), w = f.def.wid;
+  for (const o of Game.ground) {
+    if (o.dead || !o.active || o.sinking !== undefined || deckArmored(o)) continue;
+    const hx = o.def.rect ? o.def.rect[0] : o.def.r, hy = o.def.rect ? o.def.rect[1] : o.def.r;
+    if (Math.abs(o.sx - f.x) > w + hx * 0.8 || o.sy < top - hy * 0.8 || o.sy > bot + hy * 0.8) continue;
+    damageGround(o, dmg);
+  }
+}
+
+function drawFires(ctx) {
+  ctx.globalCompositeOperation = 'lighter';
+  for (const f of Game.fires) {
+    const top = groundY(f.d1), bot = groundY(f.d0), k = fireStrength(f), w = f.def.wid;
+    if (bot < -40 || top > H + 40) continue;
+    const n = Math.ceil((bot - top) / 22);
+    for (let i = 0; i <= n; i++) {
+      const y = lerp(top, bot, i / n), fl = 0.75 + 0.25 * Math.sin(Game.t * 17 + i * 1.9 + f.ph);
+      const s = w * 2.3 * fl * k;
+      ctx.globalAlpha = 0.55 * k;
+      ctx.drawImage(SPR.glowO.img, f.x - s / 2 + Math.sin(i * 2.3 + f.ph) * 5, y - s / 2, s, s);
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// a long smear of soot along a burned strip
+function decalScorch(hw, hl, seed = Math.random() * 1e9) {
+  return (g, x, y) => {
+    const R = makeRng(seed | 0);
+    g.save(); g.translate(x, y); g.scale(1, hl / hw);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, hw * 1.2);
+    gr.addColorStop(0, 'rgba(16,12,8,0.75)');
+    gr.addColorStop(0.6, 'rgba(26,19,11,0.45)');
+    gr.addColorStop(1, 'rgba(26,19,11,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, hw * 1.2, 0, TAU); g.fill();
+    g.restore();
+    g.fillStyle = 'rgba(12,9,6,0.7)';
+    for (let i = 0; i < hl * 0.5; i++) g.fillRect(x + R.range(-hw, hw), y + R.range(-hl, hl), R.range(2, 4), R.range(2, 4));
+  };
+}
+
 function updateEmp(dt) {
   const G = Game;
   G.empFlash = Math.max(0, (G.empFlash || 0) - dt);
@@ -1282,8 +1504,9 @@ function drawBombs(ctx) {
   for (const b of Game.bombs) {
     const spr = SPR[b.def.spr] || SPR.bomblet;
     const sc = 1 - 0.45 * b.u, off = 1 - b.u;
-    drawSpr(ctx, spr, b.x + 14 * off + 2, b.y + 22 * off + 3, 0, sc, 0.32, 1, 'shadow');
-    drawSpr(ctx, spr, b.x, b.y, 0, sc);
+    const rot = b.spin ? b.spin * b.t : 0;   // a napalm can tumbles
+    drawSpr(ctx, spr, b.x + 14 * off + 2, b.y + 22 * off + 3, rot, sc, 0.32, 1, 'shadow');
+    drawSpr(ctx, spr, b.x, b.y, rot, sc);
   }
 }
 
@@ -1390,6 +1613,22 @@ function drawAimMarks(ctx) {
   if (!p.alive) return;
   ctx.setTransform(1, 0, 0, 1, Render.ox, Render.oy);
   if (p.gun.track && p.autoTarget) bracket(ctx, p.autoTarget.x * PX, p.autoTarget.y * PX, markSize(p.autoTarget.ref), PC.amber);
+  // volley locks: a box that snaps in onto the target, a pip for each lock on it
+  const painted = new Map();
+  for (const L of p.main.locks || []) {
+    const n = (painted.get(L.ref) || 0) + 1;
+    painted.set(L.ref, n);
+    const r = markSize(L.ref) + 1, snap = Math.round(clamp(1 - L.t / 0.12, 0, 1) * 8);
+    const cx = Math.round(L.x * PX), cy = Math.round(L.y * PX);
+    if (n === 1) {
+      ctx.fillStyle = PC.redHi;
+      const R = r + snap;
+      ctx.fillRect(cx - R, cy - R, R * 2 + 1, 1); ctx.fillRect(cx - R, cy + R, R * 2 + 1, 1);
+      ctx.fillRect(cx - R, cy - R, 1, R * 2 + 1); ctx.fillRect(cx + R, cy - R, 1, R * 2 + 1);
+    }
+    ctx.fillStyle = PC.yellow;
+    ctx.fillRect(cx - r + (n - 1) * 3, cy + r + 2, 2, 2);
+  }
   const seen = new Set();
   for (const m of Game.pMissiles) {
     if (!m.lock || seen.has(m.lock)) continue;

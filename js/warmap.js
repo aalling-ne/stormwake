@@ -31,6 +31,8 @@ const THEATER = {
     [[60, 8], [55, 16], [50, 22], [44, 26], [36, 30], [27, 33]],
     [[160, 52], [156, 62], [150, 72], [146, 82], [144, 90], [145, 97.5]],
     [[190, 30], [182, 22], [176, 14], [170, 6], [166, 0]],
+    // the Mittel canal, climbing to Vossberg through its locks
+    [[140, 28], [148, 24], [156, 20.5], [163, 17.5], [170, 14.5], [174, 13]],
   ],
   roads: [
     [[60, 106], [61, 100], [64, 95], [70, 91], [78, 89], [86, 87], [90, 86], [98, 87], [108, 88], [120, 89], [132, 90], [144, 91], [150, 91.5], [156, 92]],
@@ -69,13 +71,21 @@ const THEATER = {
     tarn:      { x: 114, y: 40, name: 'Tarn crossing', kind: 'bridge', lab: [5, -4, 'left'], min: 3 },
     halden:    { x: 109, y: 34, name: 'Halden', kind: 'town', lab: [-4, -4, 'right'], min: 3 },
     grau:      { x: 106.5, y: 28, name: 'Grau', kind: 'airfield', lab: [0, -10, 'center'], min: 3 },
-    warden:    { x: 114.5, y: 21.5, name: 'The Warden', kind: 'gun', lab: [5, -4, 'left'], min: 3 },
+    warden:    { x: 114.5, y: 21.5, name: 'The Warden', kind: 'gun', lab: [5, -4, 'left'], min: 3, early: true },
+    // Act III, around Vossberg: close-up maps only, and only when a shot lists them (show)
+    leuna:     { x: 189, y: 17, name: 'Leuna', kind: 'works', lab: [0, 5, 'center'], min: 3, opt: true },
+    eyrie:     { x: 151, y: 3.5, name: 'The Eyrie', kind: 'airfield', lab: [7, -4, 'left'], min: 3, opt: true },
+    mittel:    { x: 156, y: 20.5, name: 'Mittel locks', kind: 'dam', lab: [-6, -4, 'right'], min: 3, opt: true },
+    orlen:     { x: 125, y: 14, name: 'Orlen plain', kind: 'area', lab: [0, -4, 'center'], min: 3, opt: true },
+    ammer:     { x: 135.5, y: 6.5, name: 'Ammer woods', kind: 'area', lab: [-4, -4, 'right'], min: 3, opt: true },
+    undercroft:{ x: 164, y: 5, name: 'Undercroft', kind: 'tunnel', lab: [0, 5, 'center'], min: 3, opt: true },
+    hohen:     { x: 171.5, y: 8, name: 'Hohenbrücke', kind: 'bridge', lab: [6, -4, 'left'], min: 3, opt: true },
   },
   // big lettering: x, y (world), text, colour, minimum scale, maximum scale
   regions: [
     [120, 4, 'THE DIRECTORATE', '#c75b26', 0, 2],
     [176, 79, 'THE REPUBLIC', '#b9b3a0', 0, 2],
-    [150, 24, 'KESSEL HIGHLANDS', '#977650', 0, 9],
+    [150, 24, 'KESSEL HIGHLANDS', '#977650', 0, 5],
     [118, 108, 'GULF OF HARROW', '#5f7c79', 0, 9],
     [70, 113.6, 'SALTLINE CHANNEL', '#5f7c79', 4, 9],
     [40, 99, 'SALT ISLES', '#4a6769', 4, 9],
@@ -92,13 +102,24 @@ const FRONTS = {
   pocket: [DIR_NORTH, [[42, 88], [50, 86], [58, 88], [66, 92], [72, 97], [70, 103], [67, 107], [64, 111], [61, 112], [52, 112], [46, 100]]],
   kessel: [DIR_NORTH],
   vossberg: [[[0, 0], [200, 0], [200, 30], [180, 30], [160, 24], [140, 24], [124, 20], [100, 18], [80, 22], [60, 30], [40, 34], [0, 34]]],
+  // Iron Tide: their last offensive bulging south across the Orlen plain for Halden
+  irontide: [[[0, 0], [200, 0], [200, 30], [180, 30], [160, 24], [140, 24], [128, 23], [121, 22.5], [114, 24], [110, 29.5], [106, 28.5], [103, 22], [100, 18], [80, 22], [60, 30], [40, 34], [0, 34]]],
+  // Vossberg Falls: the city cut off in a pocket, the 3rd Airborne on the bridge north of it
+  ring: [
+    [[0, 0], [200, 0], [200, 4], [184, 3.5], [168, 2], [150, 2], [130, 4], [110, 9], [96, 12], [80, 18], [60, 26], [40, 32], [0, 32]],
+    [[168.5, 10.5], [171.5, 9.2], [176, 9.2], [179, 11], [179.5, 14.5], [177, 17.5], [172, 18], [168.5, 15.5]],
+  ],
 };
+// fronts after the Kessel line broke: no trench line drawn
+const LATE_FRONTS = ['vossberg', 'irontide', 'ring'];
 
 const MAP_VIEWS = {
   theater: { x: 0, y: 0, s: 2 },
   south: { x: 33, y: 57, s: 4 },
   kessel: { x: 68, y: 4, s: 4 },
   vossberg: { x: 100, y: 0, s: 4 },
+  highlands: { x: 133, y: 0, s: 6 },
+  city: { x: 154, y: 0, s: 10 },
   ashfield: { x: 26, y: 0, s: 4 },
 };
 
@@ -195,7 +216,9 @@ const WarMap = (() => {
     }
   }
 
-  function render(viewId, front) {
+  function render(viewId, front, show) {
+    // opt: only when the shot lists it; early: gone once the Kessel line broke
+    const shown = (id, p) => (!p.opt || (show && show.includes(id))) && !(p.early && LATE_FRONTS.includes(front));
     const view = MAP_VIEWS[viewId], s = view.s;
     const c = document.createElement('canvas');
     c.width = SCENE_W; c.height = SCENE_H;
@@ -293,7 +316,7 @@ const WarMap = (() => {
       }
     }
     // the Kessel line: trench line with teeth facing south
-    if (front !== 'vossberg') {
+    if (!LATE_FRONTS.includes(front)) {
       polyline(g, view, THEATER.kessel, '#0e0f0d', s >= 4 ? 3 : 2);
       const k = THEATER.kessel;
       for (let i = 1; i < k.length; i++) {
@@ -311,7 +334,7 @@ const WarMap = (() => {
 
     // place markers
     for (const [id, p] of Object.entries(THEATER.places)) {
-      if (p.min && s < p.min) continue;   // small places only show on the close-up maps
+      if ((p.min && s < p.min) || !shown(id, p)) continue;   // small places only show on the close-up maps
       const [x, y] = P(view, p.x, p.y);
       if (x < -20 || y < -20 || x > SCENE_W + 20 || y > SCENE_H + 20) continue;
       const theirs = zoneAt(front, p.x, p.y);
@@ -319,7 +342,7 @@ const WarMap = (() => {
     }
     // labels
     for (const [id, p] of Object.entries(THEATER.places)) {
-      if ((p.kind === 'cape' && s < 3) || (p.min && s < p.min)) continue;
+      if ((p.kind === 'cape' && s < 3) || (p.min && s < p.min) || !shown(id, p)) continue;
       const [x, y] = P(view, p.x, p.y);
       if (x < -60 || y < -20 || x > SCENE_W + 60 || y > SCENE_H + 20) continue;
       const theirs = zoneAt(front, p.x, p.y);
@@ -335,7 +358,7 @@ const WarMap = (() => {
       if (x < -80 || y < -10 || x > SCENE_W + 80 || y > SCENE_H) continue;
       Font.draw(g, text, x, y, col, { align: 'center' });
     }
-    if (front !== 'vossberg') {
+    if (!LATE_FRONTS.includes(front)) {
       const [kx, ky] = P(view, 66, 49);
       if (kx > 0 && kx < SCENE_W - 30 && ky > 0 && ky < SCENE_H - 10) Font.draw(g, 'KESSEL LINE', kx, ky, '#a09c8d');
     }
@@ -400,9 +423,9 @@ const WarMap = (() => {
 
   return {
     P, line, polyline, zoneAt,
-    base(viewId, front) {
-      const key = viewId + '|' + front;
-      if (!cache.has(key)) cache.set(key, render(viewId, front));
+    base(viewId, front, show) {
+      const key = viewId + '|' + front + '|' + (show || []).join(',');
+      if (!cache.has(key)) cache.set(key, render(viewId, front, show));
       return cache.get(key);
     },
     // world point of a named place

@@ -368,7 +368,7 @@ const MISSIONS = {
     id: 'crucible', name: 'Operation Crucible', banner: 'OPERATION CRUCIBLE', sub: 'Burn the Vossberg works',
     diff: 1, end: CZ.BOSS, zones: CRUCIBLE_ZONES, objectives: CRUCIBLE_OBJECTIVES,
     generate: generateCrucible, place: placeCrucible, script: crucibleScript,
-    init: aceInit, update: crucibleUpdate, jumped: crucibleJumped,
+    init: crucibleInit, update: crucibleUpdate, jumped: crucibleJumped,
     startBoss: crucibleStartBoss,
     bar: aceBar,
     win: { who: 'varga', text: "He's bugging out! Let him go, Kestrel. Vossberg is burning, and that's the job done.", sub: 'The Vossberg works are burning. Return to base.' },
@@ -380,12 +380,179 @@ const MISSIONS = {
     hub: {
       act: 'Act III', tab: 'Crucible',
       where: 'Vossberg works · 0610 hours · Smoke haze',
-      story: "With the Kessel line cut, the Directorate is pouring everything into Vossberg, the foundry town that casts their heavy armor. The garrison knows we're coming. Intercepts say they've begged Command for help, and that help is already on its way.",
+      story: "The Kessel line is broken, and the Directorate is pouring everything into Vossberg, the foundry town that casts their heavy armor. The garrison has had nine days to dig in, and it knows we're coming. Intercepts say they've begged Command for help, and that help is already on its way. Tinker flies on your wing.",
       objectives: [
         'Break the Vossberg garrison',
         'Blow the holders at the gasworks',
         'Burn the foundry halls',
         'Knock out the power station',
+      ],
+    },
+  },
+
+  smokestack: {
+    id: 'smokestack', name: 'Operation Smokestack', banner: 'OPERATION SMOKESTACK', sub: 'Put out the Leuna fires',
+    diff: 1, end: SM.BOSS, zones: SMOKESTACK_ZONES, objectives: SMOKESTACK_OBJECTIVES, night: true, nightAlpha: 0.62,
+    generate: generateSmokestack, place: placeSmokestack, script: smokestackScript,
+    init: smokestackInit, update: smokestackUpdate, startBoss: smokestackStartBoss, bar: smokestackBar,
+    drawGround: smokestackDrawGround, drawAir: smokestackDrawAir, jumped: smokestackJumped,
+    win: { who: 'varga', text: "The Cauldron's gone up and Leuna is burning from end to end! Their jets will be running on fumes by the weekend. Come home, Kestrel.", sub: 'Leuna is burning. Return to base.' },
+    debrief: {
+      lost: ['bram', "Holm's patrol found you in a ditch by the Ostbahn sidings, Lead, singed but whole. The jet wasn't so lucky. We go again."],
+      all: ['varga', "The yards, the plant, both flak towers and the Cauldron. The glow from Leuna was visible from Harrow, Kestrel. Their air force is on rations as of tonight."],
+      some: ['varga', "The Cauldron is down, and that's the heart of the plant. Some of Leuna is still standing, and they'll limp along on it for a while."],
+    },
+    hub: {
+      act: 'Act III', tab: 'Smokestack',
+      where: 'Leuna, east of Vossberg · 0140 hours · Clear, no moon',
+      story: "Gyrfalcon left the Vossberg works burning, and every jet he flies burns synthetic fuel from one place: the Leuna plant, east of the city, fed by the trains through the Ostbahn yards. Go in at night, burn the tank trains in the yards, wreck the plant and bring down the hydrogenation block the crews call the Cauldron. Two concrete flak towers guard the works. Tinker flies on your wing.",
+      objectives: [
+        'Burn the trains in the Ostbahn yards',
+        'Wreck the Leuna fuel plant',
+        'Silence the flak towers',
+      ],
+    },
+  },
+
+  eyrie: {
+    id: 'eyrie', name: 'Operation Eyrie', banner: 'OPERATION EYRIE', sub: "Raid Gyrfalcon's nest",
+    diff: 1, end: EY.BOSS, zones: EYRIE_ZONES, objectives: EYRIE_OBJECTIVES,
+    generate: generateEyrie, place: placeEyrie, script: eyrieScript,
+    init: eyrieInit, update: eyrieUpdate, startBoss: eyrieStartBoss, bar: eyrieBar,
+    drawAir: eyrieDrawAir, jumped: eyrieJumped,
+    win: { who: 'varga', text: "Let him walk, Kestrel. The Eyrie is burning and his squadron is scrap. Come home.", sub: 'The Eyrie is burning. Return to base.' },
+    debrief: {
+      lost: ['bram', "Mountain troops dug you out of a snowdrift, Lead, half frozen and swearing. The jet's somewhere under the Hagen glacier. We go again."],
+      all: ['varga', "His squadron caught on the ground, the field and the shelters burning, and Gyrfalcon walking home through the snow. The Directorate's best pilot hasn't got an airfield, Kestrel."],
+      some: ['varga', "Gyrfalcon is down and walking, and that's what matters. A few of his Sabres got away. We'll meet them again."],
+    },
+    hub: {
+      act: 'Act III', tab: 'Eyrie',
+      where: 'The Eyrie, Hagen mountains · 0650 hours · Clear and bitter cold',
+      story: "Intelligence has found where Gyrfalcon lives: a mountain airbase at the head of the Hagen valley, with his Sabre squadron dug into the rock above it. Hit the field before they're airborne: the Sabres scramble straight up the runway. Gyrfalcon will get off the ground. This time he's fully armed, and nobody is going to call him home. Tinker flies on your wing.",
+      objectives: [
+        'Catch the Sabres on the runway',
+        'Wreck the Eyrie airfield',
+        'Crack the hardened shelters',
+      ],
+    },
+  },
+
+  lockstep: {
+    id: 'lockstep', name: 'Operation Lockstep', banner: 'OPERATION LOCKSTEP', sub: 'Drain the Mittel canal',
+    diff: 1, end: LS.BOSS, zones: LOCKSTEP_ZONES, objectives: LOCKSTEP_OBJECTIVES,
+    generate: generateLockstep, place: placeLockstep, script: lockstepScript,
+    init: lockstepInit, update: lockstepUpdate, startBoss: lockstepStartBoss, bar: lockstepBar,
+    drawUnder: lockstepDrawUnder, jumped: lockstepJumped,
+    win: { who: 'varga', text: "The Ironside's gone up in her own lock! The Mittel canal is a ditch from end to end. Come home, Kestrel.", sub: 'The canal is dry. Return to base.' },
+    debrief: {
+      lost: ['bram', "A lock-keeper fished you out of the Mittel, Lead, and gave you his dinner. The jet's on the bottom of the canal, what's left of the bottom. We go again."],
+      all: ['varga', "Every gate broken, the barges aground in the mud and the Ironside burning in the summit lock. Vossberg's guns are going to run short of shells by the end of the week."],
+      some: ['varga', "The Ironside is finished and the summit lock with her. Some of the barges got through to Vossberg, but not many more will."],
+    },
+    hub: {
+      act: 'Act III', tab: 'Lockstep',
+      where: 'The Mittel canal · 1030 hours · Bright, haze over the water',
+      story: "With Leuna burning and the railways cut, the Directorate is feeding Vossberg by canal. The Mittel climbs to the city through a flight of locks, and the barge convoys queue in the pounds between them. Break the gates: every pound above a broken gate drains, and anything floating in it ends up in the mud. An ironclad, the Ironside, guards the summit lock. Tinker flies on your wing.",
+      objectives: [
+        'Break the lock gates',
+        'Destroy the barge convoys',
+        'Wreck the winch houses',
+      ],
+    },
+  },
+
+  irontide: {
+    id: 'irontide', name: 'Operation Iron Tide', banner: 'OPERATION IRON TIDE', sub: 'Stop the last offensive',
+    diff: 1, end: IT.BOSS, zones: IRONTIDE_ZONES, objectives: IRONTIDE_OBJECTIVES,
+    generate: generateIronTide, place: placeIronTide, script: ironTideScript,
+    init: ironTideInit, update: ironTideUpdate, startBoss: ironTideStartBoss, bar: ironTideBar,
+    drawUnder: ironTideDrawUnder, drawAir: ironTideDrawAir,
+    win: { who: 'varga', text: "The Behemoth is dead on the plain and their offensive with it. Kestrel... Tinker's beacon is live. She's down behind their lines. Come home. We'll get her back.", sub: 'The Behemoth is down. Return to base.' },
+    debrief: {
+      lost: ['bram', "They found you face down in a beet field, Lead, a mile from the Behemoth's tracks. No sign of the jet. We'll have to go again."],
+      all: ['varga', "The columns broken, the rocket batteries silent and the Behemoth burnt out on the Orlen plain. Halden held. But Tinker is somewhere out there with a broken jet and their whole army between her and us."],
+      some: ['varga', "The Behemoth is dead and the offensive has stalled. Some of their armor made it to Halden, and Holm's men are still fighting. And Tinker is down behind their lines."],
+    },
+    hub: {
+      act: 'Act III', tab: 'Iron Tide',
+      where: 'The Orlen plain, north of Halden · 0900 hours · Dust and smoke',
+      story: "The Directorate has thrown everything it has left into one last offensive: armor columns rolling south across the Orlen plain for Halden, rocket artillery behind them, and somewhere at the back the thing the intercepts call the Behemoth. It's a long way in, and the supply planes and munitions carriers on the roads will have to keep your racks full. Tinker flies on your wing.",
+      objectives: [
+        'Break up the armored columns',
+        'Silence the rocket artillery',
+        "Wreck the Behemoth's tracks",
+      ],
+    },
+  },
+
+  lifeline: {
+    id: 'lifeline', name: 'Operation Lifeline', banner: 'OPERATION LIFELINE', sub: 'Bring Tinker home',
+    diff: 1, end: LF.BOSS, zones: LIFELINE_ZONES, objectives: LIFELINE_OBJECTIVES,
+    generate: generateLifeline, place: placeLifeline, script: lifelineScript,
+    init: lifelineInit, update: lifelineUpdate, startBoss: lifelineStartBoss, bar: lifelineBar,
+    drawUnder: lifelineDrawUnder, drawGround: lifelineDrawGround, drawHud: lifelineDrawHud, onRepair: lifelineOnRepair,
+    win: { who: 'varga', text: "Dustoff One is clear of the woods with Tinker aboard. Well flown, Kestrel. Bring them both home.", sub: 'Tinker is safe. Return to base.' },
+    debrief: {
+      lost: ['bram', "They pulled you out of the Ammer woods an hour after Dustoff turned back. Tinker's still out there. Patch up and we go again."],
+      failed: ['varga', "Dustoff One went down in the clearing. We'll find another crew, Kestrel, and we'll go back for all of them."],
+      all: ['varga', "Tinker's in the hospital at Harrow with a broken leg and a temper. The doctors say she'll fly again. Dustoff's crew are buying your drinks for a month."],
+      some: ['varga', "Tinker's home, Kestrel. Dustoff One came back with more holes than airframe, but it came back. That's what matters."],
+    },
+    hub: {
+      act: 'Act III', tab: 'Lifeline',
+      where: 'The Ammer woods, behind enemy lines · 0600 hours · Low cloud',
+      story: "Tinker punched out over the Orlen plain, and her beacon has been calling from the Ammer woods all night, thirty miles behind their lines. Dustoff One, a rescue helicopter, is going in for her. You fly alone, as its cover: get it to the crash site, then hold the clearing until the medics have her aboard. If the helicopter is lost, so is the mission.",
+      objectives: [
+        'Knock out the flak traps',
+        'Stop the hunter tanks',
+        'Bring Dustoff One home above half strength',
+      ],
+    },
+  },
+
+  undercroft: {
+    id: 'undercroft', name: 'Operation Undercroft', banner: 'OPERATION UNDERCROFT', sub: 'Close the weapons works',
+    diff: 1, end: UC.BOSS, zones: UNDERCROFT_ZONES, objectives: UNDERCROFT_OBJECTIVES,
+    generate: generateUndercroft, place: placeUndercroft, script: undercroftScript,
+    init: undercroftInit, startBoss: undercroftStartBoss, bar: undercroftBar, drawAir: undercroftDrawAir,
+    win: { who: 'tinker', text: "That heat source just went out like a candle, Lead. The whole hillside's smoking. Come on home, Varga's buying.", sub: 'The Argus is down. Return to base.' },
+    debrief: {
+      lost: ['bram', "The recovery team found you on the north slope, Lead, under a blast door they'd blown off its rails. Get some sleep. We go again tomorrow."],
+      all: ['varga', "The Undercroft is burning from the halls to the test bay, and their laser with it. Whatever Aurora was going to be, it won't be built in those hills."],
+      some: ['varga', "The Argus is wrecked and the Undercroft is damaged, Kestrel, but some of those galleries are still working. It will have to do."],
+    },
+    hub: {
+      act: 'Act III', tab: 'Undercroft',
+      where: 'The Undercroft, in the Vossberg hills · 1100 hours · Overcast',
+      story: "The Undercroft is the Directorate's weapons works, dug into the Vossberg hills, and the intercepts say whatever they call Aurora is built inside. The hillside rises in terraces, each rock face set with blast doors that are armored shut until they open to launch. Behind the halls, intelligence has seen a dome they won't name. You fly alone; Tinker is back on the radar scope at Harrow.",
+      objectives: [
+        'Blow in the blast doors',
+        'Crack the air shafts',
+        "Wreck the Argus's coolant pumps",
+      ],
+    },
+  },
+
+  vossbergfalls: {
+    id: 'vossbergfalls', name: 'Operation Vossberg Falls', banner: 'OPERATION VOSSBERG FALLS', sub: 'Take the city',
+    diff: 1, end: VF.BOSS, zones: VOSSBERG_ZONES, objectives: VOSSBERG_OBJECTIVES,
+    generate: generateVossberg, place: placeVossberg, script: vossbergScript,
+    init: vossbergInit, update: vossbergUpdate, jumped: vossbergJumped, startBoss: vossbergStartBoss, bar: vossbergBar, drawHud: vossbergDrawHud,
+    win: { who: 'varga', text: "The citadel is down. Vossberg's garrison is surrendering street by street. Kestrel... the city is ours. Come home.", sub: 'Vossberg has fallen. Return to base.' },
+    debrief: {
+      lost: ['bram', "They dug you out of a square in the old town, Lead. The city's still theirs and the citadel's still shooting. We go again."],
+      failed: ['varga', "We lost her, Kestrel. Her car burned on the Kaiserallee with whatever she was carrying. Get some rest. We take the city anyway."],
+      all: ['varga', "Vossberg has fallen. The flak towers are rubble, the garrison has surrendered, and Dr. Sand is in a room at Harrow with a briefcase she won't open for anyone but me."],
+      some: ['varga', "The citadel is down and Vossberg is ours, though Holm's men will be clearing cellars for a week. And Dr. Sand made it over. Now we find out what Aurora is."],
+    },
+    hub: {
+      act: 'Act III', tab: 'Vossberg Falls',
+      where: 'Vossberg · 1500 hours · Smoke over the city',
+      story: "The 3rd Airborne has dropped on the Hohenbrücke north of Vossberg and the ring around the city is closed. What's left is its flak: towers in the parks, guns in every ruin, and the citadel complex on its hill at the far end. Break it and the city falls. It's a long run, and the supply planes will keep your racks full. You fly alone.",
+      objectives: [
+        'Bring down the flak towers',
+        'Break the garrison',
       ],
     },
   },

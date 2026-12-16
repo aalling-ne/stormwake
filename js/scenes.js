@@ -766,11 +766,351 @@ const SCENES = {
       },
       {
         type: 'talk', who: 'bram', set: 'shop',
-        lines: [['bram', "Gyrfalcon. The same name they kept calling for over the Ashfield, the night you flew Lantern. One pilot, Lead, and they talk about him like he's a whole wing."]],
+        lines: [
+          ['bram', "Gyrfalcon. The same name they kept calling for over the Ashfield, the night you flew Lantern. One pilot, Lead, and they talk about him like he's a whole wing."],
+          ['bram', "Good news, though: Holm's lads sent back a lorry of kit off Grau airfield. A rotary cannon, napalm, new missile rails, a jamming pod. It's all in the shop."],
+        ],
       },
       {
         type: 'talk', who: 'varga', set: 'ops', front: 'vossberg',
         lines: [['varga', "Whoever he is, don't wait around to meet him. Get in, burn the works, get out. Wheels up at 0610."]],
+      },
+    ],
+  },
+
+  // ---- before Operation Smokestack (mission 14)
+  smokestack: {
+    mission: 'smokestack', title: 'Synthetic',
+    shots: [
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'vossberg',
+        lines: [
+          ['varga', "The Vossberg works are burning, Kestrel, and their heavy armor will be a long time coming. But you met Gyrfalcon."],
+          ['varga', "Command wants him grounded. We can't find his airfield yet, so we'll go after what he flies on."],
+        ],
+      },
+      {
+        type: 'map', view: 'vossberg', front: 'vossberg', caption: 'VOSSBERG · THE LEUNA PLANT', show: ['leuna'],
+        fx: [
+          { at: 0.3, mark: 'vossberg' }, { at: 0.9, mark: 'leuna', color: '#e08236' }, { at: 1.1, ping: 'leuna' },
+          { line: 1, at: 0.3, arrow: [[174, 13], [181, 14.5], [187, 16.5]], side: 'enemy', dur: 1.4 },
+          { line: 1, at: 1.2, unit: 'fuel', p: [182, 19], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', "Every jet in the Directorate burns synthetic fuel, and nearly all of it comes from one place: the Leuna plant, east of the city."],
+          ['varga', "Tank trains run it out through the Ostbahn yards every night. Leuna never shuts down."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "Two flak towers guard the works, Lead. Concrete, ten storeys high, and they've got radar."],
+          ['tinker', "And the crews have a name for the hydrogenation block in the middle: the Cauldron. That's the heart of the plant."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "The whole place is pipes and pressure tanks, Lead. Light one and the one next to it goes up too. Mind you're not on top of it when it does."],
+          ['bram', "And it's a night job. Their searchlights will be looking for you, so keep moving."],
+        ],
+      },
+      {
+        type: 'map', view: 'highlands', front: 'vossberg', caption: 'OPERATION SMOKESTACK',
+        fx: [
+          { at: 0.3, route: [[181, 37], [184, 31], [186.5, 25], [188, 21], [189, 17]], dur: 4,
+            stops: [[1, 'OSTBAHN YARDS', 'left'], [2, 'THE PLANT', 'left'], [3, 'FLAK TOWERS', 'left'], [4, 'THE CAULDRON', 'left']] },
+        ],
+        lines: [
+          ['varga', "Operation Smokestack. Burn the tank trains in the yards, wreck the plant, silence the flak towers, then put the Cauldron out of its misery."],
+          ['varga', "Tinker flies on your wing."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'vossberg',
+        lines: [['varga', "Wheels up at 0140. Light it up, Kestrel."]],
+      },
+    ],
+  },
+
+  // ---- before Operation Eyrie (mission 15)
+  eyrie: {
+    mission: 'eyrie', title: 'The Eyrie',
+    shots: [
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'vossberg',
+        lines: [
+          ['varga', "Leuna burned for three days, Kestrel. Their air force is on rations."],
+          ['varga', "And when a fuel train went north out of Vossberg last night, Tinker followed its radio traffic all the way to the end of the line."],
+        ],
+      },
+      {
+        type: 'map', view: 'vossberg', front: 'vossberg', caption: 'THE HAGEN MOUNTAINS', show: ['eyrie'],
+        fx: [
+          { at: 0.3, mark: 'hagen' }, { at: 0.9, mark: 'eyrie', color: '#e08236' }, { at: 1.1, ping: 'eyrie' },
+          { line: 1, at: 0.4, unit: 'air', p: [155, 6.5], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', "A mountain airbase at the head of the Hagen valley. The Directorate calls it the Eyrie."],
+          ['varga', "Gyrfalcon's squadron lives there: Sabres, dug into shelters in the rock above the runway. And Gyrfalcon with them."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "The Sabres scramble straight down the runway, Lead, one after another. Get there before they're up and you'll catch them nose to tail."],
+          ['tinker', "He'll get off the ground, though. He always does."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Last time he ran out of ammunition and went home. This time he'll be loaded for you, Lead, and nobody's calling him back."],
+          ['bram', "Watch for his flak shells, and watch for him dropping into a hover to slug it out. He's quick, but he's one man in one jet. So are you."],
+        ],
+      },
+      {
+        type: 'map', view: 'highlands', front: 'vossberg', caption: 'OPERATION EYRIE',
+        fx: [
+          { at: 0.3, route: [[146, 26], [147.5, 19], [147, 13], [147, 9.4], [151, 3.5]], dur: 4,
+            stops: [[1, 'HAGEN VALLEY', 'left'], [4, 'THE EYRIE', 'right']] },
+        ],
+        lines: [
+          ['varga', "Operation Eyrie. Up the valley, over the pass and onto the field. Catch the Sabres on the runway, wreck the field and crack the shelters."],
+          ['varga', "Tinker flies on your wing."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'vossberg',
+        lines: [['varga', "Wheels up at 0650. It's bitter up there, Kestrel. Don't stay longer than you have to."]],
+      },
+    ],
+  },
+
+  // ---- before Operation Lockstep (mission 16)
+  lockstep: {
+    mission: 'lockstep', title: 'The Locks',
+    shots: [
+      {
+        type: 'map', view: 'vossberg', front: 'vossberg', caption: 'VOSSBERG · THE MITTEL CANAL', show: ['eyrie', 'mittel'],
+        fx: [
+          { at: 0.3, mark: 'eyrie', color: '#88867b' },
+          { line: 1, at: 0.3, arrow: [[141, 27.5], [148, 24], [156, 20.5], [163, 17.5], [170, 14.5]], side: 'enemy', dur: 2.2 },
+          { line: 1, at: 1.4, mark: 'mittel', color: '#e08236' },
+          { line: 1, at: 1.8, unit: 'fleet', p: [151, 25.5], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', "Gyrfalcon walked home through the snow, Kestrel, and his squadron is scrap. Good work."],
+          ['varga', "With Leuna gone and the railways cut, Vossberg is eating out of a canal. The Mittel climbs to the city through a flight of locks, and the barge convoys queue in the pounds between them."],
+        ],
+      },
+      {
+        type: 'talk', who: 'marrick', set: 'bridgepark',
+        lines: [
+          ['marrick', "Marrick, Kestrel. Canals I know. Break a lock gate and every pound above it drains, and anything floating in it ends up sitting in the mud."],
+          ['marrick', "Go for the gates and the winch houses that work them. Let the water do the rest."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "There's an ironclad guarding the summit lock, Lead. The Ironside. Their sailors call her the last ship of the Directorate navy."],
+          ['tinker', "She can't leave the canal. So she'll be in the lock waiting for you."],
+        ],
+      },
+      {
+        type: 'map', view: 'highlands', front: 'vossberg', caption: 'OPERATION LOCKSTEP',
+        fx: [
+          { at: 0.3, route: [[141, 27.5], [148, 24], [156, 20.5], [163, 17.5], [168, 15.3]], dur: 4,
+            stops: [[1, 'LOWER LOCKS', 'left'], [2, 'THE POUNDS', 'right'], [4, 'SUMMIT LOCK', 'left']] },
+        ],
+        lines: [
+          ['varga', "Operation Lockstep. Up the flight from the bottom: break the gates, wreck the barges and the winch houses, and finish the Ironside in her lock."],
+          ['varga', "Tinker flies on your wing. Wheels up at 1030."],
+        ],
+      },
+    ],
+  },
+
+  // ---- before Operation Iron Tide (mission 17)
+  irontide: {
+    mission: 'irontide', title: 'Iron Tide',
+    shots: [
+      {
+        type: 'map', view: 'vossberg', front: ['vossberg', 'irontide', 1.6], caption: 'THE ORLEN PLAIN · 0400 HOURS', show: ['orlen'],
+        fx: [
+          { at: 0.4, arrow: [[126, 10], [123, 16], [117, 21], [112, 26]], side: 'enemy', dur: 1.8 },
+          { at: 0.7, arrow: [[134, 12], [130, 18], [124, 22]], side: 'enemy', dur: 1.6 },
+          { at: 1.6, unit: 'armor', p: [119, 18], side: 'enemy' }, { at: 1.9, unit: 'armor', p: [128, 17], side: 'enemy' },
+          { line: 1, at: 0.4, mark: 'halden' },
+        ],
+        lines: [
+          ['varga', "They've thrown the dice, Kestrel. At four this morning every tank the Directorate has left came down out of the hills onto the Orlen plain."],
+          ['varga', "They're driving for Halden. If they take it, they cut the road we've fought up since spring."],
+        ],
+      },
+      {
+        type: 'talk', who: 'holm', set: 'dugout',
+        lines: [
+          ['holm', "My battalion's dug in round Halden, Kestrel. We can hold the town against tanks. Not against their rocket batteries as well."],
+          ['holm', "Break up their columns before they reach us, and silence those rockets, and we'll do the rest."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "The intercepts keep naming something at the back of the column. They call it the Behemoth. Whatever it is, it makes a Mammoth look like a pram."],
+          ['bram', "Anything that big runs on tracks, Lead. Break the tracks and it's a very expensive pillbox."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'apron',
+        lines: [['tinker', "Long way in, and supply drops all the way. I'm on your wing the whole trip, Lead. Somebody has to keep you out of trouble."]],
+      },
+      {
+        type: 'map', view: 'vossberg', front: 'irontide', caption: 'OPERATION IRON TIDE',
+        fx: [
+          { at: 0.3, route: [[109, 34], [113, 27], [120, 19], [122.5, 15.5], [125, 12]], dur: 4,
+            stops: [[1, 'THE COLUMNS', 'right'], [2, 'ROCKET BATTERIES', 'right'], [4, 'THE BEHEMOTH', 'right']] },
+        ],
+        lines: [
+          ['varga', "Operation Iron Tide. North out of Halden into the teeth of it: break the columns, silence the rockets and find the Behemoth."],
+          ['varga', "Wheels up at 0900. Stop them, Kestrel."],
+        ],
+      },
+    ],
+  },
+
+  // ---- before Operation Lifeline (mission 18)
+  lifeline: {
+    mission: 'lifeline', title: 'Lifeline',
+    shots: [
+      {
+        type: 'map', view: 'vossberg', front: 'vossberg', caption: 'BEHIND THE LINES · 0300 HOURS', show: ['orlen', 'ammer'],
+        fx: [
+          { at: 0.3, mark: 'orlen', color: '#88867b' },
+          { line: 1, at: 0.2, unit: 'beacon', p: [137.5, 7.5], side: 'us' }, { line: 1, at: 0.3, ping: [137.5, 7.5] },
+          { line: 1, at: 1.2, unit: 'armor', p: [131, 10], side: 'enemy' }, { line: 1, at: 1.5, unit: 'armor', p: [142, 9], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', "The offensive's broken, Kestrel. Halden held. And Tinker's beacon has been calling all night."],
+          ['varga', "She came down in the Ammer woods, thirty miles behind their lines. She's alive. And they know where she is as well as we do."],
+        ],
+      },
+      {
+        type: 'talk', who: 'dustoff', set: 'apron',
+        lines: [
+          ['dustoff', "Pike, Dustoff One, 4th Air Rescue. We'll go in low over the trees and set down in the clearing next to her jet."],
+          ['dustoff', "On the ground we need a minute and a bit to get her aboard, and a helicopter sitting in a clearing is the biggest target in those woods. Keep them off us and we'll bring her home."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "I built that girl a jet out of three wrecks and a lot of swearing, Lead. I'm not building her another one unless she's here to fly it."],
+          ['bram', "You're on your own up there today. Fly like it."],
+        ],
+      },
+      {
+        type: 'map', view: 'vossberg', front: 'vossberg', caption: 'OPERATION LIFELINE',
+        fx: [
+          { at: 0.3, route: [[126, 24], [129, 18], [132, 13], [135.5, 9.5], [137.5, 7.5]], dur: 4,
+            stops: [[1, 'THE RIVER', 'left'], [2, 'AMMERDORF', 'left'], [4, 'THE CLEARING', 'left']] },
+          { at: 0.6, unit: 'heli', p: [126, 24], side: 'us' },
+        ],
+        lines: [
+          ['varga', "Operation Lifeline. Take Dustoff One in over the river and past Ammerdorf to the clearing, then hold it until they lift."],
+          ['varga', "If the helicopter goes down, so does the mission. Wheels up at 0600. Bring her home, Kestrel."],
+        ],
+      },
+    ],
+  },
+
+  // ---- before Operation Undercroft (mission 19)
+  undercroft: {
+    mission: 'undercroft', title: 'Undercroft',
+    shots: [
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "Back on the scope, Lead. Leg's in plaster to the hip, so I'm your eyes from down here for a while."],
+          ['tinker', "And thanks. For coming to get me. I'll say it properly when I can stand up."],
+        ],
+      },
+      {
+        type: 'map', view: 'vossberg', front: 'vossberg', caption: 'THE VOSSBERG HILLS', show: ['undercroft'],
+        fx: [
+          { at: 0.3, mark: 'undercroft', color: '#e08236' }, { at: 0.5, ping: 'undercroft' },
+          { line: 1, at: 0.3, mark: 'vossberg' },
+        ],
+        lines: [
+          ['varga', "The Undercroft: the Directorate's weapons works, dug into the hills north of Vossberg. The intercepts say whatever they call Aurora is being built inside."],
+          ['varga', "Something in there is drawing enough power to light Vossberg twice over."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "The hillside's cut into terraces, Lead, and every rock face is set with blast doors. They're armored shut until they open to launch something."],
+          ['bram', "When one opens it's soft for about three seconds. That's your moment."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'vossberg',
+        lines: [
+          ['varga', "Behind the halls there's a dome. Our last recon flight came back with a photograph of it and a burn mark down one wing, and the pilot won't say what he saw."],
+          ['varga', "Find out what's under it, and wreck it. You fly alone. Wheels up at 1100."],
+        ],
+      },
+    ],
+  },
+
+  // ---- before Operation Vossberg Falls (mission 20): the end of Act III
+  vossbergfalls: {
+    mission: 'vossbergfalls', title: 'Vossberg Falls',
+    shots: [
+      {
+        type: 'map', view: 'vossberg', front: ['vossberg', 'ring', 1.8], caption: 'VOSSBERG · DAWN', show: ['hohen'],
+        fx: [
+          { at: 0.3, arrow: [[156, 26], [164, 21], [170, 18]], side: 'us', dur: 1.4 },
+          { at: 0.5, arrow: [[188, 28], [182, 22], [178, 18.5]], side: 'us', dur: 1.4 },
+          { line: 1, at: 0.2, unit: 'air', p: [176, 3], side: 'us' }, { line: 1, at: 0.8, unit: 'para', p: 'hohen', side: 'us' },
+          { line: 1, at: 1.2, mark: 'vossberg', color: '#e08236' },
+        ],
+        lines: [
+          ['varga', "Since the Undercroft burned, Holm's battalion and the armor have pushed up to the edge of Vossberg from the south."],
+          ['varga', "And at dawn the 3rd Airborne dropped on the Hohenbrücke, the bridge north of the city. The ring is closed."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sefa', set: 'apron',
+        lines: [
+          ['sefa', "Dunmore, 3rd Airborne, on the bridge. We're dug in, Kestrel, but we're light, and every gun on the citadel hill can reach us."],
+          ['sefa', "Break the citadel and they've nothing left to hold the city with."],
+        ],
+      },
+      {
+        type: 'talk', who: 'holm', set: 'dugout',
+        lines: [
+          ['holm', "My battalion goes into the streets at 1500. Every ruin in Vossberg has a gun in it, and there are flak towers in the parks."],
+          ['holm', "They'll be shooting at you, not us, if you're loud enough about it."],
+        ],
+      },
+      {
+        type: 'map', view: 'city', front: 'ring', caption: 'OPERATION VOSSBERG FALLS',
+        fx: [
+          { at: 0.3, route: [[178.5, 23.5], [177, 19.5], [175, 15.5], [173, 11], [171.5, 8], [172, 5]], dur: 4,
+            stops: [[1, 'THE PARKS', 'right'], [2, 'OLD TOWN', 'right'], [4, 'THE BRIDGE', 'left'], [5, 'THE CITADEL', 'right']] },
+          { at: 0.6, unit: 'para', p: [169, 7], side: 'us' },
+        ],
+        lines: [
+          ['varga', "Operation Vossberg Falls. Through the parks and the old town, up the Kaiserallee to the bridge, and the citadel at the far end."],
+          ['varga', "It's a long run and the supply flights will be up the whole way. You fly alone."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'ring',
+        lines: [['varga', "Gyrfalcon is still out there somewhere, Kestrel. Keep your eyes open. Wheels up at 1500."]],
       },
     ],
   },
@@ -1438,11 +1778,11 @@ const Scene = {
     const view = MAP_VIEWS[sh.view];
     if (Array.isArray(sh.front)) {
       const [a, b, at, dur = 0.9] = sh.front;
-      g.drawImage(WarMap.base(sh.view, b), 0, 0);
+      g.drawImage(WarMap.base(sh.view, b, sh.show), 0, 0);
       const p = (c.t - at) / dur;
-      if (p < 1) this.dissolve(g, { getImageData: () => WarMap.base(sh.view, a).getContext('2d').getImageData(0, 0, SCENE_W, SCENE_H) }, Math.max(0, p), 'front');
+      if (p < 1) this.dissolve(g, { getImageData: () => WarMap.base(sh.view, a, sh.show).getContext('2d').getImageData(0, 0, SCENE_W, SCENE_H) }, Math.max(0, p), 'front');
     } else {
-      g.drawImage(WarMap.base(sh.view, sh.front), 0, 0);
+      g.drawImage(WarMap.base(sh.view, sh.front, sh.show), 0, 0);
     }
     for (const f of sh.fx || []) {
       const t0 = c.lineT[f.line || 0];
@@ -1566,6 +1906,18 @@ const Scene = {
         break;
       case 'fuel':
         rect(-4, -5, 9, 11, ink); rect(-3, -4, 7, 9, col); rect(-1, -3, 3, 7, ink); rect(-1, -3, 3, 1, col); rect(-1, 0, 2, 1, col);
+        break;
+      case 'para':
+        // a canopy over a man
+        rect(-6, -6, 13, 4, ink); rect(-5, -5, 11, 2, col);
+        rect(-5, -3, 1, 4, ink); rect(5, -3, 1, 4, ink); rect(-2, 0, 5, 6, ink); rect(-1, 1, 3, 4, col);
+        break;
+      case 'heli':
+        rect(-7, -5, 15, 3, ink); rect(-6, -4, 13, 1, col);
+        rect(-3, -3, 7, 7, ink); rect(-2, -2, 5, 5, col); rect(3, 0, 6, 3, ink); rect(4, 1, 4, 1, col);
+        break;
+      case 'beacon':
+        rect(-2, -2, 5, 5, ink); rect(-1, -1, 3, 3, Math.floor(performance.now() / 300) % 2 ? '#fff6d6' : col);
         break;
     }
   },

@@ -171,6 +171,7 @@ function drawBottomBar(ctx, G, p) {
 
   // ---- the mission's own overlays (Lantern: camera frame, recon sites, Owl markers)
   if (M.drawHud) M.drawHud(ctx, G);
+  if (G.owlWarns.length) drawOwlWarns(ctx, G);
 
   // ---- health bar for the boss or a set-piece target (the mission decides)
   let ry = 25;

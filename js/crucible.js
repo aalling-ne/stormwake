@@ -383,21 +383,21 @@ function placeCrucible(m, seed) {
   cluster(CR_HALL, X(3160, R.range(0.35, 0.6)), 3160, { tag: null, flip: R.chance(0.5) });
   cluster(CR_DEPOT, X(3480, R.range(0.55, 0.8)), 3480, { flip: true });
   guns([
-    ['aa', 565, 1680], ['bunker', 0.9, 1930], ['flak', 38, 2160], ['tank', 0.08, 2320], ['sam', 565, 2480],
-    ['aa', 0.92, 2650], ['tank', 0.06, 2880], ['flak', 565, 3000], ['bunker', 0.1, 3300], ['aa', 38, 3420],
-    ['htank', 0.92, 3570], ['sam', 565, 3700],
+    ['aa', 565, 1680], ['bunker', 0.9, 1930], ['flak', 38, 2160], ['htank', 0.08, 2320], ['sam', 565, 2480],
+    ['aa', 0.92, 2650], ['htank', 0.06, 2880], ['flak', 565, 3000], ['ftower', 0.1, 3300], ['aa', 38, 3420],
+    ['htank', 0.92, 3570], ['sam', 565, 3700], ['hailstorm', 38, 2560], ['hailstorm', 565, 3250],
   ], 'garrison');
   // armor on the Vossberg road, coming out to meet you
   const column = (d0, kinds) => kinds.forEach((k, i) =>
     add(k, 0, d0 + i * 50, { road: true, dir: -1, speed: 13, lane: i % 2 ? 5 : -5, tag: k === 'truck' ? null : 'garrison' }));
-  column(1900, ['truck', 'tank', 'truck']);
-  column(2750, ['tank', 'flak', 'truck']);
-  column(3350, ['htank', 'truck', 'tank']);
+  column(1900, ['truck', 'htank', 'truck']);
+  column(2750, ['tank', 'hailstorm', 'flak']);
+  column(3350, ['htank', 'truck', 'htank']);
 
   // --- the gasworks
   cluster(CR_HOLDERS, X(4560, 0.5) + R.range(-30, 30), 4570);
   cluster(CR_HOLDERS, X(4960, 0.5) + R.range(-30, 30), 4960);
-  guns([['flak', 38, 4480], ['aa', 565, 4640], ['flak', 565, 4920], ['bunker', 38, 5060]], 'garrison');
+  guns([['flak', 38, 4480], ['aa', 565, 4640], ['ftower', 565, 4920], ['bunker', 38, 5060], ['hailstorm', 38, 4780]], 'garrison');
 
   // --- the foundry district
   cluster(CR_HALL, X(8010, R.range(0.3, 0.5)), 8020);
@@ -408,9 +408,9 @@ function placeCrucible(m, seed) {
   cluster(CR_SMELTER, X(9740, R.range(0.4, 0.6)), 9740);
   cluster(CR_HALL, X(10130, R.range(0.5, 0.7)), 10130, { flip: true });
   guns([
-    ['flak', 565, 7960], ['aa', 38, 8200], ['htank', 0.95, 8470], ['bunker', 38, 8660], ['flak', 565, 8900],
-    ['sam', 38, 9110], ['aa', 565, 9310], ['htank', 0.05, 9580], ['flak', 38, 9860], ['aa', 565, 10060],
-    ['bunker', 0.92, 10280],
+    ['flak', 565, 7960], ['aa', 38, 8200], ['htank', 0.95, 8470], ['ftower', 38, 8660], ['flak', 565, 8900],
+    ['sam', 38, 9110], ['hailstorm', 565, 9310], ['htank', 0.05, 9580], ['ftower', 38, 9860], ['aa', 565, 10060],
+    ['bunker', 0.92, 10280], ['hailstorm', 38, 8380], ['sam', 565, 9700],
   ], null);
 
   // --- the power station
@@ -418,7 +418,7 @@ function placeCrucible(m, seed) {
   cluster(CR_TURBINES, X(11400, R.range(0.35, 0.65)), 11400);
   cluster(CR_COOLING, X(11700, R.range(0.35, 0.65)), 11710);
   cluster(CR_TURBINES, X(11920, R.range(0.35, 0.65)), 11920);
-  guns([['flak', 38, 11040], ['sam', 565, 11200], ['aa', 38, 11460], ['flak', 565, 11580], ['aa', 38, 11800], ['aa', 565, 11900]], null);
+  guns([['ftower', 38, 11040], ['sam', 565, 11200], ['aa', 38, 11460], ['ftower', 565, 11580], ['hailstorm', 38, 11800], ['aa', 565, 11900], ['flak', 565, 11300]], null);
   return finish();
 }
 
@@ -436,16 +436,19 @@ function crucibleScript() {
   // --- the outskirts and the outer works
   S.push({ d: 0, banner: true });
   brief(30, 'control', "Kestrel One, Harrow Control. Below you is Vossberg, where the Directorate casts its heavy armor. The garrison is dug in. Burn the works.");
-  wave(700, { type: 'cross', left: true, n: 5 });
+  brief(300, 'tinker', "On your wing, Lead. They've had nine days to dig in since the Kessel fell. Expect it thick.");
+  wave(700, { type: 'cross', left: true, n: 6 });
   chat(820, 'enemy', 'Works garrison, stand to! Enemy jet over the south gate!');
   wave(1050, { type: 'column', x: 160, n: 4 });
   wave(1300, { type: 'hover', xs: [170, 430], drop: 'repair' });
   chat(1500, 'enemy', 'All posts, hold your ground. Command says reinforcements are on the way.');
-  wave(1700, { type: 'uturn', left: false, n: 5 });
+  wave(1700, { type: 'uturn', left: false, n: 6 });
+  wave(2100, { type: 'vulture', xs: [190] });
   chat(1800, 'bram', "Those fuel tanks go up like fireworks, Lead. Light one and they should all blow.");
   wave(1950, { type: 'transport', x: 300, drop: 'ammoMain', escorts: true });
   wave(2300, { type: 'lancer', xs: [180, 420] });
-  wave(2600, { type: 'sine', x: 300, n: 5 });
+  wave(2600, { type: 'sine', x: 300, n: 6 });
+  wave(2750, { type: 'lancer', xs: [150, 300, 450] });
   chat(2700, 'enemy', "Where are those reinforcements? We can't hold the outer works much longer!");
   wave(2850, { type: 'bomber', x: 420, drop: 'repair' });
 
@@ -453,7 +456,8 @@ function crucibleScript() {
   brief(3050, 'varga', 'Gasworks dead ahead, Kestrel. Those holders feed every furnace in Vossberg. Take them out.');
   wave(3650, { type: 'uturn', left: true, n: 5 });
   wave(3950, { type: 'hover', xs: [180, 420] });
-  wave(4300, { type: 'cross', left: false, n: 5 });
+  wave(4150, { type: 'vulture', xs: [170, 430] });
+  wave(4300, { type: 'cross', left: false, n: 6 });
   chat(4450, 'enemy', "Gasworks to Command, he's burning the holders! Where is our air cover?");
   wave(4550, { type: 'column', x: 440, n: 4 });
   chat(4750, 'enemy', "Command says help is coming. One aircraft. They're sending us one aircraft!");
@@ -470,18 +474,21 @@ function crucibleScript() {
   wave(7950, { type: 'lancer', xs: [180, 420] });
   wave(8200, { type: 'ace', side: 'L' });
   wave(8450, { type: 'transport', x: 170, drift: 3, drop: 'ammoSpecial', escorts: true });
-  wave(8700, { type: 'uturn', left: false, n: 5 });
+  wave(8700, { type: 'uturn', left: false, n: 6 });
+  wave(8850, { type: 'vulture', xs: [420] });
   wave(9000, { type: 'ace', side: 'BR' });
   wave(9250, { type: 'bomber', x: 230, escorts: true, drop: 'repair' });
 
   // --- the power station
   brief(9600, 'control', 'Vossberg power station is next. Drop the cooling towers and the turbine halls, and the whole works goes cold.');
   wave(9700, { type: 'ace', side: 'L' });
-  wave(10200, { type: 'sine', x: 300, n: 5 });
+  wave(10200, { type: 'sine', x: 300, n: 6 });
+  wave(10350, { type: 'vulture', xs: [180, 420] });
   wave(10450, { type: 'hover', xs: [180, 420], drop: 'repair' });
   chat(10600, 'enemy', "Power station to Gyrfalcon! He's going for the turbines. Get him off us!");
   wave(10750, { type: 'lancer', xs: [160, 440] });
-  wave(11100, { type: 'cross', left: false, n: 5 });
+  wave(11100, { type: 'cross', left: false, n: 6 });
+  wave(11250, { type: 'lancer', xs: [160, 300, 440] });
   wave(11350, { type: 'ace', side: 'BL' });
 
   // --- Gyrfalcon comes down to fight
@@ -507,12 +514,18 @@ const CRUCIBLE_ZONES = [
 // Gyrfalcon. His health lives in Game.ace, so damage from the flybys carries
 // into the duel (but the flybys can only take him down to 85%).
 // ---------------------------------------------------------------------------
-const ACE_HP = 520;
+const ACE_HP = 680;
 const ACE_WARN = 1.8;   // seconds of warning before a tracked pass
 const ACE_CALLS = {
   L: 'Gyrfalcon, inbound from your left!', R: 'Gyrfalcon, coming in from the right!',
   BL: "He's on your six, Lead! Low left!", BR: "He's on your six, Lead! Low right!",
 };
+
+// Crucible: Tinker flies on your wing (Act III, until Iron Tide)
+function crucibleInit(G) {
+  aceInit(G);
+  wingInit(G);
+}
 
 function aceInit(G) {
   G.ace = { hp: ACE_HP, max: ACE_HP, passes: 0, tracked: false, duel: null, calls: 0, calledSix: false };
@@ -601,8 +614,8 @@ function launchAce(P, first = false) {
     rot: headingOf(P.P1[0] - P.P0[0], P.P1[1] - P.P0[1]), bank: 0, vx: 0, vy: 0,
   });
   Sfx.flyby();
-  if (k === 2) G.later(1.6, () => G.say('ace', 'Kestrel. They tell me you fly a Shrike. So do I.', 'chatter'));
-  if (k === 5) G.later(1.6, () => G.say('ace', "Still flying? Good. I'd hate for this to be easy.", 'chatter'));
+  const lines = A.lines || { 2: 'Kestrel. They tell me you fly a Shrike. So do I.', 5: "Still flying? Good. I'd hate for this to be easy." };
+  if (lines[k]) G.later(1.6, () => G.say('ace', lines[k], 'chatter'));
 }
 
 function aceFlybyAI(e, dt) {
@@ -634,6 +647,13 @@ function aceFire(e, kind) {
   if (kind === 'missiles') {
     if (e.y > p.y - 100) return;   // never into your back
     for (const k of [-1, 1]) launchMissile(e.x + c * 18 * k, e.y + s * 18 * k, aim + k * 0.5);
+    // hurt in the duel, he ripples a second pair off the outer rails
+    if (e.duel && G.ace.hp / G.ace.max < 0.8 && !e.noSecond) {
+      G.later(0.35, () => {
+        if (e.dead || e.state !== 'fight' || G.state !== 'play') return;
+        for (const k of [-1, 1]) launchMissile(e.x + Math.cos(e.rot) * 24 * k, e.y + Math.sin(e.rot) * 24 * k, aimFrom(e.x, e.y) + k * 0.9);
+      });
+    }
   } else if (kind === 'flak') {
     // one shell where you are; in the duel a second where you're heading
     flakShell(e.x, e.y, p.x, p.y, 300, 10);
@@ -696,8 +716,10 @@ function aceDamage(e, dmg) {
   const G = Game, A = G.ace;
   if (!A || e.invuln) return;
   e.flash = 0.05;
-  const floor = e.duel ? 0 : A.max * 0.85;
+  const floor = e.duel ? 0 : A.max * (A.passFloor ?? 0.85);
   A.hp = Math.max(Math.min(floor, A.hp), A.hp - dmg);
+  // fully armed (Eyrie) the mission decides what each loss of health does
+  if (A.full) { if (A.onHit) A.onHit(e); return; }
   if (e.duel && A.hp <= A.max * 0.5) aceRetreat(e);
 }
 
@@ -777,7 +799,7 @@ function aceAttack(e, dt) {
   }
   e.atkT -= dt;
   if (e.atkT > 0 || e.burst > 0) return;
-  e.atkT = (A.hp / A.max < 0.75 ? 1.35 : 1.7) / G.diff;
+  e.atkT = (A.hp / A.max < 0.75 ? 1.12 : 1.42) * (A.rate || 1) / G.diff;
   const kind = ACE_PATTERN[e.atk++ % ACE_PATTERN.length];
   if (kind === 'strafe') {
     e.strafeT = 1.3; e.streamT = 0.25;

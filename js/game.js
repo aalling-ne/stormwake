@@ -22,7 +22,7 @@ const Game = {
     const placed = M.place(this.map, this.seed);
     this.ground = placed.filter(o => !o.friend);
     this.friends = placed.filter(o => o.friend);
-    this.escorts = []; this.strikes = []; this.wing = null; this.lit = 0; this.lights = []; this.hazards = [];
+    this.escorts = []; this.strikes = []; this.wing = null; this.lit = 0; this.lights = []; this.hazards = []; this.owlWarns = [];
     this.vigil = this.ground.find(o => o.kind === 'destroyer');
     this.train = null; this.ace = null; this.aceWarn = null;
     this.objectives = buildObjectives(this.ground, M.objectives, this.friends);
@@ -38,7 +38,7 @@ const Game = {
     this.radar = frameVal(this.loadout.frame, 'radar') > 0;
     this.aimList = [];
     this.pBullets = []; this.eBullets = []; this.air = []; this.pickups = [];
-    this.pMissiles = []; this.bombs = []; this.beams = []; this.pOrd = []; this.zaps = [];
+    this.pMissiles = []; this.bombs = []; this.beams = []; this.pOrd = []; this.zaps = []; this.fires = []; this.marks = [];
     this.empT = 0; this.empFlash = 0;
     this.player = makePlayer(this.loadout);
     this.smokers = []; this.timers = []; this.heldWaves = [];
@@ -46,7 +46,7 @@ const Game = {
     this.stats = { score: 0, credits: 0, airKills: 0, groundKills: 0, shots: 0, hits: 0 };
     this.radio = { queue: [], cur: null };
     this.banner = null; this.notice = null;
-    this.flags = {};
+    this.flags = {}; this.failReason = null;
     // enemy fire rate, tuned per mission (both are 1 for now)
     this.diff = M.diff;
     // the difficulty setting scales the damage the player takes
@@ -207,7 +207,8 @@ const Game = {
     const armorBonus = won ? Math.round(this.player.armor * 3 * this.hazard) : 0;
     // a lost aircraft is paid nothing: combat pay and bonuses are forfeit
     UI.showDebrief({
-      won, sortie: this.sortie, mission: this.mission, difficulty: this.difficulty, mode: this.mode || 'campaign', stats: this.stats, objs, bonus, armorBonus,
+      won, failed: won ? null : this.failReason || null,
+      sortie: this.sortie, mission: this.mission, difficulty: this.difficulty, mode: this.mode || 'campaign', stats: this.stats, objs, bonus, armorBonus,
       total: won ? this.stats.credits + bonus + armorBonus : 0,
       accuracy: this.stats.shots ? this.stats.hits / this.stats.shots : 0,
       armor: this.player.armor,
@@ -252,9 +253,11 @@ const Game = {
     updatePlayerBullets(dt);
     // missiles and bombs do half damage to bosses (weapons.js, onBoss)
     viaRack('main', () => updatePlayerMissiles(dt));
-    viaRack('special', () => { updateOrdnance(dt); updateBombs(dt); });
+    viaRack('special', () => { updateOrdnance(dt); updateBombs(dt); updateFires(dt); });
     updateBeams(dt);
     updateEnemyBullets(dt);
+    updateMarks(dt);
+    tickOwlWarns(this, dt);
     updateEmp(dt);
     if (this.mission.update) this.mission.update(this, dt);
     this.collide();
@@ -398,12 +401,15 @@ const Game = {
     ctx.setTransform(PX, 0, 0, PX, Render.ox, Render.oy);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     Terrain.draw(ctx, this.rcam);
+    if (this.mission.drawUnder) this.mission.drawUnder(ctx, this);
     FX.draw(ctx, 'ground');
     for (const f of this.friends) if (f.active) drawFriend(ctx, f);
     for (const o of this.ground) if (o.active) drawGround(ctx, o);
     if (this.mission.drawGround) this.mission.drawGround(ctx, this);
+    drawFires(ctx);
     FX.draw(ctx, 'low');
     drawPickups(ctx);
+    drawMarks(ctx);
     drawBombs(ctx);
     for (const e of this.air) drawAirShadow(ctx, e);
     drawEscortShadows(ctx);

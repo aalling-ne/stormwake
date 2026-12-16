@@ -407,6 +407,20 @@ const Sfx = (() => {
       tone('sine', 1500, 700, 0.22, 0.07, t);
       tone('sine', 1500, 700, 0.22, 0.05, t + 0.26);
     },
+    // a volley lock painted: a bright chirp, higher with each lock
+    paint(p) {
+      if (!live()) return;
+      const t = ac.currentTime;
+      tone('square', 1300 + 900 * p, 2200 + 900 * p, 0.05, 0.025, t);
+    },
+    // napalm splashing: a soft heavy whoomp and a crackle
+    napalm() {
+      if (!live() || !ok('napalm', 120)) return;
+      const t = ac.currentTime;
+      noise(0.5, 'lowpass', 500, 0.7, 0.28, t);
+      tone('sine', 110, 40, 0.35, 0.12, t);
+      noise(0.35, 'bandpass', 2600, 1.2, 0.06, t + 0.08);
+    },
     // a radar lock building on you: a short beep, higher as it closes
     lock(p) {
       if (!live()) return;

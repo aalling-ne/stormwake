@@ -27,6 +27,13 @@ const CAMPAIGN = [
   { mission: 'tripwire', act: 'Act II', actN: 2, actName: 'The Kessel Line', scene: 'tripwire' },
   { mission: 'breakthrough', act: 'Act II', actN: 2, actName: 'The Kessel Line', scene: 'breakthrough' },
   { mission: 'crucible', act: 'Act III', actN: 3, actName: 'Vossberg', scene: 'vossberg' },
+  { mission: 'smokestack', act: 'Act III', actN: 3, actName: 'Vossberg', scene: 'smokestack' },
+  { mission: 'eyrie', act: 'Act III', actN: 3, actName: 'Vossberg', scene: 'eyrie' },
+  { mission: 'lockstep', act: 'Act III', actN: 3, actName: 'Vossberg', scene: 'lockstep' },
+  { mission: 'irontide', act: 'Act III', actN: 3, actName: 'Vossberg', scene: 'irontide' },
+  { mission: 'lifeline', act: 'Act III', actN: 3, actName: 'Vossberg', scene: 'lifeline' },
+  { mission: 'undercroft', act: 'Act III', actN: 3, actName: 'Vossberg', scene: 'undercroft' },
+  { mission: 'vossbergfalls', act: 'Act III', actN: 3, actName: 'Vossberg', scene: 'vossbergfalls' },
 ];
 const ACT_NAMES = ['', 'Act I', 'Act II', 'Act III', 'Act IV', 'Act V'];
 // Hazard pay: objective bonuses and the intact-airframe bonus are multiplied
@@ -52,13 +59,18 @@ const SHOP = [
   { id: 'bombs', price: 5500 },
   { id: 'firesup', price: 6000, system: true },
   { id: 'auto', price: 6500 },
-  { id: 'pulse', price: 9000 },
   // Act II
   { id: 'flak', price: 9000, act: 2 },
   { id: 'jdam', price: 10000, act: 2 },
   { id: 'micro', price: 12000, act: 2 },
   { id: 'moab', price: 15000, act: 2 },
+  // Act III
+  { id: 'napalm', price: 22000, act: 3 },
+  { id: 'rotary', price: 24000, act: 3 },
+  { id: 'volley', price: 25000, act: 3 },
+  { id: 'ecm', price: 26000, act: 3, system: true },
   // Act IV
+  { id: 'pulse', price: 34000, act: 4 },
   { id: 'rail', price: 38000, act: 4 },
   { id: 'hammer', price: 40000, act: 4 },
   { id: 'arc', price: 42000, act: 4 },
@@ -83,6 +95,17 @@ const SYSTEMS = {
     shopQuip: "Plumbed in. Next time you're on fire, give it a few seconds and she'll put herself out.",
     cap: 25, rate: 1, delay: 3,
     rows() { return [['Repairs up to', this.cap / 100, `${this.cap}% armor, no higher`], ['Rate', this.rate / 3, `${this.rate}% a second, ${this.delay}s after a hit`]]; },
+  },
+  ecm: {
+    name: 'ECM pod', short: 'ECM', tag: 'Jams guided missiles at launch', tier: 3,
+    desc: "A jamming pod under the belly. Every guided missile fired at you has a one-in-three chance of losing its lock the moment it leaves the rail: it wanders off on its own and burns out. It won't fool the marked missiles they send after ground units. Always on once fitted.",
+    quip: "Hums like a fridge and makes their seekers see ghosts. Don't ask me how; Tinker wired it.",
+    shopQuip: "ECM's bolted on. One in three of their seekers won't know where you are. The other two will.",
+    chance: 1 / 3, wing: false,
+    rows() {
+      return [['Jams', this.chance, this.chance >= 0.5 ? 'One guided missile in two' : 'One guided missile in three'],
+        ['Covers', this.wing ? 1 : 0.5, this.wing ? 'You and Tinker' : 'You only']];
+    },
   },
   pdl: {
     name: 'Point-defence laser', short: 'PD LASER', tag: 'Shoots down missiles near you', tier: 5,

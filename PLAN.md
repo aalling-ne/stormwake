@@ -75,18 +75,18 @@ The five acts:
 | 11 | **Tripwire** (built) | Escort Marrick's engineers up the Tarn road and hold the crossing while they bridge the Kessel. Boss: the *Thresher* jet-lift gunship. | A friendly column the camera follows, which halts at obstacles you clear. Demolition trucks and boats with edge warnings, mortar pits. |
 | 12 | **Breakthrough** (built, long haul) | Close air support as nine Republic tanks break the line: the Kessel belt, the reserve line, the Mammoth counterattack, Halden, Grau airfield, the Kessel heights. Boss: the *Warden*, the Directorate's new gun (the Ostara's lane and cone, faster), armored except when its shutters open to fire, buttoning up for fighter surges at 67% and 33%. | Friendly armor in line abreast for the whole mission; anti-tank guns; Mammoth super-heavy tanks whose aim you can spoil. End of Act II. |
 
-**Act III: Vossberg** (the industrial heart)
+**Act III: Vossberg** (the industrial heart) — all built
 
 | # | Mission | What happens | New things |
 | --- | --- | --- | --- |
 | 13 | **Crucible** (built) | Burn the Vossberg works. Gyrfalcon's flybys and VTOL duel. | Chain reactions, the ace. |
-| 14 | Smokestack | Night raid on the rail yards and the synthetic-fuel plant. | Night and chain reactions together; Flakturm towers. |
-| 15 | Eyrie | Raid Gyrfalcon's mountain airbase. He launches fully armed. | Full-length ace duel; Sabre interceptors as his wing. |
-| 16 | Lockstep | Blow the Mittel canal's lock gates to strand the barge convoys. | The water drops as gates fall; armored barges. |
-| 17 | Iron Tide (long haul) | The Directorate's last offensive: a land battleship crossing the plains. | Multi-part rolling boss. Tinker is shot down. |
-| 18 | Lifeline | Alone. Cover the rescue helicopter to Tinker's crash site and hold until it lifts. | Solo mission; protect a fixed position against closing armor. |
-| 19 | Undercroft | The factory under the Vossberg hills. Blast doors open to launch things. | First prototype laser turret. |
-| 20 | Vossberg Falls | The city's flak towers and last garrison. Gyrfalcon is ordered north mid-fight. Dr. Sand defects. | End of Act III. |
+| 14 | **Smokestack** (built) | Night raid on the Ostbahn yards and the Leuna synthetic-fuel plant. Boss: the *Cauldron*, a hydrogenation block with three flare stacks that burn down marked lanes. | Night and chain reactions together; flak towers (Flakturm). |
+| 15 | **Eyrie** (built) | Raid Gyrfalcon's mountain airbase: catch the Sabres on the runway, wreck the field and the shelters. He launches fully armed for a duel to the finish and ejects. | Full-length ace duel with wingmen; Sabre interceptors. |
+| 16 | **Lockstep** (built) | Break the Mittel canal's lock gates to strand the barge convoys. Boss: the ironclad *Ironside* in the summit lock, armored until the chamber is drained. | Pounds that drain as gates fall; barges. |
+| 17 | **Iron Tide** (built, long haul) | The Directorate's last offensive across the Orlen plain. Boss: the *Behemoth*, a land battleship on four tracks. | Multi-part rolling boss with marked shell landings. Tinker is shot down. |
+| 18 | **Lifeline** (built) | Alone. Cover the rescue helicopter Dustoff One to Tinker's crash site and hold the clearing for 75 seconds until it lifts. | Solo mission; protect a fixed position against closing hunter tanks and mortars. A lost helicopter fails the mission. |
+| 19 | **Undercroft** (built) | The weapons works under the Vossberg hills: blast doors open to launch missiles, fighters and tanks. Boss: the *Argus* laser, which can only be hurt while it vents. | First prototype laser; armored doors with a firing window. |
+| 20 | **Vossberg Falls** (built) | The city's flak towers and last garrison. Gyrfalcon is recalled north mid-fight. Dr. Sand defects: cover her staff car to the bridge. Boss: the *Citadel*'s radar-laid box barrages. | End of Act III. A lost staff car fails the mission. |
 
 **Act IV: Northlight** (the Aurora programme)
 
@@ -116,8 +116,8 @@ The five acts:
 
 In today's build the campaign runs **Saltline → Holloway → Undertow → Greywater → Anvil →
 Switchback → Lantern → Long Guns → Highwater → Thunderhead → Tripwire → Breakthrough →
-Crucible**, numbered 1–13. Acts I and II are complete, and Crucible opens Act III (its scene
-closes Act II). Campaign progress is saved as the list of missions won, so a mission added
+Crucible → Smokestack → Eyrie → Lockstep → Iron Tide → Lifeline → Undercroft → Vossberg
+Falls**, numbered 1–20. Acts I, II and III are complete (Crucible's scene closes Act II). Campaign progress is saved as the list of missions won, so a mission added
 in the middle of the order (as Lantern was) becomes the next one for a pilot who has already
 flown past that point.
 
@@ -202,23 +202,28 @@ dangerous or that fight back hard (about ¢2–3 per hit point). Bosses pay ¢90
 
 Rule of thumb: **a new weapon costs one to two missions' pay in the act it arrives.** Items come
 into stock when the campaign reaches their act and stay there. Prices for built items are in the
-game now. Act III gets three new items (proposed below), so every act from II on brings new stock.
+game now. Every act from II on brings new stock.
 
 | Act | Guns | Main weapon | Special weapon | Systems | Total |
 | --- | --- | --- | --- | --- | --- |
-| I | Double gun ¢1,500, heavy gun ¢3,500, auto-gun ¢6,500, pulse laser ¢9,000 | Scatter rockets ¢4,000, heatseekers ¢4,500 | Rocket pods ¢4,500, unguided bombs ¢5,500 | Flares ¢5,000, fire suppression ¢6,000 | ¢50,000 |
+| I | Double gun ¢1,500, heavy gun ¢3,500, auto-gun ¢6,500 | Scatter rockets ¢4,000, heatseekers ¢4,500 | Rocket pods ¢4,500, unguided bombs ¢5,500 | Flares ¢5,000, fire suppression ¢6,000 | ¢41,000 |
 | II | | Flak cannon ¢9,000, micro-missiles ¢12,000 | JDAM ¢10,000, MOAB ¢15,000 | | ¢46,000 |
-| III (proposed) | Rotary cannon ¢24,000 | | Napalm ¢22,000 | ECM pod ¢26,000 | ¢72,000 |
-| IV | Rail cannon ¢38,000 | Arc projector ¢42,000 | Hammerfall ¢40,000 | | ¢120,000 |
+| III | Rotary cannon ¢24,000 | Volley missiles ¢25,000 | Napalm ¢22,000 | ECM pod ¢26,000 | ¢97,000 |
+| IV | Pulse laser ¢34,000, rail cannon ¢38,000 | Arc projector ¢42,000 | Hammerfall ¢40,000 | | ¢154,000 |
 | V | | Hunter drones ¢60,000 | EMP burst ¢55,000 | Point-defence laser ¢45,000 | ¢160,000 |
 
-Proposed Act III items:
+Act III items (built):
 
-- **Rotary cannon (gun):** takes a second to spin up, then out-damages everything before the rail cannon; heats fast.
+- **Rotary cannon (gun):** takes a second to spin up, then out-damages everything before the rail cannon; heats fast (about 10 seconds at full speed).
+- **Volley missiles (main):** hold to paint up to four aircraft, let go to fire a missile at each. 16 missiles, 72 damage.
 - **Napalm (special):** canisters that lay a strip of fire; ground units in it burn for 4 seconds.
 - **ECM pod (system):** one guided missile in three fired at you loses its lock at launch.
 
-### Weapon upgrades (built, except for the Act III items)
+The **pulse laser** moved from Act I (¢9,000) to Act IV (¢34,000) and was rebuilt to match: it
+hits the first thing in line instantly for 4.6 damage, about 16 pulses a second (about 77 damage
+a second), and overheats in about 12 seconds. A pilot who bought it before keeps it.
+
+### Weapon upgrades (built)
 
 Each weapon gets **two upgrades**, each priced at 30–80% of the weapon's base price. An upgrade
 comes into stock with its weapon and can be bought once the weapon is owned. The starting kit is
@@ -233,7 +238,7 @@ Built as in the tables below, except:
 - Tight-turn fins also widen the heatseekers' lock cone by 20%.
 - HE warheads also make the blast 30% bigger on screen.
 - JDAM twin release fires 8 pairs (16 bombs) instead of 10 singles.
-- The rotary cannon, napalm and ECM pod aren't built, so their upgrades aren't either.
+- Volley missiles: *Wide scan* (paints up to 6 targets over a wider cone, ¢12,500) and *Deep rails* (22 missiles, ¢10,000).
 
 **Guns**
 
@@ -243,7 +248,7 @@ Built as in the tables below, except:
 | Double gun (¢1,500) | Converged mounts: streams meet at mid-screen, +15% damage, ¢700 | Long barrels: rounds 25% faster, ¢1,000 |
 | Heavy gun (¢3,500) | AP shells: each shell goes through one target, ¢1,750 | Quick-change barrels: 25% less heat, ¢1,400 |
 | Auto-gun (¢6,500) | Wide gimbal: tracks 25° either side instead of 15°, ¢3,000 | Radar lead: aims ahead of moving targets, ¢4,500 |
-| Pulse laser (¢9,000) | Focusing lens: +25% damage, ¢5,400 | Coolant loop: 30% less heat, ¢4,500 |
+| Pulse laser (¢34,000, Act IV) | Focusing lens: +25% damage, ¢13,600 | Coolant loop: 30% less heat, ¢11,900 |
 | Rotary cannon (¢24,000) | Pre-spun: spin-up 1.0 s → 0.4 s, ¢9,600 | Linked belts: +20% rate of fire, ¢16,800 |
 | Rail cannon (¢38,000) | Capacitor bank: fires 25% faster, ¢15,000 | Overcharge: +35% damage, ¢26,000 |
 
@@ -315,11 +320,13 @@ in about ten missions, and then keeps paying.
 
 | By the end of | Pay so far | In stock so far (weapons, their upgrades, airframe) | Share affordable |
 | --- | --- | --- | --- |
-| Act I | ~¢32k | ~¢120k | about a quarter |
-| Act II | ~¢150k | ~¢340k | under half |
-| Act III | ~¢310k | ~¢620k | about half |
-| Act IV | ~¢520k | ~¢980k | about half |
-| Act V | ~¢780k | ~¢1.29M | about 60% |
+| Act I | ~¢32k | ~¢100k | about a third |
+| Act II | ~¢150k | ~¢320k | under half |
+| Act III | ~¢310k | ~¢665k | just under half |
+| Act IV | ~¢520k | ~¢1.03M | about half |
+| Act V | ~¢780k | ~¢1.34M | about 60% |
+
+(Updated for the Act III items and the pulse laser's move to Act IV.)
 
 Nobody buys everything in one campaign. A player who settles on one or two favourites per rack
 can fully upgrade them and buy most of the airframe by the finale. Everything together would
@@ -347,7 +354,7 @@ Systems are fitted to the jet and don't take a weapon rack. Every owned system i
   3 seconds after the last hit, up to 25%.
 - **Point-defence laser** (built, Act V): zaps the nearest guided missile within 200 units every
   0.8 seconds.
-- **ECM pod** (proposed, Act III): see above.
+- **ECM pod** (built, Act III): see above.
 
 ## Friendlies and strikes (built)
 
@@ -390,7 +397,13 @@ fighters making a run, boats, or marked missiles that you shoot down.
    double-gun upgrades, deep pods, extra bomblet racks, plating I and the magnet). With that kit
    the simulated medium pilot on Normal wins most runs, and the strong pilot on Veteran wins
    about 0–2 in 6.
-4. **Next:** Act III items (rotary cannon, napalm, ECM pod) and Act III missions 14–20. Crucible
-   (13) is built; it was made early and should be retuned to sit after Breakthrough.
-5. Acts IV and V.
+4. **Done:** Act III: the rotary cannon, volley missiles, napalm and the ECM pod, the pulse laser
+   moved to Act IV, Crucible toughened to follow Breakthrough, missions 14–20 (*Smokestack*,
+   *Eyrie*, *Lockstep*, *Iron Tide*, *Lifeline*, *Undercroft*, *Vossberg Falls*), each with its
+   scene. Missions can now fail outright when a protected unit is lost (*Mission failed* in the
+   debrief). Act III is tuned against an Act III kit (rotary cannon, volley missiles, napalm,
+   flares and ECM, a few upgrades, plating II and ammo bays I): with it the simulated medium pilot
+   on Normal wins nearly every run. With the early Act II kit it wins about half, and loses most
+   of Lifeline, Undercroft and Vossberg Falls.
+5. **Next:** Acts IV and V. The scene that closes Act III belongs before Act IV's first mission.
 6. Throughout: sound pass, and a balance pass on Veteran and Ace against the newer kit.

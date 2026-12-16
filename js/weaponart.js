@@ -105,6 +105,28 @@ function vCanister(g, x, y, s = 1) {
   g.fillStyle = '#e3c24e'; g.fillRect(-3.8, -10, 7.6, 1.4);
   g.restore();
 }
+// a long rail with four missile noses peeking out of its front
+function vVolleyRail(g, x, y, n = 2) {
+  g.beginPath(); g.roundRect(x - 3.2, y - 6, 6.4, 13, 1.6); fillStroke(g, '#383a35', '#1b1d1a', 0.5);
+  for (const dx of [-1.5, 1.5]) for (let k = 0; k < n; k++) {
+    g.beginPath(); g.roundRect(x + dx - 0.9, y - 9 + k * 2.2, 1.8, 5, 0.9); fillStroke(g, '#ebe2c8', '#5c5d55', 0.3);
+    g.fillStyle = '#b8483a'; g.fillRect(x + dx - 0.9, y - 6.6 + k * 2.2, 1.8, 0.8);
+  }
+  g.fillStyle = '#b8483a'; g.fillRect(x - 3.2, y + 3, 6.4, 1.2);
+}
+function vNapalmCan(g, x, y, s = 1) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.beginPath(); g.ellipse(0, 0, 3.4, 9.5, 0, 0, TAU); fillStroke(g, linGrad(g, -3.4, 0, 3.4, 0, ['#76787a', '#c3c0b0', '#76787a']), '#1b1d1a', 0.5);
+  g.fillStyle = '#383a35'; g.fillRect(-3.2, 5.5, 6.4, 1.2);
+  g.fillStyle = '#c75b26'; g.fillRect(-3.2, -4.5, 6.4, 1.4);
+  g.restore();
+}
+// a jamming pod on a wingtip: a cylinder with a pair of blade aerials
+function vEcmPod(g, x, y) {
+  g.beginPath(); g.roundRect(x - 1.6, y - 6, 3.2, 12, 1.4); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
+  g.fillStyle = '#8fb8c9'; g.fillRect(x - 1.6, y - 6, 3.2, 1.6);
+  g.fillStyle = '#1b1d1a'; g.fillRect(x - 0.4, y + 1, 0.8, 4);
+}
 function vEmpPod(g, x, y) {
   g.beginPath(); g.ellipse(x, y, 5.2, 9, 0, 0, TAU); fillStroke(g, '#383a35', '#1b1d1a', 0.6);
   g.beginPath(); g.ellipse(x, y - 1, 3.2, 5.6, 0, 0, TAU); fillStroke(g, '#5d8aa0', '#2c444c', 0.4);
@@ -132,6 +154,12 @@ function drawGunMount(g, id) {
       polyS(g, [[0, -38], [2, -35], [0, -32], [-2, -35]]); fillStroke(g, '#8fb8c9', '#2c444c', 0.4);
       g.fillStyle = '#ebe2c8'; g.fillRect(-0.6, -35.6, 1.2, 1.2);
       break;
+    case 'rotary':
+      // a drum of six short barrels under the nose
+      g.beginPath(); g.roundRect(-3, -30, 6, 7, 1.6); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
+      g.fillStyle = '#1b1d1a'; for (const x of [-2, 0, 2]) g.fillRect(x - 0.5, -38, 1, 8);
+      g.fillStyle = '#383a35'; g.fillRect(-2.8, -36, 5.6, 1.2);
+      break;
     case 'rail':
       // twin rails along the nose with coil bands
       both(s => { g.fillStyle = '#383a35'; g.fillRect(1.6 * s - 0.7, -44, 1.4, 22); });
@@ -149,6 +177,7 @@ const MAIN_STORES = {
   flak: g => both(s => vFlakPod(g, 19.5 * s, 11)),
   micro: (g, n) => { if (n) both(s => vMicroBox(g, 19.5 * s, 11)); },
   arc: g => both(s => vArcCoil(g, 19.5 * s, 10)),
+  volley: (g, n) => both(s => vVolleyRail(g, 19.5 * s, 11, n ? 2 : 0)),
   drones: (g, n) => {
     both(s => { g.fillStyle = '#383a35'; g.fillRect(19.5 * s - 1, 6, 2, 10); });
     if (n) both(s => vDrone(g, 19.5 * s, 11, 0.62));
@@ -162,6 +191,7 @@ const SPECIAL_STORES = {
   jdam: (g, n) => { if (n >= 1) vJdam(g, 11.5, 6, 0.62); if (n >= 2) vJdam(g, -11.5, 6, 0.62); },
   moab: g => vMoab(g, 0, 7, 0.9),
   hammer: g => vCanister(g, 0, 7, 0.85),
+  napalm: (g, n) => { if (n >= 1) vNapalmCan(g, 11.5, 6, 0.8); if (n >= 2) vNapalmCan(g, -11.5, 6, 0.8); },
   emp: g => vEmpPod(g, 0, 8),
 };
 
@@ -174,6 +204,7 @@ function drawShrikeLoaded(g, l, st) {
   MAIN_STORES[l.main](g, mainN);
   if (specN) SPECIAL_STORES[l.special](g, specN);
   if (l.flares) both(s => { g.beginPath(); g.roundRect(4.6 * s - 1.4, 21.5, 2.8, 4.6, 1); fillStroke(g, '#5c5d55', '#1b1d1a', 0.4); });
+  if (l.ecm) both(s => vEcmPod(g, 28.4 * s, 13));
   if (l.pdl) {
     // the point-defence turret on the spine
     g.beginPath(); g.arc(0, 15, 2.6, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
@@ -187,8 +218,8 @@ function playerSprite(p) {
   if (!l) return SPR.player;
   const m = p.main, md = m.def, s = p.special;
   const mainN = md.stores === 'each' ? Math.min(2, m.ammo) : md.kind === 'drones' ? (m.drones || m.ammo <= 0 ? 0 : 2) : m.ammo > 0 ? 2 : 0;
-  const specN = s.def.stores === 'each' || s.def.kind === 'bomb' && !s.def.moab ? Math.min(2, s.ammo) : s.ammo > 0 ? 2 : 0;
-  const key = `${l.gun}|${l.main}|${l.special}|${mainN}|${specN}|${!!l.flares}|${!!l.pdl}`;
+  const specN = s.def.stores === 'each' || s.def.kind === 'napalm' || s.def.kind === 'bomb' && !s.def.moab ? Math.min(2, s.ammo) : s.ammo > 0 ? 2 : 0;
+  const key = `${l.gun}|${l.main}|${l.special}|${mainN}|${specN}|${!!l.flares}|${!!l.pdl}|${!!l.ecm}`;
   let spr = LOADED_SPR.get(key);
   if (!spr) { spr = new PSprite(60, 82, g => drawShrikeLoaded(g, l, { main: mainN, special: specN })); LOADED_SPR.set(key, spr); }
   return spr;
@@ -225,6 +256,12 @@ function buildWeaponSprites() {
   SPR.moabBomb = P(22, 40, g => vMoab(g, 0, -1, 1.15));
   SPR.canister = P(18, 36, g => vCanister(g, 0, 0, 1.1));
   SPR.drone = P(26, 22, g => vDrone(g, 0, 0, 1.1));
+  SPR.pVolley = P(10, 20, g => {
+    g.beginPath(); g.roundRect(-1.4, -8, 2.8, 16, 1.4); fillStroke(g, '#ebe2c8', '#5c5d55', 0.4);
+    g.fillStyle = '#b8483a'; g.fillRect(-1.4, -5.4, 2.8, 1.2);
+    both(s => { polyS(g, [[s * 1.4, 4], [s * 3.6, 8], [s * 1.4, 8]]); g.fillStyle = '#5c5d55'; g.fill(); });
+  });
+  SPR.napalmCan = P(14, 26, g => vNapalmCan(g, 0, 0, 1.1));
 }
 
 // ---- hangar art --------------------------------------------------------------
@@ -268,6 +305,12 @@ const WEAPON_ICONS = {
     polyS(g, [[0, 4], [6, 10], [0, 16], [-6, 10]]); fillStroke(g, '#8fb8c9', '#2c444c', 1);
     g.fillStyle = '#ebe2c8'; g.fillRect(-1.5, 8.5, 3, 3);
   },
+  rotary: g => {
+    // a barrel drum and a hose of tracers
+    g.beginPath(); g.roundRect(-6, 6, 12, 11, 3); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
+    g.fillStyle = '#1b1d1a'; for (const x of [-3.5, 0, 3.5]) g.fillRect(x - 1, -2, 2, 9);
+    for (const [x, y] of [[-6, -8], [0, -14], [6, -9], [-2, -2], [4, -3]]) tracerIcon(g, x, y, 2.4);
+  },
   rail: g => {
     // a slug punching through two targets
     for (const [x, y] of [[-7, -6], [7, -10]]) { g.beginPath(); g.arc(x, y, 4.5, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 1); }
@@ -308,6 +351,17 @@ const WEAPON_ICONS = {
     for (const [x, a] of [[-10, -0.15], [10, 0.15]]) { g.save(); g.translate(x, -11); g.rotate(a); g.scale(1.1, 1.1); vSeeker(g, 0, 0, 12, 2.6); g.restore(); }
     for (const x of [-10, 10]) { g.strokeStyle = '#b8483a'; g.lineWidth = 1.2; g.strokeRect(x - 4, -20, 8, 5); }
   },
+  volley: g => {
+    // three painted targets, each with its own missile on the way
+    for (const [x, y] of [[-12, -14], [0, -17], [12, -12]]) {
+      g.strokeStyle = '#e2412e'; g.lineWidth = 1.4; g.strokeRect(x - 4, y - 4, 8, 8);
+      g.fillStyle = '#5c5d55'; g.fillRect(x - 1.5, y - 1.5, 3, 3);
+    }
+    g.strokeStyle = '#a09c8d'; g.lineWidth = 1.4; g.setLineDash([2, 2]);
+    for (const [x, tx] of [[-6, -12], [0, 0], [6, 12]]) { g.beginPath(); g.moveTo(x, 14); g.quadraticCurveTo(x, 0, tx, -8); g.stroke(); }
+    g.setLineDash([]);
+    g.save(); g.translate(0, 12); g.scale(1.6, 0.9); vVolleyRail(g, 0, 0, 2); g.restore();
+  },
   arc: g => {
     for (const [x, y] of [[-10, -12], [9, -6], [-2, 6]]) { g.beginPath(); g.arc(x, y, 3.5, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 1); }
     boltIcon(g, [[-2, 17], [1, 11], [-3, 8], [-2, 6], [3, 1], [6, -2], [9, -6], [3, -8], [-4, -10], [-10, -12]]);
@@ -333,6 +387,16 @@ const WEAPON_ICONS = {
     g.save(); g.translate(-6, -6); g.rotate(-0.6); vJdam(g, 0, 0, 1.05); g.restore();
   },
   moab: g => { g.save(); g.rotate(0.55); vMoab(g, 0, -1, 1.05); g.restore(); },
+  napalm: g => {
+    // a strip of fire with the can tumbling in
+    for (let i = 0; i < 6; i++) {
+      const y = 16 - i * 5.5, r = 3.6 + (i % 2) * 1.4;
+      g.fillStyle = '#c75b26'; g.beginPath(); g.arc(4 + (i % 2 ? 2 : -2), y, r + 1.6, 0, TAU); g.fill();
+      g.fillStyle = '#efb055'; g.beginPath(); g.arc(4 + (i % 2 ? 2 : -2), y, r, 0, TAU); g.fill();
+      g.fillStyle = '#fff6d6'; g.beginPath(); g.arc(4 + (i % 2 ? 2 : -2), y, r * 0.4, 0, TAU); g.fill();
+    }
+    g.save(); g.translate(-9, -8); g.rotate(-0.8); vNapalmCan(g, 0, 0, 1.0); g.restore();
+  },
   hammer: g => {
     g.save(); g.translate(-8, -4); g.rotate(0.3); vCanister(g, 0, 0, 0.85); g.restore();
     for (const [x, y] of [[6, -14], [12, -6], [14, 4], [8, 12], [-2, 14]]) vBomblet(g, x, y, 1.3);
@@ -362,6 +426,16 @@ const WEAPON_ICONS = {
     g.beginPath(); g.roundRect(0, -6, 10, 22, 4); fillStroke(g, '#b8483a', '#5a2116', 1);
     g.fillStyle = '#1b1d1a'; g.fillRect(2, -10, 6, 4); g.fillRect(-2, -9, 5, 2);
     g.fillStyle = '#ebe2c8'; g.fillRect(2, 2, 6, 5);
+  },
+  ecm: g => {
+    // a jamming pod throwing a missile off course
+    for (const r of [7, 11, 15]) { g.strokeStyle = r === 7 ? '#8fb8c9' : '#5d8aa0'; g.lineWidth = 1.6; g.beginPath(); g.arc(-6, 8, r, -1.5, -0.1); g.stroke(); }
+    g.beginPath(); g.roundRect(-10, 4, 8, 13, 3); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
+    g.fillStyle = '#8fb8c9'; g.fillRect(-10, 4, 8, 3);
+    g.strokeStyle = '#a09c8d'; g.lineWidth = 1.4; g.setLineDash([2, 2]);
+    g.beginPath(); g.moveTo(14, 16); g.quadraticCurveTo(10, 0, 15, -10); g.stroke(); g.setLineDash([]);
+    g.save(); g.translate(13, -12); g.rotate(0.6); vSeeker(g, 0, 0, 13, 2.8); g.restore();
+    g.fillStyle = '#efb055'; g.fillRect(4, -18, 2, 2); g.fillRect(8, -19, 2, 2);
   },
   pdl: g => {
     // a turret snapping a missile out of the air

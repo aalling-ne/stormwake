@@ -987,16 +987,11 @@ const LANTERN_ZONES = [
 // ---------------------------------------------------------------------------
 function lanternInit(G) {
   G.recon = G.map.sites.map(s => Object.assign({}, s, { t: 0, done: false, missed: false, inFrame: false, doneT: 0, sy: -999 }));
-  G.owlWarns = []; G.flares = []; G.flashes = [];
+  G.flares = []; G.flashes = [];
 }
 
 function lanternUpdate(G, dt) {
   reconUpdate(G, dt);
-  for (let i = G.owlWarns.length - 1; i >= 0; i--) {
-    const w = G.owlWarns[i];
-    w.t += dt;
-    if (w.t >= w.dur) { G.owlWarns.splice(i, 1); if (G.state === 'play') spawnOwl(w.x, w.tag); }
-  }
   updateFlares(G, dt);
   for (let i = G.flashes.length - 1; i >= 0; i--) { G.flashes[i].t -= dt; if (G.flashes[i].t <= 0) G.flashes.splice(i, 1); }
   // what lights the dark: flares and the camera's flash
@@ -1058,8 +1053,21 @@ function lanternDrawHud(ctx, G) {
     corners(x0, y0, x1, y1, 6, framing ? PC.greenHi : 'rgba(211,203,180,0.7)');
     if (framing && blink) { ctx.fillStyle = PC.redHi; ctx.fillRect(x0, y1 + 4, 3, 3); Font.draw(ctx, 'REC', x0 + 5, y1 + 3, PC.redHi); }
   }
-  // Owls coming up from behind: the line it will climb, a chevron on the
-  // bottom edge and a countdown
+}
+
+// Owls climbing in from below (any mission): counted down here, then spawned
+function tickOwlWarns(G, dt) {
+  for (let i = G.owlWarns.length - 1; i >= 0; i--) {
+    const w = G.owlWarns[i];
+    w.t += dt;
+    if (w.t >= w.dur) { G.owlWarns.splice(i, 1); if (G.state === 'play') spawnOwl(w.x, w.tag); }
+  }
+}
+
+// the warning: the line it will climb, a chevron on the bottom edge and a
+// countdown
+function drawOwlWarns(ctx, G) {
+  const k = PX, blink = Math.floor(G.t * 4) % 2 === 0;
   for (const w of G.owlWarns) {
     const x = clamp(Math.round(w.x * k), 12, LW - 13), y = LH - 30, col = blink ? PC.redHi : PC.yellow;
     const fade = clamp(w.t / 0.25, 0, 1);

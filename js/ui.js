@@ -670,7 +670,7 @@ const UI = {
 
     $('db-kicker').textContent = `${free ? 'Freeplay · ' : ''}${r.mission.name} · Sortie ${r.sortie} · ${DIFFICULTY[r.difficulty].name}`;
     const title = $('db-title');
-    title.textContent = r.won ? 'Mission complete' : 'Aircraft lost';
+    title.textContent = r.won ? 'Mission complete' : r.failed ? 'Mission failed' : 'Aircraft lost';
     title.className = r.won ? 'win' : 'loss';
 
     const stat = (label, value) => `<div><span>${label}</span><b>${value}</b></div>`;
@@ -689,7 +689,7 @@ const UI = {
     $('db-pay').innerHTML =
       row('Combat pay', lostPay(r.stats.credits)) +
       row('Objective bonus', lostPay(r.bonus)) +
-      (r.won ? row('Airframe intact bonus', '¢ ' + fmt(r.armorBonus)) : row('Aircraft lost', 'No pay')) +
+      (r.won ? row('Airframe intact bonus', '¢ ' + fmt(r.armorBonus)) : row(r.failed ? esc(r.failed) : 'Aircraft lost', 'No pay')) +
       row('Earned this sortie', '¢ ' + fmt(r.total), 'total') +
       (free ? row('Squadron balance', 'Not banked in freeplay') : row('Squadron balance', '¢ ' + fmt(before) + ' → ¢ ' + fmt(s.credits)));
 
@@ -712,7 +712,7 @@ const UI = {
     $('btn-return').textContent = prog ? 'Continue' : 'Return to Harrow Field';
 
     const allDone = r.objs.every(o => o.done), q = r.mission.debrief;
-    const [who, quote] = !r.won ? q.lost : allDone ? q.all : q.some;
+    const [who, quote] = !r.won ? (r.failed && q.failed) || q.lost : allDone ? q.all : q.some;
     $('db-face').src = PORTRAITS[who].toDataURL();
     $('db-who').textContent = CAST[who].name;
     $('db-quote').textContent = quote;

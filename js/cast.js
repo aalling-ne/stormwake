@@ -17,6 +17,8 @@ const CAST = {
   holm:    { name: 'Capt. Aurel Holm', role: 'Holloway reserve battalion', color: '#a09c8d', bg: ['#4c5433', '#1b1d1a'], voice: 180 },
   sefa:    { name: 'Lt. Sefa Dunmore', role: '3rd Airborne', color: '#c79a2e', bg: ['#38545a', '#1b1d1a'], voice: 440 },
   marrick: { name: 'Capt. Joss Marrick', role: '9th Field Engineers', color: '#d79a5a', bg: ['#5c4330', '#1b1d1a'], voice: 200 },
+  dustoff: { name: 'WO Ansel Pike', role: 'Pilot · Dustoff One, 4th Air Rescue', color: '#d3cbb4', bg: ['#2c444c', '#131c22'], voice: 360 },
+  sand:    { name: 'Dr. Mirela Sand', role: 'Directorate weapons engineer', color: '#b9a8d0', bg: ['#3a3446', '#0e0f0d'], voice: 470 },
 };
 
 // Shared parts. Light comes from the upper left.
@@ -358,6 +360,65 @@ const PORTRAIT_ART = {
     g.save(); g.translate(44.5, 26.5); g.rotate(-0.9);
     g.fillStyle = '#e3c24e'; g.fillRect(-4, -0.8, 8, 1.6); g.fillStyle = '#2a2018'; g.fillRect(4, -0.5, 1.4, 1);
     g.restore();
+  },
+
+  // Warrant Officer Pike, Dustoff One: a rescue pilot's helmet with the visor
+  // down, a boom mic, a red cross on the helmet and a moustache under it.
+  dustoff(g, o) {
+    const skin = '#b88a66', shade = '#8a6446';
+    PA.body(g, '#4c5433', 27, 18);
+    g.fillStyle = '#3d4329'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 5, 47); g.lineTo(32 + s * 13, 50); g.lineTo(32 + s * 8, 60); g.closePath(); g.fill(); }
+    g.fillStyle = '#d3cbb4'; g.fillRect(14, 54, 7, 7); g.fillStyle = '#b8483a'; g.fillRect(16.6, 55, 1.8, 5); g.fillRect(15, 56.6, 5, 1.8);
+    g.fillStyle = '#e3c24e'; g.fillRect(42, 53, 6, 2);
+    PA.neck(g, skin, shade);
+    PA.head(g, skin, shade, 11, 12.8);
+    PA.nose(g, shade, 31, 1.4);
+    PA.mouth(g, o, { y: 39.4, w: 4.6, lip: '#5a2116', smile: 0.15 });
+    g.fillStyle = '#3b2d21';
+    g.beginPath(); g.moveTo(26.5, 38.6); g.quadraticCurveTo(29, 35.8, 32, 36.8); g.quadraticCurveTo(35, 35.8, 37.5, 38.6); g.quadraticCurveTo(32, 37.6, 26.5, 38.6); g.fill();
+    // flight helmet, visor down
+    g.fillStyle = '#5c5f4a'; g.beginPath(); g.ellipse(32, 25, 15, 15.5, 0, Math.PI * 0.9, Math.PI * 2.1); g.fill();
+    g.fillRect(17, 24, 5, 15); g.fillRect(42, 24, 5, 15);
+    g.fillStyle = '#4c5433'; g.beginPath(); g.ellipse(27, 15, 6, 3, -0.3, 0, TAU); g.fill();
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.moveTo(20, 24); g.quadraticCurveTo(32, 21, 44, 24); g.lineTo(43, 33); g.quadraticCurveTo(32, 35.5, 21, 33); g.closePath(); g.fill();
+    g.fillStyle = '#5d8aa0'; g.beginPath(); g.moveTo(23, 25); g.lineTo(30, 24); g.lineTo(26, 32); g.lineTo(22.5, 31.5); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(235,233,224,0.5)'; g.fillRect(24, 25.5, 3, 1.2);
+    g.fillStyle = '#d3cbb4'; g.fillRect(29, 12, 6, 6); g.fillStyle = '#b8483a'; g.fillRect(31.1, 12.8, 1.8, 4.4); g.fillRect(29.8, 14.1, 4.4, 1.8);
+    // boom mic
+    g.strokeStyle = '#1b1d1a'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(43, 35); g.quadraticCurveTo(42, 40.5, 36.5, 40.5); g.stroke();
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.ellipse(36, 40.5, 1.8, 1.4, 0, 0, TAU); g.fill();
+  },
+
+  // Dr. Sand: a Directorate engineer. Ash-blonde hair pinned up, wire
+  // spectacles, a black high-collared tunic with red piping under a grey
+  // laboratory coat, and an identity tag on a lanyard. Tired, watchful.
+  sand(g, o) {
+    const skin = '#d2a986', shade = '#a8805e', hair = '#b9ad8a';
+    PA.body(g, '#a09c8d', 27, 18);
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.moveTo(25, 46); g.lineTo(32, 64); g.lineTo(39, 46); g.closePath(); g.fill();
+    g.fillStyle = '#8e2b26'; g.fillRect(25.5, 46, 13, 1.2);
+    g.fillStyle = '#88867b'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 7, 47); g.lineTo(32 + s * 3, 64); g.lineTo(32 + s * 9, 64); g.lineTo(32 + s * 13, 50); g.closePath(); g.fill(); }
+    g.strokeStyle = '#2b2c26'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(29, 47); g.lineTo(34, 57); g.stroke();
+    g.fillStyle = '#d3cbb4'; g.fillRect(33, 56, 6, 4); g.fillStyle = '#8e2b26'; g.fillRect(33, 56, 6, 1.2);
+    // hair behind, pinned up
+    g.fillStyle = hair; g.beginPath(); g.ellipse(32, 26, 12.5, 12.5, 0, Math.PI * 0.85, Math.PI * 2.15); g.fill();
+    g.beginPath(); g.ellipse(32, 14, 6, 4, 0, 0, TAU); g.fill();
+    PA.neck(g, skin, shade, 28, 8);
+    // the collar
+    g.fillStyle = '#1b1d1a'; g.fillRect(26, 43, 12, 5); g.fillStyle = '#8e2b26'; g.fillRect(26, 43, 12, 0.9);
+    PA.head(g, skin, shade, 10.2, 12.8);
+    PA.eyes(g, o, { tilt: 0.06, brow: '#88786a', white: '#ebe2c8', iris: '#38545a', lid: shade });
+    PA.nose(g, shade, 30, 0.8);
+    PA.mouth(g, o, { lip: '#7e2f1b', smile: -0.15, w: 4.2 });
+    g.fillStyle = 'rgba(80,50,40,0.25)'; for (const s of [-1, 1]) g.fillRect(32 + s * 4.7 - 2, 32, 4, 1);
+    // wire spectacles
+    g.strokeStyle = '#c79a2e'; g.lineWidth = 0.7;
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(32 + s * 4.7, 30, 3, 2.4, 0, 0, TAU); g.stroke(); }
+    g.beginPath(); g.moveTo(30.4, 29.6); g.lineTo(33.6, 29.6); g.stroke();
+    // hair swept back over the forehead
+    g.fillStyle = hair;
+    g.beginPath(); g.moveTo(21.5, 29); g.quadraticCurveTo(21, 17, 32, 16.5); g.quadraticCurveTo(43, 17, 42.5, 29); g.quadraticCurveTo(40, 21, 32, 20.5); g.quadraticCurveTo(25, 21, 21.5, 29); g.fill();
+    g.fillStyle = '#d8ccaa'; g.fillRect(27, 17.5, 6, 1);
   },
 
   // anonymous Directorate voice: gas mask

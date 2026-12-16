@@ -436,6 +436,7 @@ function updateEscorts(dt) {
   for (const e of G.escorts) {
     if (e.dead) continue;
     e.t += dt; e.flash -= dt;
+    if (e.update) { e.update(e, dt); continue; }   // (Lifeline's helicopter flies itself)
     let tx, ty;
     if (e.leaving) { e.vyOut = Math.min(220, (e.vyOut || 40) + 80 * dt); tx = e.x; ty = e.y - e.vyOut * dt * 6; }
     else { tx = e.hx + 14 * Math.sin(e.t * 0.5 + e.i); ty = e.hy + 8 * Math.sin(e.t * 0.8 + e.i * 2); }
@@ -452,11 +453,15 @@ function updateEscorts(dt) {
 }
 
 function drawEscortShadows(ctx) {
-  for (const e of Game.escorts) if (!e.dead) drawSpr(ctx, SPR.rtransport, e.x + 26, e.y + 40, e.rot, 0.82, 0.28, 1, 'shadow');
+  for (const e of Game.escorts) if (!e.dead) {
+    const lift = e.lift ?? 1;   // a helicopter on the ground sits on its shadow
+    drawSpr(ctx, e.spr ? SPR[e.spr] : SPR.rtransport, e.x + 4 + 22 * lift, e.y + 6 + 34 * lift, e.rot, 0.82 + 0.16 * (1 - lift), 0.28, 1, 'shadow');
+  }
 }
 function drawEscorts(ctx) {
   for (const e of Game.escorts) {
     if (e.dead) continue;
+    if (e.draw) { e.draw(ctx, e); continue; }
     ctx.globalCompositeOperation = 'lighter';
     for (const ox of [-26, 26]) ctx.drawImage(SPR.glowO.img, e.x + ox - 5, e.y + 18, 10, 12);
     ctx.globalCompositeOperation = 'source-over';
@@ -591,7 +596,7 @@ function wingFlares(w, dt) {
 function damageWing(w, dmg) {
   const G = Game;
   if (!w || w.state !== 'form' || G.state !== 'play') return;
-  w.hp = Math.max(0, w.hp - dmg); w.flash = 0.12;
+  w.hp = Math.max(w.floor || 0, w.hp - dmg); w.flash = 0.12;
   Sfx.playerHit();
   const f = w.hp / w.max;
   if (w.hp <= 0) {
