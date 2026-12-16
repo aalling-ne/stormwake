@@ -709,8 +709,8 @@ const SCENES = {
       {
         type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
         lines: [
-          ['varga', "And at the end of the road, on the Kessel heights, the Warden: the siege gun that has shelled Holm's trenches since the first winter of the war."],
-          ['varga', "It sits in a concrete fortress and only opens its shutters to fire. That's when you hit it."],
+          ['varga', "And at the end of the road, on the Kessel heights, the Warden: their new gun, finished last week. The Ostara was the trial piece. This is the real thing."],
+          ['varga', "It's not hidden in a tunnel, but it's built tougher and fires faster, from a concrete fortress that only opens its shutters to fire. That's when you hit it."],
         ],
       },
       {

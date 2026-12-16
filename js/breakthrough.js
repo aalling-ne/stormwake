@@ -9,9 +9,13 @@
 //   The route. The three trench lines of the Kessel belt; the reserve line
 //     with its gun pits; open country where the Mammoths counterattack; the
 //     ruins of Halden; Grau airfield; and up onto the Kessel heights.
-//   The Warden. The siege gun in its fortress on the heights. Its main gun
-//     lobs a shell at you (a ring on the ground shows where it lands) and its
-//     shutters open only to fire, so hit it then. Two casemate guns mark the
+//     Enemy ground units that reach the armor's line are the armor's to deal
+//     with: the nearest tank knocks them out (no pay or credit for you).
+//   The Warden. The Directorate's new gun, finished on the heights: the
+//     Ostara's hypersonic shell (see the shared gun in longguns.js) in a
+//     concrete fortress, quicker on the trigger and harder to kill. Armored
+//     except while its shutters are open to fire; at two thirds and one third
+//     it buttons up and calls its fighters in. Two casemate guns mark the
 //     armor, flak towers and a rocket rack look after you.
 // Long haul: supply flights, munitions carriers on the road and a parked
 // supply column at the field depot keep your racks full.
@@ -348,8 +352,8 @@ function drawWarden(g) {
   for (const x of [-56, -40, 40, 56]) { g.fillStyle = '#1b1d1a'; g.fillRect(x - 4, -36, 8, 6); g.fillStyle = '#383a35'; g.fillRect(x - 3, -35, 6, 2); }
   g.beginPath(); g.arc(-58, 20, 9, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
   g.fillStyle = '#0e0f0d'; g.fillRect(-63, 22, 10, 2);
-  // the embrasure: a deep notch in the south face
-  g.beginPath(); g.moveTo(-26, 52); g.lineTo(-18, 24); g.lineTo(18, 24); g.lineTo(26, 52); g.closePath();
+  // the embrasure: a wide notch in the south face for the gun to swing in
+  g.beginPath(); WARDEN_NOTCH.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
   fillStroke(g, '#0e0f0d', '#1b1d1a', 1);
 }
 function drawWardenBarrel(g) {
@@ -379,7 +383,7 @@ function buildBreakthroughSprites() {
   SPR.mammoth = P(54, 72, drawMammoth);
   SPR.mammothTurret = P(40, 140, drawMammothTurret);
   SPR.warden = P(172, 108, drawWarden);
-  SPR.wardenBarrel = P(30, 300, drawWardenBarrel);
+  SPR.wardenBarrel = P(30, 300, drawWardenBarrel, { steps: 256 });   // fine steps: it tracks you smoothly
   SPR.casemate = P(52, 40, drawCasemate);
   SPR.rackPad = P(44, 40, drawRackPad);
 }
@@ -387,7 +391,18 @@ function buildBreakthroughSprites() {
 // ---------------------------------------------------------------------------
 // Units
 // ---------------------------------------------------------------------------
-const WARDEN = { HP: 900, CASE: 180, FLAK: 150, RACK: 130, PIVOT: 30, LEN: 132 };
+const WARDEN = {
+  HP: 1050, CASE: 180, FLAK: 150, RACK: 130,
+  PIVOT: 22, LEN: 148,  // the barrel's pivot below the fortress centre, and its length to the muzzle
+  LANE_HW: 22, KILL_R: 18, HALF: 0.54, SPEED: 3000,
+  SHOCK: 48,            // the shockwave (x difficulty); the Ostara's is 40
+  LOCK: 0.55, FIRE: 1.6,   // quicker than the Ostara (0.8 and 2.2)
+  TRAVERSE: 0.9,        // how far the barrel swings either side of straight down
+  BUTTON: [0.67, 0.33], // it buttons up and calls its fighters at these fractions of its strength
+};
+WARDEN.APEX = railApex(WARDEN);
+const WARDEN_QUICK = Object.assign({}, WARDEN, { LOCK: 0.4, FIRE: 1.15 });   // the follow-up round, once it's burning
+const WARDEN_NOTCH = [[-54, 52], [-15, 14], [15, 14], [54, 52]];
 Object.assign(GROUND_TYPES, {
   atgun: { spr: 'atPit', turret: 'atGun', hp: 34, r: 14, score: 900, credits: 110, size: 22, sh: 2, update: updateAtGun },
   mammoth: { spr: 'mammoth', turret: 'mammothTurret', hp: 240, rect: [24, 34], score: 3000, credits: 300, size: 46, sh: 3, wreck: 36, update: updateMammoth },
@@ -510,12 +525,46 @@ function armorUpdate(G, dt) {
   }
 }
 
+// Enemy ground units that reach the line are the armor's business: the
+// nearest tank puts a round into them. Nothing for you: no pay, no credit
+// toward objectives, no cargo, and no chain reaction into the neighbours.
+const ARMOR_LINE = 585;   // the front of the leading tanks, on screen
+function armorClear(G) {
+  let tanks = null;
+  for (const o of G.ground) {
+    if (o.dead || !o.active || o.crushed || o.sinking !== undefined || o.fort || o.tag === 'boss' || isBossPart(o)) continue;
+    const hh = o.def.rect ? o.def.rect[1] : (o.def.r || o.def.size * 0.5);
+    if (o.sy + hh < ARMOR_LINE || o.sy > H + 40) continue;
+    tanks = tanks || G.friends.filter(f => f.armor && !f.dead);
+    if (!tanks.length) return;
+    let f = tanks[0], bd = Infinity;
+    for (const t of tanks) { const dd = dist2(t.sx, t.sy, o.sx, o.sy); if (dd < bd) { bd = dd; f = t; } }
+    armorKill(G, f, o);
+  }
+}
+function armorKill(G, f, o) {
+  o.crushed = true;
+  if (o.strike) { o.strike.done = true; o.strike = null; }
+  for (const s of G.strikes) if (s.src === o) s.done = true;
+  f.aimRot = headingOf(o.sx - f.sx, o.sy - f.sy); f.muzzle = 0.1; f.fireT = rand(1.4, 2.4);
+  const mx = f.sx + dirX(f.aimRot) * 16, my = f.sy + dirY(f.aimRot) * 16;
+  const life = clamp(Math.hypot(o.sx - mx, o.sy - my) / 900, 0.04, 0.14);
+  FX.add({ kind: 'spark', x: mx, y: my, vx: (o.sx - mx) / life, vy: (o.sy - my) / life, life, size: 1.8, color: PC.hot, ground: true, layer: 'low' });
+  FX.add({ kind: 'glow', spr: SPR.glowY, x: mx, y: my, size: 10, life: 0.08, alpha: 0.9, ground: true, layer: 'low' });
+  G.later(life, () => { if (!o.dead) killGround(o, true, true); });
+}
+
 // ---------------------------------------------------------------------------
-// The Warden: the siege gun's fortress. Its main gun only shows itself to
-// fire: the shutters open, the shell goes, the shutters close.
+// The Warden: the Directorate's new gun in its fortress on the heights. The
+// Ostara's hypersonic shell, laid faster: the shutters open as it lays its
+// lane, and close again a moment after the shot. At two thirds and one third
+// of its strength it buttons up and calls every fighter it has.
 // ---------------------------------------------------------------------------
 function placeWarden(add) {
-  const o = add('warden', 300, BT.WARDEN, { tag: 'boss', deck: true, vstate: 'idle', brot: Math.PI, shutter: 0, recoil: 0, gunT: 4, ph2: false });
+  const o = add('warden', 300, BT.WARDEN, {
+    tag: 'boss', deck: true, vstate: 'idle', brot: Math.PI, shutter: 0, recoil: 0,
+    laneT: 0, lane: null, openT: 0, wakeT: 0, hideT: 0, buttons: 0, phase: 0,
+  });
   const parts = [
     ['wcase', 170, BT.WARDEN - 30, {}], ['wcase', 430, BT.WARDEN - 30, {}],
     ['wflak', 70, BT.WARDEN + 40, {}], ['wflak', 530, BT.WARDEN + 40, {}],
@@ -525,11 +574,24 @@ function placeWarden(add) {
   return o;
 }
 
+const wardenAwake = o => !!o && (o.vstate === 'fight' || o.vstate === 'buttoned');
+const wardenPivot = o => [o.sx, o.sy + WARDEN.PIVOT];
+function wardenMuzzle(o) {
+  const [px, py] = wardenPivot(o);
+  return [px + dirX(o.brot) * WARDEN.LEN, py + dirY(o.brot) * WARDEN.LEN];
+}
+// its strength as the bar shows it: the gun and its guard together
+function wardenFrac(o) {
+  const all = [o, ...Game.ground.filter(q => q.fort === o)];
+  return all.reduce((s, q) => s + (q.dead ? 0 : Math.max(0, q.hp)), 0) / (WARDEN.HP + 2 * WARDEN.CASE + 2 * WARDEN.FLAK + WARDEN.RACK);
+}
+const wardenAirLeft = G => G.air.filter(e => !e.dead && e.tag !== 'supply').length;
+
 function wardenStart(G) {
   const o = G.ground.find(q => q.kind === 'warden');
   if (!o) return;
-  G.warden = o;
-  o.vstate = 'fight'; o.gunT = 3.5;
+  G.warden = o; G.wardenShell = null;
+  o.vstate = 'waking'; o.wakeT = 9.5;   // Control's warning first
   for (const q of G.ground) if (q.fort === o) q.deck = false;
 }
 
@@ -537,69 +599,117 @@ function updateWarden(o, dt) {
   const G = Game, p = G.player;
   o.tx = o.sx; o.ty = o.sy;
   o.recoil = Math.max(0, o.recoil - dt * 30);
-  if (o.vstate !== 'fight') { o.deck = true; return false; }
-  // the barrel follows you, slowly
-  const px = o.sx, py = o.sy + WARDEN.PIVOT;
-  o.brot = turnToward(o.brot, clampAround(headingOf(p.x - px, p.y - py), Math.PI, 1.0), 0.7 * dt);
-  if (G.state !== 'play') return false;
-  if (!o.ph2 && o.hp < WARDEN.HP * 0.5) {
-    o.ph2 = true;
-    G.say('holm', "She's burning inside! Keep at it, Kestrel. Every man on these tanks is cheering you!", 'chatter');
-    G.later(2.4, () => G.say('enemy', 'Warden to all batteries: rapid fire! Load everything we have left!', 'chatter'));
+  if (o.vstate === 'idle' || o.vstate === 'wreck') { o.deck = true; return false; }
+  G.hazards = [];
+  const [px, py] = wardenPivot(o);
+  const aim = clampAround(headingOf(p.x - px, p.y - py), Math.PI, WARDEN.TRAVERSE);
+  o.openT = Math.max(0, o.openT - dt);
+  if (o.vstate === 'waking') {
+    o.brot = turnToward(o.brot, aim, 0.8 * dt);
+    o.wakeT -= dt;
+    if (o.wakeT <= 0 && G.state === 'play') {
+      o.vstate = 'fight'; o.laneT = 0.6;
+      G.say('enemy', 'Warden to all batteries: the enemy is on the heights. Open the shutters. Let us see what she can do.', 'chatter');
+    }
+  } else if (o.vstate === 'buttoned') {
+    // shutters locked; the barrel keeps following you behind them
+    o.lane = null; o.hideT += dt;
+    o.brot = turnToward(o.brot, aim, 0.8 * dt);
+    const ready = (o.hideT > 12 && wardenAirLeft(G) <= 1) || o.hideT > 28;
+    if (ready && G.state === 'play') { o.vstate = 'fight'; o.laneT = 1.2; wardenOpen(G, o); }
+  } else if (G.state === 'play' && p.alive) {
+    wardenGun(o, dt, aim);
+    const next = WARDEN.BUTTON[o.buttons];
+    if (next !== undefined && wardenFrac(o) < next) wardenButtonUp(G, o);
   }
-  o.gunT -= dt;
-  // the shutters open just before a shot and close a couple of seconds after
-  const open = o.gunT < 0.9 || o.openT > 0;
-  o.shutter = clamp(o.shutter + (open ? 3 : -2) * dt, 0, 1);
-  o.openT = Math.max(0, (o.openT || 0) - dt);
+  // the shutters are open while the gun is laid, and a moment after it fires
+  const open = o.vstate === 'fight' && (o.lane || o.openT > 0);
+  o.shutter = clamp(o.shutter + (open ? 4 : -2.2) * dt, 0, 1);
   o.deck = o.shutter < 0.5;
-  if (o.gunT <= 0) {
-    o.gunT = (o.ph2 ? 4.2 : 5.6) / G.diff;
-    o.openT = 2.7;
-    wardenFire(G, o);
-    if (o.ph2) G.later(0.7, () => { if (G.warden === o && o.vstate === 'fight') wardenFire(G, o, true); });
-  }
+  if (o.lane && o.lane.t > 0.4) railHazards(G, WARDEN, ...wardenMuzzle(o), o.brot);
+  if (o.phase >= 1 && chance(dt * (o.phase >= 2 ? 10 : 3))) smokePuff(o.sx + rand(-60, 60), o.sy + rand(-36, 30), rand(7, 12), { alpha: 0.5 });
   return false;
 }
 
-// a shell lobbed at where you are (or where you're going), and a ring on the ground
-function wardenFire(G, o, lead) {
-  const p = G.player;
-  const x = clamp(p.x + (lead ? p.vx * 0.9 : 0) + rand(-12, 12), 50, W - 50), y = clamp(p.y + (lead ? p.vy * 0.9 : 0) + rand(-12, 12), 260, H - 60);
-  G.wShells.push({ x, d: G.cam + H - y, t: 0, T: 2.3, r: 72 });
-  o.recoil = 26;
-  const mx = o.sx + dirX(o.brot) * (WARDEN.LEN + 20), my = o.sy + WARDEN.PIVOT + dirY(o.brot) * (WARDEN.LEN + 20);
-  FX.add({ kind: 'glow', spr: SPR.glowY, x: mx, y: my, size: 70, grow: 50, life: 0.25, alpha: 1, layer: 'high' });
-  for (let k = 0; k < 4; k++) smokePuff(mx + rand(-14, 14), my + rand(-10, 10), rand(14, 22), { alpha: 0.55 });
-  G.shake(10);
-  Sfx.cannon(); Sfx.cannon();
-  if (!G.flags.wardenTip) { G.flags.wardenTip = true; G.later(1, () => G.say('tinker', "Shell coming down where that ring is, Lead! Get out from under it! And hit her when the shutters open!", 'chatter')); }
+// track you, lay the lane, lock, fire; once it's burning, a quick second round follows
+function wardenGun(o, dt, aim) {
+  const G = Game, ph = o.phase;
+  if (!o.lane) {
+    o.brot = turnToward(o.brot, aim, [1.3, 1.45, 1.6][ph] * dt);
+    o.laneT -= dt;
+    if (o.laneT <= 0) {
+      o.lane = { t: 0, fired: false, quick: false }; Sfx.warn();
+      if (!o.warned) { o.warned = true; G.say('tinker', "Same gun as the Ostara, Lead, only quicker! Clear the whole cone, and hit her while the shutters are open!", 'chatter'); }
+    }
+    return;
+  }
+  const L = o.lane, cfg = L.quick ? WARDEN_QUICK : WARDEN;
+  L.t += dt;
+  if (L.t < cfg.LOCK) o.brot = turnToward(o.brot, aim, 1.8 * dt);
+  if (L.t >= cfg.FIRE && !L.fired) {
+    L.fired = true;
+    G.wardenShell = railShot(G, ...wardenMuzzle(o), o.brot);
+    o.recoil = 18;
+  }
+  if (L.t >= cfg.FIRE + 0.25) {
+    o.openT = 1.0;
+    if (ph >= 2 && !L.quick) { o.lane = { t: 0, fired: false, quick: true }; Sfx.warn(); }
+    else { o.lane = null; o.laneT = [rand(2.6, 3.2), rand(2.2, 2.7), rand(2.4, 2.9)][ph]; }
+  }
 }
 
-function wardenShells(G, dt) {
-  const p = G.player;
-  G.hazards = [];
-  for (const s of G.wShells) {
-    s.t += dt;
-    const sy = groundY(s.d);
-    G.hazards.push({ x: s.x, y: sy, r: s.r });
-    if (s.t < s.T) continue;
-    s.done = true;
-    explosion(s.x, sy, 80, { ground: true });
-    for (let k = 0; k < 4; k++) G.later(k * 0.06, () => explosion(s.x + rand(-40, 40), sy + rand(-40, 40), rand(30, 46), { ground: true }));
-    Terrain.decal(s.x, s.d, 50, decalCrater(34));
-    G.shake(14);
-    if (p.alive && dist2(p.x, p.y, s.x, sy) < s.r * s.r) damagePlayer(p, 34);
-    const a0 = rand(0, TAU);
-    for (let k = 0; k < 14; k++) eShot(s.x, sy, a0 + k * TAU / 14, 155, SPR.bPink, 6);
+function wardenShellUpdate(G, dt) {
+  const s = G.wardenShell;
+  if (s && !railShellUpdate(G, s, WARDEN, dt, direct => {
+    if (direct) railDirectHit(G);
+    else if (railShockHit(G, WARDEN.SHOCK) && !G.flags.wardenShock) {
+      G.flags.wardenShock = true;
+      G.later(0.8, () => G.say('bram', "She hits harder than the Ostara did, Lead! One more like that and I'm building you a new jet!", 'chatter'));
+    }
+  })) G.wardenShell = null;
+}
+
+// at two thirds and one third: shutters down, and up come the fighters
+function wardenButtonUp(G, o) {
+  o.buttons++; o.phase = o.buttons;
+  o.lane = null; o.openT = 0; o.vstate = 'buttoned'; o.hideT = 0;
+  if (o.buttons === 1) {
+    G.say('enemy', 'Warden to all squadrons: shutters down, we are taking hits! Every fighter you have, over the heights, now!', 'chatter');
+    G.later(2.6, () => G.say('tinker', "She's buttoned up tight, Lead! Here comes her air cover, and it's a lot of it!", 'chatter'));
+  } else {
+    G.say('enemy', 'The Warden is burning! Shutters down! All fighters, protect the gun!', 'chatter');
+    G.later(2.6, () => G.say('control', "Another wave inbound, Kestrel. Hold on. She has to open up to fire.", 'chatter'));
   }
-  G.wShells = G.wShells.filter(s => !s.done);
+  wardenSurge(G, o.buttons);
+}
+function wardenOpen(G, o) {
+  Sfx.alarm();
+  if (o.buttons === 1) G.say('tinker', "Shutters opening, Lead! Watch that cone!", 'chatter');
+  else {
+    G.say('enemy', 'Warden: open up! Fire until the barrel melts!', 'chatter');
+    G.later(3, () => G.say('holm', "She's burning, Kestrel! Every man on these tanks is cheering you. Finish her!", 'chatter'));
+  }
+}
+
+const WARDEN_SURGE = [
+  [[0, { type: 'cross', left: true, n: 5 }], [1.6, { type: 'cross', left: false, n: 5 }], [4, { type: 'lancer', xs: [150, 450] }],
+    [6.5, { type: 'hover', xs: [140, 300, 460], drop: 'repair' }], [8.5, { type: 'vulture', xs: [300] }],
+    [10.5, { type: 'bomber', x: 200, escorts: true }], [12, { type: 'transport', x: 420, drop: 'ammoMain', escorts: true }],
+    [14, { type: 'uturn', left: true, n: 6 }]],
+  [[0, { type: 'uturn', left: true, n: 6 }], [1, { type: 'uturn', left: false, n: 6 }], [3.5, { type: 'vulture', xs: [170, 430] }],
+    [6, { type: 'lancer', xs: [120, 300, 480] }], [8, { type: 'cross', left: true, n: 6 }], [9.5, { type: 'bomber', x: 400, escorts: true }],
+    [11, { type: 'hover', xs: [160, 440], drop: 'repair' }], [12.5, { type: 'transport', x: 180, drop: 'ammoSpecial', escorts: true }],
+    [14, { type: 'cross', left: false, n: 6 }]],
+];
+function wardenSurge(G, n) {
+  G.later(1, () => G.showBanner('WARNING', 'Enemy fighters inbound', 2.5, PC.redHi));
+  for (const [t, w] of WARDEN_SURGE[n - 1]) G.later(1.5 + t, () => { if (G.state === 'play' && wardenAwake(G.warden)) runWave(w); });
 }
 
 function updateWardenCase(o, dt) {
   const G = Game, f = o.fort, p = G.player;
   o.tx = o.sx; o.ty = o.sy + 4;
-  if (!f || f.vstate !== 'fight' || G.state !== 'play') return false;
+  if (!wardenAwake(f) || G.state !== 'play') return false;
   // between shots at the armor, the casemate's machine guns work you over
   o.mgT = (o.mgT === undefined ? rand(1, 2.5) : o.mgT) - dt;
   if (o.mgT <= 0 && p.alive) {
@@ -614,7 +724,7 @@ function updateWardenCase(o, dt) {
     return false;
   }
   o.strike = null; o.aimHp = undefined;
-  o.cd = (o.cd === undefined ? rand(3, 6) : o.cd) - dt * (f.ph2 ? 1.3 : 1);
+  o.cd = (o.cd === undefined ? rand(3, 6) : o.cd) - dt * (f.phase >= 2 ? 1.3 : 1);
   if (o.cd <= 0) {
     const t = pickStrikeTarget(o.tx, o.ty, { kinds: ['ground'], minY: 480, maxY: H - 40 });
     o.cd = t ? rand(10, 12) : 1.5;
@@ -630,10 +740,10 @@ function updateWardenFlak(o, dt) {
   const G = Game, p = G.player, f = o.fort;
   o.tx = o.sx; o.ty = o.sy;
   o.trot = turnToward(o.trot, aimFrom(o.sx, o.sy), 2.4 * dt);
-  if (!f || f.vstate !== 'fight' || G.state !== 'play' || !p.alive) return false;
-  o.cd = (o.cd === undefined ? rand(2, 4) : o.cd) - dt * (f.ph2 ? 1.25 : 1);
+  if (!wardenAwake(f) || G.state !== 'play' || !p.alive) return false;
+  o.cd = (o.cd === undefined ? rand(2, 4) : o.cd) - dt * (f.phase >= 2 ? 1.25 : 1);
   if (o.cd <= 0) {
-    o.cd = rand(3.6, 4.2) / G.diff; o.muzzle = 0.12;
+    o.cd = rand(4.0, 4.6) / G.diff; o.muzzle = 0.12;
     flakShell(o.sx + dirX(o.trot) * 16, o.sy + dirY(o.trot) * 16, p.x + rand(-30, 30), p.y + rand(-24, 16), 250, 10);
   }
   return false;
@@ -642,18 +752,19 @@ function updateWardenRack(o, dt) {
   const G = Game, p = G.player, f = o.fort;
   o.tx = o.sx; o.ty = o.sy;
   o.trot = turnToward(o.trot, aimFrom(o.sx, o.sy), 1.6 * dt);
-  if (!f || f.vstate !== 'fight' || G.state !== 'play' || !p.alive) return false;
+  if (!wardenAwake(f) || G.state !== 'play' || !p.alive) return false;
   o.cd = (o.cd === undefined ? 4 : o.cd) - dt;
   if (o.cd <= 0) {
-    o.cd = rand(6, 6.8) / G.diff; o.muzzle = 0.15;
-    for (const s of [-1, 0, 1]) launchMissile(o.sx + s * 6, o.sy + 10, o.trot + s * 0.35);
+    o.cd = (f.phase >= 2 ? 5.4 : rand(6, 6.8)) / G.diff; o.muzzle = 0.15;
+    const spread = f.phase ? [-0.6, -0.2, 0.2, 0.6] : [-0.35, 0, 0.35];
+    for (const a of spread) launchMissile(o.sx + a * 10, o.sy + 10, o.trot + a);
   }
   return false;
 }
 
 function wardenDown(o) {
   const G = Game;
-  o.vstate = 'wreck'; o.deck = true; o.shutter = 0; G.hazards = []; G.wShells = [];
+  o.vstate = 'wreck'; o.deck = true; o.shutter = 0; o.lane = null; G.hazards = []; G.wardenShell = null;
   for (const q of G.ground) if (q.fort === o && !q.dead) G.later(rand(0.2, 1.4), () => { if (!q.dead) killGround(q, true); });
   G.eBullets.length = 0;
   G.say('enemy', 'The Warden is hit! Magazine fire! Abandon the gun, abandon the gun!', 'chatter');
@@ -671,14 +782,18 @@ function wardenDown(o) {
 
 function breakthroughBar(G) {
   const o = G.warden;
-  if (!o || o.vstate !== 'fight') return null;
-  const parts = G.ground.filter(q => q.fort === o);
-  const hp = Math.max(0, o.hp) + parts.reduce((s, q) => s + (q.dead ? 0 : Math.max(0, q.hp)), 0);
-  const max = WARDEN.HP + 2 * WARDEN.CASE + 2 * WARDEN.FLAK + WARDEN.RACK;
-  return ['THE WARDEN', hp / max, o.deck ? 'SHUTTERS CLOSED' : 'SHUTTERS OPEN'];
+  if (!o || o.vstate === 'idle' || o.vstate === 'wreck') return null;
+  const tag = o.vstate === 'buttoned' ? 'BUTTONED UP' : o.phase >= 2 ? 'BURNING' : o.deck ? 'SHUTTERS CLOSED' : 'SHUTTERS OPEN';
+  return ['THE WARDEN', wardenFrac(o), tag];
 }
 
-// the gun, the casemate over it, the shutters, and the landing rings
+// the embrasure, as a path, for clipping the gun and its shutters
+function wardenNotchPath(ctx, o) {
+  WARDEN_NOTCH.forEach(([x, y], i) => (i ? ctx.lineTo(o.sx + x, o.sy + y) : ctx.moveTo(o.sx + x, o.sy + y)));
+  ctx.closePath();
+}
+
+// the casemate, the gun showing through its embrasure, the shutters, the lane
 function breakthroughDrawGround(ctx, G) {
   for (const q of G.ground) {
     if (q.dead || !q.active) continue;
@@ -686,61 +801,72 @@ function breakthroughDrawGround(ctx, G) {
     else if (q.kind === 'wcase') spoilBar(ctx, q, CASE_SPOIL);
   }
   const o = G.ground.find(q => q.kind === 'warden');
-  if (o && o.sy > -200 && o.sy < H + 200) {
-    const px = o.sx, py = o.sy + WARDEN.PIVOT;
-    const out = o.vstate === 'wreck' ? 0.2 : 0.25 + 0.75 * o.shutter;
-    const back = (1 - out) * 80 + o.recoil;
-    const bx = px - dirX(o.brot) * back, by = py - dirY(o.brot) * back;
-    drawSpr(ctx, SPR.wardenBarrel, bx + 4, by + 6, o.brot, 1, 0.3, 1, 'shadow');
-    drawSpr(ctx, SPR.wardenBarrel, bx, by, o.brot);
-    if (o.vstate === 'wreck') drawSpr(ctx, SPR.wardenBarrel, bx, by, o.brot, 1, 0.6, 1, 'dark');
-    drawSpr(ctx, SPR.warden, o.sx + 6, o.sy + 8, 0, 1, 0.34, 1, 'shadow');
-    drawSpr(ctx, SPR.warden, o.sx, o.sy);
-    if (o.flash > 0 && !o.deck) drawSpr(ctx, SPR.warden, o.sx, o.sy, 0, 1, 0.25, 1, 'white');
-    if (o.vstate === 'wreck') {
-      drawSpr(ctx, SPR.warden, o.sx, o.sy, 0, 1, 0.55, 1, 'dark');
-      if (chance(0.3)) FX.add({ kind: 'glow', spr: SPR.glowO, x: o.sx + rand(-60, 60), y: o.sy + rand(-30, 30), size: rand(14, 26), life: 0.2, alpha: 0.8, ground: true, layer: 'low' });
-    } else {
-      // the shutters: two steel leaves across the embrasure
-      const gap = 20 * o.shutter;
-      for (const s of [-1, 1]) {
-        ctx.fillStyle = '#1b1d1a'; ctx.fillRect(o.sx + (s < 0 ? -26 - gap : gap), o.sy + 30, 26, 22);
-        ctx.fillStyle = o.deck ? '#717068' : '#88867b'; ctx.fillRect(o.sx + (s < 0 ? -25 - gap : gap + 1), o.sy + 31, 24, 20);
-        ctx.fillStyle = '#c79a2e'; for (let k = 0; k < 3; k++) ctx.fillRect(o.sx + (s < 0 ? -22 - gap : gap + 4) + k * 7, o.sy + 46, 4, 2);
-      }
-      if (o.vstate === 'fight' && o.deck) {
-        // armored: a faint shimmer so it reads as closed up
-        ctx.globalAlpha = 0.18 + 0.1 * Math.sin(G.t * 6);
-        ctx.fillStyle = '#efb055'; ctx.fillRect(o.sx - 76, o.sy - 46, 152, 4);
-        ctx.globalAlpha = 1;
-      }
-    }
+  if (!o || o.sy < -200 || o.sy > H + 260) return;
+  const wreck = o.vstate === 'wreck';
+  drawSpr(ctx, SPR.warden, o.sx + 6, o.sy + 8, 0, 1, 0.34, 1, 'shadow');
+  drawSpr(ctx, SPR.warden, o.sx, o.sy);
+  if (o.flash > 0 && !o.deck) drawSpr(ctx, SPR.warden, o.sx, o.sy, 0, 1, 0.25, 1, 'white');
+  // the gun runs out as the shutters open, and back in behind them as they
+  // close; it shows only through the embrasure and beyond the south wall
+  const [px, py] = wardenPivot(o);
+  const back = (1 - (wreck ? 0.35 : o.shutter)) * 136 + o.recoil;
+  const bx = px - dirX(o.brot) * back, by = py - dirY(o.brot) * back;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(-60, o.sy + 52, W + 120, H + 400); wardenNotchPath(ctx, o); ctx.clip();
+  drawSpr(ctx, SPR.wardenBarrel, bx + 4, by + 6, o.brot, 1, 0.3, 1, 'shadow');
+  drawSpr(ctx, SPR.wardenBarrel, bx, by, o.brot);
+  if (o.flash > 0 && !o.deck) drawSpr(ctx, SPR.wardenBarrel, bx, by, o.brot, 1, 0.25, 1, 'white');
+  if (wreck) drawSpr(ctx, SPR.wardenBarrel, bx, by, o.brot, 1, 0.6, 1, 'dark');
+  ctx.restore();
+  if (wreck) {
+    drawSpr(ctx, SPR.warden, o.sx, o.sy, 0, 1, 0.55, 1, 'dark');
+    if (chance(0.3)) FX.add({ kind: 'glow', spr: SPR.glowO, x: o.sx + rand(-60, 60), y: o.sy + rand(-30, 30), size: rand(14, 26), life: 0.2, alpha: 0.8, ground: true, layer: 'low' });
+    return;
   }
-  // where the Warden's shells will land: a ring that closes as the shell falls
-  for (const s of G.wShells || []) {
-    const y = groundY(s.d), u = clamp(s.t / s.T, 0, 1), blink = Math.floor(G.t * (u > 0.7 ? 14 : 6)) % 2 === 0;
-    ctx.strokeStyle = blink ? PC.redHi : PC.amber; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(s.x, y, s.r, 0, TAU); ctx.stroke();
-    ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(s.x, y, s.r * (1 - u) + 4, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.fillStyle = PC.redHi; ctx.fillRect(s.x - 6, y - 1, 12, 2); ctx.fillRect(s.x - 1, y - 6, 2, 12);
+  // the shutters: two steel leaves that slide apart into the walls
+  ctx.save();
+  ctx.beginPath(); wardenNotchPath(ctx, o); ctx.clip();
+  const slide = 56 * o.shutter;
+  for (const s of [-1, 1]) {
+    const x0 = s < 0 ? o.sx - 56 - slide : o.sx + slide;
+    ctx.fillStyle = '#1b1d1a'; ctx.fillRect(x0, o.sy + 12, 56, 42);
+    ctx.fillStyle = o.deck ? '#717068' : '#88867b'; ctx.fillRect(x0 + 1, o.sy + 13, 54, 40);
+    ctx.fillStyle = '#5c5d55'; ctx.fillRect(x0 + 1, o.sy + 29, 54, 2);
+    ctx.fillStyle = '#c79a2e'; for (let k = 0; k < 4; k++) ctx.fillRect(x0 + 5 + k * 13, o.sy + 45, 7, 3);
   }
+  ctx.restore();
+  if (wardenAwake(o) && o.deck) {
+    // armored: a faint shimmer so it reads as closed up
+    ctx.globalAlpha = 0.18 + 0.1 * Math.sin(G.t * 6);
+    ctx.fillStyle = '#efb055'; ctx.fillRect(o.sx - 76, o.sy - 46, 152, 4);
+    ctx.globalAlpha = 1;
+  }
+  // the lane the gun is laid on, and its blast cone
+  if (o.lane && o.vstate === 'fight') railDrawLane(ctx, G, o.lane.quick ? WARDEN_QUICK : WARDEN, ...wardenMuzzle(o), o.brot, o.lane.t);
 }
 
+// over the aircraft: the Warden's shell
+function breakthroughDrawAir(ctx, G) {
+  if (G.wardenShell) railDrawShell(ctx, G.wardenShell, WARDEN);
+}
+
+// escorts while it fights (its surges cover the times it's buttoned up)
 function wardenEscorts(G) {
   const seq = [
-    { type: 'strike', kind: 'lancer', at: ['ground'], xs: [150, 450] }, { type: 'cross', left: true, n: 5 },
-    { type: 'hover', xs: [160, 440], drop: 'repair' }, { type: 'transport', x: 300, drop: 'ammoMain' },
-    { type: 'vulture', xs: [300] }, { type: 'strike', kind: 'bomber', minY: 500, maxY: 700, wait: 3 },
-    { type: 'transport', x: 200, drop: 'ammoSpecial' }, { type: 'uturn', left: false, n: 5 },
+    { type: 'hover', xs: [160, 440], drop: 'repair' }, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [150, 450] },
+    { type: 'cross', left: true, n: 5 }, { type: 'lancer', xs: [140, 460] },
+    { type: 'transport', x: 300, drop: 'ammoMain' }, { type: 'vulture', xs: [300] },
+    { type: 'strike', kind: 'bomber', minY: 500, maxY: 700, wait: 3 }, { type: 'uturn', left: false, n: 6 },
+    { type: 'transport', x: 200, drop: 'ammoSpecial' }, { type: 'bomber', x: 300, escorts: true }, { type: 'cross', left: false, n: 5 },
   ];
   let i = 0;
   const next = () => {
     const o = G.warden;
-    if (!o || o.vstate !== 'fight' || G.state !== 'play') return;
-    runWave(seq[i++ % seq.length]);
-    G.later(9, next);
+    if (!o || o.vstate === 'wreck' || G.state !== 'play') return;
+    if (o.vstate === 'fight') runWave(seq[i++ % seq.length]);
+    G.later(8, next);
   };
-  G.later(7, next);
+  G.later(10, next);
 }
 
 // ---------------------------------------------------------------------------
@@ -887,7 +1013,7 @@ function breakthroughScript() {
   wave(17900, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [150, 450] });
   wave(18200, { type: 'cross', left: false, n: 5 });
   wave(18500, { type: 'hover', xs: [160, 440] });
-  brief(19000, 'holm', "There's the heights, Kestrel, and the big gun on top. The Warden. It's shelled our side of the line for six years. We're going up.");
+  brief(19000, 'holm', "There's the heights, Kestrel, and the Warden on top. Their new gun, finished last week, and our tanks are what they built it for. We're going up.");
 
   // the Kessel heights
   wave(19600, { type: 'cross', left: false, n: 5 });
@@ -897,7 +1023,7 @@ function breakthroughScript() {
   wave(20750, { type: 'column', x: 350, n: 4 });
   wave(21050, { type: 'sine', x: 200, n: 6 });
   wave(21350, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [170, 430] });
-  chat(21500, 'enemy', 'Warden to the heights: the enemy is on the slopes. Load the gun.');
+  chat(21500, 'enemy', 'Warden to the heights: enemy armor on the lower slopes. Load the main gun.');
   wave(21700, { type: 'uturn', left: true, n: 6 });
   wave(22000, { type: 'vulture', xs: [300], drop: 'repair' });
   wave(22300, { type: 'transport', x: 250, drop: 'ammoSpecial' });
@@ -930,20 +1056,21 @@ const BREAKTHROUGH_ZONES = [
 // Mission hooks
 // ---------------------------------------------------------------------------
 function breakthroughInit(G) {
-  G.warden = null; G.wShells = []; G.hazards = [];
+  G.warden = null; G.wardenShell = null; G.hazards = [];
   wingInit(G);
 }
 function breakthroughUpdate(G, dt) {
   armorUpdate(G, dt);
-  if (G.wShells.length || G.hazards.length) wardenShells(G, dt);
+  armorClear(G);
+  wardenShellUpdate(G, dt);
 }
 function breakthroughJumped(G, d) {
   for (const f of G.friends) if (f.armor && !f.lost) { f.dead = false; f.passed = false; f.roll = 0; }
 }
 function breakthroughStartBoss(G) {
-  G.showBanner('WARNING', 'The Warden: siege gun on the heights', 3, PC.redHi);
+  G.showBanner('WARNING', 'The Warden: their new gun on the heights', 3, PC.redHi);
   G.targetScroll = 0;
   wardenStart(G);
   wardenEscorts(G);
-  G.later(1.4, () => G.say('control', "That's the Warden! Its main gun is armored except when the shutters open to fire. Its casemate guns are laying on the armor. Take them out!", 'brief'));
+  G.later(1.4, () => G.say('control', "That's the Warden! The Ostara's gun, lane and cone, but quicker. It's armored until the shutters open to fire, and its casemates are laying on our tanks!", 'brief'));
 }

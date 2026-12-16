@@ -73,7 +73,7 @@ The five acts:
 | 9 | **Highwater** (built) | Knock out the Velmar dam's power station and its radar SAM belt, flying alone. Boss: the dam fortress (radar masts, flak towers, casemates, an armored blockhouse). | Radar SAMs with a sweeping beam and a lock-on warning; the Lattice control radar. |
 | 10 | **Thunderhead** (built) | Intercept a bomber stream heading for Harrow Field, above the clouds. Boss: the six-engine *Colossus*. | Air-only mission over a cloud layer; bombs burst at altitude. Heavy bombers with nose and tail guns, and a count of the ones that get past. |
 | 11 | **Tripwire** (built) | Escort Marrick's engineers up the Tarn road and hold the crossing while they bridge the Kessel. Boss: the *Thresher* jet-lift gunship. | A friendly column the camera follows, which halts at obstacles you clear. Demolition trucks and boats with edge warnings, mortar pits. |
-| 12 | **Breakthrough** (built, long haul) | Close air support as nine Republic tanks break the line: the Kessel belt, the reserve line, the Mammoth counterattack, Halden, Grau airfield, the Kessel heights. Boss: the *Warden* siege gun, armored except when its shutters open to fire. | Friendly armor in line abreast for the whole mission; anti-tank guns; Mammoth super-heavy tanks whose aim you can spoil. End of Act II. |
+| 12 | **Breakthrough** (built, long haul) | Close air support as nine Republic tanks break the line: the Kessel belt, the reserve line, the Mammoth counterattack, Halden, Grau airfield, the Kessel heights. Boss: the *Warden*, the Directorate's new gun (the Ostara's lane and cone, faster), armored except when its shutters open to fire, buttoning up for fighter surges at 67% and 33%. | Friendly armor in line abreast for the whole mission; anti-tank guns; Mammoth super-heavy tanks whose aim you can spoil. End of Act II. |
 
 **Act III: Vossberg** (the industrial heart)
 
@@ -187,7 +187,7 @@ dangerous or that fight back hard (about ¢2–3 per hit point). Bosses pay ¢90
 | II | The *Thresher* gunship (plus 2 pods, chin gun) | 1,500 | ¢1,600 (+¢150 a part) | built |
 | II | Anti-tank gun | 34 | ¢110 | built |
 | II | Mammoth super-heavy tank | 240 | ¢300 | built |
-| II | The *Warden* siege gun (plus 2 casemates, 2 flak towers, rocket rack) | 900 | ¢2,400 (+¢880 in parts) | built |
+| II | The *Warden* gun (plus 2 casemates, 2 flak towers, rocket rack) | 1050 | ¢2,400 (+¢880 in parts) | built |
 | III | Sabre interceptor (dodges like Gyrfalcon) | ~40 | ~¢120 | planned |
 | III | Armored barge | ~160 | ~¢180 | planned |
 | III | Rocket artillery | ~60 | ~¢160 | planned |

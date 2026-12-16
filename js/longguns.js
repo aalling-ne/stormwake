@@ -677,9 +677,10 @@ const OST = {
   SHOCK: 40,            // what the shockwave does to an aircraft caught in it (x difficulty)
   SPEED: 2600,          // the shell, px/s
   TRAVERSE: 0.62,       // how far the barrel swings either side of straight down
+  LOCK: 0.8, FIRE: 2.2, // after the lane goes down: when it stops tracking, when it fires
   RETREAT: [0.67, 0.33],
 };
-const OST_APEX = OST.LANE_HW / Math.tan(OST.HALF);   // the cone's apex sits this far behind the muzzle
+OST.APEX = railApex(OST);
 Object.assign(GROUND_TYPES, {
   ostara: { spr: null, hp: OST.HP, rect: [30, 84], score: 15000, credits: 2000, size: 90, sh: 0, update: updateOstara, onKill: ostaraDown },
   oflak: { spr: null, hp: 140, r: 14, score: 1500, credits: 200, size: 28, update: updateOstaraPart },
@@ -751,11 +752,7 @@ function updateOstara(o, dt) {
   }
   if (o.phase >= 1 && chance(dt * (o.phase >= 2 ? 10 : 3))) smokePuff(o.sx + rand(-20, 20), o.sy + rand(-60, 40), rand(6, 11), { alpha: 0.5 });
   // the bot keeps out of a marked lane and its blast cone
-  if (o.lane && o.lane.t > 0.6) {
-    const [mx, my] = ostaraMuzzle(o), ax = Math.sin(o.ang), ay = -Math.cos(o.ang);
-    G.hazards.push({ lane: true, x: mx, y: my, ang: o.ang, hw: OST.LANE_HW + 6 });
-    G.hazards.push({ cone: true, x: mx - ax * OST_APEX, y: my - ay * OST_APEX, ang: o.ang, half: OST.HALF, len: 1400 });
-  }
+  if (o.lane && o.lane.t > 0.6) railHazards(G, OST, ...ostaraMuzzle(o), o.ang);
   return false;
 }
 
@@ -825,58 +822,19 @@ function ostaraFire(o, dt) {
 }
 
 function ostaraShot(o) {
-  const G = Game, [mx, my] = ostaraMuzzle(o);
-  G.ostaraShell = { x: mx, y: my, ax: Math.sin(o.ang), ay: -Math.cos(o.ang), s: 0, age: 0, checked: false };
+  const G = Game;
+  G.ostaraShell = railShot(G, ...ostaraMuzzle(o), o.ang);
   o.recoil = 14;
-  G.shake(18); G.whiteout = Math.max(G.whiteout, 0.22);
-  explosion(mx, my, 46);
-  FX.add({ kind: 'ring', x: mx, y: my, size: 12, grow: 220, life: 0.35, alpha: 0.7, layer: 'high' });
-  for (let k = 0; k < 8; k++) smokePuff(mx + rand(-16, 16), my + rand(-12, 12), rand(12, 18), { alpha: 0.55 });
-  Sfx.cannon(); Sfx.explode();
 }
-
-// The shell crosses the screen in a fraction of a second. You're judged once,
-// as it passes: in its path you're gone, in the cone the shockwave hits you.
 function updateOstaraShell(G, dt) {
   const s = G.ostaraShell;
-  if (!s) return;
-  const prev = s.s, tan = Math.tan(OST.HALF);
-  s.age += dt; s.s += OST.SPEED * dt;
-  // the blast wave tears up the ground down the cone as it goes
-  if (prev < 1100) {
-    const reach = Math.min(s.s, 1100);
-    for (let k = 0; k < 4; k++) {
-      const t = rand(prev, reach), w = (t + OST_APEX) * tan * rand(-0.95, 0.95);
-      smokePuff(s.x + s.ax * t - s.ay * w, s.y + s.ay * t + s.ax * w, rand(9, 16), { alpha: 0.38 });
+  if (s && !railShellUpdate(G, s, OST, dt, direct => {
+    if (direct) railDirectHit(G);
+    else if (railShockHit(G, OST.SHOCK) && !G.flags.ostShock) {
+      G.flags.ostShock = true;
+      G.later(0.8, () => G.say('bram', "That blast wave near peeled the skin off her, Lead! Stay out of that cone!", 'chatter'));
     }
-  }
-  const p = G.player;
-  if (!s.checked && p.alive) {
-    const dx = p.x - s.x, dy = p.y - s.y, t = dx * s.ax + dy * s.ay, n = Math.abs(dy * s.ax - dx * s.ay);
-    if (t < -20) s.checked = true;   // up beside the carriage, behind the muzzle
-    else if (s.s >= t) {
-      s.checked = true;
-      if (n < OST.KILL_R) ostaraDirectHit(G, p);
-      else if (n < (t + OST_APEX) * tan) ostaraShockHit(G, p);
-    }
-  }
-  if (s.age > 0.9) G.ostaraShell = null;
-}
-function ostaraDirectHit(G, p) {
-  if (p.invuln > 0) return;
-  explosion(p.x, p.y, 80);
-  G.whiteout = Math.max(G.whiteout, 0.5);
-  damagePlayer(p, 1e6);
-}
-function ostaraShockHit(G, p) {
-  if (p.invuln > 0) return;
-  damagePlayer(p, OST.SHOCK);
-  G.shake(14);
-  FX.add({ kind: 'ring', x: p.x, y: p.y, size: 8, grow: 90, life: 0.25, alpha: 0.7, layer: 'high' });
-  if (p.alive && !G.flags.ostShock) {
-    G.flags.ostShock = true;
-    G.later(0.8, () => G.say('bram', "That blast wave near peeled the skin off her, Lead! Stay out of that cone!", 'chatter'));
-  }
+  })) G.ostaraShell = null;
 }
 
 function updateOstaraPart(o, dt) {
@@ -957,74 +915,12 @@ function longGunsDrawGround(ctx, G) {
   ctx.fillStyle = gr; ctx.fillRect(300 - hw, base - ph, hw * 2, ph + 14);
   ctx.restore();
   // the lane the barrel is laid on, and the blast cone either side of it
-  const L = o.lane;
-  if (L && o.vstate === 'fight') {
-    const locked = L.t >= 0.8, blink = Math.floor(G.t * (L.t > 1.6 ? 14 : 7)) % 2 === 0;
-    const ax = Math.sin(o.ang), ay = -Math.cos(o.ang), nx = -ay, ny = ax, hw2 = OST.LANE_HW, len = 1100;
-    const [mx, my] = ostaraMuzzle(o), tan = Math.tan(OST.HALF), cw = (len + OST_APEX) * tan;
-    const P = (t, w) => [mx + ax * t + nx * w, my + ay * t + ny * w];
-    const poly = pts => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
-    const grow = clamp(L.t / 0.8, 0, 1);
-    // the cone
-    ctx.globalAlpha = locked ? (blink ? 0.3 : 0.2) : 0.08 + 0.12 * grow;
-    ctx.fillStyle = PC.redHi;
-    poly([P(0, hw2), P(len, cw), P(len, -cw), P(0, -hw2)]); ctx.fill();
-    ctx.globalAlpha = locked ? 1 : 0.45;
-    ctx.strokeStyle = PC.redHi; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.lineDashOffset = -G.t * 50;
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(...P(0, s * hw2)); ctx.lineTo(...P(len, s * cw)); ctx.stroke(); }
-    // the lane: the shell's own path
-    ctx.globalAlpha = locked ? (blink ? 0.5 : 0.34) : 0.1 + 0.16 * grow;
-    poly([P(0, hw2), P(len, hw2), P(len, -hw2), P(0, -hw2)]); ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = locked ? 0.95 : 0.4;
-    ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.t * 60;
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(...P(0, s * hw2)); ctx.lineTo(...P(len, s * hw2)); ctx.stroke(); }
-    ctx.setLineDash([]); ctx.lineDashOffset = 0;
-    if (locked) {
-      ctx.fillStyle = PC.yellow;
-      for (let k = ((G.t * 220) % 70); k < 900; k += 70) {
-        const cx = mx + ax * k, cy = my + ay * k;
-        ctx.beginPath(); ctx.moveTo(cx + nx * 10, cy + ny * 10); ctx.lineTo(cx + ax * 9, cy + ay * 9); ctx.lineTo(cx - nx * 10, cy - ny * 10);
-        ctx.lineTo(cx - nx * 10 + ax * 4, cy - ny * 10 + ay * 4); ctx.lineTo(cx + ax * 13, cy + ay * 13); ctx.lineTo(cx + nx * 10 + ax * 4, cy + ny * 10 + ay * 4);
-        ctx.closePath(); ctx.fill();
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
+  if (o.lane && o.vstate === 'fight') railDrawLane(ctx, G, OST, ...ostaraMuzzle(o), o.ang, o.lane.t);
 }
 
 // over the aircraft: the shell, a white-hot streak, and its blast wave
 function longGunsDrawAir(ctx, G) {
-  const s = G.ostaraShell;
-  if (!s) return;
-  const tan = Math.tan(OST.HALF), nx = -s.ay, ny = s.ax, head = Math.min(s.s, 1300);
-  const P = (t, w) => [s.x + s.ax * t + nx * w, s.y + s.ay * t + ny * w];
-  // the trail it leaves, hanging in the air a moment
-  const trail = clamp(1 - s.age / 0.9, 0, 1);
-  ctx.globalAlpha = 0.3 * trail; ctx.strokeStyle = PC.white; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(...P(0, 0)); ctx.lineTo(...P(head, 0)); ctx.stroke();
-  // the blast wave: a pale wedge racing down the cone, fading fast
-  const fade = clamp(1 - s.age / 0.5, 0, 1);
-  if (fade > 0) {
-    const t0 = Math.max(0, head - 280), w0 = (t0 + OST_APEX) * tan, w1 = (head + OST_APEX) * tan;
-    ctx.globalAlpha = 0.2 * fade; ctx.fillStyle = PC.white;
-    ctx.beginPath(); ctx.moveTo(...P(t0, w0)); ctx.lineTo(...P(head, w1)); ctx.lineTo(...P(head, -w1)); ctx.lineTo(...P(t0, -w0)); ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = 0.65 * fade; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(...P(head, w1)); ctx.lineTo(...P(head, -w1)); ctx.stroke();
-  }
-  // the shell itself
-  if (s.s < 1300) {
-    const tail = Math.max(0, s.s - 260);
-    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-    const streak = (from, col, a, w) => { ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...P(from, 0)); ctx.lineTo(...P(head, 0)); ctx.stroke(); };
-    streak(tail, PC.orange, 0.5, 10);
-    streak(Math.min(head, tail + 70), PC.amber, 0.85, 6);
-    streak(Math.min(head, tail + 140), PC.hot, 1, 3);
-    const [hx, hy] = P(head, 0);
-    ctx.globalAlpha = 1; ctx.drawImage(SPR.glowW.img, hx - 18, hy - 18, 36, 36);
-    ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'butt';
-  }
-  ctx.globalAlpha = 1;
+  if (G.ostaraShell) railDrawShell(ctx, G.ostaraShell, OST);
 }
 
 // escorts while she fights, and the transports that keep your racks full
@@ -1193,4 +1089,139 @@ function longGunsStartBoss(G) {
   spawnOstara(G);
   ostaraEscorts(G);
   G.later(1.4, () => G.say('control', "That's the Ostara! Stay well clear of that barrel, Kestrel. The shockwave off one of her shells alone can tear an aircraft apart.", 'brief'));
+}
+
+// ---------------------------------------------------------------------------
+// The hypersonic gun, shared by the Ostara and the Warden. The barrel lays a
+// lane (the shell's own path: in it you're dead) with a blast cone either
+// side (the shockwave: caught in it, you're badly hurt). The shell crosses
+// the screen in a fraction of a second. cfg: LANE_HW, KILL_R, HALF, SPEED,
+// LOCK and FIRE (seconds after the lane goes down), and APEX (railApex).
+// ---------------------------------------------------------------------------
+function railApex(cfg) { return cfg.LANE_HW / Math.tan(cfg.HALF); }   // the cone's apex, behind the muzzle
+
+// what the test pilot steers clear of
+function railHazards(G, cfg, mx, my, ang) {
+  const ax = Math.sin(ang), ay = -Math.cos(ang);
+  G.hazards.push({ lane: true, x: mx, y: my, ang, hw: cfg.LANE_HW + 6 });
+  G.hazards.push({ cone: true, x: mx - ax * cfg.APEX, y: my - ay * cfg.APEX, ang, half: cfg.HALF, len: 1400 });
+}
+
+// the gun fires: the muzzle blast, and the shell on its way
+function railShot(G, mx, my, ang) {
+  G.shake(18); G.whiteout = Math.max(G.whiteout, 0.22);
+  explosion(mx, my, 46);
+  FX.add({ kind: 'ring', x: mx, y: my, size: 12, grow: 220, life: 0.35, alpha: 0.7, layer: 'high' });
+  for (let k = 0; k < 8; k++) smokePuff(mx + rand(-16, 16), my + rand(-12, 12), rand(12, 18), { alpha: 0.55 });
+  Sfx.cannon(); Sfx.explode();
+  return { x: mx, y: my, ax: Math.sin(ang), ay: -Math.cos(ang), s: 0, age: 0, checked: false };
+}
+
+// You're judged once, as the shell passes: hit(true) in its path, hit(false)
+// in the cone. Returns false once the shell is spent.
+function railShellUpdate(G, s, cfg, dt, hit) {
+  const prev = s.s, tan = Math.tan(cfg.HALF);
+  s.age += dt; s.s += cfg.SPEED * dt;
+  // the blast wave tears up the ground down the cone as it goes
+  if (prev < 1100) {
+    const reach = Math.min(s.s, 1100);
+    for (let k = 0; k < 4; k++) {
+      const t = rand(prev, reach), w = (t + cfg.APEX) * tan * rand(-0.95, 0.95);
+      smokePuff(s.x + s.ax * t - s.ay * w, s.y + s.ay * t + s.ax * w, rand(9, 16), { alpha: 0.38 });
+    }
+  }
+  const p = G.player;
+  if (!s.checked && p.alive) {
+    const dx = p.x - s.x, dy = p.y - s.y, t = dx * s.ax + dy * s.ay, n = Math.abs(dy * s.ax - dx * s.ay);
+    if (t < -20) s.checked = true;   // up beside the gun, behind the muzzle
+    else if (s.s >= t) {
+      s.checked = true;
+      if (n < cfg.KILL_R) hit(true);
+      else if (n < (t + cfg.APEX) * tan) hit(false);
+    }
+  }
+  return s.age <= 0.9;
+}
+function railDirectHit(G) {
+  const p = G.player;
+  if (p.invuln > 0) return;
+  explosion(p.x, p.y, 80);
+  G.whiteout = Math.max(G.whiteout, 0.5);
+  damagePlayer(p, 1e6);
+}
+// true if it landed (and you lived)
+function railShockHit(G, dmg) {
+  const p = G.player;
+  if (p.invuln > 0) return false;
+  damagePlayer(p, dmg);
+  G.shake(14);
+  FX.add({ kind: 'ring', x: p.x, y: p.y, size: 8, grow: 90, life: 0.25, alpha: 0.7, layer: 'high' });
+  return p.alive;
+}
+
+// the lane the barrel is laid on, and the blast cone either side of it
+function railDrawLane(ctx, G, cfg, mx, my, ang, lt) {
+  const locked = lt >= cfg.LOCK, blink = Math.floor(G.t * (lt > cfg.FIRE - 0.6 ? 14 : 7)) % 2 === 0;
+  const ax = Math.sin(ang), ay = -Math.cos(ang), nx = -ay, ny = ax, hw2 = cfg.LANE_HW, len = 1100;
+  const tan = Math.tan(cfg.HALF), cw = (len + cfg.APEX) * tan;
+  const P = (t, w) => [mx + ax * t + nx * w, my + ay * t + ny * w];
+  const poly = pts => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+  const grow = clamp(lt / cfg.LOCK, 0, 1);
+  // the cone
+  ctx.globalAlpha = locked ? (blink ? 0.3 : 0.2) : 0.08 + 0.12 * grow;
+  ctx.fillStyle = PC.redHi;
+  poly([P(0, hw2), P(len, cw), P(len, -cw), P(0, -hw2)]); ctx.fill();
+  ctx.globalAlpha = locked ? 1 : 0.45;
+  ctx.strokeStyle = PC.redHi; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.lineDashOffset = -G.t * 50;
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(...P(0, s * hw2)); ctx.lineTo(...P(len, s * cw)); ctx.stroke(); }
+  // the lane: the shell's own path
+  ctx.globalAlpha = locked ? (blink ? 0.5 : 0.34) : 0.1 + 0.16 * grow;
+  poly([P(0, hw2), P(len, hw2), P(len, -hw2), P(0, -hw2)]); ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = locked ? 0.95 : 0.4;
+  ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.t * 60;
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(...P(0, s * hw2)); ctx.lineTo(...P(len, s * hw2)); ctx.stroke(); }
+  ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  if (locked) {
+    ctx.fillStyle = PC.yellow;
+    for (let k = ((G.t * 220) % 70); k < 900; k += 70) {
+      const cx = mx + ax * k, cy = my + ay * k;
+      ctx.beginPath(); ctx.moveTo(cx + nx * 10, cy + ny * 10); ctx.lineTo(cx + ax * 9, cy + ay * 9); ctx.lineTo(cx - nx * 10, cy - ny * 10);
+      ctx.lineTo(cx - nx * 10 + ax * 4, cy - ny * 10 + ay * 4); ctx.lineTo(cx + ax * 13, cy + ay * 13); ctx.lineTo(cx + nx * 10 + ax * 4, cy + ny * 10 + ay * 4);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// over the aircraft: the shell, a white-hot streak, and its blast wave
+function railDrawShell(ctx, s, cfg) {
+  const tan = Math.tan(cfg.HALF), nx = -s.ay, ny = s.ax, head = Math.min(s.s, 1300);
+  const P = (t, w) => [s.x + s.ax * t + nx * w, s.y + s.ay * t + ny * w];
+  // the trail it leaves, hanging in the air a moment
+  const trail = clamp(1 - s.age / 0.9, 0, 1);
+  ctx.globalAlpha = 0.3 * trail; ctx.strokeStyle = PC.white; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(...P(0, 0)); ctx.lineTo(...P(head, 0)); ctx.stroke();
+  // the blast wave: a pale wedge racing down the cone, fading fast
+  const fade = clamp(1 - s.age / 0.5, 0, 1);
+  if (fade > 0) {
+    const t0 = Math.max(0, head - 280), w0 = (t0 + cfg.APEX) * tan, w1 = (head + cfg.APEX) * tan;
+    ctx.globalAlpha = 0.2 * fade; ctx.fillStyle = PC.white;
+    ctx.beginPath(); ctx.moveTo(...P(t0, w0)); ctx.lineTo(...P(head, w1)); ctx.lineTo(...P(head, -w1)); ctx.lineTo(...P(t0, -w0)); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.65 * fade; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(...P(head, w1)); ctx.lineTo(...P(head, -w1)); ctx.stroke();
+  }
+  // the shell itself
+  if (s.s < 1300) {
+    const tail = Math.max(0, s.s - 260);
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    const streak = (from, col, a, w) => { ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...P(from, 0)); ctx.lineTo(...P(head, 0)); ctx.stroke(); };
+    streak(tail, PC.orange, 0.5, 10);
+    streak(Math.min(head, tail + 70), PC.amber, 0.85, 6);
+    streak(Math.min(head, tail + 140), PC.hot, 1, 3);
+    const [hx, hy] = P(head, 0);
+    ctx.globalAlpha = 1; ctx.drawImage(SPR.glowW.img, hx - 18, hy - 18, 36, 36);
+    ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'butt';
+  }
+  ctx.globalAlpha = 1;
 }

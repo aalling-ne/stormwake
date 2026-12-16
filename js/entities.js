@@ -871,7 +871,9 @@ function hitGround(o, x, y) {
   return dist2(x, y, o.sx, o.sy) < r * r;
 }
 
-function killGround(o, silent = false) {
+// silent: no pay, kill count or objective credit. bare: no kill hook (cargo
+// drops and the like) and no chain reaction either
+function killGround(o, silent = false, bare = false) {
   if (o.dead || o.sinking !== undefined) return;
   const def = o.def;
   if (!silent) {
@@ -879,7 +881,7 @@ function killGround(o, silent = false) {
     Game.stats.groundKills++;
     if (o.tag) Game.objectiveHit(o.tag);
   }
-  if (def.onKill && def.onKill(o) === false) return;
+  if (!bare && def.onKill && def.onKill(o) === false) return;
   if (def.water) {
     explosion(o.sx, o.sy, def.size, { ground: true });
     if (o.kind === 'destroyer') {
@@ -900,7 +902,7 @@ function killGround(o, silent = false) {
   else if (def.rect) Terrain.decal(o.x, o.d, def.rect[0] + 20, decalRubble(def.rect[0], def.rect[1]));
   else Terrain.decal(o.x, o.d, def.size + 10, decalCrater(def.size * 0.9));
   Game.smokers.push({ x: o.x, d: o.d, t: rand(4, 8), rate: def.size > 30 ? 0.06 : 0.12, size: def.size * 0.35, cd: 0 });
-  if (def.chain) {
+  if (def.chain && !bare) {
     explosion(o.sx + rand(-10, 10), o.sy + rand(-10, 10), 30, { ground: true });
     FX.add({ kind: 'glow', spr: SPR.glowO, x: o.sx, y: o.sy, size: 60 + def.chain * 0.4, grow: 40 + def.chain * 0.5, life: 0.5, alpha: 0.7, ground: true, layer: 'low' });
     if (def.size >= 56) {

@@ -336,7 +336,7 @@ const MISSIONS = {
     diff: 1, end: BT.BOSS, zones: BREAKTHROUGH_ZONES, objectives: BREAKTHROUGH_OBJECTIVES,
     generate: generateBreakthrough, place: placeBreakthrough, script: breakthroughScript,
     init: breakthroughInit, update: breakthroughUpdate, startBoss: breakthroughStartBoss, bar: breakthroughBar,
-    drawGround: breakthroughDrawGround, jumped: breakthroughJumped,
+    drawGround: breakthroughDrawGround, drawAir: breakthroughDrawAir, jumped: breakthroughJumped,
     lostLines: {
       ground: [
         ['holm', "We've lost a tank! Keep them off us, Kestrel!"],
@@ -353,7 +353,7 @@ const MISSIONS = {
     hub: {
       act: 'Act II', tab: 'Breakthrough',
       where: 'The Kessel line to the Kessel heights · 0500 hours · Clear',
-      story: "Everything Act II has done comes down to this. The bridge is in, the line is starving, and the Republic's armor goes through the Kessel line at dawn. Fly close support for nine vehicles, Holm's battalion riding on the decks, through the trench belt, the reserve line, the ruins of Halden and Grau airfield, and up the Kessel heights to the Warden, the siege gun that has shelled our trenches for six years. Long haul: supply drops on the way. Tinker flies on your wing.",
+      story: "Everything Act II has done comes down to this. The bridge is in, the line is starving, and the Republic's armor goes through the Kessel line at dawn. Fly close support for nine vehicles, Holm's battalion riding on the decks, through the trench belt, the reserve line, the ruins of Halden and Grau airfield, and up the Kessel heights to the Warden, the Directorate's newly finished gun. Long haul: supply drops on the way. Tinker flies on your wing.",
       objectives: [
         'Keep the armor rolling: stop the strikes on it',
         'Break the Kessel belt',
