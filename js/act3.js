@@ -375,7 +375,7 @@ function updateMarks(dt) {
     const y = groundY(mk.d);
     explosion(mk.x, y, mk.r * 0.75, { ground: true });
     smokePuff(mk.x + rand(-6, 6), y + rand(-6, 6), mk.r * 0.35, { alpha: 0.45 });
-    if (!onWater(mk.x, mk.d)) Terrain.decal(mk.x, mk.d, mk.r * 0.6, decalCrater(mk.r * 0.4));
+    if (!onWater(mk.x, mk.d)) Terrain.decal(mk.x, mk.d, mk.r * 0.6, mk.scorch ? decalScorch(mk.r * 0.45, mk.r * 0.4) : decalCrater(mk.r * 0.4));
     if (p.alive && dist2(p.x, p.y, mk.x, y) < (mk.r + 7) ** 2) damagePlayer(p, mk.dmg);
     if (mk.onLand) mk.onLand(mk);
     L[i] = L[L.length - 1]; L.pop();
@@ -402,8 +402,32 @@ function drawMarks(ctx) {
     // the round coming in over the last part of the countdown
     const left = mk.dur - mk.t;
     if (mk.src && left < mk.fly) {
-      const v = 1 - left / mk.fly, sx = mk.src[0], sy = groundY(mk.src[1]);
-      const bx = lerp(sx, mk.x, v), by = lerp(sy, y, v) - Math.sin(v * Math.PI) * 120;
+      const v = 1 - left / mk.fly, sx = mk.src[0], sy = groundY(mk.src[1]), arc = mk.arc || 120;
+      const at = q => [lerp(sx, mk.x, q), lerp(sy, y, q) - Math.sin(q * Math.PI) * arc];
+      const [bx, by] = at(v);
+      if (mk.glob) {
+        // a glob of burning slag: its shadow runs straight along the ground
+        // while the glob arcs over, trailing flame, bigger at the top
+        ctx.globalAlpha = 0.4; ctx.fillStyle = '#000';
+        ctx.beginPath(); ctx.ellipse(lerp(sx, mk.x, v), lerp(sy, y, v), 7, 4, 0, 0, TAU); ctx.fill();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let k = 1; k <= 5; k++) {
+          const q = v - k * 0.045;
+          if (q <= 0) break;
+          const [tx, ty] = at(q), s = 16 - k * 2.4;
+          ctx.globalAlpha = 0.85 - k * 0.14;
+          ctx.drawImage(SPR.glowO.img, tx - s, ty - s, s * 2, s * 2);
+        }
+        const lift = Math.sin(v * Math.PI), s = 18 + lift * 8;
+        ctx.globalAlpha = 0.9;
+        ctx.drawImage(SPR.glowO.img, bx - s, by - s, s * 2, s * 2);
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        const r = 6 + lift * 4;
+        ctx.fillStyle = PC.rust; ctx.beginPath(); ctx.arc(bx, by, r + 2, 0, TAU); ctx.fill();
+        ctx.fillStyle = PC.orange; ctx.beginPath(); ctx.arc(bx, by, r, 0, TAU); ctx.fill();
+        ctx.fillStyle = PC.hot; ctx.beginPath(); ctx.arc(bx - 1, by - 1, r * 0.45, 0, TAU); ctx.fill();
+        continue;
+      }
       ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(SPR.glowO.img, bx - 8, by - 8, 16, 16);
       ctx.drawImage(SPR.glowY.img, bx - 3, by - 3, 6, 6);

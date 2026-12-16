@@ -80,7 +80,7 @@ The five acts:
 | # | Mission | What happens | New things |
 | --- | --- | --- | --- |
 | 13 | **Crucible** (built) | Burn the Vossberg works. Gyrfalcon's flybys and VTOL duel. | Chain reactions, the ace. |
-| 14 | **Smokestack** (built) | Night raid on the Ostbahn yards and the Leuna synthetic-fuel plant. Boss: the *Cauldron*, a hydrogenation block with three flare stacks that burn down marked lanes. | Night and chain reactions together; flak towers (Flakturm). |
+| 14 | **Smokestack** (built) | Night raid on the Ostbahn yards and the Leuna synthetic-fuel plant. Boss: the *Cauldron*, a hydrogenation block with three aimed ignition towers that burn down marked lanes, and a furnace mouth that lobs burning slag onto marked rings. | Night and chain reactions together; flak towers (Flakturm). |
 | 15 | **Eyrie** (built) | Raid Gyrfalcon's mountain airbase: catch the Sabres on the runway, wreck the field and the shelters. He launches fully armed for a duel to the finish and ejects. | Full-length ace duel with wingmen; Sabre interceptors. |
 | 16 | **Lockstep** (built) | Break the Mittel canal's lock gates to strand the barge convoys. Boss: the ironclad *Ironside* in the summit lock, armored until the chamber is drained. | Pounds that drain as gates fall; barges. |
 | 17 | **Iron Tide** (built, long haul) | The Directorate's last offensive across the Orlen plain. Boss: the *Behemoth*, a land battleship on four tracks. | Multi-part rolling boss with marked shell landings. Tinker is shot down. |
