@@ -1019,6 +1019,8 @@ const SETTINGS = {
       g.fillStyle = '#0e0f0d'; g.fillRect(Math.round(hx - 25), hy, 50, 10);
       g.fillStyle = '#5c5d55'; g.fillRect(Math.round(hx - 24), hy + 1, 48, 8);
       g.fillStyle = '#383a35'; for (let k = 0; k < 6; k++) g.fillRect(Math.round(hx - 22 + k * 8), hy + 2, 1, 6);
+    },
+    animFront(g, t) {
       // drizzle
       g.fillStyle = 'rgba(160,156,141,0.5)';
       for (let i = 0; i < 40; i++) {
@@ -1412,6 +1414,8 @@ const Scene = {
   drawTalk(g, sh, c) {
     const S = SETTINGS[sh.set], key = sh.set + '|' + (sh.front || '');
     g.drawImage(this.layer(key + '|back', lg => S.back(lg, sh.front)), 0, 0);
+    // the set's own motion is part of the background: behind the speaker
+    if (S.anim) S.anim(g, c.t);
     // talking frames while the line types out, and a blink now and then
     const talking = c.typing && c.who === sh.who && Math.floor(c.t * 9) % 2 === 0;
     const blink = (c.t % 3.7) > 3.55;
@@ -1419,7 +1423,7 @@ const Scene = {
     const x = S.side === 'left' ? 4 : SCENE_W - BIG_PORTRAIT - 4;
     g.drawImage(bigPortrait(sh.who, frame), x, SCENE_H - BIG_PORTRAIT - 20);
     g.drawImage(this.layer(key + '|front', lg => S.front(lg)), 0, 0);
-    S.anim(g, c.t);
+    if (S.animFront) S.animFront(g, c.t);   // weather and the like, in front of everything
     // name plate on the far side
     const C = CAST[sh.who], role = C.role.toUpperCase(), name = C.name.toUpperCase();
     const w = Math.max(Font.width(name), Font.width(role)) + 12;

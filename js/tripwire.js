@@ -11,10 +11,12 @@
 //     column, mortar pits range on it, Ravens and Lancers make marked strikes.
 //     As everywhere, ordinary fire never touches a friendly (see friendly.js).
 //   The bridge. At the river the column halts and the span goes in under
-//     fire: assault guns and rocket trucks drive down to the far bank, and
-//     demolition boats come down the river for the bridge-layer.
-//   The Thresher. Over the far bank a heavy gunship helicopter comes for the
-//     column: marked rockets from its stub-wing pods, a chin gun for you.
+//     fire, and it keeps coming until the span is across: assault guns and
+//     rocket trucks drive down to the far bank, demolition boats come down
+//     the river for the bridge-layer, and strikes and fighters come over.
+//   The Thresher. Over the far bank a jet-lift gunship comes for the column:
+//     marked rockets from its stub-wing pods (kill them and the column is
+//     safe), and for you a chin gun and swarms of missiles from its hull.
 // ---------------------------------------------------------------------------
 
 const TW = {
@@ -402,40 +404,50 @@ function drawMortarTube(g) {
   g.strokeStyle = '#1b1d1a'; g.lineWidth = 1; g.beginPath(); g.moveTo(-1, -2); g.lineTo(-5, 4); g.moveTo(1, -2); g.lineTo(5, 4); g.stroke();
 }
 
-// The Thresher, nose down the sprite (it faces the column). Rotors are drawn live.
+// The Thresher, nose down the sprite (it faces the column): an armored
+// lifting body held up on four downward-blowing lift thrusters. The jets'
+// glow and the fans turning in the ducts are drawn live.
+const THR_JETS = [[-32, 34, 10], [32, 34, 10], [-35, -32, 12], [35, -32, 12]];   // x, y, duct radius
 function drawThresher(g) {
-  // tail boom and stabiliser
-  g.beginPath(); g.moveTo(-4, -20); g.lineTo(4, -20); g.lineTo(3, -84); g.lineTo(-3, -84); g.closePath();
-  fillStroke(g, linGrad(g, -4, 0, 4, 0, ['#2a2d22', '#545c3a', '#2a2d22']), '#0b0c0a', 0.8);
-  g.beginPath(); g.roundRect(-16, -74, 32, 6, 2); fillStroke(g, '#3d4329', '#0b0c0a', 0.8);
-  g.beginPath(); g.roundRect(-3, -92, 6, 12, 2); fillStroke(g, '#33372c', '#0b0c0a', 0.8);
-  g.fillStyle = EN_RED; g.fillRect(-3, -60, 6, 3);
-  // stub wings
-  polyS(g, [[-52, 1], [52, 1], [50, 11], [-50, 11]]);
-  fillStroke(g, linGrad(g, 0, 1, 0, 11, ['#545c3a', '#33372c']), '#0b0c0a', 0.8);
-  // the fuselage: a long armored cabin
-  g.beginPath(); g.moveTo(0, 62); g.bezierCurveTo(14, 60, 20, 40, 20, 18); g.lineTo(18, -18); g.quadraticCurveTo(10, -26, 0, -26); g.quadraticCurveTo(-10, -26, -18, -18); g.lineTo(-20, 18); g.bezierCurveTo(-20, 40, -14, 60, 0, 62); g.closePath();
-  fillStroke(g, linGrad(g, -20, 0, 20, 0, ['#232519', '#4c5433', '#5c6640', '#3d4329', '#1b1d1a']), '#0b0c0a', 1.1);
-  // camouflage
-  g.fillStyle = 'rgba(102,76,52,0.5)';
-  for (const [x, y, rx, ry] of [[-10, -8, 6, 10], [9, 14, 7, 6], [-8, 34, 5, 7]]) { g.beginPath(); g.ellipse(x, y, rx, ry, 0.4, 0, TAU); g.fill(); }
-  // engine housings either side of the mast, exhausts aft
-  both(s => {
-    g.beginPath(); g.roundRect(s * 10 - 6, -20, 12, 28, 4); fillStroke(g, linGrad(g, s * 10 - 6, 0, s * 10 + 6, 0, ['#2a2d22', '#545c3a', '#2a2d22']), '#0b0c0a', 0.8);
-    g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(s * 10, -21, 3.6, 2, 0, 0, TAU); g.fill();
-    g.fillStyle = '#5a2116'; g.beginPath(); g.ellipse(s * 10, -21, 2, 1, 0, 0, TAU); g.fill();
-  });
-  // tandem canopies, gunner in front
-  for (const [y, rx, ry] of [[44, 8, 9], [28, 9, 9]]) {
-    g.beginPath(); g.ellipse(0, y, rx, ry, 0, 0, TAU);
-    fillStroke(g, linGrad(g, -rx, y - ry, rx, y + ry, ['#d3cbb4', '#7b958c', '#2c444c']), '#0b0c0a', 0.8);
-    g.strokeStyle = 'rgba(14,15,13,0.6)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-rx, y); g.lineTo(rx, y); g.stroke();
+  // pylons out to the lift thrusters
+  for (const [x, y] of THR_JETS) {
+    g.beginPath(); g.moveTo(0, y - 5); g.lineTo(x, y - 4); g.lineTo(x, y + 4); g.lineTo(0, y + 5); g.closePath();
+    fillStroke(g, linGrad(g, 0, y - 5, 0, y + 5, ['#4c5433', '#232519']), '#0b0c0a', 0.8);
   }
-  g.fillStyle = EN_RED; g.fillRect(-20, 10, 40, 3);
-  g.fillStyle = '#d3cbb4'; g.fillRect(-15, 10.5, 4, 2); g.fillRect(11, 10.5, 4, 2);
-  // the rotor mast
-  g.beginPath(); g.arc(0, 2, 6, 0, TAU); fillStroke(g, '#383a35', '#0b0c0a', 0.8);
-  g.fillStyle = '#717068'; g.beginPath(); g.arc(-1, 1, 2.4, 0, TAU); g.fill();
+  // stub wings carrying the rocket pods
+  polyS(g, [[-52, 0], [52, 0], [48, 12], [-48, 12]]);
+  fillStroke(g, linGrad(g, 0, 0, 0, 12, ['#545c3a', '#33372c']), '#0b0c0a', 0.8);
+  // the hull: an armored lifting body, faceted
+  polyS(g, [[0, 66], [12, 58], [22, 34], [27, 4], [24, -30], [14, -52], [6, -58], [-6, -58], [-14, -52], [-24, -30], [-27, 4], [-22, 34], [-12, 58]]);
+  fillStroke(g, linGrad(g, -27, 0, 27, 0, ['#1b1d1a', '#3d4329', '#5c6640', '#4c5433', '#232519']), '#0b0c0a', 1.1);
+  g.fillStyle = 'rgba(102,76,52,0.45)';
+  for (const [x, y, rx, ry] of [[-14, -20, 6, 11], [13, 18, 7, 7], [-12, 40, 5, 6], [12, -40, 5, 6]]) { g.beginPath(); g.ellipse(x, y, rx, ry, 0.4, 0, TAU); g.fill(); }
+  // panel seams and the raised spine
+  g.strokeStyle = 'rgba(11,12,10,0.55)'; g.lineWidth = 0.8;
+  for (const y of [-40, -16, 24]) { g.beginPath(); g.moveTo(-22, y); g.lineTo(22, y); g.stroke(); }
+  g.beginPath(); g.moveTo(-9, -56); g.lineTo(-13, 46); g.moveTo(9, -56); g.lineTo(13, 46); g.stroke();
+  g.beginPath(); g.roundRect(-6, -52, 12, 44, 3); fillStroke(g, linGrad(g, -6, 0, 6, 0, ['#2a2d22', '#6b7548', '#2a2d22']), '#0b0c0a', 0.7);
+  // missile bays either side of the spine, and the turbine intakes
+  both(s => {
+    g.fillStyle = '#0e0f0d'; g.beginPath(); g.roundRect(s * 16 - 5, -30, 10, 20, 2); g.fill();
+    g.fillStyle = '#383a35'; for (let k = 0; k < 4; k++) g.fillRect(s * 16 - 4, -28 + k * 5, 8, 1.4);
+    g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(s * 9, -55, 3.4, 2, 0, 0, TAU); g.fill();
+  });
+  // one long tinted canopy, gunner forward
+  g.beginPath(); g.moveTo(0, 55); g.bezierCurveTo(9, 51, 10, 31, 8, 19); g.lineTo(-8, 19); g.bezierCurveTo(-10, 31, -9, 51, 0, 55); g.closePath();
+  fillStroke(g, linGrad(g, -9, 19, 9, 55, ['#8fb8c9', '#38545a', '#131c22']), '#0b0c0a', 0.8);
+  g.strokeStyle = 'rgba(14,15,13,0.6)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-8, 37); g.lineTo(8, 37); g.stroke();
+  // sensor ball under the nose, and the markings
+  g.beginPath(); g.arc(0, 61, 2.6, 0, TAU); fillStroke(g, '#131c22', '#0b0c0a', 0.6);
+  g.fillStyle = EN_RED; g.fillRect(-24, 5, 48, 3);
+  g.fillStyle = '#d3cbb4'; g.fillRect(-19, 5.5, 4, 2); g.fillRect(15, 5.5, 4, 2);
+  // the lift thrusters: armored ducts, fan faces up
+  for (const [x, y, r] of THR_JETS) {
+    g.beginPath(); g.arc(x, y, r + 3, 0, TAU);
+    fillStroke(g, linGrad(g, x - r, y - r, x + r, y + r, ['#6b7548', '#3d4329', '#1b1d1a']), '#0b0c0a', 0.9);
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = '#0e0f0d'; g.fill();
+    g.fillStyle = EN_RED; g.fillRect(x - 1, y - r - 3, 2, 2);
+  }
 }
 function drawThrPod(g) {
   g.beginPath(); g.roundRect(-6, -14, 12, 28, 5); fillStroke(g, linGrad(g, -6, 0, 6, 0, ['#2a2d22', '#5c6640', '#2a2d22']), '#0b0c0a', 0.8);
@@ -456,7 +468,7 @@ function buildTripwireSprites() {
   SPR.dboat = P(20, 40, drawDemoBoat);
   SPR.mortarPit = P(32, 30, drawMortarPit);
   SPR.mortarTube = P(14, 26, drawMortarTube);
-  SPR.thresher = P(112, 190, drawThresher);
+  SPR.thresher = P(112, 136, drawThresher);
   SPR.thrPod = P(16, 32, drawThrPod);
 }
 
@@ -729,12 +741,15 @@ function columnLost(G) {
 
 // ---------------------------------------------------------------------------
 // The bridge: the column halts at the water and the span goes across.
-// [time, what, x]: what comes at the bridge site while it's going in
+// An opening set [time, what, x], then it keeps coming, air and ground in
+// turn, until the span is across (a little faster past halfway).
 // ---------------------------------------------------------------------------
-const BRIDGE_SEQ = [
-  [5, 'boat', -1], [8, 'spg', 170], [12, 'lancer'], [15, 'boat', 1], [16.5, 'boat', -1],
-  [19, 'howler', 430], [22, 'bomber'], [25, 'spg', 470], [27, 'cross'], [29, 'boat', 1],
-  [31, 'transport'], [34, 'spg', 260],
+const BRIDGE_OPEN = [
+  [3, 'boat', -1], [5, 'spg', 170], [7, 'cross'], [9, 'lancer'], [11, 'boat', 1], [12.5, 'howler', 430], [14, 'uturn'],
+];
+const BRIDGE_CYCLE = [
+  ['bomber'], ['spg', 470], ['boats'], ['sine'], ['howler', 160], ['demo'], ['lancer'], ['boat', -1], ['vulture'],
+  ['spg', 300], ['cross'], ['transport'], ['boats'], ['uturn'], ['demo'], ['bomber'], ['sine'], ['howler', 440],
 ];
 
 function startBridge(G) {
@@ -742,13 +757,24 @@ function startBridge(G) {
   G.bridge = { p: 0, t: 0, done: false, on: true };
   G.showBanner('BRIDGE THE KESSEL', 'Hold the crossing while the span goes in', 3.2, PC.amber);
   G.say('marrick', "Here's the river. Bridge-layer forward, and get that span across! Kestrel, keep them off us for half a minute.", 'brief');
-  for (const [t, what, x] of BRIDGE_SEQ) G.later(t, () => { if (G.bridge && !G.bridge.done && G.state === 'play') bridgeThreat(G, what, x); });
+  for (const [t, what, x] of BRIDGE_OPEN) G.later(t, () => { if (G.bridge && !G.bridge.done && G.state === 'play') bridgeThreat(G, what, x); });
+  let i = 0;
+  const next = () => {
+    const b = G.bridge;
+    if (!b || b.done || G.state !== 'play') return;
+    const [what, x] = BRIDGE_CYCLE[i++ % BRIDGE_CYCLE.length];
+    bridgeThreat(G, what, x);
+    G.later(rand(2.4, 3.2) * (b.p > 0.5 ? 0.85 : 1), next);
+  };
+  G.later(16, next);
   G.later(10, () => { if (G.bridge && !G.bridge.done) G.say('enemy', 'Engineers at the Tarn crossing! Assault guns to the north bank, fire on the bridge!', 'chatter'); });
 }
 
 function bridgeThreat(G, what, x) {
   const m = G.map;
   if (what === 'boat') spawnDemoBoat(G, x);
+  else if (what === 'boats') { spawnDemoBoat(G, -1); G.later(0.8, () => spawnDemoBoat(G, 1)); }
+  else if (what === 'demo') { spawnDemo(G, -1); G.later(1.4, () => spawnDemo(G, 1)); }
   else if (what === 'spg' || what === 'howler') {
     const x0 = clamp(x + rand(-20, 20), 50, W - 50), d0 = G.cam + H + 60;
     G.ground.push(makeGround(what, x0, d0, {
@@ -758,7 +784,10 @@ function bridgeThreat(G, what, x) {
   } else if (what === 'lancer') runWave({ type: 'strike', kind: 'lancer', at: ['ground'], xs: [160, 440] });
   else if (what === 'bomber') runWave({ type: 'strike', kind: 'bomber', minY: 380, maxY: 650, wait: 3 });
   else if (what === 'cross') runWave({ type: 'cross', left: chance(0.5), n: 5 });
-  else if (what === 'transport') runWave({ type: 'transport', x: 300, drop: 'ammoSpecial' });
+  else if (what === 'uturn') runWave({ type: 'uturn', left: chance(0.5), n: 6 });
+  else if (what === 'sine') runWave({ type: 'sine', x: rand(160, 440), n: 6 });
+  else if (what === 'vulture') runWave({ type: 'vulture', xs: [chance(0.5) ? 170 : 430] });
+  else if (what === 'transport') runWave({ type: 'transport', x: 300, drop: chance(0.5) ? 'ammoSpecial' : 'ammoMain', escorts: true });
 }
 
 function bridgeUpdate(G, dt) {
@@ -780,10 +809,12 @@ function bridgeUpdate(G, dt) {
 }
 
 // ---------------------------------------------------------------------------
-// The Thresher: a heavy gunship helicopter. Pods fire marked rockets at the
-// column (destroy both and it can't); the chin gun and rocket salvos are for you.
+// The Thresher: a jet-lift gunship. Pods fire marked rockets at the column
+// (destroy both and it can't); the chin gun, pod salvos and the missile
+// swarms from its hull bays are for you, and the swarms keep coming
+// whatever you take off it.
 // ---------------------------------------------------------------------------
-const THR = { HULL: 1500, POD: 160, CHIN: 140, Y: 200 };
+const THR = { HULL: 1500, POD: 160, CHIN: 140, Y: 225 };
 
 function spawnThresher(G) {
   const part = (hp, ox, oy, extra) => Object.assign({ hp, max: hp, ox, oy, alive: true, flash: 0, muzzle: 0 }, extra);
@@ -792,7 +823,7 @@ function spawnThresher(G) {
     pods: [-1, 1].map(s => part(THR.POD, s * 46, 8, { side: s })),
     chin: part(THR.CHIN, 0, 58, { rot: Math.PI, fireT: 2.5, burst: 0, burstT: 0 }),
     rotor: 0, spin: 0, vx: 0, vy: 0, tx: W / 2, ty: THR.Y, moveT: 0,
-    strikeT: 5, salvoT: 3.5, doorT: 2, door: 1, salvoSide: 1, ph2: false, noBump: true, bump: [44, 50], dyingT: 0,
+    strikeT: 5, salvoT: 3.5, swarmT: 4, doorT: 2, door: 1, salvoSide: 1, ph2: false, noBump: true, bump: [44, 50], dyingT: 0,
   };
   Sfx.flyby();
 }
@@ -803,7 +834,7 @@ const THRESHER = {
   update(b, dt) {
     const G = Game, p = G.player;
     b.t += dt; b.flash -= dt;
-    b.rotor += dt * (b.state === 'dying' ? 14 : 24);
+    b.rotor += dt * (b.state === 'dying' ? 9 : 26);   // the lift fans
     for (const q of thrParts(b)) { q.flash -= dt; q.muzzle -= dt; }
     if (b.state === 'enter') {
       const u = clamp(b.t / 4, 0, 1);
@@ -815,7 +846,7 @@ const THRESHER = {
       if (b.moveT <= 0) {
         b.moveT = rand(3.2, 4.6) / (b.ph2 ? 1.3 : 1);
         b.tx = clamp(p.x + rand(-160, 160), 110, W - 110);
-        b.ty = rand(150, b.ph2 ? 300 : 250);
+        b.ty = rand(200, b.ph2 ? 320 : 285);   // low enough to stay clear of the radio box
       }
       const k = b.ph2 ? 3.2 : 2.4;
       b.vx += ((b.tx - b.x) * k * k - 2 * k * b.vx) * dt;
@@ -835,6 +866,11 @@ const THRESHER = {
         return;
       }
     }
+    // the lift jets kick up dust from the ground below her
+    if (b.state !== 'dying' && chance(dt * 9)) {
+      const [ox, oy] = pick(THR_JETS);
+      smokePuff(b.x + 46 + ox + rand(-8, 8), b.y + 80 + oy + rand(-8, 8), rand(7, 12), { alpha: 0.28, vy: rand(-10, 10), vx: (ox > 0 ? 1 : -1) * 20 });
+    }
     // damage smoke
     if (b.hp < b.maxHp * 0.5 && chance(dt * 12)) smokePuff(b.x + rand(-10, 10), b.y - 16, rand(6, 11), { layer: 'high', vy: -60, alpha: 0.5 });
     for (const q of b.pods) if (!q.alive && chance(dt * 8)) smokePuff(b.x + q.ox, b.y + q.oy, rand(5, 8), { layer: 'high', vy: -50, alpha: 0.5 });
@@ -846,8 +882,8 @@ const THRESHER = {
     for (const q of thrParts(b)) {
       if (q.alive && (dx - q.ox) ** 2 + (dy - q.oy) ** 2 < 13 * 13) { thrPartHit(b, q, dmg); return true; }
     }
-    if ((dx * dx) / (20 * 20) + ((dy - 18) ** 2) / (44 * 44) < 1) { this.damage(b, dmg); return true; }
-    if (Math.abs(dx) < 6 && dy < -20 && dy > -92) { this.damage(b, dmg); return true; }
+    if ((dx * dx) / (26 * 26) + ((dy - 4) ** 2) / (60 * 60) < 1) { this.damage(b, dmg); return true; }
+    for (const [ox, oy, r] of THR_JETS) if ((dx - ox) ** 2 + (dy - oy) ** 2 < (r + 3) ** 2) { this.damage(b, dmg); return true; }
     if (Math.abs(dx) < 52 && dy > 0 && dy < 12) { this.damage(b, dmg * 0.5); return true; }
     return false;
   },
@@ -865,13 +901,19 @@ const THRESHER = {
 
   shadow(ctx, b) {
     drawSpr(ctx, SPR.thresher, b.x + 46, b.y + 80, b.spin, 0.9, 0.3, 1, 'shadow');
-    ctx.fillStyle = 'rgba(14,15,13,0.12)'; ctx.beginPath(); ctx.arc(b.x + 46, b.y + 82, 70, 0, TAU); ctx.fill();
+    // the jets' downwash scouring the ground
+    if (b.state === 'dying') return;
+    for (const [ox, oy, r] of THR_JETS) {
+      const x = b.x + 46 + ox * 0.9, y = b.y + 80 + oy * 0.9, k = 1 + 0.08 * Math.sin(b.t * 7 + ox);
+      ctx.fillStyle = 'rgba(160,156,141,0.1)'; ctx.beginPath(); ctx.arc(x, y, r * 2.4 * k, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(211,203,180,0.14)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r * 2.4 * k, 0, TAU); ctx.stroke();
+    }
   },
 
   draw(ctx, b) {
     drawSpr(ctx, SPR.thresher, b.x, b.y, b.spin);
     if (b.flash > 0) drawSpr(ctx, SPR.thresher, b.x, b.y, b.spin, 1, 0.16, 1, 'white');
-    if (b.state === 'dying') { thrRotor(ctx, b); return; }
+    if (b.state === 'dying') { thrJets(ctx, b); return; }
     for (const q of b.pods) {
       const x = b.x + q.ox, y = b.y + q.oy + 4;
       if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.fillRect(x - 5, y - 8, 10, 14); ctx.fillStyle = '#5a2116'; ctx.fillRect(x - 2, y - 3, 4, 4); continue; }
@@ -885,7 +927,7 @@ const THRESHER = {
       if (n.flash > 0) drawSpr(ctx, SPR.bossTurret, nx, ny, n.rot, 0.5, 0.7, 1, 'white');
       if (n.muzzle > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(SPR.glowY.img, nx + dirX(n.rot) * 13 - 7, ny + dirY(n.rot) * 13 - 7, 14, 14); ctx.globalCompositeOperation = 'source-over'; }
     } else { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.ellipse(nx, ny, 7, 6, 0, 0, TAU); ctx.fill(); }
-    thrRotor(ctx, b);
+    thrJets(ctx, b);
   },
 
   aims(b, L) {
@@ -895,28 +937,29 @@ const THRESHER = {
   },
 };
 
-// the main rotor: a faint disc and five blades with a smear behind each
-function thrRotor(ctx, b) {
-  const hx = b.x + Math.sin(-b.spin) * -2, hy = b.y + 2;
-  ctx.fillStyle = 'rgba(160,156,141,0.13)'; ctx.beginPath(); ctx.arc(hx, hy, 76, 0, TAU); ctx.fill();
-  ctx.strokeStyle = 'rgba(211,203,180,0.22)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hx, hy, 75, 0, TAU); ctx.stroke();
-  ctx.lineCap = 'round';
-  for (let k = 0; k < 5; k++) {
-    const a = b.rotor + k * TAU / 5;
-    for (let s = 2; s >= 0; s--) {
-      const aa = a - s * 0.1;
-      ctx.strokeStyle = s ? `rgba(136,134,123,${0.4 - s * 0.12})` : '#88867b';
-      ctx.lineWidth = s ? 3.4 : 2.6;
-      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.cos(aa) * 76, hy + Math.sin(aa) * 76); ctx.stroke();
+// the lift thrusters, live: a hot glow round each duct where the jet blows
+// down past the rim, and the fan turning inside it
+function thrJets(ctx, b) {
+  const c = Math.cos(b.spin), s = Math.sin(b.spin), dying = b.state === 'dying';
+  const at = ([ox, oy]) => [b.x + ox * c - oy * s, b.y + ox * s + oy * c];
+  ctx.globalCompositeOperation = 'lighter';
+  THR_JETS.forEach((j, i) => {
+    if (dying && i % 2) return;   // half of them out as she goes down
+    const [x, y] = at(j), r = j[2], f = 0.75 + 0.25 * Math.sin(b.t * 31 + i * 1.9);
+    ctx.globalAlpha = 0.5 * f; ctx.drawImage(SPR.glowO.img, x - r * 2, y - r * 2, r * 4, r * 4);
+    ctx.globalAlpha = 0.7 * f; ctx.drawImage(SPR.glowY.img, x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6);
+  });
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  THR_JETS.forEach((j, i) => {
+    const [x, y] = at(j), r = j[2];
+    ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.arc(x, y, r * 0.86, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#5c5d55'; ctx.lineWidth = 1.3;
+    for (let k = 0; k < 4; k++) {
+      const a = b.rotor * (i % 2 ? -1 : 1) + k * TAU / 4;
+      ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.3, y + Math.sin(a) * r * 0.3); ctx.lineTo(x + Math.cos(a + 0.35) * r * 0.82, y + Math.sin(a + 0.35) * r * 0.82); ctx.stroke();
     }
-    ctx.strokeStyle = '#1b1d1a'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(hx + Math.cos(a) * 8, hy + Math.sin(a) * 8); ctx.lineTo(hx + Math.cos(a) * 76, hy + Math.sin(a) * 76); ctx.stroke();
-  }
-  ctx.fillStyle = '#383a35'; ctx.beginPath(); ctx.arc(hx, hy, 4, 0, TAU); ctx.fill();
-  // the tail rotor, edge-on beside the boom
-  const ty = b.y - 86, len = 9 * Math.abs(Math.sin(b.rotor * 1.7));
-  ctx.strokeStyle = '#1b1d1a'; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.moveTo(b.x + 5, ty - len); ctx.lineTo(b.x + 5, ty + len); ctx.stroke();
+    ctx.fillStyle = '#4a4c46'; ctx.beginPath(); ctx.arc(x, y, r * 0.28, 0, TAU); ctx.fill();
+  });
 }
 
 function thrPartHit(b, q, dmg) {
@@ -941,7 +984,7 @@ function thrDown(b) {
   G.reward(b.x, b.y, 10000, 1600);
   G.objectiveHit('boss');
   G.stats.airKills++;
-  G.say('enemy', 'Thresher is going down! Tail rotor gone, I cannot hold her!', 'chatter');
+  G.say('enemy', 'Thresher is going down! Lift jets failing, I cannot hold her!', 'chatter');
 }
 
 function thrAttacks(b, dt) {
@@ -973,6 +1016,19 @@ function thrAttacks(b, dt) {
       eShot(b.x + q.ox, b.y + q.oy + 14, aim + (k - 1.5) * 0.09, 230, SPR.bRed, 8, 5.5);
     });
     Sfx.missile();
+  }
+  // missile swarms from the bays in her hull: they fan out wide and curl in
+  // on you, and taking her pods off doesn't stop them
+  b.swarmT -= dt * sp;
+  if (b.swarmT <= 0) {
+    b.swarmT = (b.ph2 ? rand(3.0, 3.5) : rand(3.8, 4.4)) / G.diff;
+    const n = b.ph2 ? 8 : 6;
+    for (let k = 0; k < n; k++) G.later(k * 0.09, () => {
+      if (G.boss !== b || b.state !== 'fight') return;
+      const s = k % 2 ? 1 : -1, u = (Math.floor(k / 2) + 0.5) / (n / 2);
+      launchMissile(b.x + s * 16, b.y - 20, Math.PI + s * (0.5 + u * 1.1));
+    });
+    if (!G.flags.thrSwarmTip) { G.flags.thrSwarmTip = true; G.later(1, () => G.say('tinker', "Missile swarm off her back, Lead! Flares, or cut a hole through them!", 'chatter')); }
   }
   // marked rockets at the column: a pair, both from one pod if it has to
   b.strikeT -= dt;
@@ -1015,7 +1071,7 @@ function thrEscorts(G) {
     if (!b || b.impl !== THRESHER || b.state !== 'fight' || G.state !== 'play') return;
     const w = seq[i++ % seq.length];
     if (w === 'demo') { spawnDemo(G, -1); G.later(1.5, () => spawnDemo(G, 1)); } else runWave(w);
-    G.later(11, next);
+    G.later(9, next);
   };
   G.later(6, next);
 }
@@ -1152,11 +1208,11 @@ function tripwireScript() {
   wave(3000, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [170, 430] });
   wave(3200, { type: 'vulture', xs: [300] });
   demo(3400, [1, -1]);
-  wave(3550, { type: 'transport', x: 250, drop: 'ammoSpecial' });
-  wave(3750, { type: 'strike', kind: 'bomber', minY: 380, maxY: 650, wait: 4 });
+  wave(3450, { type: 'strike', kind: 'bomber', minY: 380, maxY: 650, wait: 3 });
+  wave(3600, { type: 'transport', x: 250, drop: 'ammoSpecial' });
   wave(3900, { type: 'uturn', left: true, n: 5 });
   chat(3850, 'enemy', 'Tarn sector to all teams: the engineer column is through the old line. Stop it before the river!');
-  brief(4050, 'control', "Kestrel, Harrow Control. Our sappers think the road's mined past the old line. Marrick's dozer carries a detector. Watch the road for them.");
+  brief(4000, 'control', "Kestrel, Harrow Control. Our sappers think the road's mined past the old line. Marrick's dozer carries a detector. Watch the road for them.");
 
   // Tarnholt
   wave(4650, { type: 'sine', x: 180, n: 6 });
@@ -1178,12 +1234,12 @@ function tripwireScript() {
   wave(7350, { type: 'transport', x: 350, drop: 'ammoMain', escorts: true });
   demo(7450, [-1]);
   wave(7550, { type: 'vulture', xs: [160] });
-  brief(7650, 'marrick', "There's the Kessel. Bridge-layer goes in first. Half a minute and she spans it. Keep them off the far bank while she's working.");
+  brief(7580, 'marrick', "There's the Kessel. Bridge-layer goes in first. Half a minute and she spans it. Keep them off the far bank while she's working.");
 
   // over the river (after the bridge)
   chat(8300, 'enemy', 'They are across the Tarn! Send the Thresher. All of it, now!');
   brief(8550, 'varga', "Bridge is in, Kestrel. Well done. Marrick digs in at the crossroads beyond and holds it for the armor. Stay over him. Someone will come for that bridge.");
-  chat(8950, 'tinker', "Rotor noise, Lead. Big one, coming in low from the north.");
+  chat(8950, 'tinker', "Jet noise, Lead. Something big coming in low from the north, and it's hovering.");
   S.push({ d: TW.BOSS - 6, boss: true });
   return S.sort((a, b) => a.d - b.d);
 }

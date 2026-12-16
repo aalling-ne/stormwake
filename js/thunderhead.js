@@ -29,15 +29,35 @@ function generateThunderhead(seed) {
     m.gaps.push({ x: R.range(40, 560), d, rx: R.range(46, 110), ry: R.range(34, 80), a: R.range(-0.5, 0.5), s: R.int(0, 1e6) });
   }
   const inGap = (x, d, k) => m.gaps.some(g => ((x - g.x) / g.rx) ** 2 + ((d - g.d) / g.ry) ** 2 < k);
+  // cloud lobes: x, d, radius, h (how high it stands), and the cloud it belongs to:
+  // each cloud is painted as one soft mass, so its lobes melt together
   m.puffs = [];
-  // big heads of cloud for the shape of the deck, small billows over them
-  for (let d = -300; d < TH.GEN_END; d += R.range(26, 46)) {
-    const x = R.range(-60, 660), r = R.range(38, 66);
-    if (!inGap(x, d, 1.6)) m.puffs.push({ x, d, r });
+  let gid = 0, gh = 0, gd = 0;
+  const lobe = (x, d, r, h) => { if (!inGap(x, d, 0.9)) m.puffs.push({ x, d, r, h, g: gid, gh, gd }); };
+  // low drifts filling the deck between the heads: strings of small lobes lying east-west
+  for (let d = -300; d < TH.GEN_END; d += R.range(26, 44)) {
+    gid++; gh = R.range(0, 0.15); gd = d;
+    const cx = R.range(-40, 640), n = R.int(4, 8), len = R.range(40, 110);
+    for (let i = 0; i < n; i++) {
+      const u = n > 1 ? i / (n - 1) - 0.5 : 0;
+      lobe(cx + u * len + R.range(-6, 6), d + R.range(-9, 9), R.range(10, 22) * (1 - Math.abs(u) * 0.7), gh);
+    }
   }
-  for (let d = -300; d < TH.GEN_END; d += R.range(8, 15)) {
-    const x = R.range(-50, 650), r = R.range(10, 28);
-    if (!inGap(x, d, 0.75)) m.puffs.push({ x, d, r });
+  // cumulus heads: a heap of lobes, highest in the middle, a fringe of small ones round the edge
+  for (let d = -300; d < TH.GEN_END; d += R.range(50, 85)) {
+    for (let k = 0, n = R.int(1, 2); k < n; k++) {
+      const cx = R.range(-40, 640), cd = d + R.range(-30, 30), rr = R.range(42, 84);
+      gid++; gh = 1 + R() * 0.5; gd = cd;
+      lobe(cx, cd, rr * 0.6, 1);
+      for (let i = 0, n2 = R.int(7, 11); i < n2; i++) {
+        const a = R() * TAU, u = R.range(0.25, 0.7);
+        lobe(cx + Math.cos(a) * rr * u, cd + Math.sin(a) * rr * u * 0.85, rr * R.range(0.3, 0.5), 0.9 - u * 0.6);
+      }
+      for (let i = 0, n3 = R.int(9, 14); i < n3; i++) {
+        const a = R() * TAU, u = R.range(0.72, 0.98);
+        lobe(cx + Math.cos(a) * rr * u, cd + Math.sin(a) * rr * u * 0.85, rr * R.range(0.15, 0.27), 0.36 - (u - 0.72));
+      }
+    }
   }
   m.puffs.sort((a, b) => a.d - b.d);
   return m;
@@ -65,21 +85,45 @@ function paintThunderhead(g, c) {
     g.beginPath(); g.ellipse(0, 0, gp.rx, gp.ry, 0, 0, TAU); g.stroke();
     g.restore();
   }
-  // billows: shadow, body, lit top, highlight
-  const i0 = lowerBound(m.puffs, d0 - 40);
-  const passes = [
-    [5, 6, 1, 'rgba(96,92,80,0.75)'],
-    [0, 0, 1, '#a39d8a'],
-    [-0.25, -0.3, 0.72, '#bdb6a0'],
-    [-0.4, -0.45, 0.34, '#d6cfb8'],
+  // the clouds, low drifts first and the tallest heads last
+  const groups = new Map();
+  for (let i = lowerBound(m.puffs, d0 - 100); i < m.puffs.length && m.puffs[i].d < d1 + 100; i++) {
+    const q = m.puffs[i];
+    let grp = groups.get(q.g);
+    if (!grp) groups.set(q.g, grp = { g: q.g, gh: q.gh, gd: q.gd, lobes: [] });
+    grp.lobes.push(q);
+  }
+  const list = [...groups.values()].sort((a, b) => a.gh - b.gh || a.gd - b.gd || a.g - b.g);
+  // a soft shadow the heads cast on the deck, down-sun
+  for (const [off, a] of [[18, 0.14], [10, 0.2]]) {
+    const sh = new Path2D();
+    for (const grp of list) if (grp.gh >= 1) for (const q of grp.lobes) { sh.moveTo(q.x + off + q.r, -q.d + off * 1.2); sh.arc(q.x + off, -q.d + off * 1.2, q.r, 0, TAU); }
+    g.fillStyle = `rgba(88,84,72,${a})`; g.fill(sh);
+  }
+  // each cloud lit from the north-west, in flat bands laid over the whole mass:
+  // shaded underside, body, sunlit side, and a bright crown on the tall lobes.
+  // The bands follow the outline of the heap, not each lobe, so it reads as
+  // one fluffy cloud instead of a bunch of balls.
+  const BANDS = [
+    // dx, dy, radius (all × r), colour, lowest lobe that gets it
+    [0.13, 0.17, 1.0, [134, 129, 114], 0],
+    [0.0, 0.0, 0.95, [174, 168, 150], 0],
+    [-0.15, -0.19, 0.8, [206, 200, 181], 0],
+    [-0.26, -0.32, 0.5, [232, 226, 206], 0.45],
   ];
-  for (const [ox, oy, k, col] of passes) {
-    const p = new Path2D();
-    for (let i = i0; i < m.puffs.length && m.puffs[i].d < d1 + 40; i++) {
-      const q = m.puffs[i], dx = ox > 1 ? ox : ox * q.r, dy = ox > 1 ? oy : oy * q.r, r = q.r * k;
-      p.moveTo(q.x + dx + r, -q.d + dy); p.arc(q.x + dx, -q.d + dy, r, 0, TAU);
+  const col = (c, k) => `rgb(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)})`;
+  for (const grp of list) {
+    const k = grp.gh >= 1 ? 1 : 0.93;
+    for (const [dx, dy, rk, c, hMin] of BANDS) {
+      const p = new Path2D();
+      let any = false;
+      for (const q of grp.lobes) {
+        if (q.h < hMin) continue;
+        const r = q.r * rk, x = q.x + dx * q.r, y = -q.d + dy * q.r;
+        p.moveTo(x + r, y); p.arc(x, y, r, 0, TAU); any = true;
+      }
+      if (any) { g.fillStyle = col(c, k); g.fill(p); }
     }
-    g.fillStyle = col; g.fill(p);
   }
   return null;
 }
@@ -87,18 +131,25 @@ function paintThunderhead(g, c) {
 // thin cloud drifting past between you and the deck (drawn over the aircraft)
 function wispUpdate(G, dt) {
   if (!G.wisps) G.wisps = [];
-  while (G.wisps.length < 5) G.wisps.push({ x: rand(-60, W + 60), y: rand(-H, H), w: rand(60, 140), h: rand(16, 30), v: rand(1.5, 2.2) });
+  while (G.wisps.length < 5) G.wisps.push(newWisp(rand(-H, H)));
   for (const w of G.wisps) {
     w.y += (G.scroll * w.v + 30) * dt;
-    if (w.y > H + 60) { w.y = rand(-260, -60); w.x = rand(-60, W + 60); w.w = rand(60, 140); w.h = rand(16, 30); }
+    if (w.y > H + 80) Object.assign(w, newWisp(rand(-280, -80)));
   }
 }
+// a wisp is a loose string of soft puffs
+function newWisp(y) {
+  const w = rand(70, 150), n = Math.round(w / 22) + 2, blobs = [];
+  for (let i = 0; i < n; i++) blobs.push([rand(-w, w), rand(-12, 12), rand(26, 46), rand(0.6, 1)]);
+  return { x: rand(-60, W + 60), y, v: rand(1.5, 2.2), blobs };
+}
 function drawWisps(ctx, G) {
+  const img = SPR.glowW.img;
   for (const w of G.wisps || []) {
-    ctx.globalAlpha = 0.16; ctx.fillStyle = '#d3cbb4';
-    ctx.beginPath(); ctx.ellipse(w.x, w.y, w.w, w.h, 0, 0, TAU); ctx.fill();
-    ctx.globalAlpha = 0.12;
-    ctx.beginPath(); ctx.ellipse(w.x + w.w * 0.35, w.y - w.h * 0.3, w.w * 0.6, w.h * 0.7, 0, 0, TAU); ctx.fill();
+    for (const [dx, dy, r, a] of w.blobs || []) {
+      ctx.globalAlpha = 0.2 * a;
+      ctx.drawImage(img, w.x + dx - r, w.y + dy - r * 0.7, r * 2, r * 1.4);
+    }
   }
   ctx.globalAlpha = 1;
 }
