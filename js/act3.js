@@ -518,12 +518,17 @@ function fireRipsaw(o, dt, aim) {
   o.fireT -= dt * (G.lit > 0 ? LIT_FIRE : 1);
   if (o.fireT > 0 || o.sy > H * 0.6) return;
   o.fireT = rand(6.2, 7.4) / G.diff; o.muzzle = 0.4;
-  const lead = [clamp(p.x + p.vx * 0.9, 40, W - 40), clamp(p.y + p.vy * 0.9, 120, H - 60)];
-  const spots = [[p.x, p.y], lead];
-  for (let k = 0; k < 3; k++) spots.push([clamp(p.x + rand(-110, 110), 40, W - 40), clamp(p.y + rand(-90, 60), 120, H - 60)]);
-  spots.forEach(([x, y], i) => G.later(i * 0.12, () => {
+  // The salvo lands where you're heading and out in front of you: one just
+  // ahead of where you'll be, one straight ahead, two on the diagonals and
+  // one further out. The rings are painted on the ground and scroll down as
+  // they count, so each is laid that much higher to land on its spot.
+  const spots = [[0, -20], [0, -110], [-80, -70], [80, -70], [rand(-120, 120), rand(-190, -140)]];
+  spots.forEach(([ox, oy], i) => G.later(i * 0.12, () => {
     if (G.state !== 'play') return;
-    addMark(x, y, { r: 34, dur: 1.5 + i * 0.12, dmg: 12, src: [o.sx, o.d] });
+    const dur = 1.5 + i * 0.12, lead = dur * 0.5;
+    const lx = clamp(p.x + p.vx * lead + ox, 40, W - 40);
+    const ly = clamp(p.y + p.vy * lead + oy, 110, H - 70);
+    addMark(lx, Math.max(40, ly - G.scroll * dur), { r: 34, dur, dmg: 12, src: [o.sx, o.d] });
     smokePuff(o.sx + rand(-6, 6), o.sy + rand(-6, 6), 8, { alpha: 0.5 });
   }));
   Sfx.missile();
