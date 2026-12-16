@@ -71,9 +71,10 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .icon-btn:hover { background: var(--panel-2); }
 .icon-btn:active { border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
 
-/* narrow: one column (missions, briefing, facilities). Wide: the mission
-   list and the facilities on the left, the briefing beside them, so the
-   whole hub fits a 1080p screen without scrolling. */
+/* narrow: one column (missions, briefing, facilities). Wide: the briefing
+   runs the full height on the left with the Hangar and Quartermaster under
+   it (always the same spot, bottom left), and the mission list sits beside
+   it against the bottom of the screen. */
 .hub-main {
   display: grid; gap: 16px 20px; align-content: center;
   grid-template-columns: minmax(0, 580px);
@@ -84,13 +85,18 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .facilities { grid-area: fac; }
 @media (min-width: 1000px) {
   .hub-main {
-    align-self: center; align-content: start;
-    grid-template-columns: minmax(290px, 340px) minmax(0, 620px);
-    grid-template-rows: auto 1fr;
-    grid-template-areas: "missions brief" "fac brief";
+    align-content: stretch;
+    grid-template-columns: minmax(0, 620px) minmax(290px, 340px);
+    grid-template-rows: 1fr auto;
+    grid-template-areas: "brief missions" "fac missions";
   }
-  .hub-main .facilities { grid-template-columns: minmax(0, 1fr); align-self: start; }
-  .brief { align-self: start; }
+  .brief { display: flex; flex-direction: column; }
+  /* the controls settle at the foot of the panel, by the Hangar button */
+  .hub-main .brief .loadout { margin-top: auto; padding-top: 14px; }
+  .missions { align-self: end; }
+  /* one line each, so the cards keep their height whatever is fitted */
+  .hub-main .fac > span { min-width: 0; }
+  .hub-main .fac small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 .brief h2 { font-size: clamp(22px, 2.3vw, 32px); text-transform: uppercase; color: var(--ink); }
 .brief .where { margin: 8px 0 0; color: var(--yellow); font-size: 21px; }
