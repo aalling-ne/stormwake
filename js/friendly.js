@@ -37,10 +37,13 @@ const STRIKE_KILL = 100;         // a heavy strike: destroys any friendly at ful
 const STRIKE_HALF = 50;          // a light one: it takes two
 const WING_MISSILE_SHARE = 0.4;  // chance an enemy missile goes for the wingman
 
+// fireRot: the way the unit faces the enemy when nothing is in range
+// (0 = up the screen, toward the enemy's lines; Holloway's reservists face
+// west across the river). Turrets start out pointing that way too.
 function makeFriend(kind, x, d, opts = {}) {
-  const def = FRIEND_TYPES[kind];
+  const def = FRIEND_TYPES[kind], fr = opts.fireRot ?? 0;
   return Object.assign({
-    friend: true, kind, def, x, d, hp: def.hp, max: def.hp, rot: 0, trot: -Math.PI / 2, aimRot: -Math.PI / 2,
+    friend: true, kind, def, x, d, hp: def.hp, max: def.hp, rot: 0, fireRot: fr, trot: fr, aimRot: fr,
     fireT: rand(0.4, 3), flash: 0, muzzle: 0, dead: false, active: false, sx: x, sy: -999, t: 0, tag: 'friends',
   }, opts);
 }
@@ -80,13 +83,17 @@ function friendFire(f, dt) {
   for (const o of Game.ground) {
     if (!o.active || o.dead || o.sinking !== undefined || o.sy < 10 || o.sy > H) continue;
     const dd = dist2(o.sx, o.sy, f.sx, f.sy);
-    if (dd < bd) { bd = dd; best = o; }
+    // only targets on the enemy's side of them, never back over their shoulder
+    if (dd < bd && Math.abs(angleDiff(f.fireRot, headingOf(o.sx - f.sx, o.sy - f.sy))) < 1.75) { bd = dd; best = o; }
   }
-  const tx = best ? best.sx : f.sx + (f.fireDir || -1) * rand(160, 260), ty = best ? best.sy : f.sy + rand(-90, 60);
+  // nothing in range: fire toward the enemy's side at a spot picked per burst
+  if (!best && !f.idle) f.idle = [f.fireRot + rand(-0.45, 0.45), rand(160, 260)];
+  const tx = best ? best.sx : f.sx + dirX(f.idle[0]) * f.idle[1], ty = best ? best.sy : f.sy + dirY(f.idle[0]) * f.idle[1];
   if (def.turret) f.aimRot = turnToward(f.aimRot, headingOf(tx - f.sx, ty - f.sy), 1.6 * dt);
   f.fireT -= dt;
   if (f.fireT > 0) return;
   f.fireT = def.trench ? rand(0.5, 1.4) : rand(1.8, 3.4);
+  f.idle = null;
   if (!best && chance(0.5)) return;
   const len = def.turret ? 16 : 6;
   const mx = f.sx + (def.turret ? dirX(f.aimRot) * len : rand(-12, 12)), my = f.sy + (def.turret ? dirY(f.aimRot) * len : rand(-6, 6));

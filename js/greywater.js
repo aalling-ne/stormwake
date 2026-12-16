@@ -238,7 +238,7 @@ function updateChutes(G, dt) {
     c.t += dt;
     if (c.t >= c.dur && !c.landed) {
       c.landed = true;
-      const f = makeFriend('para', c.tx, c.d, { tag: 'paras', fireDir: 0, active: true });
+      const f = makeFriend('para', c.tx, c.d, { tag: 'paras', active: true });
       G.friends.push(f);
       smokePuff(c.tx, groundY(c.d), 8, { alpha: 0.4 });
     }

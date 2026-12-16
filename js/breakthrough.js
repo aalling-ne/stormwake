@@ -757,7 +757,7 @@ function placeBreakthrough(m, seed) {
   // the armor, rolling up from behind into line
   BT_ARMOR.forEach((k, i) => {
     const [x, y] = BT_SLOTS[i];
-    list.push(makeFriend(k, x, H - y - 320, { tag: 'armor', armor: true, column: true, slot: i, roll: 320, ph: R() * TAU, fireDir: 1 }));
+    list.push(makeFriend(k, x, H - y - 320, { tag: 'armor', armor: true, column: true, slot: i, roll: 320, ph: R() * TAU }));
   });
 
   // the Kessel belt: three trench lines of guns, wire and dug-in armor

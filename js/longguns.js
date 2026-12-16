@@ -894,7 +894,7 @@ function placeLongGuns(m, seed) {
   // Holm's line: ten positions across the screen, low down while you hold
   [['rtrench', 60], ['rgun', 118], ['rtrench', 178], ['rtank', 238], ['rtrench', 300],
     ['rgun', 360], ['rtrench', 420], ['rtank', 480], ['rtrench', 540], ['rgun', 585]].forEach(([k, x], i) => {
-    friend(k, x, LG.LINE + (i % 2 ? 12 : -12), { rot: k === 'rtrench' ? Math.PI / 2 : 0, fireDir: x < 300 ? -1 : 1 });
+    friend(k, x, LG.LINE + (i % 2 ? 12 : -12), { rot: k === 'rtrench' ? Math.PI / 2 : 0 });
   });
 
   // their forward trench across no-man's-land

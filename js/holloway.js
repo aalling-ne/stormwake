@@ -482,7 +482,8 @@ function hollowayBar(G) {
 function placeHolloway(m, seed) {
   const R = makeRng(seed ^ 0x3c6ef372);
   const { list, add, reserve, place, finish } = groundPlacer(m);
-  const friend = (kind, x, d, opts) => { const f = makeFriend(kind, x, d, opts); list.push(f); reserve(x, d, f.def.r + 6); return f; };
+  // the reservists hold the east bank and face west, across the river
+  const friend = (kind, x, d, opts) => { const f = makeFriend(kind, x, d, Object.assign({ fireRot: -Math.PI / 2 }, opts)); list.push(f); reserve(x, d, f.def.r + 6); return f; };
 
   // --- the reservists: trench strongpoints, with an AT gun or an old tank
   // behind every other one. Few enough that every strike that lands matters.
