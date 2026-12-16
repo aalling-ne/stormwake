@@ -128,6 +128,7 @@ Then open http://localhost:8765.
 - **Story and progression:** radio chatter with portraits (Harrow Control, Maj. Varga, Tinker, Chief Bram, Capt. Holm, Lt. Dunmore, Capt. Marrick, WO Pike of Dustoff One, Dr. Mirela Sand, Gyrfalcon, and intercepted enemy radio), five mission objectives plus a hidden one, and a debrief with combat pay and objective bonuses that carry over to the hub. Each ally has a distinct look: Varga's red officer's cap and grey streak, Tinker's headset, rust scarf and bandaged brow (she was shot down before the story opens and works the radar until Bram builds her a new Shrike for Greywater), Bram's beard and welding goggles, Control's round glasses.
 - **90s pixel look:** the game renders to a 300×400 frame that is scaled up with hard pixels. Sprites, terrain and portraits are dithered into a 57-colour grimy palette, the whole frame is snapped to that palette, and text uses a bitmap font. An optional scanline and vignette overlay adds a CRT feel.
 - **All art and audio are procedural:** sprites are drawn with canvas paths at startup and pixelated, and sound effects and music are synthesized with Web Audio. There are no asset files.
+- **Music:** every mission has its own score in `js/tracks.js`, written as chord progressions, drum patterns and melodies in note names, plus a faster, fuller boss version (the hub, debrief, Virtual sortie and fallback tracks stay in `js/audio.js`). Gyrfalcon has his own theme: a slow flute version opens Crucible, the full theme cuts in on the next bar line at his first flyby, and a duel version plays in the Crucible and Eyrie fights. His passes over Vossberg switch to his theme and back. A mission without a score of its own falls back to the generic mission and boss tracks.
 
 ## Code layout
 
@@ -137,7 +138,8 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | --- | --- |
 | `js/util.js` | Constants (600×800 playfield), math, seeded RNG, save storage in three pilot files |
 | `js/pixel.js` | Pixel pipeline: palette, dithering, palette snapping, pixel sprites with cached rotations, bitmap font |
-| `js/audio.js` | Synth sound effects and a small step-sequencer for music |
+| `js/audio.js` | Synth sound effects, instrument voices, a step-sequencer, and the parser that turns scores into songs |
+| `js/tracks.js` | One score per mission (tempo, chords, drums, melody, boss changes) and Gyrfalcon's themes |
 | `js/input.js` | Keyboard, mouse, touch, gamepad |
 | `js/sprites.js` | Procedural sprite art (jets, tanks, ships, buildings, boss, glows) |
 | `js/cast.js` | The cast and their portraits: one drawing per character used at 28, 48 and 200 px, with talking and blinking frames for scenes |

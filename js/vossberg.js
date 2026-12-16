@@ -157,7 +157,11 @@ function vossbergScript() {
   wave(5050, { type: 'cross', left: false, n: 5 });
   fn(5300, () => aceFlyby('BL'));
   chat(5500, 'enemy', 'Gyrfalcon, this is Nordheim. You are recalled north. Break off and return at once. Acknowledge.');
-  fn(5600, G => { G.say('ace', "Acknowledged, Nordheim. Kestrel... it seems we finish this another day.", 'chatter'); G.later(2.2, () => vfAceSalute(G)); });
+  fn(5600, G => {
+    G.say('ace', "Acknowledged, Nordheim. Kestrel... it seems we finish this another day.", 'chatter');
+    G.later(2.2, () => vfAceSalute(G));
+    G.later(5.4, () => { if (G.state === 'play') Sfx.music('vossbergfalls', { bar: true }); });   // he's gone: the city's music again
+  });
 
   // Dr. Sand (after a quiet stretch)
   brief(5950, 'sand', "Republic forces, this is Dr. Mirela Sand, Directorate Weapons Bureau. I want to come over, and I'm bringing the Aurora files.");
@@ -497,6 +501,8 @@ function vossbergUpdate(G, dt) {
 // debug jumps: put Sand's car on the avenue when jumping into her run
 function vossbergJumped(G, d) {
   G.aceWarn = null;
+  if (d > 3500 && d < 5600) aceTheme(G);
+  else { G.flags.gyrTheme = d >= 5600; Sfx.music('vossbergfalls', { bar: true }); }
   if (G.vfCar) { G.vfCar.dead = G.vfCar.gone = true; G.escorts = G.escorts.filter(e => e !== G.vfCar); G.vfCar = null; }
   if (d > 6650 && d < VF.BRIDGE - 400) {
     vfSpawnCar(G);

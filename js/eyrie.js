@@ -429,4 +429,4 @@ function eyrieBar(G) {
   return ['GYRFALCON', A.hp / A.max, A.phase === 1 ? 'FULLY ARMED' : A.phase === 2 ? 'FALKE FLIGHT' : 'DIVING'];
 }
 
-function eyrieJumped(G, d) { G.aceWarn = null; }
+function eyrieJumped(G, d) { G.aceWarn = null; if (d > 3500) aceTheme(G); }

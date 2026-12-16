@@ -586,9 +586,17 @@ function acePath(side) {
   return { P0, P1, P2, dur: 2.0, six: side[0] === 'B' };
 }
 
+// his theme comes in with him, at the next bar line
+function aceTheme(G) {
+  if (G.flags.gyrTheme) return;
+  G.flags.gyrTheme = true;
+  Sfx.music('gyrfalcon', { bar: true });
+}
+
 function aceFlyby(side, opts = {}) {
   const G = Game, A = G.ace;
   if (!A || G.flags.bossAt || G.state !== 'play') return;
+  aceTheme(G);
   const P = acePath(side);
   if (A.tracked && !opts.first) {
     G.aceWarn = { P, side, t: 0, dur: ACE_WARN };
@@ -949,6 +957,7 @@ function crucibleUpdate(G, dt) {
 // debugJump past the first pass: skip straight to a tracked ace
 function crucibleJumped(G, d) {
   const A = G.ace;
+  if (d > CZ.PASS) aceTheme(G);
   if (d > CZ.PASS && A) {
     A.passes = Math.max(A.passes, 1);
     A.tracked = true;

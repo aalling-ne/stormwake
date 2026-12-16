@@ -406,4 +406,4 @@ fighters making a run, boats, or marked missiles that you shoot down.
    on Normal wins nearly every run. With the early Act II kit it wins about half, and loses most
    of Lifeline, Undercroft and Vossberg Falls.
 5. **Next:** Acts IV and V. The scene that closes Act III belongs before Act IV's first mission.
-6. Throughout: sound pass, and a balance pass on Veteran and Ace against the newer kit.
+6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

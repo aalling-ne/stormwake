@@ -59,7 +59,7 @@ const Game = {
     FX.clear();
     Input.hold();   // whatever was clicked to get here doesn't steer the jet
     this.state = 'play';
-    Sfx.music(M.music || 'mission');
+    Sfx.music(M.music || (Sfx.has(M.id) ? M.id : 'mission'));
   },
 
   later(t, fn) { this.timers.push({ t, fn }); },
@@ -134,7 +134,8 @@ const Game = {
 
   startBoss() {
     this.flags.bossAt = this.t;
-    Sfx.alarm(); Sfx.music('boss');
+    const bm = this.mission.bossMusic || this.mission.id + 'Boss';
+    Sfx.alarm(); Sfx.music(Sfx.has(bm) ? bm : 'boss');
     this.mission.startBoss(this);
   },
 

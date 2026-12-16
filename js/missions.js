@@ -366,6 +366,7 @@ const MISSIONS = {
 
   crucible: {
     id: 'crucible', name: 'Operation Crucible', banner: 'OPERATION CRUCIBLE', sub: 'Burn the Vossberg works',
+    music: 'gyrMellow', bossMusic: 'gyrfalconBoss',   // his theme takes over at the first flyby
     diff: 1, end: CZ.BOSS, zones: CRUCIBLE_ZONES, objectives: CRUCIBLE_OBJECTIVES,
     generate: generateCrucible, place: placeCrucible, script: crucibleScript,
     init: crucibleInit, update: crucibleUpdate, jumped: crucibleJumped,
@@ -416,6 +417,7 @@ const MISSIONS = {
 
   eyrie: {
     id: 'eyrie', name: 'Operation Eyrie', banner: 'OPERATION EYRIE', sub: "Raid Gyrfalcon's nest",
+    bossMusic: 'gyrfalconBoss',
     diff: 1, end: EY.BOSS, zones: EYRIE_ZONES, objectives: EYRIE_OBJECTIVES,
     generate: generateEyrie, place: placeEyrie, script: eyrieScript,
     init: eyrieInit, update: eyrieUpdate, startBoss: eyrieStartBoss, bar: eyrieBar,

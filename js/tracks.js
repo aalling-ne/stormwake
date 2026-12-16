@@ -1,0 +1,419 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// The mission scores. Each is compiled by the sequencer in js/audio.js into
+// a song for the sortie and, unless noBoss, a boss variant (id + 'Boss') with
+// every part playing, a faster tempo and whatever boss.add brings.
+//
+//   prog   chords, one bar each ('Am F:2 C G': F holds two bars)
+//   parts  bass / drum / pad / arp / mel / stab (see compile() in audio.js)
+//   on     which passes through the progression a part plays in: '.xx.'
+//          sits out the first and last of every four
+//   echo   how much of the soft echo the track gets
+//
+// Melodies are 'NOTE:sixteenths' ('D5:4 A5:2 .:2'), a bar to every 16.
+// ---------------------------------------------------------------------------
+
+const rep = (s, n) => s.repeat(n);
+// a pattern that only fires on the last bar of every n: fills and rolls
+const lastBar = (n, fill, rest = '................') => rep(rest, n - 1) + fill;
+
+const K4 = 'x...x...x...x...';           // four on the floor
+const BB = '....x.......x...';           // backbeat
+const H8 = '.x.x.x.x.x.x.x.x';           // off-beat eighths
+const H16 = 'xoxoxoxoxoxoxoxo';          // running sixteenths
+const CRASH = { kind: 'drum', inst: 'crash', cycle: true };
+
+const TRACKS = {
+  // ---- 1 · Saltline: the first strike. A minor, bright and heroic.
+  saltline: {
+    bpm: 132, prog: 'Am F C G Am F G E',
+    parts: [
+      { kind: 'bass', pat: 'r.r.r.o.r.r.r.or' },
+      { kind: 'drum', inst: 'kick', pat: 'x.......x.x.....' },
+      { kind: 'drum', inst: 'snare', pat: BB },
+      { kind: 'drum', inst: 'hat', pat: 'xoxoxoxoxoxoxoxo', gain: 0.8 },
+      { kind: 'pad', cut: 1400, gain: 0.85 },
+      { kind: 'arp', pat: '0.1.2.1.0.1.2.1.', inst: 'lead', gain: 0.55, on: 'x..x' },
+      { kind: 'mel', inst: 'lead', gain: 0.75, on: '.xx.', notes:
+        'A4:3 C5:3 E5:2 D5:2 C5:2 B4:2 C5:2 | A4:6 F4:2 A4:2 C5:2 F5:4 | E5:3 D5:3 C5:2 G4:4 C5:4 | D5:6 B4:2 G4:4 B4:4 | ' +
+        'C5:3 E5:3 A5:4 G5:2 E5:4 | F5:3 E5:3 C5:2 A4:4 C5:4 | D5:3 G5:3 F5:2 D5:4 B4:4 | G#4:4 B4:4 E5:8' },
+    ],
+    boss: { bpm: 148, add: [CRASH, { kind: 'stab', pat: 'X.....x...x.....', gain: 0.8 }, { kind: 'drum', inst: 'kick', pat: '..........x...x.' }] },
+  },
+
+  // ---- 2 · Holloway: holding the river. D minor, a stately march.
+  holloway: {
+    bpm: 112, prog: 'Dm C Bb A Dm F Gm A', echo: 0.14,
+    parts: [
+      { kind: 'bass', pat: 'r...r.r.r...f.r.' },
+      { kind: 'drum', inst: 'kick', pat: 'x.......x.......' },
+      { kind: 'drum', inst: 'snare', pat: 'x.ox.ox.x.oxx.xo', gain: 0.7 },
+      { kind: 'drum', inst: 'roll', pat: lastBar(8, '........xxxxxxxx'), gain: 0.6 },
+      { kind: 'drum', inst: 'tom', pat: '............x.x.', gain: 0.6, on: '.x' },
+      { kind: 'pad', cut: 900 },
+      { kind: 'mel', inst: 'brass', gain: 0.8, on: '.xx.', notes:
+        'D5:4 D5:2 E5:2 F5:4 A5:4 | G5:4 E5:4 C5:4 E5:4 | F5:4 D5:2 F5:2 Bb5:6 A5:2 | A5:8 E5:4 C#5:4 | ' +
+        'D5:2 F5:2 A5:4 D6:6 C6:2 | A5:4 F5:4 C5:4 F5:4 | Bb5:4 A5:2 G5:2 F5:4 E5:4 | E5:4 C#5:4 A4:8' },
+      { kind: 'mel', inst: 'tri', gain: 0.5, oct: -12, on: '..x.', notes:
+        'D5:4 D5:2 E5:2 F5:4 A5:4 | G5:4 E5:4 C5:4 E5:4 | F5:4 D5:2 F5:2 Bb5:6 A5:2 | A5:8 E5:4 C#5:4 | ' +
+        'D5:2 F5:2 A5:4 D6:6 C6:2 | A5:4 F5:4 C5:4 F5:4 | Bb5:4 A5:2 G5:2 F5:4 E5:4 | E5:4 C#5:4 A4:8' },
+    ],
+    boss: { bpm: 126, vol: 0.85, add: [CRASH, { kind: 'drum', inst: 'timp', pat: 'X.......x.......' }, { kind: 'stab', pat: 'X.......x.x.....', gain: 0.7 }] },
+  },
+
+  // ---- 3 · Undertow: the night fleet. E minor, dark water and sonar.
+  undertow: {
+    bpm: 104, prog: 'Em Em C D Em Em Am B', echo: 0.3,
+    parts: [
+      { id: 'slowbass', kind: 'bass', pat: 'r-------r--r----', gain: 0.8 },
+      { kind: 'drum', inst: 'kick', pat: 'x.....x...x.....', gain: 0.75 },
+      { kind: 'drum', inst: 'rim', pat: '....x.......x...', gain: 0.8 },
+      { kind: 'drum', inst: 'hat', pat: '..x...x...x...x.', gain: 0.5 },
+      { kind: 'drum', inst: 'sonar', pat: 'x' + rep('.', 31) },
+      { kind: 'pad', cut: 600, every: 2 },
+      { kind: 'arp', pat: '0..2..1..0..2...', inst: 'glass', gain: 0.5, on: 'x.xx' },
+      { kind: 'mel', inst: 'flute', gain: 0.8, on: '.xx.', notes:
+        'E5:6 G5:2 F#5:4 E5:4 | B4:12 .:4 | C5:4 E5:4 G5:6 F#5:2 | F#5:8 D5:4 A4:4 | ' +
+        'G5:6 F#5:2 E5:4 D5:4 | E5:8 B4:8 | A4:4 C5:4 E5:4 A5:4 | D#5:8 F#5:4 B4:4' },
+    ],
+    boss: { bpm: 118, drop: ['slowbass'], add: [
+      { kind: 'bass', pat: 'r.r.r.r.r.r.o.r.' }, { kind: 'drum', inst: 'snare', pat: BB }, { kind: 'drum', inst: 'kick', pat: K4 }, CRASH] },
+  },
+
+  // ---- 4 · Greywater: the drop, and Tinker on the wing. G mixolydian, lifting.
+  greywater: {
+    bpm: 128, prog: 'G F C G G F C D',
+    parts: [
+      { kind: 'bass', pat: 'r.r.f.r.r.o.f.r.' },
+      { kind: 'drum', inst: 'kick', pat: K4, gain: 0.85 },
+      { kind: 'drum', inst: 'snare', pat: BB },
+      { kind: 'drum', inst: 'hat', pat: H8 },
+      { kind: 'drum', inst: 'shaker', pat: 'xxxxxxxxxxxxxxxx', gain: 0.6, on: '.xxx' },
+      { kind: 'pad', cut: 1700, gain: 0.8 },
+      { kind: 'arp', pat: '0.1.2.3.2.1.0.1.', inst: 'pluck', gain: 0.7 },
+      { kind: 'mel', inst: 'lead', gain: 0.7, on: '.xx.', notes:
+        'B4:2 D5:2 G5:4 F5:2 D5:2 B4:4 | C5:2 F5:2 A5:4 G5:2 F5:2 C5:4 | E5:4 G5:4 C6:4 B5:2 G5:2 | D5:12 .:4 | ' +
+        'G5:3 G5:1 A5:2 B5:2 D6:4 B5:4 | A5:3 A5:1 G5:2 F5:2 C5:4 F5:4 | E5:4 G5:2 E5:2 C5:4 E5:4 | F#5:4 A5:4 D6:8' },
+    ],
+    boss: { bpm: 140, add: [CRASH, { kind: 'stab', pat: 'X..X..X.........', gain: 0.6 }] },
+  },
+
+  // ---- 5 · Anvil: the railway. C minor, a locomotive rhythm.
+  anvil: {
+    bpm: 140, prog: 'Cm Cm Ab Bb Cm Cm Fm G',
+    parts: [
+      { kind: 'bass', pat: 'rr.rr.rorr.rr.ro', len: 0.9 },
+      { kind: 'drum', inst: 'kick', pat: 'x..x..x.x..x..x.' },
+      { kind: 'drum', inst: 'snare', pat: '....X.......X...' },
+      { kind: 'drum', inst: 'shaker', pat: H16, gain: 1.2 },
+      { kind: 'drum', inst: 'clank', pat: '..x...........x.', gain: 0.5, on: '.x' },
+      { kind: 'pad', cut: 1300, gain: 0.8 },
+      { kind: 'mel', inst: 'saw', gain: 0.7, on: '.xx.', notes:
+        'C5:4 Eb5:2 G5:2 C6:4 Bb5:2 G5:2 | Ab5:2 G5:2 F5:2 Eb5:2 G5:8 | Ab5:4 C6:4 Eb6:4 C6:4 | D6:8 Bb5:4 F5:4 | ' +
+        'G5:4 C6:2 Bb5:2 G5:4 Eb5:4 | F5:2 Eb5:2 D5:2 C5:2 Eb5:8 | F5:4 Ab5:4 C6:4 Ab5:4 | B5:4 D6:4 G5:8' },
+      { kind: 'stab', pat: 'X.......X.......', gain: 0.6, on: 'x..x' },
+    ],
+    boss: { bpm: 152, vol: 0.8, add: [CRASH, { kind: 'drum', inst: 'timp', pat: 'X.......X.......' }] },
+  },
+
+  // ---- 6 · Switchback: the long road up the escarpment. F minor, onward.
+  switchback: {
+    bpm: 124, prog: 'Fm Db Eb Cm Fm Db Bb C', echo: 0.12,
+    parts: [
+      { kind: 'bass', pat: 'r.r..rr.r.o..ro.' },
+      { kind: 'drum', inst: 'kick', pat: 'x.....x.x.......' },
+      { kind: 'drum', inst: 'snare', pat: BB },
+      { kind: 'drum', inst: 'hat', pat: '..x...x...x...x.' },
+      { kind: 'drum', inst: 'shaker', pat: 'x.xxx.xxx.xxx.xx', gain: 0.6 },
+      { kind: 'pad', cut: 1200 },
+      { kind: 'arp', pat: '0.2.1.2.0.2.1.2.', inst: 'pluck', gain: 0.7 },
+      { kind: 'mel', inst: 'lead', gain: 0.65, on: '.xx.x.', notes:
+        'F5:4 Ab5:2 C6:2 Bb5:4 Ab5:4 | F5:6 Eb5:2 Db5:4 F5:4 | G5:4 Bb5:4 Eb6:4 D6:2 Bb5:2 | C6:8 G5:4 Eb5:4 | ' +
+        'Ab5:4 G5:2 F5:2 C6:6 Ab5:2 | Ab5:4 F5:4 Db5:4 F5:4 | D5:4 F5:4 Bb5:4 D6:4 | E6:4 C6:4 G5:8' },
+    ],
+    boss: { bpm: 136, vol: 0.9, add: [CRASH, { kind: 'drum', inst: 'timp', pat: 'X.......x.......' }, { kind: 'stab', pat: 'X.....X.....X...', gain: 0.6 }] },
+  },
+
+  // ---- 7 · Lantern: night recon over the Ashfield spur. F# minor, hushed.
+  lantern: {
+    bpm: 72, prog: 'F#m:2 D:2 Bm:2 C#sus4 C#', echo: 0.38, vol: 1.35,
+    parts: [
+      { id: 'drone', kind: 'bass', pat: 'r---------------', gain: 0.45 },
+      { kind: 'drum', inst: 'hat', pat: '..x...x...x...x.', gain: 0.25 },
+      { kind: 'drum', inst: 'rim', pat: '........x.......', gain: 0.35, on: '.x' },
+      { kind: 'pad', cut: 650, gain: 0.8 },
+      { kind: 'arp', pat: '0.......2.......', inst: 'glass', gain: 0.45 },
+      { kind: 'mel', inst: 'flute', gain: 0.65, on: '.x.x', notes:
+        'C#5:8 A4:4 B4:4 | C#5:12 .:4 | D5:8 F#5:4 E5:4 | D5:12 .:4 | B4:4 D5:4 F#5:8 | E5:4 D5:4 B4:8 | F#5:8 E5:8 | F5:16' },
+    ],
+    boss: { bpm: 88, drop: ['drone'], add: [
+      { kind: 'bass', pat: 'r.r.r.r.r.r.r.r.', gain: 0.7, len: 1.2 }, { kind: 'drum', inst: 'kick', pat: 'x.......x.......', gain: 0.7 },
+      { kind: 'drum', inst: 'rim', pat: '....x.......x...', gain: 0.6 }] },
+  },
+
+  // ---- 8 · Long Guns: the barrage. D minor, grim, low brass and timpani.
+  longguns: {
+    bpm: 90, prog: 'Dm:2 Bb:2 Gm:2 A:2', echo: 0.16, vol: 0.85,
+    parts: [
+      { id: 'slowbass', kind: 'bass', pat: 'r-------r.r-----' },
+      { kind: 'drum', inst: 'timp', pat: 'X.......x...x...' },
+      { kind: 'drum', inst: 'kick', pat: 'x...............', gain: 0.7 },
+      { kind: 'drum', inst: 'roll', pat: lastBar(8, 'xxxxxxxxxxxxxxxx'), gain: 0.5 },
+      { kind: 'drum', inst: 'snare', pat: '............x...', gain: 0.6, on: '.xx.' },
+      { kind: 'pad', cut: 800, every: 2 },
+      { kind: 'mel', inst: 'brass', gain: 0.85, oct: -12, on: '.xxx', notes:
+        'D5:6 F5:2 A5:8 | G5:4 F5:4 E5:4 D5:4 | F5:6 Bb5:2 D6:8 | C6:4 Bb5:4 A5:4 F5:4 | ' +
+        'G5:6 Bb5:2 D6:6 C6:2 | Bb5:4 A5:4 G5:8 | A5:4 C#6:4 E6:8 | E6:4 D6:4 C#6:8' },
+    ],
+    boss: { bpm: 104, drop: ['slowbass'], add: [
+      { kind: 'bass', pat: 'r.r.r.r.r.r.o.r.' }, { kind: 'drum', inst: 'snare', pat: BB }, CRASH] },
+  },
+
+  // ---- 9 · Highwater: alone under the radar. B minor, a pulsing sweep.
+  highwater: {
+    bpm: 122, prog: 'Bm G D A Bm G Em F#',
+    parts: [
+      { kind: 'bass', pat: '.r.r.r.r.r.r.r.o', len: 1.1 },
+      { kind: 'drum', inst: 'kick', pat: K4, gain: 0.85 },
+      { kind: 'drum', inst: 'snare', pat: BB, on: '.xxx' },
+      { kind: 'drum', inst: 'hat', pat: 'xxxxxxxxxxxxxxxx', gain: 0.4 },
+      { kind: 'pad', cut: 1000 },
+      { kind: 'arp', pat: '0.0.1.0.2.0.1.0.', inst: 'glass', gain: 0.55 },
+      { kind: 'mel', inst: 'lead', gain: 0.65, on: '.xx.', notes:
+        'F#5:6 D5:2 B4:4 C#5:4 | D5:6 B4:2 G4:4 B4:4 | A5:6 F#5:2 D5:4 E5:4 | C#5:8 E5:4 A5:4 | ' +
+        'B5:4 A5:2 F#5:2 D5:4 F#5:4 | G5:4 F#5:2 D5:2 B4:8 | E5:4 G5:4 B5:4 G5:4 | A#5:8 F#5:8' },
+    ],
+    boss: { bpm: 134, add: [CRASH, { kind: 'stab', pat: 'X.......X...X...', gain: 0.6 }] },
+  },
+
+  // ---- 10 · Thunderhead: above the clouds. E-flat lydian, soaring.
+  thunderhead: {
+    bpm: 112, prog: 'Ebmaj7 F Gm7 Bbsus4 Ebmaj7 F Ab Bb', echo: 0.32,
+    parts: [
+      { kind: 'bass', pat: 'r.......r...f...', gain: 0.85 },
+      { kind: 'drum', inst: 'kick', pat: 'x.....x.x.......' },
+      { kind: 'drum', inst: 'snare', pat: BB, gain: 0.9 },
+      { kind: 'drum', inst: 'hat', pat: H8, gain: 0.7 },
+      { kind: 'drum', inst: 'wind', pat: 'x' + rep('.', 63), gain: 0.8 },
+      { kind: 'pad', cut: 2000, gain: 0.9 },
+      { kind: 'arp', pat: '0123', inst: 'glass', gain: 0.35 },
+      { kind: 'mel', inst: 'saw', gain: 0.65, vib: 12, on: '.xx.', notes:
+        'G5:8 Bb5:4 D6:4 | C6:8 A5:4 F5:4 | Bb5:6 A5:2 G5:4 F5:4 | Eb5:8 F5:8 | ' +
+        'G5:4 Bb5:4 Eb6:8 | D6:4 C6:4 A5:8 | C6:6 Bb5:2 Ab5:4 Eb5:4 | F5:4 D5:4 Bb4:8' },
+    ],
+    boss: { bpm: 126, add: [CRASH, { kind: 'bass', pat: '..r...r...r...r.', gain: 0.7 }, { kind: 'drum', inst: 'timp', pat: 'X...............' }] },
+  },
+
+  // ---- 11 · Tripwire: the engineers' column. A dorian, busy and working.
+  tripwire: {
+    bpm: 126, prog: 'Am7 D Am7 D Fmaj7 G Em7 Am7',
+    parts: [
+      { kind: 'bass', pat: 'r..r..r.r.o..f..' },
+      { kind: 'drum', inst: 'kick', pat: 'x..x..x...x..x..' },
+      { kind: 'drum', inst: 'snare', pat: '....x.......x..x' },
+      { kind: 'drum', inst: 'rim', pat: '..x...x...x...x.', gain: 0.6 },
+      { kind: 'drum', inst: 'clank', pat: '......x.......x.', gain: 0.4, on: 'x.x.' },
+      { kind: 'pad', cut: 1200, gain: 0.8 },
+      { kind: 'arp', pat: '0.12.0.21.0.2.1.', inst: 'pluck', gain: 0.65 },
+      { kind: 'mel', inst: 'lead', gain: 0.65, on: '.xx.', notes:
+        'E5:2 A5:2 G5:2 E5:2 D5:2 E5:2 G5:4 | F#5:4 A5:2 F#5:2 D5:4 F#5:4 | E5:2 A5:2 C6:2 B5:2 A5:2 G5:2 E5:4 | F#5:8 D5:8 | ' +
+        'A5:4 C6:2 A5:2 E5:4 F5:4 | G5:4 B5:2 G5:2 D5:4 B4:4 | D5:4 E5:2 G5:2 B5:4 G5:4 | A5:8 E5:8' },
+    ],
+    boss: { bpm: 138, add: [CRASH, { kind: 'stab', pat: 'X..X......X.....', gain: 0.6 }] },
+  },
+
+  // ---- 12 · Breakthrough: the armor goes through. C minor, all guns.
+  breakthrough: {
+    bpm: 144, prog: 'Cm Ab Eb Bb Cm Ab Fm G', echo: 0.14, vol: 0.78,
+    parts: [
+      { kind: 'bass', pat: 'r.rrr.rrr.rrr.or', len: 0.9 },
+      { kind: 'drum', inst: 'kick', pat: 'x...x...x...x.x.' },
+      { kind: 'drum', inst: 'snare', pat: rep(BB, 3) + '....X...X.xxXXXX' },
+      { kind: 'drum', inst: 'hat', pat: H8 },
+      { kind: 'drum', inst: 'timp', pat: 'X.......X.......', gain: 0.9 },
+      CRASH,
+      { kind: 'pad', cut: 1500 },
+      { kind: 'stab', pat: 'X..X..X...X.X...', gain: 0.7, on: 'x..x' },
+      { kind: 'mel', inst: 'brass', gain: 0.85, on: '.xx.', notes:
+        'G4:4 C5:4 Eb5:4 G5:4 | Ab5:6 G5:2 F5:4 Eb5:4 | G5:4 Bb5:4 Eb6:6 D6:2 | D6:8 Bb5:4 F5:4 | ' +
+        'Eb6:4 D6:2 C6:2 G5:4 C6:4 | C6:4 Bb5:2 Ab5:2 Eb5:4 Ab5:4 | Ab5:4 G5:2 F5:2 C6:4 Ab5:4 | B5:4 D6:4 G6:8' },
+      { kind: 'mel', inst: 'saw', gain: 0.45, oct: -12, on: '..x.', notes:
+        'G4:4 C5:4 Eb5:4 G5:4 | Ab5:6 G5:2 F5:4 Eb5:4 | G5:4 Bb5:4 Eb6:6 D6:2 | D6:8 Bb5:4 F5:4 | ' +
+        'Eb6:4 D6:2 C6:2 G5:4 C6:4 | C6:4 Bb5:2 Ab5:2 Eb5:4 Ab5:4 | Ab5:4 G5:2 F5:2 C6:4 Ab5:4 | B5:4 D6:4 G6:8' },
+    ],
+    boss: { bpm: 156, add: [{ kind: 'drum', inst: 'kick', pat: '..x.......x.....', gain: 0.8 }] },
+  },
+
+  // ---- Gyrfalcon, mellow: Crucible before he arrives. D minor, a shadow.
+  gyrMellow: {
+    bpm: 80, prog: 'Dm Bb C A Dm Bb Gm7 A7', echo: 0.3, vol: 1.2, noBoss: true,
+    parts: [
+      { kind: 'bass', pat: 'r-------f-------', gain: 0.55 },
+      { kind: 'drum', inst: 'rim', pat: '....x.......x...', gain: 0.5 },
+      { kind: 'drum', inst: 'shaker', pat: '..x...x...x...x.', gain: 0.6 },
+      { kind: 'drum', inst: 'kick', pat: 'x.........x.....', gain: 0.5, on: '.xxx' },
+      { kind: 'pad', cut: 800, gain: 0.85 },
+      { kind: 'arp', pat: '0..1..2..1..0...', inst: 'pluck', gain: 0.55 },
+      { kind: 'mel', inst: 'flute', gain: 0.6, on: '.x.x', notes:
+        'D5:2 A5:6 G5:1 F5:1 E5:2 D5:4 | F5:2 D5:2 Bb4:4 C5:2 D5:2 F5:4 | E5:2 G5:6 F5:1 E5:1 D5:2 C5:4 | C#5:4 E5:4 A5:8 | ' +
+        'D6:4 A5:2 F5:2 D5:4 A4:4 | Bb4:2 D5:2 F5:2 Bb5:6 A5:2 G5:2 | G5:4 F5:2 E5:2 D5:4 Bb4:4 | A4:2 C#5:2 E5:2 G5:2 A5:8' },
+      { kind: 'mel', inst: 'bell', gain: 0.4, oct: 12, on: '...x', notes:
+        'D5:2 A5:6 G5:1 F5:1 E5:2 D5:4 | F5:2 D5:2 Bb4:4 C5:2 D5:2 F5:4 | E5:2 G5:6 F5:1 E5:1 D5:2 C5:4 | C#5:4 E5:4 A5:8 | ' +
+        'D6:4 A5:2 F5:2 D5:4 A4:4 | Bb4:2 D5:2 F5:2 Bb5:6 A5:2 G5:2 | G5:4 F5:2 E5:2 D5:4 Bb4:4 | A4:2 C#5:2 E5:2 G5:2 A5:8' },
+    ],
+  },
+
+  // ---- Gyrfalcon: his theme. The same falcon's call, at full speed.
+  gyrfalcon: {
+    bpm: 144, prog: 'Dm Bb C A Dm Bb Gm7 A7', echo: 0.12,
+    parts: [
+      { kind: 'bass', pat: 'r.r.r.r.o.r.r.f.' },
+      { kind: 'drum', inst: 'kick', pat: 'x..x..x...x..x..', on: 'xx.x' },
+      { kind: 'drum', inst: 'snare', pat: rep(BB, 7) + '....x...x.x.xxxx' },
+      { kind: 'drum', inst: 'hat', pat: H8 },
+      { kind: 'drum', inst: 'ohat', pat: '..............x.' },
+      { kind: 'pad', cut: 1500 },
+      { kind: 'stab', pat: 'X...............', gain: 0.6 },
+      { kind: 'arp', pat: '0120', inst: 'pluck', gain: 0.55, on: 'x.xx' },
+      { kind: 'mel', inst: 'saw', gain: 0.7, vib: 10, on: 'xx.x', notes:
+        'D5:2 A5:6 G5:1 F5:1 E5:2 D5:4 | F5:2 D5:2 Bb4:4 C5:2 D5:2 F5:4 | E5:2 G5:6 F5:1 E5:1 D5:2 C5:4 | C#5:4 E5:4 A5:8 | ' +
+        'D6:4 A5:2 F5:2 D5:4 A4:4 | Bb4:2 D5:2 F5:2 Bb5:6 A5:2 G5:2 | G5:4 F5:2 E5:2 D5:4 Bb4:4 | A4:2 C#5:2 E5:2 G5:2 A5:8' },
+      { kind: 'mel', inst: 'bell', gain: 0.5, on: '..x.', notes:
+        'D5:2 A5:6 G5:1 F5:1 E5:2 D5:4 | F5:2 D5:2 Bb4:4 C5:2 D5:2 F5:4 | E5:2 G5:6 F5:1 E5:1 D5:2 C5:4 | C#5:4 E5:4 A5:8 | ' +
+        'D6:4 A5:2 F5:2 D5:4 A4:4 | Bb4:2 D5:2 F5:2 Bb5:6 A5:2 G5:2 | G5:4 F5:2 E5:2 D5:4 Bb4:4 | A4:2 C#5:2 E5:2 G5:2 A5:8' },
+    ],
+    // the duel: everything in, timpani and brass under the call
+    boss: { bpm: 152, vol: 0.8, add: [CRASH, { kind: 'drum', inst: 'timp', pat: 'X.......x.......' },
+      { kind: 'mel', inst: 'brass', gain: 0.5, oct: -12, notes:
+        'D5:8 F5:8 | D5:8 Bb4:8 | C5:8 E5:8 | C#5:8 E5:8 | D5:8 A4:8 | Bb4:8 D5:8 | G4:8 Bb4:8 | A4:8 C#5:8' }] },
+  },
+
+  // ---- 14 · Smokestack: Leuna at night. F# minor, machinery and fire.
+  smokestack: {
+    bpm: 112, prog: 'F#m F#m D E F#m F#m Bm C#', echo: 0.2,
+    parts: [
+      { kind: 'bass', pat: 'rrrrrrrrrrrrrrro', len: 0.8, gain: 0.7 },
+      { kind: 'drum', inst: 'kick', pat: 'x..x....x..x....' },
+      { kind: 'drum', inst: 'clap', pat: BB, gain: 0.8 },
+      { kind: 'drum', inst: 'clank', pat: '..x...x..x....x.', gain: 0.55 },
+      { kind: 'drum', inst: 'hat', pat: '..x...x...x...x.', gain: 0.6 },
+      { kind: 'pad', cut: 700, gain: 0.9 },
+      { kind: 'mel', inst: 'saw', gain: 0.6, vib: 6, cut: 1600, on: '.xx.', notes:
+        'F#4:4 A4:4 C#5:8 | D5:4 C#5:4 A4:8 | F#5:6 E5:2 D5:4 A4:4 | B4:8 G#4:8 | ' +
+        'C#5:4 F#5:4 A5:8 | G#5:4 F#5:4 E5:4 C#5:4 | D5:4 F#5:4 B5:8 | E#5:8 C#5:8' },
+    ],
+    boss: { bpm: 124, add: [CRASH, { kind: 'drum', inst: 'snare', pat: BB }, { kind: 'stab', pat: 'X.......X..X....', gain: 0.6 }] },
+  },
+
+  // ---- 15 · Eyrie: the mountain field. A minor, cold air and glass.
+  eyrie: {
+    bpm: 120, prog: 'Am Em F C Am Em Dm E', echo: 0.3, noBoss: true,
+    parts: [
+      { kind: 'bass', pat: 'r.....r.r.......' },
+      { kind: 'drum', inst: 'kick', pat: 'x.......x..x....' },
+      { kind: 'drum', inst: 'snare', pat: BB, gain: 0.85 },
+      { kind: 'drum', inst: 'hat', pat: '..x...x...x...x.', gain: 0.7 },
+      { kind: 'drum', inst: 'wind', pat: 'x' + rep('.', 63) },
+      { kind: 'pad', cut: 1000 },
+      { kind: 'arp', pat: '0.2.1.2.0.2.1.2.', inst: 'glass', gain: 0.5 },
+      { kind: 'mel', inst: 'flute', gain: 0.7, on: '.xx.', notes:
+        'E5:6 A5:2 B5:4 C6:4 | B5:8 G5:4 E5:4 | A5:6 C6:2 F5:8 | G5:8 E5:4 C5:4 | ' +
+        'A5:4 C6:4 E6:8 | D6:4 B5:4 G5:8 | F5:4 A5:4 D6:4 C6:4 | B5:8 G#5:8' },
+    ],
+  },
+
+  // ---- 16 · Lockstep: the canal in the haze. G dorian, a jaunty walk.
+  lockstep: {
+    bpm: 122, prog: 'Gm C Gm C Eb F Gm D',
+    parts: [
+      { kind: 'bass', pat: 'r.f.o.f.r.f.o.t.', len: 1.4 },
+      { kind: 'drum', inst: 'kick', pat: 'x.....x.x.......' },
+      { kind: 'drum', inst: 'snare', pat: BB },
+      { kind: 'drum', inst: 'shaker', pat: 'x.x.x.x.x.x.x.x.', gain: 0.8 },
+      { kind: 'pad', cut: 1300, gain: 0.75 },
+      { kind: 'arp', pat: '0.1.2.1.0.2.1.2.', inst: 'pluck', gain: 0.7 },
+      { kind: 'mel', inst: 'lead', gain: 0.6, on: '.xx.', notes:
+        'D5:2 G5:2 Bb5:2 A5:2 G5:2 F5:2 G5:4 | E5:4 G5:2 E5:2 C5:4 E5:4 | D5:2 G5:2 Bb5:2 D6:2 C6:2 Bb5:2 A5:4 | G5:8 E5:8 | ' +
+        'G5:4 Bb5:2 G5:2 Eb5:4 G5:4 | A5:4 C6:2 A5:2 F5:4 A5:4 | Bb5:4 A5:2 G5:2 D5:4 G5:4 | F#5:8 A5:4 D5:4' },
+    ],
+    boss: { bpm: 134, add: [CRASH, { kind: 'drum', inst: 'hat', pat: H8 }, { kind: 'stab', pat: 'X.....X.........', gain: 0.6 }] },
+  },
+
+  // ---- 17 · Iron Tide: their last offensive. D minor, relentless.
+  irontide: {
+    bpm: 136, prog: 'Dm:2 C:2 Bb:2 A:2', echo: 0.12,
+    parts: [
+      { kind: 'bass', pat: 'r.r.r.r.r.r.r.o.' },
+      { kind: 'drum', inst: 'kick', pat: K4 },
+      { kind: 'drum', inst: 'snare', pat: 'x..x.xx.x..x.xx.', gain: 0.55 },
+      { kind: 'drum', inst: 'timp', pat: 'X' + rep('.', 31) },
+      { kind: 'drum', inst: 'tom', pat: lastBar(8, '........x.x.xxxx'), gain: 0.6 },
+      { kind: 'pad', cut: 1000, every: 2 },
+      { kind: 'mel', inst: 'brass', gain: 0.85, on: '.xx.', notes:
+        'A4:4 D5:4 F5:4 E5:4 | D5:12 A4:4 | G4:4 C5:4 E5:4 D5:4 | C5:12 G4:4 | ' +
+        'F4:4 Bb4:4 D5:4 F5:4 | E5:4 D5:4 C5:4 Bb4:4 | A4:4 C#5:4 E5:4 G5:4 | F5:4 E5:4 C#5:8' },
+    ],
+    boss: { bpm: 148, add: [CRASH, { kind: 'stab', pat: 'X...X...X...X...', gain: 0.5 }, { kind: 'drum', inst: 'hat', pat: H8 }] },
+  },
+
+  // ---- 18 · Lifeline: going back for Tinker. A minor to C, hope under pressure.
+  lifeline: {
+    bpm: 100, prog: 'Am F C G F C Dm E', echo: 0.24,
+    parts: [
+      { kind: 'bass', pat: 'r...r.r.r...r.o.' },
+      { kind: 'drum', inst: 'kick', pat: 'x.......x.x.....', gain: 0.75 },
+      { kind: 'drum', inst: 'rim', pat: BB, gain: 0.7 },
+      { kind: 'drum', inst: 'shaker', pat: '..x...x...x...x.', gain: 0.6 },
+      { kind: 'pad', cut: 1100 },
+      { kind: 'arp', pat: '0.1.2.1.3.1.2.1.', inst: 'pluck', gain: 0.6 },
+      { kind: 'mel', inst: 'flute', gain: 0.75, on: '.x..', notes:
+        'C5:4 E5:4 A5:6 G5:2 | F5:8 C5:4 A4:4 | G5:4 E5:4 C5:6 D5:2 | D5:8 B4:8 | ' +
+        'A5:4 C6:4 F5:6 G5:2 | E5:8 G5:4 C6:4 | D6:4 C6:2 A5:2 F5:4 D5:4 | E5:4 G#5:4 B5:8' },
+      { kind: 'mel', inst: 'lead', gain: 0.6, on: '..x.', notes:
+        'C5:4 E5:4 A5:6 G5:2 | F5:8 C5:4 A4:4 | G5:4 E5:4 C5:6 D5:2 | D5:8 B4:8 | ' +
+        'A5:4 C6:4 F5:6 G5:2 | E5:8 G5:4 C6:4 | D6:4 C6:2 A5:2 F5:4 D5:4 | E5:4 G#5:4 B5:8' },
+    ],
+    // holding the clearing: the same tune, urgent
+    boss: { bpm: 116, add: [CRASH, { kind: 'drum', inst: 'snare', pat: BB }, { kind: 'drum', inst: 'hat', pat: H8 }, { kind: 'drum', inst: 'kick', pat: '....x.......x...', gain: 0.6 }] },
+  },
+
+  // ---- 19 · Undercroft: what they build in the hills. B-flat phrygian, menace.
+  undercroft: {
+    bpm: 108, prog: 'Bbm B Bbm B Gb Ab Fm A', echo: 0.28,
+    parts: [
+      { kind: 'bass', pat: 'r.r.r.r.r.r.r.r.', len: 1.2, gain: 0.85 },
+      { kind: 'drum', inst: 'kick', pat: 'x.......x.......' },
+      { kind: 'drum', inst: 'rim', pat: '....x.......x..x', gain: 0.6 },
+      { kind: 'drum', inst: 'clank', pat: '..........x.....', gain: 0.4 },
+      { kind: 'pad', wave: 'choir', gain: 0.9 },
+      { kind: 'arp', pat: '0..2..1..0..2..3', inst: 'glass', gain: 0.45 },
+      { kind: 'mel', inst: 'flute', gain: 0.6, oct: -12, on: '.xx.', notes:
+        'F5:8 Db5:4 Bb4:4 | B4:8 D#5:4 F#5:4 | F5:4 Gb5:4 F5:8 | F#5:12 .:4 | ' +
+        'Bb5:8 Gb5:4 Db5:4 | C6:8 Ab5:4 Eb5:4 | F5:4 Ab5:4 C6:8 | C#6:8 A5:4 E5:4' },
+    ],
+    boss: { bpm: 124, add: [CRASH, { kind: 'drum', inst: 'snare', pat: BB }, { kind: 'drum', inst: 'hat', pat: H16, gain: 0.6 },
+      { kind: 'stab', pat: 'X.......x.......', inst: 'saw', gain: 0.5 }] },
+  },
+
+  // ---- 20 · Vossberg Falls: the city, the end of Act III. E minor to G, epic.
+  vossbergfalls: {
+    bpm: 138, prog: 'Em C G D Em C Am B', echo: 0.14, vol: 0.85,
+    parts: [
+      { kind: 'bass', pat: 'r.rrr.rrr.rrr.or', len: 0.9 },
+      { kind: 'drum', inst: 'kick', pat: 'x...x...x...x.x.' },
+      { kind: 'drum', inst: 'snare', pat: rep(BB, 7) + '....X...X.xxXXXX' },
+      { kind: 'drum', inst: 'hat', pat: H8 },
+      { kind: 'drum', inst: 'timp', pat: 'X...............' },
+      CRASH,
+      { kind: 'pad', cut: 1500 },
+      { kind: 'stab', pat: 'X..X..X.........', gain: 0.6, on: 'x..x' },
+      { kind: 'mel', inst: 'brass', gain: 0.85, on: '.xx.', notes:
+        'B4:4 E5:4 G5:4 F#5:2 E5:2 | G5:6 E5:2 C5:4 E5:4 | D5:4 G5:4 B5:6 A5:2 | A5:8 F#5:4 D5:4 | ' +
+        'E6:4 D6:2 B5:2 G5:4 B5:4 | C6:4 B5:2 G5:2 E5:4 G5:4 | A5:4 C6:4 E6:4 C6:4 | D#6:8 B5:8' },
+      { kind: 'mel', inst: 'saw', gain: 0.4, oct: -12, on: '..x.', notes:
+        'B4:4 E5:4 G5:4 F#5:2 E5:2 | G5:6 E5:2 C5:4 E5:4 | D5:4 G5:4 B5:6 A5:2 | A5:8 F#5:4 D5:4 | ' +
+        'E6:4 D6:2 B5:2 G5:4 B5:4 | C6:4 B5:2 G5:2 E5:4 G5:4 | A5:4 C6:4 E6:4 C6:4 | D#6:8 B5:8' },
+    ],
+    boss: { bpm: 150, add: [{ kind: 'drum', inst: 'timp', pat: '........x.......' }] },
+  },
+};
