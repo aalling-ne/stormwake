@@ -1,0 +1,586 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Operation Thunderhead (Act II, mission 10): stop the bomber stream.
+// With the Kessel line dark, the Directorate strikes back at Harrow Field.
+// A stream of Thunderhead heavy bombers comes south over the cloud deck,
+// led by the Colossus. Air only: there is nothing on the ground to hit, so
+// bombs burst at altitude and catch aircraft instead (mission.airBurst).
+//   Thunderheads fly down the screen, through you and out the bottom. The
+//     nose gun covers what's ahead of it, the tail gunner what's behind;
+//     abeam is the quiet side. Every one that gets out the bottom alive is a
+//     bomb load on Harrow.
+//   The Colossus: six engines, two dorsal flak turrets, a nose gun, a belly
+//     full of bombs that burst into flak, and parasite fighters under the
+//     wings. Each engine you shoot off tears a piece out of the hull.
+// ---------------------------------------------------------------------------
+
+const TH = { BOSS: 9100, GEN_END: 13500, SCROLL: 52 };
+const TH_STOPS = [[-1e9, [150, 145, 128]], [1e9, [146, 141, 126]]];
+
+// ---------------------------------------------------------------------------
+// The cloud deck: billows, and now and then a hole down to the country below
+// ---------------------------------------------------------------------------
+function generateThunderhead(seed) {
+  const R = makeRng(seed ^ 0x71374491);
+  const m = { seed, stops: TH_STOPS, paint: paintThunderhead, onWater: () => true, onRoad: () => false, reserved: () => true };
+  m.roadX = () => -999; m.roadDX = () => 0; m.road0 = 1e9; m.road1 = -1e9;
+  m.gaps = [];
+  for (let d = 500; d < TH.GEN_END; d += R.range(300, 620)) {
+    m.gaps.push({ x: R.range(40, 560), d, rx: R.range(46, 110), ry: R.range(34, 80), a: R.range(-0.5, 0.5), s: R.int(0, 1e6) });
+  }
+  const inGap = (x, d, k) => m.gaps.some(g => ((x - g.x) / g.rx) ** 2 + ((d - g.d) / g.ry) ** 2 < k);
+  m.puffs = [];
+  // big heads of cloud for the shape of the deck, small billows over them
+  for (let d = -300; d < TH.GEN_END; d += R.range(26, 46)) {
+    const x = R.range(-60, 660), r = R.range(38, 66);
+    if (!inGap(x, d, 1.6)) m.puffs.push({ x, d, r });
+  }
+  for (let d = -300; d < TH.GEN_END; d += R.range(8, 15)) {
+    const x = R.range(-50, 650), r = R.range(10, 28);
+    if (!inGap(x, d, 0.75)) m.puffs.push({ x, d, r });
+  }
+  m.puffs.sort((a, b) => a.d - b.d);
+  return m;
+}
+
+function paintThunderhead(g, c) {
+  const { m, d0, d1, near } = c;
+  // holes in the deck: dark country far below, fields and a road
+  for (const gp of m.gaps) {
+    if (!near(gp.d, gp.ry + 20)) continue;
+    g.save(); g.translate(gp.x, -gp.d); g.rotate(gp.a);
+    g.beginPath(); g.ellipse(0, 0, gp.rx, gp.ry, 0, 0, TAU);
+    g.fillStyle = '#2f3a28'; g.fill();
+    g.clip();
+    const r = makeRng(gp.s);
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = r() < 0.5 ? '#3b4a2a' : '#364024';
+      g.fillRect(r.range(-gp.rx, gp.rx), r.range(-gp.ry, gp.ry), r.range(14, 30), r.range(10, 22));
+    }
+    g.strokeStyle = '#4a4c46'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(-gp.rx, r.range(-gp.ry, gp.ry)); g.lineTo(gp.rx, r.range(-gp.ry, gp.ry)); g.stroke();
+    if (r() < 0.5) { g.strokeStyle = '#2c444c'; g.lineWidth = 3; g.beginPath(); g.moveTo(r.range(-gp.rx, gp.rx), -gp.ry); g.quadraticCurveTo(0, 0, r.range(-gp.rx, gp.rx), gp.ry); g.stroke(); }
+    // the edge of the hole is in the cloud's own shadow
+    g.strokeStyle = 'rgba(14,15,13,0.35)'; g.lineWidth = 14;
+    g.beginPath(); g.ellipse(0, 0, gp.rx, gp.ry, 0, 0, TAU); g.stroke();
+    g.restore();
+  }
+  // billows: shadow, body, lit top, highlight
+  const i0 = lowerBound(m.puffs, d0 - 40);
+  const passes = [
+    [5, 6, 1, 'rgba(96,92,80,0.75)'],
+    [0, 0, 1, '#a39d8a'],
+    [-0.25, -0.3, 0.72, '#bdb6a0'],
+    [-0.4, -0.45, 0.34, '#d6cfb8'],
+  ];
+  for (const [ox, oy, k, col] of passes) {
+    const p = new Path2D();
+    for (let i = i0; i < m.puffs.length && m.puffs[i].d < d1 + 40; i++) {
+      const q = m.puffs[i], dx = ox > 1 ? ox : ox * q.r, dy = ox > 1 ? oy : oy * q.r, r = q.r * k;
+      p.moveTo(q.x + dx + r, -q.d + dy); p.arc(q.x + dx, -q.d + dy, r, 0, TAU);
+    }
+    g.fillStyle = col; g.fill(p);
+  }
+  return null;
+}
+
+// thin cloud drifting past between you and the deck (drawn over the aircraft)
+function wispUpdate(G, dt) {
+  if (!G.wisps) G.wisps = [];
+  while (G.wisps.length < 5) G.wisps.push({ x: rand(-60, W + 60), y: rand(-H, H), w: rand(60, 140), h: rand(16, 30), v: rand(1.5, 2.2) });
+  for (const w of G.wisps) {
+    w.y += (G.scroll * w.v + 30) * dt;
+    if (w.y > H + 60) { w.y = rand(-260, -60); w.x = rand(-60, W + 60); w.w = rand(60, 140); w.h = rand(16, 30); }
+  }
+}
+function drawWisps(ctx, G) {
+  for (const w of G.wisps || []) {
+    ctx.globalAlpha = 0.16; ctx.fillStyle = '#d3cbb4';
+    ctx.beginPath(); ctx.ellipse(w.x, w.y, w.w, w.h, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.12;
+    ctx.beginPath(); ctx.ellipse(w.x + w.w * 0.35, w.y - w.h * 0.3, w.w * 0.6, w.h * 0.7, 0, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Art: the Thunderhead heavy bomber and the Colossus (both nose toward +y on
+// screen; the Thunderhead is drawn nose-up and turned, the Colossus as is)
+// ---------------------------------------------------------------------------
+const TH_ENG = [24, 48];
+function drawThunder(g) {
+  const hull = linGrad(g, -9, 0, 9, 0, ['#2a2d22', '#5c6640', '#3d4329']);
+  // wings: leading edge swept a little back
+  symPath(g, [[0, -14], [76, 0], [78, 6], [76, 11], [0, 16]]);
+  fillStroke(g, linGrad(g, 0, -12, 0, 16, ['#4c5433', '#3d4329', '#2a2d22']), '#0b0c0a', 1);
+  g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 0.8;
+  for (const x of [34, 58]) both(s => { g.beginPath(); g.moveTo(s * x, -6 + x * 0.14); g.lineTo(s * x, 13); g.stroke(); });
+  // engines and nacelles, forward of the leading edge
+  for (const ex of TH_ENG) both(s => {
+    const x = s * ex, y = -12 + ex * 0.16;
+    g.beginPath(); g.roundRect(x - 5, y - 10, 10, 26, 3); fillStroke(g, linGrad(g, x - 5, 0, x + 5, 0, ['#1b1d1a', '#4a4c46', '#1b1d1a']), '#0b0c0a', 0.7);
+    g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(x, y - 9, 6, 2.4, 0, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(160,156,141,0.6)'; g.fillRect(x - 6, y - 10, 12, 1);
+  });
+  // tailplane and fin
+  symPath(g, [[0, 38], [30, 44], [30, 51], [0, 50]]);
+  fillStroke(g, '#3d4329', '#0b0c0a', 0.8);
+  // fuselage
+  g.beginPath(); g.moveTo(0, -56); g.quadraticCurveTo(10, -46, 9, -26); g.lineTo(8, 46); g.quadraticCurveTo(4, 56, 0, 57);
+  g.quadraticCurveTo(-4, 56, -8, 46); g.lineTo(-9, -26); g.quadraticCurveTo(-10, -46, 0, -56); g.closePath();
+  fillStroke(g, hull, '#0b0c0a', 1);
+  g.fillStyle = '#5c6640'; g.fillRect(-1, 30, 2, 22);
+  // glazed nose, dorsal turret, tail turret
+  g.fillStyle = '#2c444c'; g.beginPath(); g.ellipse(0, -48, 5, 6, 0, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(143,184,201,0.6)'; g.fillRect(-2, -52, 2, 4);
+  g.fillStyle = '#383a35'; g.beginPath(); g.arc(0, -4, 5, 0, TAU); g.fill();
+  g.fillStyle = '#1b1d1a'; g.fillRect(-1, -12, 2, 8);
+  g.fillStyle = '#2c444c'; g.beginPath(); g.arc(0, 52, 4, 0, TAU); g.fill();
+  // the Directorate band and wing markings
+  g.fillStyle = EN_RED; g.fillRect(-9, 20, 18, 3);
+  both(s => { g.fillStyle = EN_RED; g.fillRect(s * 64 - 3, 0, 6, 8); g.fillStyle = '#d3cbb4'; g.fillRect(s * 64 - 1, 2, 2, 4); });
+}
+
+// Colossus geometry, in screen space with the nose toward +y
+const COL = {
+  HULL: 1400, ENG: 120, TUR: 150, NOSE: 160, ENG_HULL: 100,
+  SPAN: 178, Y: 200,
+  lead: x => lerp(30, 2, clamp((Math.abs(x) - 22) / 156, 0, 1)),
+  trail: x => lerp(-12, -10, clamp((Math.abs(x) - 22) / 156, 0, 1)),
+  engX: [-150, -108, -60, 60, 108, 150],
+  turX: [-30, 30],
+};
+function drawColossus(g) {
+  // wings, swept back toward the tail (-y)
+  g.beginPath();
+  g.moveTo(-22, 32); g.lineTo(-COL.SPAN, 4); g.lineTo(-COL.SPAN - 2, -4); g.lineTo(-COL.SPAN, -10); g.lineTo(-22, -14);
+  g.lineTo(22, -14); g.lineTo(COL.SPAN, -10); g.lineTo(COL.SPAN + 2, -4); g.lineTo(COL.SPAN, 4); g.lineTo(22, 32); g.closePath();
+  fillStroke(g, linGrad(g, 0, 30, 0, -14, ['#5c6640', '#3d4329', '#232519']), '#0b0c0a', 1.2);
+  g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 1;
+  for (const x of [40, 84, 130, 164]) both(s => { g.beginPath(); g.moveTo(s * x, COL.lead(x) - 2); g.lineTo(s * x, COL.trail(x) + 1); g.stroke(); });
+  g.fillStyle = 'rgba(102,76,52,0.5)';
+  for (const [x, y, rx, ry] of [[-120, 6, 26, 6], [70, 10, 22, 7], [150, 0, 14, 5], [-40, 14, 12, 8]]) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }
+  // tailplane
+  g.beginPath(); g.moveTo(-10, -62); g.lineTo(-66, -72); g.lineTo(-66, -82); g.lineTo(66, -82); g.lineTo(66, -72); g.lineTo(10, -62); g.closePath();
+  fillStroke(g, linGrad(g, 0, -62, 0, -82, ['#4c5433', '#2a2d22']), '#0b0c0a', 1);
+  // fuselage
+  g.beginPath(); g.moveTo(0, 80); g.quadraticCurveTo(19, 66, 18, 30); g.lineTo(16, -70); g.quadraticCurveTo(10, -88, 0, -90);
+  g.quadraticCurveTo(-10, -88, -16, -70); g.lineTo(-18, 30); g.quadraticCurveTo(-19, 66, 0, 80); g.closePath();
+  fillStroke(g, linGrad(g, -18, 0, 18, 0, ['#232519', '#4c5433', '#6a7445', '#3d4329', '#1b1d1a']), '#0b0c0a', 1.2);
+  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1;
+  for (let y = -60; y < 60; y += 14) { g.beginPath(); g.moveTo(-15, y); g.lineTo(15, y); g.stroke(); }
+  // the flight deck glazing near the nose
+  g.fillStyle = '#2c444c'; g.beginPath(); g.ellipse(0, 54, 10, 7, 0, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(143,184,201,0.55)'; for (const x of [-6, -2, 2]) g.fillRect(x, 50, 2, 5);
+  // bands and markings
+  g.fillStyle = EN_RED; g.fillRect(-18, -40, 36, 5);
+  both(s => {
+    g.fillStyle = EN_RED; g.beginPath(); g.arc(s * 140, -3, 7, 0, TAU); g.fill();
+    g.fillStyle = '#d3cbb4'; g.beginPath(); g.arc(s * 140, -3, 3, 0, TAU); g.fill();
+  });
+}
+function drawColEngine(g) {
+  g.beginPath(); g.roundRect(-7, -16, 14, 30, 4); fillStroke(g, linGrad(g, -7, 0, 7, 0, ['#1b1d1a', '#5c5d55', '#1b1d1a']), '#0b0c0a', 0.8);
+  g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(0, 13, 7, 3, 0, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(160,156,141,0.7)'; g.fillRect(-7, 11, 14, 1.2);
+  g.fillStyle = '#383a35'; g.fillRect(-5, -14, 10, 4);
+}
+
+function buildThunderheadSprites() {
+  const P = (w, h, fn, o) => new PSprite(w, h, fn, o);
+  SPR.thunder = P(162, 118, drawThunder);
+  SPR.colossus = P(372, 184, drawColossus);
+  SPR.colEngine = P(18, 36, drawColEngine);
+}
+
+// ---------------------------------------------------------------------------
+// The Thunderhead: down the screen and out, nose gun ahead, tail gun behind
+// ---------------------------------------------------------------------------
+AIR_TYPES.thunder = {
+  spr: 'thunder', hp: 260, r: 30, score: 2500, credits: 350, size: 70, faceDown: true, big: true, noGlow: true,
+  hull: [[0, -56], [9, -42], [9, -14], [76, 0], [78, 6], [76, 11], [8, 16], [8, 38], [30, 44], [30, 51], [8, 52], [0, 57]],
+};
+
+function spawnThunder(x, speed = 48) {
+  return spawnAir('thunder', Paths.slow(x, speed), {
+    tag: 'stream', ai: thunderAI, draw: drawThunderAir, shadowOff: [34, 56],
+    noseT: rand(0.8, 1.6), tailT: rand(0.8, 1.6), nb: 0, nbT: 0, tb: 0, tbT: 0, muzN: 0, muzT: 0,
+  });
+}
+
+function thunderAI(e, dt) {
+  const G = Game, p = G.player;
+  const [nx, ny] = e.path(e.t);
+  e.x = nx; e.y = ny; e.rot = Math.PI;
+  e.muzN -= dt; e.muzT -= dt;
+  if (e.y > -40 && e.y < H + 40) e.entered = true;
+  if (e.entered && e.y > H + 100) { e.dead = true; if (G.mission.id === 'thunderhead') streamLeak(G, e); return; }
+  if (!p.alive || G.state !== 'play') return;
+  const sp = G.lit > 0 ? LIT_FIRE : 1;
+  // the nose gun covers the cone ahead (below); the tail gunner the cone behind
+  const nX = e.x, nY = e.y + 50, tX = e.x, tY = e.y - 52;
+  const toN = aimFrom(nX, nY), toT = aimFrom(tX, tY);
+  if (e.nb > 0) {
+    e.nbT -= dt;
+    if (e.nbT <= 0) { e.nb--; e.nbT = 0.13; e.muzN = 0.06; eShot(nX, nY, toN + rand(-0.04, 0.04), 230, SPR.bOrange, 5); Sfx.eshot(); }
+  } else {
+    e.noseT -= dt * sp;
+    if (e.noseT <= 0 && e.y > 10 && Math.abs(angleDiff(toN, Math.PI)) < 0.9) { e.nb = 3; e.nbT = 0; e.noseT = rand(2.5, 3.1) / G.diff; }
+  }
+  if (e.tb > 0) {
+    e.tbT -= dt;
+    if (e.tbT <= 0) { e.tb--; e.tbT = 0.1; e.muzT = 0.05; eShot(tX, tY, toT + rand(-0.05, 0.05), 260, SPR.bOrange, 5); Sfx.eshot(); }
+  } else {
+    e.tailT -= dt * sp;
+    if (e.tailT <= 0 && e.y < H - 30 && Math.abs(angleDiff(toT, 0)) < 0.9) {
+      e.tb = 4; e.tbT = 0; e.tailT = rand(2.4, 2.9) / G.diff;
+      if (!G.flags.tailTip) { G.flags.tailTip = true; G.say('tinker', "Tail gunner's on you, Lead! Don't sit behind them. Come at them from the side!", 'chatter'); }
+    }
+  }
+}
+
+function drawThunderAir(ctx, e) {
+  ctx.globalCompositeOperation = 'lighter';
+  for (const ex of TH_ENG) for (const s of [-1, 1]) {
+    const fl = rand(0.8, 1.2);
+    ctx.drawImage(SPR.glowO.img, e.x + s * ex - 5 * fl, e.y - 18 - 8 * fl, 10 * fl, 14 * fl);
+  }
+  if (e.muzN > 0) ctx.drawImage(SPR.glowY.img, e.x - 8, e.y + 48, 16, 16);
+  if (e.muzT > 0) ctx.drawImage(SPR.glowY.img, e.x - 8, e.y - 66, 16, 16);
+  ctx.globalCompositeOperation = 'source-over';
+  drawSpr(ctx, SPR.thunder, e.x, e.y, e.rot);
+  if (e.flash > 0) drawSpr(ctx, SPR.thunder, e.x, e.y, e.rot, 1, 0.5, 1, 'white');
+  if (e.hp < e.def.hp * 0.5 && chance(0.25)) smokePuff(e.x + pick([-48, -24, 24, 48]), e.y - 14, rand(5, 9), { layer: 'high', vy: -60, alpha: 0.5 });
+}
+
+function streamLeak(G, e) {
+  if (G.state !== 'play') return;
+  G.leaks = (G.leaks || 0) + 1;
+  const n = G.leaks;
+  if (n === 1) G.say('tinker', "One's through, Lead! Harrow, you've got a heavy coming your way!", 'chatter');
+  else if (n === 3) G.say('control', "Kestrel, three heavies are past you. Harrow is taking bombs. Stop the rest!", 'chatter');
+  else if (n === 5) G.say('control', "Five through! The runway's cratered, Kestrel. We can't take many more.", 'chatter');
+}
+
+WAVE_TYPES.thunder = (w, at) => {
+  w.xs.forEach((x, i) => at(i * 0.9, () => spawnThunder(x, w.speed || 48)));
+  if (w.escorts) for (const s of [-1, 1]) at(1.4, () => spawnAir('dart', Paths.sine(clamp(W / 2 + s * 200, 60, 540), 50, 1.4, 130, s > 0 ? 0 : Math.PI)));
+};
+
+// ---------------------------------------------------------------------------
+// The Colossus
+// ---------------------------------------------------------------------------
+function spawnColossus(G) {
+  const part = (hp, ox, oy, extra) => Object.assign({ hp, max: hp, ox, oy, alive: true, flash: 0, muzzle: 0 }, extra);
+  G.boss = {
+    impl: COLOSSUS, x: W / 2, y: -220, t: 0, state: 'enter', hp: COL.HULL, maxHp: COL.HULL, flash: 0,
+    engines: COL.engX.map(x => part(COL.ENG, x, COL.lead(x) - 4, { eng: true })),
+    turrets: COL.turX.map((x, i) => part(COL.TUR, x, -2, { rot: Math.PI, fireT: 3 + i * 1.6 })),
+    nose: part(COL.NOSE, 0, 68, { rot: Math.PI, fireT: 2, burst: 0, burstT: 0 }),
+    bombT: 5, paraT: 9, fanT: 2.6, side: 1, ph2: false, noBump: true, bump: [176, 36], dyingT: 0,
+  };
+  Sfx.flyby();
+}
+
+const colParts = b => [...b.engines, ...b.turrets, b.nose];
+
+const COLOSSUS = {
+  update(b, dt) {
+    const G = Game, p = G.player;
+    b.t += dt; b.flash -= dt;
+    for (const q of colParts(b)) { q.flash -= dt; q.muzzle -= dt; }
+    const lost = b.engines.filter(q => !q.alive).length;
+    if (b.state === 'enter') {
+      const u = clamp(b.t / 5, 0, 1);
+      b.y = lerp(-220, COL.Y, easeOutCubic(u));
+      if (u >= 1) { b.state = 'fight'; b.t = 0; b.noBump = false; colEscorts(G); }
+    } else if (b.state === 'fight') {
+      const sp = b.ph2 ? 1.3 : 1;
+      b.x = W / 2 + (120 - lost * 10) * Math.sin(b.t * 0.24 * sp);
+      b.y = COL.Y + lost * 8 + 12 * Math.sin(b.t * 0.6);
+      if (p.alive && G.state === 'play') colAttacks(b, dt);
+    } else if (b.state === 'dying') {
+      b.dyingT -= dt;
+      b.y += 46 * dt; b.x += 20 * dt * Math.sign(b.x - W / 2 || 1);
+      if (chance(dt * 18)) explosion(b.x + rand(-160, 160), b.y + rand(-60, 60), rand(20, 44));
+      if (b.dyingT <= 0) {
+        for (let k = 0; k < 8; k++) explosion(b.x + rand(-150, 150), b.y + rand(-60, 60), rand(36, 64));
+        explosion(b.x, b.y, 130);
+        G.whiteout = 0.7; G.shake(24);
+        G.boss = null;
+        G.onBossKilled();
+        return;
+      }
+    }
+    // burning engines trail smoke and fire
+    for (const q of b.engines) {
+      if (q.alive) continue;
+      if (chance(dt * 16)) smokePuff(b.x + q.ox + rand(-4, 4), b.y + q.oy - 10, rand(6, 12), { layer: 'high', vy: -80, alpha: 0.55 });
+      if (chance(dt * 8)) FX.add({ kind: 'glow', spr: SPR.glowO, x: b.x + q.ox, y: b.y + q.oy - 4, size: rand(8, 14), life: 0.15, alpha: 0.9, layer: 'high' });
+    }
+  },
+
+  hit(b, x, y, dmg) {
+    if (b.state !== 'fight' && b.state !== 'enter') return false;
+    const dx = x - b.x, dy = y - b.y;
+    for (const q of colParts(b)) {
+      if (!q.alive) continue;
+      const r = q.eng ? 13 : 12;
+      if ((dx - q.ox) ** 2 + (dy - q.oy) ** 2 < r * r) { colPartHit(b, q, dmg); return true; }
+    }
+    if ((dx * dx) / (18 * 18) + (dy * dy) / (84 * 84) < 1) { this.damage(b, dmg); return true; }
+    if (Math.abs(dx) < COL.SPAN && dy < COL.lead(dx) && dy > COL.trail(dx)) { this.damage(b, dmg * 0.5); return true; }
+    if (Math.abs(dx) < 66 && dy > -82 && dy < -62) { this.damage(b, dmg * 0.5); return true; }
+    return false;
+  },
+
+  // a bomb bursting at altitude near it (Thunderhead's bombs air-burst)
+  blast(b, x, y, r, dmg) {
+    if (b.state !== 'fight') return;
+    for (const q of colParts(b)) if (q.alive && Math.hypot(x - b.x - q.ox, y - b.y - q.oy) < r + 12) colPartHit(b, q, dmg);
+    if (Math.abs(x - b.x) < COL.SPAN + r && Math.abs(y - b.y) < 40 + r) this.damage(b, dmg * 0.5);
+  },
+
+  damage(b, dmg) {
+    if (b.state !== 'fight' && b.state !== 'enter') return;
+    b.hp -= dmg; b.flash = 0.04;
+    if (!b.ph2 && b.hp < b.maxHp * 0.5) {
+      b.ph2 = true;
+      Game.say('tinker', "She's on fire from wing to wing, Lead! Keep pouring it on!", 'chatter');
+      Game.later(2.5, () => Game.say('enemy', 'Colossus to the stream: we are hit hard. Bomb bay, release everything!', 'chatter'));
+    }
+    if (b.hp <= 0) colDown(b);
+  },
+
+  shadow(ctx, b) {
+    drawSpr(ctx, SPR.colossus, b.x + 50, b.y + 80, 0, 0.86, 0.28, 1, 'shadow');
+  },
+
+  draw(ctx, b) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const q of b.engines) {
+      if (!q.alive) continue;
+      const fl = rand(0.8, 1.2);
+      ctx.drawImage(SPR.glowO.img, b.x + q.ox - 6 * fl, b.y + q.oy - 30 - 10 * fl, 12 * fl, 18 * fl);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    drawSpr(ctx, SPR.colossus, b.x, b.y);
+    if (b.flash > 0) drawSpr(ctx, SPR.colossus, b.x, b.y, 0, 1, 0.16, 1, 'white');
+    for (const q of b.engines) {
+      const x = b.x + q.ox, y = b.y + q.oy;
+      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.ellipse(x, y, 7, 10, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#5a2116'; ctx.fillRect(x - 3, y - 4, 6, 7); continue; }
+      drawSpr(ctx, SPR.colEngine, x, y);
+      if (q.flash > 0) drawSpr(ctx, SPR.colEngine, x, y, 0, 1, 0.7, 1, 'white');
+    }
+    for (const q of [...b.turrets, b.nose]) {
+      const x = b.x + q.ox, y = b.y + q.oy, sc = q === b.nose ? 0.55 : 0.62;
+      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.ellipse(x, y, 8, 7, 0, 0, TAU); ctx.fill(); continue; }
+      drawSpr(ctx, SPR.bossTurret, x, y, q.rot, sc);
+      if (q.flash > 0) drawSpr(ctx, SPR.bossTurret, x, y, q.rot, sc, 0.7, 1, 'white');
+      if (q.muzzle > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(SPR.glowY.img, x + dirX(q.rot) * 15 - 8, y + dirY(q.rot) * 15 - 8, 16, 16);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+  },
+
+  aims(b, L) {
+    if (b.state !== 'fight' && b.state !== 'enter') return;
+    for (const q of colParts(b)) if (q.alive) L.push({ ref: q, x: b.x + q.ox, y: b.y + q.oy, seek: true });
+    L.push({ ref: b, x: b.x, y: b.y + 10, seek: true });
+  },
+};
+
+function colPartHit(b, q, dmg) {
+  const G = Game;
+  q.hp -= dmg; q.flash = 0.05;
+  if (q.hp > 0) return;
+  q.alive = false;
+  const x = b.x + q.ox, y = b.y + q.oy;
+  explosion(x, y, q.eng ? 34 : 28);
+  G.reward(x, y, q.eng ? 1200 : 1000, q.eng ? 160 : 140);
+  if (q.eng) {
+    COLOSSUS.damage(b, COL.ENG_HULL);
+    const lost = b.engines.filter(e => !e.alive).length;
+    if (lost === 1) G.say('tinker', "Engine one's burning! She's got five left, Lead!", 'chatter');
+    else if (lost === 3) G.say('enemy', 'Colossus: three engines gone, we are losing height! Escort, close in!', 'chatter');
+    else if (lost === 6) G.say('tinker', "That's all six! She's gliding, Lead. Finish her!", 'chatter');
+  } else if (q === b.nose) G.say('control', "Her nose gun's out, Kestrel!", 'chatter');
+}
+
+function colDown(b) {
+  const G = Game;
+  if (b.state === 'dying') return;
+  b.state = 'dying'; b.dyingT = 3.2; b.hp = 0; b.noBump = true;
+  G.eBullets.length = 0;
+  G.reward(b.x, b.y, 12000, 1800);
+  G.objectiveHit('boss');
+  G.stats.airKills++;
+  G.say('enemy', 'Colossus is going down! All bombers, jettison and turn for home!', 'chatter');
+}
+
+function colAttacks(b, dt) {
+  const G = Game, p = G.player, sp = (b.ph2 ? 1.25 : 1) * (G.lit > 0 ? LIT_FIRE : 1);
+  // nose gun: aimed bursts of four
+  const n = b.nose;
+  if (n.alive) {
+    const nx = b.x + n.ox, ny = b.y + n.oy;
+    n.rot = turnToward(n.rot, aimFrom(nx, ny), 2.4 * dt);
+    if (n.burst > 0) {
+      n.burstT -= dt;
+      if (n.burstT <= 0) { n.burst--; n.burstT = 0.11; n.muzzle = 0.05; eShot(nx + dirX(n.rot) * 14, ny + dirY(n.rot) * 14, n.rot + rand(-0.04, 0.04), 240, SPR.bOrange, 6); Sfx.eshot(); }
+    } else {
+      n.fireT -= dt * sp;
+      if (n.fireT <= 0) { n.burst = 4; n.burstT = 0; n.fireT = rand(2.1, 2.5) / G.diff; }
+    }
+  }
+  // dorsal turrets: aimed flak
+  for (const q of b.turrets) {
+    if (!q.alive) continue;
+    const x = b.x + q.ox, y = b.y + q.oy;
+    q.rot = turnToward(q.rot, aimFrom(x, y), 2 * dt);
+    q.fireT -= dt * sp;
+    if (q.fireT <= 0) {
+      q.fireT = rand(4.6, 5.4) / G.diff; q.muzzle = 0.12;
+      flakShell(x + dirX(q.rot) * 14, y + dirY(q.rot) * 14, p.x + rand(-30, 30), p.y + rand(-24, 16), 250, 10);
+      Sfx.cannon();
+    }
+  }
+  // the bomb bay: bombs that fall and burst into flak
+  b.bombT -= dt * sp;
+  if (b.bombT <= 0) {
+    b.bombT = (b.ph2 ? 4.8 : 6.5) / G.diff;
+    const xs = b.ph2 ? [-75, -25, 25, 75] : [-50, 0, 50];
+    xs.forEach((ox, i) => G.later(i * 0.18, () => {
+      if (!G.boss || G.boss !== b || b.state !== 'fight') return;
+      const bx = b.x + ox, by = b.y + 10;
+      flakShell(bx, by, bx + rand(-24, 24), by + rand(230, 320), 150, 10);
+    }));
+    Sfx.bombDrop();
+  }
+  // parasite fighters off the wing roots
+  b.paraT -= dt;
+  if (b.paraT <= 0) {
+    b.paraT = rand(10, 12);
+    for (const s of [-1, 1]) {
+      const x0 = b.x + s * 40, y0 = b.y + 20;
+      spawnAir('dart', t => [x0 + s * 70 * t + 40 * Math.sin(t * 2), y0 + 220 * t], {});
+    }
+    if (!G.flags.paraTip) { G.flags.paraTip = true; G.say('tinker', "She's launching fighters off her wings! Little ones, but they bite.", 'chatter'); }
+  }
+  // burning: fans from the waist, one side then the other
+  if (b.ph2) {
+    b.fanT -= dt;
+    if (b.fanT <= 0) {
+      b.fanT = 2.6 / G.diff; b.side = -b.side;
+      const gx = b.x + b.side * 20, gy = b.y + 30;
+      eFan(gx, gy, aimFrom(gx, gy), 5, 0.55, 185, SPR.bPink, 7);
+      Sfx.eshot();
+    }
+  }
+}
+
+// its escort, and transports to keep the racks full
+function colEscorts(G) {
+  const seq = [
+    { type: 'hover', xs: [160, 440], drop: 'repair' }, { type: 'cross', left: true, n: 5 }, { type: 'transport', x: 300, drop: 'ammoMain' },
+    { type: 'lancer', xs: [140, 460] }, { type: 'uturn', left: false, n: 5 }, { type: 'transport', x: 200, drop: 'ammoSpecial' },
+    { type: 'vulture', xs: [300], drop: 'repair' },
+  ];
+  let i = 0;
+  const next = () => {
+    const b = G.boss;
+    if (!b || b.impl !== COLOSSUS || b.state !== 'fight' || G.state !== 'play') return;
+    runWave(seq[i++ % seq.length]);
+    G.later(12, next);
+  };
+  G.later(7, next);
+  G.later(2.5, () => G.say('enemy', 'Colossus to escort: the intruders are coming for me. Close up on my wings!', 'chatter'));
+}
+
+function thunderheadBar(G) {
+  const b = G.boss;
+  if (!b || b.impl !== COLOSSUS || b.state === 'dying') return null;
+  const parts = colParts(b);
+  const hp = Math.max(0, b.hp) + parts.reduce((s, q) => s + (q.alive ? Math.max(0, q.hp) : 0), 0);
+  const max = COL.HULL + parts.reduce((s, q) => s + q.max, 0);
+  return ['COLOSSUS', hp / max, `ENGINES ${b.engines.filter(q => q.alive).length}/6`];
+}
+
+// how many heavies have got past you
+function thunderheadDrawHud(ctx, G) {
+  const n = G.leaks || 0;
+  if (G.state !== 'play' && !n) return;
+  const col = n >= 5 ? PC.redHi : n >= 3 ? PC.amber : PC.bone;
+  Font.draw(ctx, `PAST YOU: ${n}`, LW - 5, 14, col, { align: 'right' });
+}
+
+// ---------------------------------------------------------------------------
+// Script
+// ---------------------------------------------------------------------------
+function thunderheadScript() {
+  const S = [];
+  const brief = (d, who, text) => S.push({ d, say: [who, text, 'brief'] });
+  const chat = (d, who, text) => S.push({ d, say: [who, text, 'chatter'] });
+  const wave = (d, w) => S.push({ d, wave: w });
+
+  S.push({ d: 0, banner: true });
+  brief(30, 'varga', "Kestrel, Varga. Radar has the stream: heavy bombers forming up over the highlands, and every one of them is bound for Harrow.");
+  brief(40, 'varga', "They'll come through in pairs and threes. Every one that gets past you is a bomb load on our runway. Stop as many as you can.");
+  chat(1150, 'tinker', "Kestrel Two on your wing. Bram says the bombs will burst at altitude up here, Lead, so they'll still bite.");
+  wave(1250, { type: 'column', x: 200, n: 5 });
+  wave(1500, { type: 'sine', x: 420, n: 6 });
+  wave(1800, { type: 'thunder', xs: [200, 400], escorts: true });
+  chat(1900, 'enemy', 'Stream leader to all bombers: fighters ahead. Close up, gunners stand by.');
+  wave(2300, { type: 'cross', left: true, n: 6 });
+  wave(2600, { type: 'thunder', xs: [300] });
+  wave(2700, { type: 'lancer', xs: [150, 450] });
+  wave(2950, { type: 'hover', xs: [160, 440], drop: 'repair' });
+  wave(3200, { type: 'thunder', xs: [150, 300, 450] });
+  wave(3550, { type: 'vulture', xs: [300] });
+  wave(3850, { type: 'transport', x: 420, drop: 'ammoMain' });
+  wave(4100, { type: 'thunder', xs: [180, 420], escorts: true });
+  wave(4500, { type: 'uturn', left: false, n: 6 });
+  wave(4800, { type: 'thunder', xs: [120, 480] });
+  wave(5050, { type: 'lancer', xs: [300] });
+  wave(5300, { type: 'transport', x: 200, drop: 'ammoSpecial', escorts: true });
+  brief(5650, 'control', "Kestrel, Harrow Control. A second wave is right behind the first, and radar has something very large leading it.");
+  wave(6350, { type: 'cross', left: false, n: 6 });
+  wave(6600, { type: 'thunder', xs: [150, 300, 450], escorts: true });
+  wave(6950, { type: 'vulture', xs: [170, 430], drop: 'repair' });
+  wave(7250, { type: 'thunder', xs: [200, 400] });
+  wave(7450, { type: 'lancer', xs: [150, 450] });
+  wave(7700, { type: 'uturn', left: true, n: 6 });
+  wave(7900, { type: 'thunder', xs: [140, 460], escorts: true });
+  wave(8200, { type: 'hover', xs: [200, 400], drop: 'repair' });
+  brief(8400, 'tinker', "There she is, Lead: the Colossus. Six engines and a gun on every corner. Take her engines off one at a time.");
+  S.push({ d: TH.BOSS, boss: true });
+  return S.sort((a, b) => a.d - b.d);
+}
+const TH_STREAM = thunderheadScript().reduce((n, s) => n + (s.wave && s.wave.type === 'thunder' ? s.wave.xs.length : 0), 0);
+
+const THUNDERHEAD_OBJECTIVES = [
+  { id: 'stream', label: 'Stop the bomber stream', bonus: 400, total: TH_STREAM, frac: 0.7 },
+  { id: 'supply', label: 'Shoot down their supply transports', bonus: 100, total: 2, frac: 1 },
+  { id: 'boss', label: 'Bring down the Colossus', bonus: 1100, hidden: true, total: 1 },
+];
+
+const THUNDERHEAD_ZONES = [[0, 'Over the cloud deck'], [1500, 'The bomber stream'], [5900, 'The second wave'], [8600, 'The Colossus']];
+
+// ---------------------------------------------------------------------------
+// Mission hooks
+// ---------------------------------------------------------------------------
+function thunderheadInit(G) {
+  G.leaks = 0; G.wisps = [];
+  wingInit(G);
+}
+function thunderheadUpdate(G, dt) {
+  wispUpdate(G, dt);
+}
+function thunderheadStartBoss(G) {
+  G.showBanner('WARNING', 'Six-engine bomber ahead', 3, PC.redHi);
+  G.targetScroll = TH.SCROLL;
+  spawnColossus(G);
+  G.later(1.4, () => G.say('control', "That's the Colossus, Kestrel, the stream leader. Bring her down and the rest will turn for home.", 'brief'));
+}

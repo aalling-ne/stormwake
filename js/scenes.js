@@ -1,0 +1,1631 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Scenes: the cutscenes that play on the menu screen before each mission.
+// A scene is a list of shots, each with one or more lines of dialogue:
+//   card  a title card over the dimmed war map
+//   map   the war map (a view and a front), with timed marks drawn over it:
+//         arrows, unit icons, target brackets, a numbered route, pings
+//   talk  a large portrait of the speaker in their own setting
+// Lines are [who, text]; who null is the narrator. The cast speak the
+// briefings; the narrator only opens the prologue, before anyone is on screen. Marks in a map shot run
+// on a clock that starts with the line they name (line 0 by default).
+// The picture is a 400 x 240 pixel canvas; the words go in the box below it.
+// ---------------------------------------------------------------------------
+
+const SCENES = {
+  // ---- before Operation Saltline (mission 1)
+  merrow: {
+    mission: 'saltline', title: 'Prologue',
+    shots: [
+      {
+        type: 'card', front: 'stalemate', kicker: 'Merrow-Kessel theater', title: 'THE MERROW COAST', sub: 'Day 11 of the landings',
+        lines: [[null, 'For six years the war between the Republic and the Directorate has been frozen in the trenches of the Kessel line.']],
+      },
+      {
+        type: 'map', view: 'theater', front: ['stalemate', 'invasion', 3.1], caption: 'THEATER · ELEVEN DAYS AGO',
+        fx: [
+          { at: 0.4, arrow: [[12, 0], [11, 24], [13, 52], [19, 78], [32, 96], [49, 99]], side: 'enemy', dur: 2.6 },
+          { at: 3.0, unit: 'fleet', p: [43, 97], side: 'enemy' },
+          { at: 3.4, ping: [58, 92] },
+          { at: 0, mark: 'harrow', color: '#e3c24e' },
+        ],
+        lines: [[null, 'Eleven days ago the Directorate went around it. Their fleet slipped down the coast at night and put three divisions ashore at Cape Merrow.']],
+      },
+      {
+        type: 'map', view: 'south', front: 'invasion', caption: 'CAPE MERROW BEACHHEAD · TODAY',
+        fx: [
+          { at: 0.3, unit: 'armor', p: [70, 91], side: 'enemy' },
+          { at: 0.5, unit: 'armor', p: [78, 89], side: 'enemy' },
+          { at: 0.7, unit: 'armor', p: [64, 97], side: 'enemy' },
+          { at: 1.0, arrow: [[83, 88], [90, 86], [100, 87], [112, 88], [124, 89], [133, 89.6]], side: 'enemy', dur: 1.8 },
+          { at: 1.6, unit: 'armor', p: [95, 82], side: 'us' },
+          { at: 2.6, edge: 'harrow', text: 'HARROW FIELD' },
+          { line: 1, at: 0.3, unit: 'fuel', p: [80, 76], side: 'enemy' },
+          { line: 1, at: 0.5, mark: 'cinder' },
+          { line: 1, at: 1.4, unit: 'air', p: [71, 65], side: 'enemy' },
+          { line: 1, at: 1.6, mark: 'greywater' },
+        ],
+        lines: [
+          ['varga', "Their armor is rolling up the Merrow road toward Harrow Field. Between them and us there's one regiment of reservists and the Holloway river."],
+          ['varga', 'Their fuel comes in through the depot at Cinder Flats. Their fighters fly out of Greywater, which was our airfield until last Tuesday.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'invasion',
+        lines: [
+          ['varga', 'Kestrel Squadron came to Harrow with twelve Shrikes. Eleven days later, we have one that can still fly.'],
+          ['varga', "Yours, Kestrel One. So if it sounds like I'm asking a great deal of you, I am."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Two good engines, a new canopy and more patches than a scarecrow. She'll fly, Lead."],
+          ['bram', "I've racked what we've got: guns, dumbfire missiles, bomblets. Anything fancier is still in crates on a ship somewhere."],
+          ['bram', "So bring her back in one piece. I'm out of pieces."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "Don't give me that look, Lead. I punched out over Greywater with my tail on fire. You should see the other guy."],
+          ['tinker', "Bram says my jet's scrap until the parts boat comes in. Until then I'm on the scope here at Harrow Control."],
+          ['tinker', "I'll be your eyes up there. But the day Bram builds me a jet, I'm on your wing."],
+        ],
+      },
+      {
+        type: 'map', view: 'south', front: 'invasion', caption: 'OPERATION SALTLINE',
+        fx: [
+          { at: 0.3, route: [[50, 118], [55, 106], [61, 100], [71, 91], [80, 77], [71, 65], [69, 58]], dur: 6.5,
+            stops: [[1, 'VIGIL'], [2, 'SHORE GUNS'], [3, 'ARMOR'], [4, 'DEPOT', 'left'], [5, 'AIRFIELD', 'left']] },
+          { at: 0.3, unit: 'ship', p: [51, 107], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', 'Operation Saltline. You go in low over the Saltline channel, where the destroyer Vigil guards their supply lanes. Sink her.'],
+          ['varga', 'Then the shore guns on the cape, the armor on the road, the depot at Cinder Flats, and Greywater itself.'],
+          ['varga', 'Starve their spearhead, and it dies before it ever reaches the Holloway.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'invasion',
+        lines: [['varga', 'Wheels up at 0540. Good hunting, Kestrel One.']],
+      },
+    ],
+  },
+
+  // ---- before Operation Holloway (mission 2)
+  holloway: {
+    mission: 'holloway', title: 'The river',
+    shots: [
+      {
+        type: 'map', view: 'south', front: 'invasion', caption: 'MERROW BEACHHEAD · DAY 12',
+        fx: [
+          { at: 0.4, unit: 'fuel', p: 'cinder', side: 'enemy' },
+          { at: 0.6, ping: 'cinder' },
+          { at: 1.2, unit: 'ship', p: [51, 109], side: 'enemy' },
+          { at: 1.4, ping: [51, 109] },
+          { line: 1, at: 0.3, arrow: [[72, 90], [78, 88.5], [84, 87.5], [88, 86.5]], side: 'enemy', dur: 1.4 },
+          { line: 1, at: 0.5, arrow: [[76, 80], [82, 80], [88, 80.5]], side: 'enemy', dur: 1.4 },
+          { line: 1, at: 1.8, unit: 'armor', p: [94, 83], side: 'us' },
+          { line: 1, at: 2.0, mark: 'holloway' },
+        ],
+        lines: [
+          ['varga', 'Saltline did its job. Cinder Flats burned, the Vigil is on the bottom, and their spearhead ran dry on the Merrow road a day short of Harrow.'],
+          ['varga', "So they've stopped racing. Now they're massing on the Holloway, with guns and bridging gear, to force the river."],
+        ],
+      },
+      {
+        type: 'talk', who: 'holm', set: 'dugout',
+        lines: [
+          ['holm', "Captain Holm, Holloway reserve battalion. Clerks, cooks and farmers, Kestrel, and every one of them dug in on the east bank."],
+          ['holm', "We've rifles, a few old guns and two tanks older than I am. What we haven't got is anything that reaches their howitzers."],
+          ['holm', "They range on a strongpoint, then they shell it flat. Whatever they're aiming at us, hit it first."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "I'll be on the scope for you, Lead. When they call fire on Holm's people, your sight will paint a red marker on the target."],
+          ['tinker', 'Follow the line back to whoever called it. Gun battery, bomber, boat, whatever. Kill it before the marker closes and the strike never comes.'],
+          ['tinker', "And if they send missiles at the trenches, those are marked too. They're slow. Get under them and shoot them down."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Good news, Lead. The Quartermaster's open for business. That's me, with a ledger."],
+          ['bram', 'Every credit you bring home buys something off my shelf. A heavy gun, heatseekers, or a flare pod if you are tired of missiles up your tailpipe.'],
+        ],
+      },
+      {
+        type: 'map', view: 'south', front: 'invasion', caption: 'OPERATION HOLLOWAY',
+        fx: [
+          { at: 0.3, route: [[89, 99], [89.5, 92], [90.5, 85], [92, 80], [94.5, 73], [97, 67]], dur: 5,
+            stops: [[3, 'BATTERIES'], [4, 'CROSSINGS']] },
+          { at: 1.2, unit: 'armor', p: [83, 85], side: 'enemy' },
+          { at: 1.6, unit: 'armor', p: [86, 79.5], side: 'enemy' },
+          { at: 2.4, unit: 'armor', p: [97, 89], side: 'us' },
+          { line: 1, at: 0.4, ping: [94.5, 73] },
+        ],
+        lines: [
+          ['varga', "Operation Holloway. Fly up the river from the village. Holm's trenches are on the east bank, their batteries behind the tree line on the west."],
+          ['varga', 'When they try to cross, cut their bridges and sink their boats. Keep that bank standing, Kestrel.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'invasion',
+        lines: [['varga', 'If the Holloway falls, there is nothing between them and Harrow. Wheels up at 0610.']],
+      },
+    ],
+  },
+
+  // ---- before Operation Undertow (mission 3)
+  undertow: {
+    mission: 'undertow', title: 'Night fleet',
+    shots: [
+      {
+        type: 'map', view: 'south', front: 'invasion', caption: 'THE HOLLOWAY HOLDS · DAY 14',
+        fx: [
+          { at: 0.5, mark: 'holloway' },
+          { at: 0.7, unit: 'armor', p: [94, 83], side: 'us' },
+          { line: 1, at: 0.3, arrow: [[30, 62], [33, 76], [38, 88], [46, 98], [52, 104]], side: 'enemy', dur: 2.2 },
+          { line: 1, at: 2.4, unit: 'fleet', p: [52, 106], side: 'enemy' },
+          { line: 1, at: 2.8, ping: [52, 106] },
+        ],
+        lines: [
+          ['varga', 'The Holloway held, Kestrel. Their bridges are cut, their monitor is on the riverbed, and that beachhead is going no further inland.'],
+          ['varga', "But their fleet still slips in to Cape Merrow every night with fuel, shells and fresh troops, and it's gone again before dawn."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "I've been tracking them on the long-range set. They come in after dark, anchor off the spit and unload on the beach all night."],
+          ['tinker', "And they've brought a carrier. The Dominion. Her fighters are the ones that have been jumping our supply flights."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Here's the part I care about, Lead. There's a convoy sitting in Port Ansel that can't sail while that fleet owns the gulf."],
+          ['bram', "Tinker's new jet is in one of those holds. In crates, mind, but good crates. Sink that fleet and I'll have her flying inside a week."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'invasion',
+        lines: [
+          ['varga', "It's a night strike, Kestrel. Their escorts carry searchlights. If a beam catches you, every gun in the anchorage knows where you are."],
+          ['varga', 'Stay out of the light, or shoot it out.'],
+        ],
+      },
+      {
+        type: 'map', view: 'south', front: 'invasion', caption: 'OPERATION UNDERTOW',
+        fx: [
+          { at: 0.3, route: [[104, 113], [92, 110], [80, 106], [73, 103.5], [66, 101]], dur: 5,
+            stops: [[1, 'ESCORTS'], [2, 'ANCHORAGE'], [4, 'MERROW SPIT', 'left']] },
+          { at: 1.0, unit: 'ship', p: [92, 107], side: 'enemy' },
+          { at: 1.8, unit: 'fleet', p: [75.5, 101.5], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', 'Operation Undertow. Come in low across the gulf, break their escort screen and sink the freighters at anchor.'],
+          ['varga', 'Then burn the dumps on Merrow Spit. Whatever is left of that fleet at dawn sails home empty.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'invasion',
+        lines: [['varga', 'Wheels up at 0100, lights out the whole way. Good hunting, Kestrel One.']],
+      },
+    ],
+  },
+
+  // ---- before Operation Greywater (mission 4)
+  greywater: {
+    mission: 'greywater', title: 'Two ships',
+    shots: [
+      {
+        type: 'map', view: 'south', front: 'invasion', caption: 'THE FLEET IS GONE · DAY 17',
+        fx: [
+          { at: 0.5, ping: [52, 106] },
+          { at: 0.5, mark: 'merrow', color: '#c75b26' },
+          { line: 1, at: 0.3, arrow: [[66, 40], [68, 48], [70, 56], [71, 62]], side: 'enemy', dur: 1.6 },
+          { line: 1, at: 1.8, unit: 'air', p: 'greywater', side: 'enemy' },
+          { line: 1, at: 2.0, mark: 'greywater' },
+        ],
+        lines: [
+          ['varga', 'Undertow put their night fleet on the bottom of the gulf. That beachhead is cut off by sea now, and penned in at the Holloway.'],
+          ['varga', "That leaves Greywater, our old airfield. Their transports still fly in there over the Kessel line. It's the last lifeline they have."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', 'The convoy came in at dawn, Lead. Three days, no sleep, and a great deal of bad language.'],
+          ['bram', "Kestrel Two is ready. Same Shrike as yours, with a green stripe down her back so you can tell who to blame."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'apron',
+        lines: [
+          ['tinker', "Told you, Lead. The day Bram builds me a jet, I'm on your wing."],
+          ['tinker', "I'll stay tucked in and shoot what you shoot. Bullets don't worry me, I can dodge those. Missiles I can't shake."],
+          ['tinker', "So if you've bought flares, use them for both of us. If I get shot up, I'll head home. Then you're on your own again."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sefa', set: 'apron',
+        lines: [
+          ['sefa', 'Lieutenant Dunmore, 3rd Airborne. Three transports, three hundred of us, and we jump on Greywater this morning.'],
+          ['sefa', 'Getting us there is your job, Kestrel. Their fighters will dive on the transports. Kill them before they close.'],
+          ['sefa', "Once we're down, their armor will come for the drop zone. Stay overhead until we've dug in."],
+        ],
+      },
+      {
+        type: 'map', view: 'south', front: 'invasion', caption: 'OPERATION GREYWATER',
+        fx: [
+          { at: 0.3, route: [[132, 90], [117, 80], [102, 73], [86, 70.5], [72, 66]], dur: 5,
+            stops: [[2, 'GREY VALLEY'], [3, 'FLAK BELT'], [4, 'DROP ZONE', 'left']] },
+          { at: 0.6, unit: 'air', p: [126, 88], side: 'us' },
+          { at: 4.4, unit: 'armor', p: [64, 61.5], side: 'enemy' },
+          { at: 4.6, unit: 'armor', p: [79, 60.5], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', 'Operation Greywater. Escort the transports up the Grey valley and through their flak belt to the drop zone on the airfield.'],
+          ['varga', 'Hold it until the 3rd has dug in. Take Greywater back and their beachhead has nothing left.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'invasion',
+        lines: [['varga', "Kestrel flight. It's good to say that again. Wheels up at 0630."]],
+      },
+    ],
+  },
+
+  // ---- end of Act I, before Operation Anvil (Act II)
+  kessel: {
+    mission: 'anvil', title: 'The Kessel line',
+    shots: [
+      {
+        type: 'card', front: 'kessel', kicker: 'End of Act I', title: 'THE KESSEL LINE', sub: 'Five weeks after the landings',
+        lines: [['varga', 'Greywater is ours, their fleet is on the bottom of the gulf, and this morning the last of their beachhead surrendered on Cape Merrow.']],
+      },
+      {
+        type: 'map', view: 'theater', front: ['pocket', 'kessel', 1.4], caption: 'THEATER · THE COAST IS CLEAR',
+        fx: [
+          { at: 0.3, mark: 'merrow', color: '#e3c24e' },
+          { line: 1, at: 0.3, arrow: [[156, 90], [150, 76], [140, 62], [128, 52], [112, 48]], side: 'us', dur: 2.2 },
+          { line: 1, at: 2.6, mark: 'yard' },
+        ],
+        lines: [
+          ['varga', 'We have our coast back. Now Command means to finish the war the Directorate started, out on the Kessel line.'],
+          ['varga', 'They want the line broken before winter. That means cutting it off from the foundries that feed it.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [
+          ['varga', "Kestrel Squadron has four jets again, Kestrel One. And you're still the one I'm counting on."],
+        ],
+      },
+      {
+        type: 'map', view: 'kessel', front: 'kessel', caption: 'OPERATION ANVIL',
+        fx: [
+          { at: 0.3, arrow: [[174, 13], [158, 15], [142, 15], [128, 17], [108, 22], [98, 29], [92, 36], [88, 43]], side: 'enemy', dur: 3 },
+          { at: 1.6, unit: 'armor', p: [101, 26], side: 'enemy' },
+          { at: 2.2, mark: 'yard' },
+          { at: 2.8, mark: 'corran' },
+        ],
+        lines: [['varga', 'Every night the armored train Juggernaut hauls fresh heavy tanks down from the foundries to the line. Intelligence says she runs again tonight.']],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "They've got me flying cover for the supply runs this week, Lead, so you're alone over the line. Don't make me come and get you."],
+          ['tinker', 'And listen for their transports on that route. Knock one down and Bram can rack whatever falls out.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [['varga', 'Cut the Kessel line, Kestrel. Wheels up at 1840.']],
+      },
+    ],
+  },
+
+  // ---- before Operation Switchback (Act II, mission 6)
+  highroad: {
+    mission: 'switchback', title: 'The high road',
+    shots: [
+      {
+        type: 'map', view: 'kessel', front: 'kessel', caption: 'THE KESSEL LINE · NINE DAYS ON',
+        fx: [
+          { at: 0.4, mark: 'yard', color: '#c75b26' },
+          { line: 1, at: 0.2, arrow: [[166, 11], [150, 9], [138, 10], [126, 12], [116, 16], [108, 20], [101, 26]], side: 'enemy', dur: 2.6 },
+          { line: 1, at: 1.2, unit: 'armor', p: [134, 10.5], side: 'enemy' },
+          { line: 1, at: 1.6, unit: 'armor', p: [112, 18], side: 'enemy' },
+          { line: 1, at: 2.2, unit: 'air', p: [122, 13], side: 'enemy' },
+          { line: 2, at: 0.3, mark: 'hagen' },
+        ],
+        lines: [
+          ['varga', 'The Juggernaut is gone and the Kessel yard is ash. For the first time in six years, their line is going hungry.'],
+          ['varga', "So they've turned to the only route left: the high road down from Vossberg, with an airlift flying in over it."],
+          ['varga', 'Every shell they fire now comes down that road or lands at Rook. Close both, and the line starves.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [
+          ['varga', "It's a long road, Kestrel. You'll be over enemy ground the whole way, with nobody to rearm you."],
+          ['varga', "So you're taking two jets. And you're taking their ammunition."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', 'Their munitions carriers and transports haul the same calibre we rack. Blue stripes are missiles, orange are bombs.'],
+          ['bram', "Shoot them up and the crates fall out. I've rigged the racks to take them in flight. Don't ask how."],
+          ['bram', 'And look at the prices on my board, Lead. The good kit costs more these days, and so does the work.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'apron',
+        lines: [
+          ['tinker', "Back on your wing, Lead. Long day, lots of road. I'll take the trucks on the left side."],
+          ['tinker', "And I've heard their pilots on the radio. There's a new heavy fighter up there, the Vulture. Armored, and it throws flak."],
+        ],
+      },
+      {
+        type: 'map', view: 'kessel', front: 'kessel', caption: 'OPERATION SWITCHBACK',
+        fx: [
+          { at: 0.3, route: [[96, 31], [100, 26], [106, 21], [114, 16], [124, 12.5], [136, 10.5], [147, 9.4]], dur: 6,
+            stops: [[1, 'ESCARPMENT', 'left'], [2, 'VIADUCT'], [4, 'ROOK'], [6, 'HAGEN PASS']] },
+          { at: 0.6, unit: 'air', p: [95, 33], side: 'us' },
+          { line: 1, at: 0.4, unit: 'armor', p: [147, 9.4], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', 'Operation Switchback. Up the Brannock escarpment, across the gorge where the road takes a viaduct, then Rook airstrip on the plateau.'],
+          ['varga', "Then the high road to Hagen Pass. They've built a wall across the pass. They call it the Bastion. Breach it."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [['varga', 'Wheels up at 0900. Bring each other home.']],
+      },
+    ],
+  },
+
+  // ---- before Operation Lantern (Act II, mission 7)
+  lantern: {
+    mission: 'lantern', title: 'Something in the dark',
+    shots: [
+      {
+        type: 'map', view: 'ashfield', front: 'kessel', caption: 'THE KESSEL LINE · TWELVE DAYS ON',
+        fx: [
+          { at: 0.5, mark: 'ashfield' },
+          { line: 1, at: 0.3, ping: [72, 46] },
+          { line: 1, at: 1.2, ping: [78, 46.5] },
+          { line: 1, at: 2.1, ping: [68, 45.5] },
+        ],
+        lines: [
+          ['varga', 'The high road is closed, and the Kessel line is going hungry. But something on it still bites.'],
+          ['varga', "For a week now, heavy shells have been landing on Captain Holm's trenches, from somewhere twenty miles behind their line."],
+        ],
+      },
+      {
+        type: 'talk', who: 'holm', set: 'dugout',
+        lines: [
+          ['holm', 'Twelve shells a night, Kestrel, regular as a church clock. Then nothing until the next night.'],
+          ['holm', "My sappers measured a crater this morning. Four metres deep. Whatever fires those, it isn't on any map of yours."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [
+          ['varga', 'Three recon flights have gone over the Ashfield to find it. None of them came back.'],
+          ['varga', 'Something up there finds our jets in the dark.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "So I've pulled the camera out of the old recon Shrike and bolted it into your nose. It looks down and a little ahead."],
+          ['bram', 'Hold a target in the frame till the shutter clicks, and keep it steady. A blurred photo is no photo.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', 'No wing for you tonight, Lead. A camera ship flies alone and quiet.'],
+          ['tinker', "But I'll be on the scope, listening to their radio. Whatever's out there, I'll hear it before you see it."],
+        ],
+      },
+      {
+        type: 'map', view: 'ashfield', front: 'kessel', caption: 'OPERATION LANTERN',
+        fx: [
+          { at: 0.3, route: [[70, 56], [66, 47], [61, 37], [58, 28], [58.5, 21], [62, 16], [66, 12]], dur: 6,
+            stops: [[3, 'SIDINGS', 'left'], [6, 'KESSEL DEEP']] },
+          { at: 0.6, unit: 'air', p: [70, 56], side: 'us' },
+          { line: 1, at: 0.4, mark: 'deep' },
+        ],
+        lines: [
+          ['varga', 'Operation Lantern. Six sites along the Ashfield spur, from the sidings up to where the line goes underground at Kessel Deep.'],
+          ['varga', 'Photograph every one. If they shoot at you, you may shoot back.'],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [['varga', "Wheels up at 0220. And Kestrel: bring the film home. It's no good to us in a crater."]],
+      },
+    ],
+  },
+
+  longguns: {
+    mission: 'longguns', title: 'The Ostara',
+    shots: [
+      {
+        type: 'map', view: 'ashfield', front: 'kessel', caption: 'THE KESSEL LINE · FOURTEEN DAYS ON',
+        fx: [
+          { at: 0.4, mark: 'deep' },
+          { line: 1, at: 0.2, ping: [72, 46] },
+          { line: 1, at: 0.9, ping: [76, 46.4] },
+          { line: 1, at: 1.6, ping: [69, 45.6] },
+          { line: 1, at: 2.3, ping: [74, 46.2] },
+        ],
+        lines: [
+          ['varga', "Your film is developed, Kestrel. That tunnel at Kessel Deep hides a railway gun. The Directorate calls her the Ostara."],
+          ['varga', "She rolls out, fires, and rolls back under the mountain before anyone can answer her. And she isn't alone."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [
+          ['varga', "There's a park of smaller railway guns on the spur behind their line, and self-propelled guns dug in all along it."],
+          ['varga', "Last night they moved everything forward. That means an assault on Holm's sector, and it means a barrage first."],
+        ],
+      },
+      {
+        type: 'talk', who: 'holm', set: 'dugout',
+        lines: [
+          ['holm', "My lads can sit out a barrage, Kestrel. It's the infantry coming over behind it that worries me, with half my guns buried."],
+          ['holm', "Keep their gunners off us long enough to dig out, and we'll hold. Then go and break those guns, every one."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Railway guns are big, slow and armored, Lead. Bring your bombs, and save some for the end."],
+          ['bram', "The Ostara only shows herself to shoot. When she's out of the tunnel, she's yours. When she's in it, don't waste a round on rock."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'apron',
+        lines: [
+          ['tinker', "I'm back on your wing today, Lead. Bram says the camera ship is all yours if you miss it."],
+          ['tinker', "I've been listening to their gunners all week. When she lines up to fire, she marks her lane first. Get out of it."],
+        ],
+      },
+      {
+        type: 'map', view: 'ashfield', front: 'kessel', caption: 'OPERATION LONG GUNS',
+        fx: [
+          { at: 0.3, route: [[74, 56], [71, 46], [66, 40], [60, 33], [58, 26], [59.5, 20], [63, 15], [66, 12]], dur: 6,
+            stops: [[1, "HOLM'S LINE", 'right'], [3, 'GUN PARK', 'right'], [7, 'KESSEL DEEP']] },
+          { at: 0.6, unit: 'air', p: [74, 56], side: 'us' },
+          { line: 1, at: 0.4, mark: 'deep' },
+        ],
+        lines: [
+          ['varga', "Operation Long Guns. First you hold over Holm's line and break up the barrage. Then you follow the spur north, through the gun park and the sidings."],
+          ['varga', "It ends at Kessel Deep. Catch the Ostara outside her tunnel, and finish her."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [['varga', "Wheels up at 0640. Holm's men have been listening to that gun for a month. Let's give them some quiet."]],
+      },
+    ],
+  },
+
+  highwater: {
+    mission: 'highwater', title: 'The Lattice',
+    shots: [
+      {
+        type: 'map', view: 'ashfield', front: 'kessel', caption: 'THE KESSEL LINE · SEVENTEEN DAYS ON',
+        fx: [
+          { at: 0.5, mark: 'deep' },
+          { line: 1, at: 0.3, mark: 'velmar' },
+          { line: 1, at: 0.6, ping: [58.5, 10] },
+        ],
+        lines: [
+          ['varga', "The Ostara is buried, and Holm's men are sleeping again. But look at the Kessel line at night: it's lit up end to end."],
+          ['varga', "Searchlights, radar, the electric rail through Kessel Deep. All of it runs on one dam: Velmar, at the head of the Ash valley."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [
+          ['varga', "Our bombers can't get near it. The Directorate has ringed the valley with radar-guided SAMs, and they call the network the Lattice."],
+          ['varga', "So it's you, low and fast, up the valley. Break the Lattice, wreck the power station, and silence the fortress on the dam."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "I've been listening to the Lattice all week. Each site sweeps a beam. Sit in it and it locks on, and you'll hear the tone climb."],
+          ['tinker', "When the tone goes solid, it fires. So keep moving, kill the site first, or flare the missile once it's away."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Those radar missiles are quick, Lead, quicker than anything you've dodged. But they're thin-skinned. One burst from your guns pops them."],
+          ['bram', "And Tinker's jet stays in my shop today. I'm still picking bits of the Ostara out of her wings."],
+        ],
+      },
+      {
+        type: 'map', view: 'ashfield', front: 'kessel', caption: 'OPERATION HIGHWATER',
+        fx: [
+          { at: 0.3, route: [[38, 54], [37, 45], [37.5, 36], [44, 26.5], [50, 22.5], [55, 16.5], [58.5, 10]], dur: 6,
+            stops: [[2, 'ASH VALLEY', 'right'], [4, 'THE LATTICE', 'right'], [6, 'VELMAR DAM', 'left']] },
+          { at: 0.6, unit: 'air', p: [38, 54], side: 'us' },
+          { line: 1, at: 0.4, mark: 'velmar' },
+        ],
+        lines: [
+          ['varga', "Operation Highwater. In at the river mouth and up the Ash valley, through the Lattice to the power station below the dam."],
+          ['varga', "The fortress on the crest guards the whole works. Take it down and Velmar goes dark."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [['varga', "Wheels up at 0715. You fly alone today, Kestrel. Keep moving, and turn out their lights."]],
+      },
+    ],
+  },
+
+  thunderhead: {
+    mission: 'thunderhead', title: 'The stream',
+    shots: [
+      {
+        type: 'map', view: 'theater', front: 'kessel', caption: 'THEATER · THE LIGHTS GO OUT',
+        fx: [
+          { at: 0.4, mark: 'velmar' },
+          { line: 1, at: 0.2, arrow: [[150, 18], [154, 34], [156, 52], [157, 70], [156, 88]], side: 'enemy', dur: 2.6 },
+          { line: 1, at: 2.4, mark: 'harrow' },
+        ],
+        lines: [
+          ['varga', "Velmar is dark, and so is the Kessel line. Our bombers crossed it last night without a shot fired at them."],
+          ['varga', "The Directorate means to answer in kind. Radar has a stream of heavy bombers forming over the highlands, and they're coming here, to Harrow."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [
+          ['varga', "Thunderheads, Kestrel. Four engines, a gun in the nose and a gunner in the tail. And they're led by something bigger that Intelligence calls the Colossus."],
+          ['varga', "You and Tinker will meet them above the clouds. Every bomber that gets past you puts a bomb load on this airfield."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "There's nothing to bomb up there but cloud, Lead, so I've reset your fuzes. Your bombs will burst at altitude and catch anything flying near them."],
+          ['bram', "So bring them. A rack of bomblets through a bomber formation will ruin somebody's morning."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'apron',
+        lines: [
+          ['tinker', "Heavies are easy to hit and hard to kill, Lead. Don't sit on their tails: the tail gunner will shred you."],
+          ['tinker', "Come at them from the side, where neither gun can reach. I'll take the escorts off your back."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [['varga', "Wheels up at 1030, and climb hard. Harrow is counting on you both."]],
+      },
+    ],
+  },
+
+  tripwire: {
+    mission: 'tripwire', title: 'The crossing',
+    shots: [
+      {
+        type: 'map', view: 'kessel', front: 'kessel', caption: 'THE KESSEL LINE · TWO DAYS TO THE BREAKTHROUGH',
+        fx: [{ at: 0.4, mark: 'tarn' }, { at: 0.6, ping: [114, 40] }],
+        lines: [
+          ['varga', "The Breakthrough goes in the day after tomorrow. Six years stuck on the Kessel line, Kestrel, and at last we have what it takes to end it."],
+          ['varga', "But the armor needs a way over the Kessel river, and the Directorate blew the bridge at Tarn crossing when they pulled back."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [
+          ['varga', "So the Ninth Field Engineers will build us a new one. They drive up the Tarn road tomorrow, through the old front, and put a span across under fire."],
+          ['varga', "They'll be slow and loud, and every gun in the sector will want them. You and Tinker are their umbrella."],
+        ],
+      },
+      {
+        type: 'talk', who: 'marrick', set: 'bridgepark',
+        lines: [
+          ['marrick', "Joss Marrick, Ninth Engineers. Your major says you're the best she has. Good, because I've eight vehicles and not much armor between them."],
+          ['marrick', "We stop for one thing: whatever they've put across the road. You clear it, we roll. You don't, we sit there and get shelled."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Watch for demolition trucks, Lead. Old lorries packed with charges, driven by men who don't plan on driving home."],
+          ['bram', "They're soft. A short burst stops one. Just make sure you see them coming."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'apron',
+        lines: [['tinker', "Marked strikes again, like over Holm's trenches. I'll watch the sky, Lead. You watch the verges."]],
+      },
+      {
+        type: 'map', view: 'kessel', front: 'kessel', caption: 'OPERATION TRIPWIRE',
+        fx: [
+          { at: 0.3, route: [[121, 57], [119.5, 52], [117.5, 47.5], [116, 44], [115, 41.5], [114, 40]], dur: 5,
+            stops: [[1, 'TARN ROAD', 'right'], [3, 'OLD FRONT', 'right'], [5, 'TARN CROSSING', 'left']] },
+          { at: 0.6, unit: 'armor', p: [121, 57], side: 'us' },
+        ],
+        lines: [
+          ['varga', "Operation Tripwire. Up the Tarn road, through their old wire and the village of Tarnholt, and down to the river."],
+          ['varga', "Hold the crossing while the bridge goes in, then see Marrick over it. Whatever comes for that bridge, you stop."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [['varga', "Wheels up at 1400. Get them to the river, Kestrel."]],
+      },
+    ],
+  },
+
+  // ---- before Operation Breakthrough: the end of Act II
+  breakthrough: {
+    mission: 'breakthrough', title: 'The Breakthrough',
+    shots: [
+      {
+        type: 'map', view: 'kessel', front: 'kessel', caption: 'THE KESSEL LINE · THE NIGHT BEFORE',
+        fx: [
+          { at: 0.3, mark: 'tarn', color: '#e3c24e' },
+          { at: 0.6, unit: 'armor', p: [114, 41], side: 'us' },
+          { line: 1, at: 0.3, mark: 'halden' }, { line: 1, at: 0.9, mark: 'grau' }, { line: 1, at: 1.5, mark: 'warden' },
+        ],
+        lines: [
+          ['varga', "Marrick's bridge is standing, Kestrel. The armor went over it last night, and it's sitting in the bridgehead waiting for dawn."],
+          ['varga', "Ahead of it is the Kessel line itself: three belts of wire and trench, a reserve line behind them, and their counterattack force waiting beyond that."],
+        ],
+      },
+      {
+        type: 'talk', who: 'holm', set: 'dugout',
+        lines: [
+          ['holm', "Six years I've looked across that wire, Kestrel. Tomorrow my battalion rides through it on the decks of those tanks."],
+          ['holm', "My lads can take the trenches. It's the guns we can't touch: anti-tank guns dug into pits, and the Mammoths."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Mammoths. Super-heavy tanks, Lead, with armor like a cathedral door. Your guns will get through, but it takes a long burst or a bomb on the deck."],
+          ['bram', "When one lays its gun on our armor you'll see the marker, and one shell is all it takes. Kill it, or hit it hard enough to spoil its aim."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [
+          ['varga', "And at the end of the road, on the Kessel heights, the Warden: the siege gun that has shelled Holm's trenches since the first winter of the war."],
+          ['varga', "It sits in a concrete fortress and only opens its shutters to fire. That's when you hit it."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'apron',
+        lines: [['tinker', "Long day ahead, Lead. Supply flights will be up the whole way, and Bram's shown me where the ammo trucks hide. I'm on your wing to the top."]],
+      },
+      {
+        type: 'map', view: 'kessel', front: 'kessel', caption: 'OPERATION BREAKTHROUGH',
+        fx: [
+          { at: 0.3, route: [[114, 40], [112.5, 37.5], [109, 34], [107.5, 30.5], [106.5, 28], [110, 24.5], [114.5, 21.5]], dur: 5,
+            stops: [[1, 'KESSEL BELT', 'left'], [2, 'HALDEN', 'left'], [4, 'GRAU', 'left'], [6, 'THE WARDEN', 'right']] },
+          { at: 0.6, unit: 'armor', p: [114, 41], side: 'us' },
+          { at: 1.6, unit: 'armor', p: [104, 32], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', "Operation Breakthrough. Through the belt and the reserve line, past the ruins of Halden and Grau airfield, and up the heights to the Warden."],
+          ['varga', "Nine vehicles start. Bring as many of them to the top as you can."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
+        lines: [['varga', "Wheels up at 0500. Let's finish this line, Kestrel."]],
+      },
+    ],
+  },
+
+  // ---- before Operation Crucible: the start of Act III
+  vossberg: {
+    mission: 'crucible', title: 'Vossberg',
+    shots: [
+      {
+        type: 'card', front: 'vossberg', kicker: 'End of Act II', title: 'VOSSBERG', sub: 'Nine days after the Breakthrough',
+        lines: [['varga', "The Kessel line is gone. Nine days ago the armor went up the heights, and the Directorate hasn't stopped running since."]],
+      },
+      {
+        type: 'map', view: 'theater', front: ['kessel', 'vossberg', 1.4], caption: 'THEATER · THE KESSEL LINE IS BROKEN',
+        fx: [
+          { at: 0.3, arrow: [[114, 41], [110, 35], [107, 29], [111, 23], [116, 18]], side: 'us', dur: 1.6 },
+          { at: 0.5, arrow: [[96, 44], [92, 38], [90, 32]], side: 'us', dur: 1.4 },
+          { line: 1, at: 0.4, mark: 'vossberg' }, { line: 1, at: 0.6, ping: [174, 13] },
+        ],
+        lines: [
+          ['varga', "They've fallen back into the highlands, to the one line they can still hold: Vossberg, and the passes either side of it."],
+          ['varga', "Vossberg is the foundry town that casts their heavy armor. Every Mammoth you killed on the Kessel came out of those works."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "I've been listening to their radio all week. The Vossberg garrison keeps begging Command for help."],
+          ['tinker', "And Command keeps telling them the same thing: 'Gyrfalcon is on his way.'"],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [['bram', "Gyrfalcon. The same name they kept calling for over the Ashfield, the night you flew Lantern. One pilot, Lead, and they talk about him like he's a whole wing."]],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'vossberg',
+        lines: [['varga', "Whoever he is, don't wait around to meet him. Get in, burn the works, get out. Wheels up at 0610."]],
+      },
+    ],
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Settings for talk shots. back/front are painted once (and dithered); anim
+// draws the moving parts every frame. side: where the speaker stands.
+// ---------------------------------------------------------------------------
+const glow = (g, x, y, r, col, a) => {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`);
+  g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+};
+const shash = (a, b) => { const s = Math.sin(a * 91.7 + b * 47.3) * 9631.17; return s - Math.floor(s); };
+
+const SETTINGS = {
+  // the operations room: wood panelling, a hanging lamp, the theater map on the wall
+  ops: {
+    side: 'left',
+    back(g, front) {
+      const wg = g.createLinearGradient(0, 0, 0, 160);
+      wg.addColorStop(0, '#1b1d1a'); wg.addColorStop(1, '#383a35');
+      g.fillStyle = wg; g.fillRect(0, 0, SCENE_W, 160);
+      g.fillStyle = '#3b2d21'; g.fillRect(0, 160, SCENE_W, 80);
+      g.fillStyle = '#2a2018'; for (let x = 0; x < SCENE_W; x += 40) g.fillRect(x, 162, 2, 78);
+      g.fillStyle = '#4f3b2a'; g.fillRect(0, 158, SCENE_W, 4);
+      glow(g, 150, 24, 190, '239,176,85', 0.2);
+      // the map in its frame
+      g.fillStyle = '#0e0f0d'; g.fillRect(203, 25, 188, 116);
+      g.fillStyle = '#4f3b2a'; g.fillRect(204, 26, 184, 112);
+      g.fillStyle = '#664c34'; g.fillRect(204, 26, 184, 2); g.fillRect(204, 26, 2, 112);
+      g.imageSmoothingEnabled = true;
+      g.drawImage(WarMap.base('theater', front || 'invasion'), 208, 30, 176, 104);
+      // clock
+      g.fillStyle = '#1b1d1a'; g.beginPath(); g.arc(178, 40, 12, 0, TAU); g.fill();
+      g.fillStyle = '#d3cbb4'; g.beginPath(); g.arc(178, 40, 10, 0, TAU); g.fill();
+      g.strokeStyle = '#1b1d1a'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(178, 40); g.lineTo(178, 33); g.moveTo(178, 40); g.lineTo(183, 42); g.stroke();
+      // lamp
+      g.fillStyle = '#1b1d1a'; g.fillRect(149, 0, 2, 12);
+      g.fillStyle = '#424f2e'; g.beginPath(); g.moveTo(140, 20); g.lineTo(160, 20); g.lineTo(155, 11); g.lineTo(145, 11); g.closePath(); g.fill();
+      g.fillStyle = '#f7d88a'; g.fillRect(146, 20, 8, 2);
+    },
+    front(g) {
+      g.fillStyle = '#2a2018'; g.fillRect(0, 212, SCENE_W, 28);
+      g.fillStyle = '#664c34'; g.fillRect(0, 210, SCENE_W, 3);
+      g.save(); g.translate(262, 222); g.rotate(-0.08); g.fillStyle = '#b9b3a0'; g.fillRect(-22, -8, 44, 15); g.fillStyle = '#88867b'; for (let i = 0; i < 4; i++) g.fillRect(-18, -5 + i * 3, 28, 1); g.restore();
+      g.save(); g.translate(310, 224); g.rotate(0.12); g.fillStyle = '#d3cbb4'; g.fillRect(-16, -7, 32, 13); g.fillStyle = '#8e2b26'; g.fillRect(-12, -4, 14, 2); g.restore();
+      g.fillStyle = '#5c5d55'; g.fillRect(332, 203, 9, 10); g.fillStyle = '#383a35'; g.fillRect(341, 205, 3, 5);
+      g.fillStyle = '#1b1d1a'; g.fillRect(352, 204, 30, 10); g.fillRect(350, 200, 34, 5);
+      g.fillStyle = '#383a35'; g.fillRect(356, 206, 22, 2);
+    },
+    anim(g, t) {
+      // pins on the wall map: ours steady, theirs blinking
+      const pin = (wx, wy, col, on) => {
+        if (!on) return;
+        const x = Math.round(208 + wx * 0.88), y = Math.round(30 + wy * 0.88);
+        g.fillStyle = '#0e0f0d'; g.fillRect(x, y + 1, 3, 3);
+        g.fillStyle = col; g.fillRect(x - 1, y, 3, 3);
+      };
+      pin(156, 92, '#e3c24e', true);
+      [[60, 100], [71, 65], [80, 76], [76, 90]].forEach(([x, y], i) => pin(x, y, '#b8483a', Math.floor(t * 1.6 + i * 0.7) % 3 !== 0));
+    },
+  },
+
+  // the workshop in Hangar 2: corrugated wall, tool board, an engine on a stand
+  shop: {
+    side: 'right',
+    back(g) {
+      for (let x = 0; x < SCENE_W; x += 2) { g.fillStyle = (x >> 1) % 3 === 0 ? '#494b44' : (x >> 1) % 3 === 1 ? '#3b3d37' : '#2f312c'; g.fillRect(x, 0, 2, 214); }
+      for (let i = 0; i < 9; i++) {
+        const x = 20 + i * 43 + shash(i, 1) * 20, h = 40 + shash(i, 2) * 90;
+        const gr = g.createLinearGradient(0, 18, 0, 18 + h);
+        gr.addColorStop(0, 'rgba(102,76,52,0.55)'); gr.addColorStop(1, 'rgba(102,76,52,0)');
+        g.fillStyle = gr; g.fillRect(x, 18, 3, h);
+      }
+      g.fillStyle = '#1b1d1a'; g.fillRect(0, 14, SCENE_W, 5);
+      glow(g, 100, 20, 170, '239,176,85', 0.24);
+      // tool board
+      g.fillStyle = '#0e0f0d'; g.fillRect(13, 33, 162, 98);
+      g.fillStyle = '#7d5f3f'; g.fillRect(14, 34, 160, 96);
+      g.fillStyle = '#4f3b2a';
+      for (let y = 38; y < 128; y += 6) for (let x = 18; x < 172; x += 6) g.fillRect(x, y, 1, 1);
+      const steel = '#a09c8d';
+      const wrench = (x, y, l, a) => {
+        g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = steel; g.fillRect(-2, 0, 4, l);
+        g.beginPath(); g.arc(0, 0, 4.5, 0, TAU); g.arc(0, l, 3.5, 0, TAU); g.fill();
+        g.fillStyle = '#7d5f3f'; g.fillRect(-1.5, -5, 3, 4); g.restore();
+      };
+      wrench(30, 44, 44, 0); wrench(44, 46, 38, 0); wrench(56, 48, 30, 0);
+      g.fillStyle = '#664c34'; g.fillRect(74, 44, 5, 52); g.fillStyle = '#5c5d55'; g.fillRect(68, 40, 17, 9);
+      for (let i = 0; i < 4; i++) { g.fillStyle = ['#8e2b26', '#c79a2e', '#8e2b26', '#2c444c'][i]; g.fillRect(96 + i * 10, 44, 5, 16); g.fillStyle = steel; g.fillRect(97.5 + i * 10, 60, 2, 20 - i * 3); }
+      g.strokeStyle = '#1b1d1a'; g.lineWidth = 3; g.beginPath(); g.arc(150, 70, 14, 0, TAU); g.stroke(); g.beginPath(); g.arc(150, 70, 9, 0, TAU); g.stroke();
+      g.fillStyle = '#88867b'; g.fillRect(28, 100, 60, 4); g.fillRect(28, 108, 44, 4); g.fillRect(100, 98, 3, 26); g.fillRect(110, 104, 34, 3);
+      // shelf and cans
+      g.fillStyle = '#4f3b2a'; g.fillRect(10, 148, 170, 5);
+      [['#8e2b26', 18, 18], ['#c79a2e', 34, 14], ['#5f8f4a', 50, 16], ['#8e2b26', 140, 12], ['#88867b', 154, 20]].forEach(([c, x, h]) => {
+        g.fillStyle = c; g.fillRect(x, 148 - h, 12, h); g.fillStyle = 'rgba(14,15,13,0.4)'; g.fillRect(x + 8, 148 - h, 4, h); g.fillStyle = '#383a35'; g.fillRect(x + 3, 145 - h, 6, 3);
+      });
+      // engine on a stand
+      g.fillStyle = '#383a35'; g.fillRect(40, 196, 6, 16); g.fillRect(160, 196, 6, 16);
+      const eg = g.createLinearGradient(0, 160, 0, 200);
+      eg.addColorStop(0, '#88867b'); eg.addColorStop(0.4, '#5c5d55'); eg.addColorStop(1, '#292b27');
+      g.fillStyle = eg; g.beginPath(); g.roundRect(24, 160, 160, 40, 18); g.fill();
+      g.fillStyle = '#1b1d1a'; for (let x = 48; x < 180; x += 22) g.fillRect(x, 161, 3, 38);
+      g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(184, 180, 6, 18, 0, 0, TAU); g.fill();
+      // lamp
+      g.fillStyle = '#1b1d1a'; g.fillRect(99, 0, 2, 16);
+      g.fillStyle = '#5c5d55'; g.beginPath(); g.moveTo(88, 26); g.lineTo(112, 26); g.lineTo(106, 15); g.lineTo(94, 15); g.closePath(); g.fill();
+      g.fillStyle = '#f7d88a'; g.fillRect(95, 26, 10, 2);
+    },
+    front(g) {
+      g.fillStyle = '#3b2d21'; g.fillRect(0, 214, SCENE_W, 26);
+      g.fillStyle = '#7d5f3f'; g.fillRect(0, 212, SCENE_W, 3);
+      g.fillStyle = '#383a35'; g.fillRect(36, 198, 26, 15); g.fillRect(44, 192, 10, 7); g.fillStyle = '#5c5d55'; g.fillRect(36, 198, 26, 3);
+      g.fillStyle = '#8e2b26'; g.beginPath(); g.moveTo(130, 213); g.lineTo(152, 207); g.lineTo(160, 213); g.closePath(); g.fill();
+      g.fillStyle = '#88867b'; g.fillRect(176, 202, 12, 11); g.fillStyle = '#5c5d55'; g.fillRect(176, 202, 12, 2);
+    },
+    anim(g, t) {
+      // a welder somewhere behind the engine
+      const k = Math.floor(t / 1.4), local = t - k * 1.4;
+      if (local < 0.7) {
+        const sx = 120, sy = 168;
+        if (local < 0.25) { g.fillStyle = '#fff6d6'; g.fillRect(sx - 1, sy - 1, 3, 3); }
+        for (let i = 0; i < 12; i++) {
+          const a = -Math.PI * (0.15 + shash(k, i) * 0.7), v = 40 + shash(i, k) * 60;
+          const x = sx + Math.cos(a) * v * local, y = sy + Math.sin(a) * v * local + 160 * local * local;
+          if (y > 211) continue;
+          g.fillStyle = i % 3 ? '#efb055' : '#fff6d6'; g.fillRect(Math.round(x), Math.round(y), 1, 1);
+        }
+      }
+    },
+  },
+
+  // the radar room at Harrow Control: a big scope and a console
+  scope: {
+    side: 'left',
+    back(g) {
+      g.fillStyle = '#131c22'; g.fillRect(0, 0, SCENE_W, SCENE_H);
+      g.fillStyle = '#1a2830'; for (let x = 0; x < SCENE_W; x += 50) g.fillRect(x, 0, 2, 200);
+      g.fillStyle = '#22353e'; for (let x = 0; x < SCENE_W; x += 50) for (let y = 8; y < 200; y += 24) g.fillRect(x + 5, y, 2, 2);
+      glow(g, 300, 110, 130, '95,143,74', 0.16);
+      g.fillStyle = '#1b1d1a'; g.beginPath(); g.arc(300, 108, 90, 0, TAU); g.fill();
+      g.fillStyle = '#494b44'; g.beginPath(); g.arc(300, 108, 86, 0, TAU); g.fill();
+      g.fillStyle = '#292b27'; g.beginPath(); g.arc(300, 108, 82, 0, TAU); g.fill();
+      g.fillStyle = '#1d2616'; g.beginPath(); g.arc(300, 108, 78, 0, TAU); g.fill();
+      g.strokeStyle = '#28331d'; g.lineWidth = 1;
+      for (const r of [26, 52, 77]) { g.beginPath(); g.arc(300.5, 108.5, r, 0, TAU); g.stroke(); }
+      g.beginPath(); g.moveTo(222, 108.5); g.lineTo(378, 108.5); g.moveTo(300.5, 30); g.lineTo(300.5, 186); g.stroke();
+      g.fillStyle = '#5c5d55';
+      for (let i = 0; i < 36; i++) { const a = i / 36 * TAU; g.fillRect(Math.round(300 + Math.cos(a) * 84), Math.round(108 + Math.sin(a) * 84), 1, 1); }
+      Font.draw(g, 'PPI-3', 300, 190, '#88867b', { align: 'center', shadow: false });
+    },
+    front(g) {
+      g.fillStyle = '#292b27'; g.fillRect(0, 206, SCENE_W, 34);
+      g.fillStyle = '#5c5d55'; g.fillRect(0, 204, SCENE_W, 3);
+      for (let i = 0; i < 5; i++) {
+        const x = 214 + i * 34;
+        g.fillStyle = '#0e0f0d'; g.beginPath(); g.arc(x, 226, 6, 0, TAU); g.fill();
+        g.fillStyle = '#494b44'; g.beginPath(); g.arc(x, 225, 5, 0, TAU); g.fill();
+        g.fillStyle = '#d3cbb4'; g.fillRect(x - 1, 220, 2, 4);
+      }
+    },
+    anim(g, t) {
+      const cx = 300, cy = 108, a = t * 1.5;
+      for (let k = 13; k >= 0; k--) {
+        const ang = a - k * 0.045, col = k < 2 ? '#8fbf5c' : k < 6 ? '#5f8f4a' : '#344126';
+        WarMap.line(g, cx, cy, Math.round(cx + Math.cos(ang) * 76), Math.round(cy + Math.sin(ang) * 76), col);
+      }
+      for (const [ang, r] of [[2.3, 40], [2.5, 58], [2.45, 66], [2.7, 50], [2.2, 70], [3.4, 30], [4.6, 62], [0.9, 48]]) {
+        const d = ((a - ang) % TAU + TAU) % TAU;
+        const col = d < 0.5 ? '#ebe2c8' : d < 2 ? '#8fbf5c' : d < 3.6 ? '#5f8f4a' : null;
+        if (!col) continue;
+        g.fillStyle = col; g.fillRect(Math.round(cx + Math.cos(ang) * r) - 1, Math.round(cy + Math.sin(ang) * r), 2, d < 2 ? 2 : 1);
+      }
+      for (let i = 0; i < 10; i++) {
+        const on = Math.floor(t * 2 + shash(i, 3) * 6) % 4 !== 0;
+        g.fillStyle = on ? ['#b8483a', '#e3c24e', '#8fbf5c'][i % 3] : '#383a35';
+        g.fillRect(206 + i * 18, 212, 3, 2);
+      }
+    },
+  },
+
+  // Marrick's bridging park on the Tarn road: grey river light, pontoons
+  // stacked on their trucks, a crane with a section swinging from its hook
+  bridgepark: {
+    side: 'left',
+    back(g) {
+      const sk = g.createLinearGradient(0, 0, 0, 112);
+      sk.addColorStop(0, '#383a35'); sk.addColorStop(1, '#88867b');
+      g.fillStyle = sk; g.fillRect(0, 0, SCENE_W, 112);
+      g.fillStyle = 'rgba(56,58,53,0.5)';
+      for (const [x, y, w] of [[0, 22, 210], [160, 40, 240], [60, 62, 180]]) g.fillRect(x, y, w, 4);
+      // the far bank: a tree line and a smoke column
+      g.fillStyle = '#2f3a24';
+      for (let x = 0; x < SCENE_W; x += 5) { const h = 8 + shash(x, 2) * 12; g.fillRect(x, 100 - h, 6, h + 4); }
+      for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(41,43,39,${0.5 - i * 0.1})`; g.beginPath(); g.ellipse(330 + i * 6, 86 - i * 18, 9 + i * 4, 10, 0.3, 0, TAU); g.fill(); }
+      g.fillStyle = '#3e4a2c'; g.fillRect(0, 100, SCENE_W, 6);
+      // the river
+      g.fillStyle = '#38545a'; g.fillRect(0, 106, SCENE_W, 24);
+      g.fillStyle = '#5f7c79';
+      for (let i = 0; i < 20; i++) g.fillRect(Math.round(shash(i, 7) * SCENE_W), 109 + (i % 5) * 4, 6 + Math.round(shash(i, 3) * 14), 1);
+      // the near bank, churned to mud
+      g.fillStyle = '#4f3b2a'; g.fillRect(0, 130, SCENE_W, 84);
+      g.fillStyle = '#5a4430';
+      for (let i = 0; i < 34; i++) g.fillRect(Math.round(shash(i, 11) * SCENE_W), 134 + Math.round(shash(i, 13) * 74), 8 + Math.round(shash(i, 5) * 18), 2);
+      // a pontoon truck, side on, its boat on the bed
+      const tx = 300, ty = 170;
+      g.fillStyle = 'rgba(14,15,13,0.45)'; g.beginPath(); g.ellipse(tx, ty + 22, 70, 5, 0, 0, TAU); g.fill();
+      for (const wx of [tx - 44, tx + 10, tx + 40]) { g.fillStyle = '#0e0f0d'; g.beginPath(); g.arc(wx, ty + 16, 8, 0, TAU); g.fill(); g.fillStyle = '#383a35'; g.beginPath(); g.arc(wx, ty + 16, 3, 0, TAU); g.fill(); }
+      g.fillStyle = '#1a2830'; g.fillRect(tx - 62, ty - 4, 26, 20);
+      g.fillStyle = '#2c444c'; g.fillRect(tx - 61, ty - 3, 24, 18);
+      g.fillStyle = '#7b958c'; g.fillRect(tx - 58, ty, 10, 6);
+      g.fillStyle = '#2c444c'; g.fillRect(tx - 36, ty + 4, 96, 9);
+      g.fillStyle = '#e3c24e'; g.fillRect(tx - 36, ty + 8, 96, 2);
+      g.fillStyle = '#0e0f0d'; g.beginPath(); g.moveTo(tx - 38, ty + 4); g.lineTo(tx + 58, ty + 4); g.lineTo(tx + 66, ty - 18); g.lineTo(tx - 30, ty - 18); g.closePath(); g.fill();
+      g.fillStyle = '#4a6769'; g.beginPath(); g.moveTo(tx - 36, ty + 2); g.lineTo(tx + 56, ty + 2); g.lineTo(tx + 63, ty - 16); g.lineTo(tx - 29, ty - 16); g.closePath(); g.fill();
+      g.fillStyle = '#38545a'; for (let k = 0; k < 8; k++) g.fillRect(tx - 26 + k * 11, ty - 15, 2, 16);
+      // the crane: a lattice boom reaching out over the water
+      g.fillStyle = 'rgba(14,15,13,0.45)'; g.beginPath(); g.ellipse(236, 156, 22, 3, 0, 0, TAU); g.fill();
+      g.fillStyle = '#0e0f0d'; g.fillRect(218, 148, 36, 8);
+      g.fillStyle = '#1b1d1a'; g.fillRect(222, 132, 28, 18);
+      g.fillStyle = '#383a35'; g.fillRect(224, 134, 24, 14);
+      g.fillStyle = '#c79a2e'; g.fillRect(224, 144, 24, 2);
+      g.strokeStyle = '#1b1d1a'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(232, 134); g.lineTo(168, 30); g.stroke();
+      g.lineWidth = 1;
+      for (let k = 0; k < 9; k++) { const u = k / 9, x = lerp(236, 168, u), y = lerp(134, 30, u); g.beginPath(); g.moveTo(x - 4, y + 2); g.lineTo(x + 4, y - 6); g.stroke(); }
+      g.beginPath(); g.moveTo(242, 134); g.lineTo(168, 30); g.stroke();
+    },
+    front(g) {
+      g.fillStyle = '#2a2018'; g.fillRect(0, 214, SCENE_W, 26);
+      g.fillStyle = '#664c34'; for (let x = 0; x < SCENE_W; x += 26) g.fillRect(x, 212, 22, 5);
+      g.fillStyle = '#3b2d21'; for (let x = 0; x < SCENE_W; x += 26) g.fillRect(x + 22, 212, 4, 5);
+      // a jerrycan and a coil of cable
+      g.fillStyle = '#0e0f0d'; g.fillRect(352, 192, 18, 22); g.fillStyle = '#424f2e'; g.fillRect(353, 193, 16, 20);
+      g.fillStyle = '#2f3a24'; g.fillRect(356, 189, 6, 4);
+      g.strokeStyle = '#1b1d1a'; g.lineWidth = 2;
+      for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(322, 207 - k * 2, 14, 5, 0, 0, TAU); g.stroke(); }
+    },
+    anim(g, t) {
+      // the section swinging from the hook
+      const sw = Math.sin(t * 1.1) * 4, hx = 168 + sw, hy = 82;
+      g.strokeStyle = '#1b1d1a'; g.lineWidth = 1; g.beginPath(); g.moveTo(168, 30); g.lineTo(hx, hy); g.stroke();
+      g.fillStyle = '#0e0f0d'; g.fillRect(Math.round(hx - 25), hy, 50, 10);
+      g.fillStyle = '#5c5d55'; g.fillRect(Math.round(hx - 24), hy + 1, 48, 8);
+      g.fillStyle = '#383a35'; for (let k = 0; k < 6; k++) g.fillRect(Math.round(hx - 22 + k * 8), hy + 2, 1, 6);
+      // drizzle
+      g.fillStyle = 'rgba(160,156,141,0.5)';
+      for (let i = 0; i < 40; i++) {
+        const x = (shash(i, 1) * SCENE_W + t * 30) % SCENE_W, y = (shash(i, 2) * 214 + t * 160 + i * 13) % 214;
+        g.fillRect(Math.round(x), Math.round(y), 1, 3);
+      }
+    },
+  },
+
+  // Holm's dugout on the east bank: sandbag parapet, timber revetment, a
+  // trench map, a field telephone; shells landing beyond the parapet
+  dugout: {
+    side: 'left',
+    back(g) {
+      const sk = g.createLinearGradient(0, 0, 0, 64);
+      sk.addColorStop(0, '#1f2426'); sk.addColorStop(1, '#4a4a40');
+      g.fillStyle = sk; g.fillRect(0, 0, SCENE_W, 64);
+      // smoke over the far bank
+      for (let i = 0; i < 5; i++) {
+        const x = 150 + i * 58 + shash(i, 4) * 26;
+        const gr = g.createLinearGradient(0, 0, 0, 60);
+        gr.addColorStop(0, 'rgba(56,58,53,0)'); gr.addColorStop(1, 'rgba(41,43,39,0.85)');
+        g.fillStyle = gr; g.beginPath(); g.ellipse(x, 34, 12 + shash(i, 5) * 12, 32, 0.15, 0, TAU); g.fill();
+      }
+      // sandbag parapet
+      for (let row = 0; row < 3; row++) {
+        for (let x = -14 + (row % 2) * 14; x < SCENE_W + 14; x += 28) {
+          const y = 48 + row * 10;
+          g.fillStyle = '#1b1d1a'; g.beginPath(); g.roundRect(x - 1, y - 1, 28, 12, 5); g.fill();
+          g.fillStyle = row === 0 ? '#7d6a4c' : '#6b5a40'; g.beginPath(); g.roundRect(x, y, 26, 10, 4); g.fill();
+          g.fillStyle = 'rgba(14,15,13,0.28)'; g.fillRect(x + 2, y + 7, 22, 2);
+        }
+      }
+      // timber revetment
+      for (let x = 0; x < SCENE_W; x += 18) {
+        g.fillStyle = (x / 18) % 2 ? '#4f3b2a' : '#47352a'; g.fillRect(x, 78, 16, 136);
+        g.fillStyle = '#2a2018'; g.fillRect(x + 16, 78, 2, 136);
+      }
+      g.fillStyle = '#2a2018'; g.fillRect(0, 94, SCENE_W, 6); g.fillRect(0, 172, SCENE_W, 6);
+      g.fillStyle = '#5a4430'; g.fillRect(0, 94, SCENE_W, 2); g.fillRect(0, 172, SCENE_W, 2);
+      glow(g, 300, 96, 150, '239,176,85', 0.2);
+      // the trench map, pinned to the boards
+      g.fillStyle = '#0e0f0d'; g.fillRect(223, 106, 78, 56);
+      g.fillStyle = '#b9b3a0'; g.fillRect(224, 107, 76, 54);
+      g.strokeStyle = '#5f7c79'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(252, 107); g.bezierCurveTo(244, 128, 258, 140, 250, 161); g.stroke();
+      g.fillStyle = '#8e2b26';
+      for (let y = 110; y < 158; y += 4) g.fillRect(264 + ((y / 4) % 2 ? 2 : -1), y, 2, 3);
+      g.fillStyle = '#c75b26'; for (const [x, y] of [[232, 116], [236, 134], [231, 150]]) { g.fillRect(x, y, 4, 2); g.fillRect(x + 1, y - 1, 2, 4); }
+      g.fillStyle = '#2c444c'; for (const [x, y] of [[276, 118], [282, 140], [274, 152]]) g.fillRect(x, y, 3, 3);
+      g.fillStyle = '#d3cbb4'; g.fillRect(260, 104, 3, 4); g.fillRect(296, 104, 3, 4);
+      // field telephone on a shelf, and its cable
+      g.fillStyle = '#2a2018'; g.fillRect(318, 150, 74, 5);
+      g.fillStyle = '#0e0f0d'; g.fillRect(332, 124, 36, 27);
+      g.fillStyle = '#424f2e'; g.fillRect(333, 125, 34, 25);
+      g.fillStyle = '#1b1d1a'; g.fillRect(337, 119, 26, 6); g.fillRect(335, 117, 6, 4); g.fillRect(359, 117, 6, 4);
+      g.fillStyle = '#88867b'; g.beginPath(); g.arc(342, 137, 4, 0, TAU); g.fill();
+      g.fillStyle = '#1b1d1a'; g.fillRect(352, 132, 10, 2); g.fillRect(352, 137, 10, 2); g.fillRect(352, 142, 10, 2);
+      g.strokeStyle = '#1b1d1a'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(367, 142); g.bezierCurveTo(392, 160, 380, 188, 399, 198); g.stroke();
+      // rifles against the wall
+      g.fillStyle = '#2a2018';
+      for (const x of [378, 388]) { g.save(); g.translate(x, 210); g.rotate(-0.12); g.fillRect(-1, -62, 3, 62); g.fillStyle = '#1b1d1a'; g.fillRect(-1, -70, 2, 10); g.fillStyle = '#2a2018'; g.restore(); }
+    },
+    front(g) {
+      g.fillStyle = '#2a241c'; g.fillRect(0, 212, SCENE_W, 28);
+      g.fillStyle = '#4f3b2a'; for (let x = 0; x < SCENE_W; x += 12) g.fillRect(x, 215, 9, 4);
+      g.fillStyle = '#1b1d1a'; g.fillRect(0, 210, SCENE_W, 3);
+      // ammunition boxes and a helmet
+      g.fillStyle = '#0e0f0d'; g.fillRect(246, 190, 46, 23); g.fillStyle = '#424f2e'; g.fillRect(247, 191, 44, 21);
+      g.fillStyle = '#c79a2e'; g.fillRect(252, 198, 18, 2); g.fillStyle = '#2f3a24'; g.fillRect(247, 191, 44, 3);
+      g.fillStyle = '#0e0f0d'; g.fillRect(296, 196, 36, 17); g.fillStyle = '#4c5433'; g.fillRect(297, 197, 34, 15);
+      g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(268, 190, 12, 7, 0, Math.PI, TAU); g.fill();
+      g.fillStyle = '#5c5d45'; g.beginPath(); g.ellipse(268, 190, 11, 6, 0, Math.PI, TAU); g.fill();
+      g.fillStyle = '#383a35'; g.fillRect(255, 189, 26, 2);
+      // the hanging lamp
+      g.fillStyle = '#1b1d1a'; g.fillRect(300, 78, 1, 10);
+      g.fillStyle = '#383a35'; g.fillRect(296, 88, 9, 3);
+      g.fillStyle = '#f7d88a'; g.fillRect(297, 91, 7, 6);
+      g.fillStyle = '#383a35'; g.fillRect(296, 97, 9, 2);
+    },
+    anim(g, t) {
+      // a shell lands beyond the parapet: a flash on the skyline, then dirt pattering down
+      const k = Math.floor(t / 2.6), local = t - k * 2.6;
+      const x = Math.round(150 + shash(k, 7) * 230);
+      if (local < 0.2) {
+        g.fillStyle = 'rgba(239,176,85,0.22)'; g.fillRect(0, 0, SCENE_W, 48);
+        g.fillStyle = local < 0.08 ? '#fff6d6' : '#efb055'; g.fillRect(x - 4, 42, 9, 6);
+      } else if (local < 1.0) {
+        const u = (local - 0.2) / 0.8;
+        g.fillStyle = '#383a35'; g.fillRect(x - 6, Math.round(44 - u * 18), 13, Math.round(4 + u * 12));
+      }
+      if (local > 0.3 && local < 1.8) {
+        for (let i = 0; i < 7; i++) {
+          const fx = Math.round(210 + shash(k, i) * 180), fy = Math.round(62 + (local - 0.3) * 110 * (0.6 + shash(i, k)));
+          if (fy < 208) { g.fillStyle = '#6b5a40'; g.fillRect(fx, fy, 1, 2); }
+        }
+      }
+    },
+  },
+
+  // the flight line at Harrow at dawn: a transport warming up, troopers filing aboard
+  apron: {
+    side: 'left',
+    back(g) {
+      const sk = g.createLinearGradient(0, 0, 0, 150);
+      sk.addColorStop(0, '#262d31'); sk.addColorStop(0.55, '#5c5048'); sk.addColorStop(1, '#b8703a');
+      g.fillStyle = sk; g.fillRect(0, 0, SCENE_W, 150);
+      glow(g, 310, 150, 130, '247,216,138', 0.32);
+      g.fillStyle = 'rgba(41,43,39,0.6)';
+      for (const [x, y, w] of [[0, 34, 170], [200, 24, 200], [120, 64, 160], [250, 86, 150]]) g.fillRect(x, y, w, 3);
+      // the far edge of the field: low hills, a hangar, a control tower
+      g.fillStyle = '#383a35'; g.beginPath(); g.moveTo(0, 150);
+      for (let x = 0; x <= SCENE_W; x += 20) g.lineTo(x, 136 - 5 * Math.sin(x * 0.02) - shash(x, 2) * 4);
+      g.lineTo(SCENE_W, 150); g.fill();
+      g.fillStyle = '#292b27'; g.beginPath(); g.moveTo(204, 150); g.lineTo(204, 128); g.quadraticCurveTo(234, 112, 264, 128); g.lineTo(264, 150); g.fill();
+      g.fillStyle = '#1b1d1a'; g.fillRect(220, 136, 28, 14);
+      g.fillStyle = '#292b27'; g.fillRect(276, 116, 10, 34); g.fillRect(272, 110, 18, 7);
+      g.fillStyle = '#8fb8c9'; g.fillRect(274, 112, 14, 2);
+      // the apron
+      const ap = g.createLinearGradient(0, 150, 0, 214);
+      ap.addColorStop(0, '#5c5d55'); ap.addColorStop(1, '#383a35');
+      g.fillStyle = ap; g.fillRect(0, 150, SCENE_W, 64);
+      g.fillStyle = '#c79a2e'; for (let i = 0; i < 7; i++) g.fillRect(150 + i * 36, 204 - i * 5, 14, 2);
+      // the transport, nose left
+      const tx = 304, ty = 158;
+      g.fillStyle = 'rgba(14,15,13,0.5)'; g.beginPath(); g.ellipse(tx + 2, 190, 78, 6, 0, 0, TAU); g.fill();
+      g.fillStyle = '#1b1d1a'; g.fillRect(tx - 22, ty + 8, 2, 18); g.fillRect(tx + 4, ty + 8, 2, 18); g.fillRect(tx + 62, ty + 6, 2, 11);
+      g.fillStyle = '#0e0f0d'; g.fillRect(tx - 25, ty + 23, 8, 7); g.fillRect(tx + 1, ty + 23, 8, 7); g.fillRect(tx + 60, ty + 15, 6, 5);
+      g.fillStyle = '#0e0f0d'; g.beginPath(); g.moveTo(tx + 48, ty - 6); g.lineTo(tx + 70, ty - 36); g.lineTo(tx + 82, ty - 36); g.lineTo(tx + 78, ty - 3); g.fill();
+      g.fillStyle = '#4c575a'; g.beginPath(); g.moveTo(tx + 52, ty - 7); g.lineTo(tx + 71, ty - 34); g.lineTo(tx + 80, ty - 34); g.lineTo(tx + 76, ty - 6); g.fill();
+      g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(tx, ty, 76, 13, 0, 0, TAU); g.fill();
+      const fg = g.createLinearGradient(0, ty - 12, 0, ty + 12);
+      fg.addColorStop(0, '#76817f'); fg.addColorStop(0.5, '#4c575a'); fg.addColorStop(1, '#2a3336');
+      g.fillStyle = fg; g.beginPath(); g.ellipse(tx, ty, 74, 11, 0, 0, TAU); g.fill();
+      g.fillStyle = '#1b1d1a'; g.fillRect(tx - 68, ty - 7, 11, 4);
+      g.fillStyle = '#8fb8c9'; g.fillRect(tx - 67, ty - 6, 9, 2);
+      g.fillStyle = '#1b1d1a'; for (let i = 0; i < 6; i++) g.fillRect(tx - 44 + i * 11, ty - 4, 4, 3);
+      g.fillStyle = '#0e0f0d'; g.fillRect(tx + 30, ty - 6, 10, 15);   // the open door
+      g.fillStyle = '#2a2018'; g.fillRect(tx + 31, ty - 5, 8, 13);
+      g.fillStyle = '#d3cbb4'; g.beginPath(); g.arc(tx + 52, ty, 5, 0, TAU); g.fill();
+      g.fillStyle = '#2c444c'; g.beginPath(); g.arc(tx + 52, ty, 3, 0, TAU); g.fill();
+      g.fillStyle = '#0e0f0d'; g.fillRect(tx - 38, ty - 2, 44, 5);
+      g.fillStyle = '#3d4a4e'; g.fillRect(tx - 37, ty - 1, 42, 3);
+      for (const ex of [tx - 32, tx - 6]) {
+        g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(ex, ty + 2, 10, 5, 0, 0, TAU); g.fill();
+        g.fillStyle = '#5c5d55'; g.beginPath(); g.ellipse(ex, ty + 1, 9, 4, 0, 0, TAU); g.fill();
+        g.fillStyle = '#1b1d1a'; g.fillRect(ex - 11, ty, 3, 3);
+      }
+      // the windsock's mast
+      g.fillStyle = '#1b1d1a'; g.fillRect(380, 96, 2, 56);
+    },
+    front(g) {
+      g.fillStyle = '#292b27'; g.fillRect(0, 214, SCENE_W, 26);
+      g.fillStyle = '#5c5d55'; g.fillRect(0, 212, SCENE_W, 3);
+      for (const [x, c] of [[214, '#8e2b26'], [231, '#424f2e']]) {
+        g.fillStyle = '#0e0f0d'; g.fillRect(x - 1, 193, 16, 20);
+        g.fillStyle = c; g.fillRect(x, 194, 14, 18);
+        g.fillStyle = 'rgba(14,15,13,0.35)'; g.fillRect(x + 10, 194, 4, 18);
+        g.fillStyle = '#1b1d1a'; g.fillRect(x, 199, 14, 1); g.fillRect(x, 206, 14, 1);
+      }
+    },
+    anim(g, t) {
+      // props turning over
+      for (const ex of [272, 298]) {
+        const on = Math.floor(t * 24) % 2;
+        g.fillStyle = on ? '#a09c8d' : '#6f6d64';
+        if (on) g.fillRect(ex - 12, 151, 1, 16); else g.fillRect(ex - 13, 156, 3, 6);
+      }
+      // troopers filing aboard
+      for (let i = 0; i < 6; i++) {
+        const u = (t * 0.1 + i / 6) % 1;
+        if (u > 0.94) continue;
+        const x = Math.round(214 + u * 122), y = 186 - Math.round(u * 8), step = Math.floor(t * 6 + i) % 2;
+        g.fillStyle = '#0e0f0d'; g.fillRect(x - 2, y - 11, 7, 13);
+        g.fillStyle = '#4c5433'; g.fillRect(x - 1, y - 9, 5, 7);
+        g.fillStyle = '#6b5a40'; g.fillRect(x + 3, y - 8, 2, 5);
+        g.fillStyle = '#5c5d45'; g.fillRect(x - 1, y - 11, 5, 3);
+        g.fillStyle = '#2a2018'; g.fillRect(x + (step ? 0 : 2), y - 2, 2, 4); g.fillRect(x + (step ? 2 : 0), y - 2, 2, 3);
+      }
+      // windsock and a blinking beacon on the tower
+      const sw = Math.sin(t * 2.6);
+      for (let i = 0; i < 4; i++) {
+        g.fillStyle = i % 2 ? '#d3cbb4' : '#c75b26';
+        g.fillRect(382 - (i + 1) * 5, 97 + i + Math.round(sw * i * 0.6), 5, 6 - Math.floor(i / 2) * 2);
+      }
+      if (Math.floor(t * 1.4) % 2) { g.fillStyle = '#efb055'; g.fillRect(280, 107, 2, 2); }
+    },
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Scene player
+// ---------------------------------------------------------------------------
+const Scene = {
+  cur: null,
+  layers: new Map(),
+  CPS: 48,                 // typing speed, characters per second
+
+  init() {
+    this.canvas = $('scene-canvas');
+    this.ctx = this.canvas.getContext('2d');
+    const mk = () => { const c = document.createElement('canvas'); c.width = SCENE_W; c.height = SCENE_H; return c; };
+    this.lo = mk(); this.lctx = this.lo.getContext('2d', { willReadFrequently: true });
+    this.prev = mk(); this.pctx = this.prev.getContext('2d', { willReadFrequently: true });
+    this.mid = document.createElement('canvas'); this.mctx = this.mid.getContext('2d');
+    $('scene').addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.target.closest('button') || !this.cur || this.cur.ended) return;
+      Sfx.init();
+      this.advance();
+    });
+    $('btn-scene-skip').addEventListener('click', e => { e.currentTarget.blur(); this.skip(); });
+    $('btn-scene-launch').addEventListener('click', () => this.finish('launch'));
+    $('btn-scene-hangar').addEventListener('click', () => this.finish('hangar'));
+    $('btn-scene-base').addEventListener('click', () => this.finish('base'));
+    // refit when the window or the text box changes size (the box is sized
+    // for the scene's longest line and keeps a row for the end buttons, so
+    // within a scene it holds still)
+    let pending = false;
+    const refit = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; if (this.cur && UI.current === 'scene') this.resize(); }); };
+    if (window.ResizeObserver) { const ro = new ResizeObserver(refit); ro.observe($('scene-box')); ro.observe($('scene')); }
+    window.addEventListener('resize', refit);
+  },
+
+  // opts.mode: 'campaign' marks the scene seen when it ends
+  play(id, opts = {}) {
+    const def = SCENES[id];
+    if (!def) return false;
+    const M = MISSIONS[def.mission], e = campaignEntry(def.mission);
+    this.cur = { id, def, opts, shot: -1, line: 0, t: 0, fade: 0, ended: false, from: {} };
+    $('scene-kicker').textContent = [e ? e.act : '', M.name, def.title + (def.draft ? ' (stand-in)' : '')].filter(Boolean).join(' · ');
+    $('scene-end').classList.remove('on');
+    $('scene-next').hidden = false;
+    $('btn-scene-skip').style.visibility = '';
+    UI.show('scene');
+    if (document.activeElement) document.activeElement.blur();
+    this.resize();
+    this.goShot(0, true);
+    return true;
+  },
+
+  ended() { return !this.cur || this.cur.ended; },
+
+  goShot(i, cut) {
+    const c = this.cur;
+    c.from = {};
+    if (!cut) { this.pctx.drawImage(this.lo, 0, 0); c.fade = 1; }
+    c.shot = i; c.t = 0; c.line = 0; c.lineT = [0];
+    const sh = c.def.shots[i];
+    $('scene-prog').textContent = `${i + 1}/${c.def.shots.length}`;
+    this.canvas.setAttribute('aria-label', sh.type === 'talk' ? `${CAST[sh.who].name}, ${CAST[sh.who].role}` : sh.type === 'map' ? `War map: ${(sh.caption || '').toLowerCase()}` : sh.title);
+    this.startLine();
+  },
+
+  startLine() {
+    const c = this.cur, [who, text] = c.def.shots[c.shot].lines[c.line];
+    c.lineT[c.line] = c.t;
+    c.chars = 0; c.typing = true; c.text = text; c.who = who;
+    const face = $('scene-face'), cite = $('scene-who');
+    if (who) {
+      face.src = PORTRAITS[who].toDataURL(); face.hidden = false;
+      cite.textContent = CAST[who].name; cite.style.color = CAST[who].color; cite.hidden = false;
+    } else {
+      face.hidden = true; cite.hidden = true;
+    }
+    $('scene-box').classList.toggle('narrator', !who);
+    $('scene-text').textContent = '';
+    $('scene-sr').textContent = (who ? CAST[who].name + ': ' : '') + text;
+    $('scene-next').classList.remove('ready');
+  },
+
+  advance() {
+    const c = this.cur;
+    if (!c || c.ended) return;
+    if (c.typing) { c.chars = c.text.length; c.typing = false; this.syncText(); return; }
+    Sfx.ui();
+    const sh = c.def.shots[c.shot];
+    if (c.line + 1 < sh.lines.length) { c.line++; this.startLine(); return; }
+    if (c.shot + 1 < c.def.shots.length) { this.goShot(c.shot + 1); return; }
+    this.end();
+  },
+
+  // straight to the last line of the last shot, then the end buttons
+  skip() {
+    const c = this.cur;
+    if (!c || c.ended) return;
+    Sfx.ui();
+    const last = c.def.shots.length - 1;
+    if (c.shot !== last) this.goShot(last);
+    const sh = c.def.shots[last];
+    while (c.line < sh.lines.length - 1) { c.line++; this.startLine(); }
+    c.t = Math.max(c.t, 30);
+    c.chars = c.text.length; c.typing = false; this.syncText();
+    this.end();
+  },
+
+  end() {
+    const c = this.cur;
+    c.ended = true;
+    if (c.opts.mode === 'campaign') Progress.markSeen(c.id);
+    $('scene-next').hidden = true;
+    $('btn-scene-skip').style.visibility = 'hidden';   // keeps its space: nothing moves
+    $('scene-end').classList.add('on');
+    setTimeout(() => { if (this.cur === c) $('btn-scene-launch').focus({ preventScroll: true }); }, 220);
+  },
+
+  finish(action) {
+    if (!this.cur) return;
+    if (!this.cur.ended) this.end();
+    this.cur = null;
+    if (action === 'launch') App.launch();
+    else { Sfx.ui(); UI.show(action === 'hangar' ? 'hangar' : 'hub'); }
+  },
+
+  syncText() {
+    const c = this.cur;
+    $('scene-text').textContent = c.text.slice(0, c.chars);
+    $('scene-next').classList.toggle('ready', !c.typing);
+  },
+
+  frame(dt) {
+    const c = this.cur;
+    if (!c) return;
+    c.t += dt;
+    if (c.fade > 0) c.fade = Math.max(0, c.fade - dt / 0.4);
+    if (c.typing) {
+      const before = Math.floor(c.chars);
+      c.chars = Math.min(c.text.length, c.chars + dt * this.CPS);
+      const now = Math.floor(c.chars);
+      if (now !== before) {
+        if (c.who && /\S/.test(c.text[now - 1] || '') && now % 2 === 0) Sfx.voice(CAST[c.who].voice);
+        this.syncText();
+      }
+      if (c.chars >= c.text.length) { c.typing = false; this.syncText(); }
+    }
+    this.render();
+    this.present();
+  },
+
+  // ---------------------------------------------------------------- drawing
+  layer(key, paint) {
+    if (!this.layers.has(key)) {
+      const cv = document.createElement('canvas');
+      cv.width = SCENE_W; cv.height = SCENE_H;
+      const g = cv.getContext('2d', { willReadFrequently: true });
+      paint(g);
+      pixelize(g, SCENE_W, SCENE_H, { dither: 14, alpha: 100 });
+      this.layers.set(key, cv);
+    }
+    return this.layers.get(key);
+  },
+
+  render() {
+    const c = this.cur, g = this.lctx, sh = c.def.shots[c.shot];
+    g.clearRect(0, 0, SCENE_W, SCENE_H);
+    if (sh.type === 'map') this.drawMap(g, sh, c);
+    else if (sh.type === 'talk') this.drawTalk(g, sh, c);
+    else this.drawCard(g, sh, c);
+    pixelize(g, SCENE_W, SCENE_H);
+    if (c.fade > 0) this.dissolve(g, this.pctx, 1 - c.fade, 'shot');
+  },
+
+  // Ordered-dither dissolve: pixels whose Bayer threshold is above p still
+  // show the old picture. Works in 2x2 blocks for a chunkier 90s look.
+  dissolve(g, from, p, tag) {
+    const c = this.cur;
+    if (!c.from[tag]) c.from[tag] = from.getImageData(0, 0, SCENE_W, SCENE_H);
+    const img = g.getImageData(0, 0, SCENE_W, SCENE_H);
+    const a = new Uint32Array(img.data.buffer), b = new Uint32Array(c.from[tag].data.buffer);
+    for (let y = 0; y < SCENE_H; y++) {
+      const by = ((y >> 1) & 3) * 4;
+      for (let x = 0; x < SCENE_W; x++) if (BAYER[by + ((x >> 1) & 3)] + 0.5 > p) a[y * SCENE_W + x] = b[y * SCENE_W + x];
+    }
+    g.putImageData(img, 0, 0);
+  },
+
+  drawCard(g, sh, c) {
+    g.drawImage(this.layer('card|' + sh.front, lg => {
+      lg.drawImage(WarMap.base('theater', sh.front), 0, 0);
+      lg.fillStyle = 'rgba(14,15,13,0.86)'; lg.fillRect(0, 0, SCENE_W, SCENE_H);
+    }), 0, 0);
+    const n = Math.floor(c.t * 16);
+    Font.draw(g, sh.kicker.toUpperCase(), SCENE_W / 2, 74, '#c75b26', { align: 'center' });
+    Font.draw(g, sh.title, SCENE_W / 2, 94, '#d3cbb4', { align: 'center', scale: 3, max: n });
+    if (c.t > 1.1) {
+      g.fillStyle = '#8e2b26'; g.fillRect(SCENE_W / 2 - 60, 128, 120, 2);
+      Font.draw(g, sh.sub.toUpperCase(), SCENE_W / 2, 138, '#e3c24e', { align: 'center' });
+    }
+  },
+
+  drawTalk(g, sh, c) {
+    const S = SETTINGS[sh.set], key = sh.set + '|' + (sh.front || '');
+    g.drawImage(this.layer(key + '|back', lg => S.back(lg, sh.front)), 0, 0);
+    // talking frames while the line types out, and a blink now and then
+    const talking = c.typing && c.who === sh.who && Math.floor(c.t * 9) % 2 === 0;
+    const blink = (c.t % 3.7) > 3.55;
+    const frame = blink ? 'blink' : talking ? 'talk' : 'base';
+    const x = S.side === 'left' ? 4 : SCENE_W - BIG_PORTRAIT - 4;
+    g.drawImage(bigPortrait(sh.who, frame), x, SCENE_H - BIG_PORTRAIT - 20);
+    g.drawImage(this.layer(key + '|front', lg => S.front(lg)), 0, 0);
+    S.anim(g, c.t);
+    // name plate on the far side
+    const C = CAST[sh.who], role = C.role.toUpperCase(), name = C.name.toUpperCase();
+    const w = Math.max(Font.width(name), Font.width(role)) + 12;
+    const px = S.side === 'left' ? SCENE_W - w - 8 : 8, py = SCENE_H - 26;
+    g.fillStyle = '#0e0f0d'; g.fillRect(px, py, w, 22);
+    g.fillStyle = C.color; g.fillRect(px, py, 2, 22);
+    Font.draw(g, name, px + 7, py + 3, C.color, { shadow: false });
+    Font.draw(g, role, px + 7, py + 12, '#88867b', { shadow: false });
+  },
+
+  drawMap(g, sh, c) {
+    const view = MAP_VIEWS[sh.view];
+    if (Array.isArray(sh.front)) {
+      const [a, b, at, dur = 0.9] = sh.front;
+      g.drawImage(WarMap.base(sh.view, b), 0, 0);
+      const p = (c.t - at) / dur;
+      if (p < 1) this.dissolve(g, { getImageData: () => WarMap.base(sh.view, a).getContext('2d').getImageData(0, 0, SCENE_W, SCENE_H) }, Math.max(0, p), 'front');
+    } else {
+      g.drawImage(WarMap.base(sh.view, sh.front), 0, 0);
+    }
+    for (const f of sh.fx || []) {
+      const t0 = c.lineT[f.line || 0];
+      if (t0 === undefined) continue;
+      const lt = c.t - t0 - (f.at || 0);
+      if (lt < 0) continue;
+      this.mapFx(g, view, f, lt, c.t);
+    }
+    if (sh.caption) {
+      const w = Font.width(sh.caption) + 10;
+      g.fillStyle = '#0e0f0d'; g.fillRect(4, 4, w, 13);
+      g.fillStyle = '#8e2b26'; g.fillRect(4, 4, 2, 13);
+      Font.draw(g, sh.caption, 9, 7, '#e3c24e', { shadow: false });
+    }
+  },
+
+  mapFx(g, view, f, lt, t) {
+    const pt = p => typeof p === 'string' ? WarMap.at(p) : p;
+    if (f.arrow) {
+      const col = f.side === 'enemy' ? ['#5a2116', '#c75b26', '#efb055'] : ['#0e0f0d', '#e3c24e', '#fff6d6'];
+      this.trace(g, view, f.arrow, clamp(lt / (f.dur || 1.5), 0, 1), col, t, true);
+    } else if (f.route) {
+      const prog = clamp(lt / (f.dur || 3), 0, 1);
+      const segs = this.trace(g, view, f.route, prog, ['#0e0f0d', '#e3c24e', '#0e0f0d'], t, false);
+      (f.stops || []).forEach(([i, label, side], k) => {
+        if (segs < i) return;
+        const [x, y] = WarMap.P(view, ...f.route[i]);
+        g.fillStyle = '#0e0f0d'; g.fillRect(x - 5, y - 5, 11, 11);
+        g.fillStyle = '#e3c24e'; g.fillRect(x - 4, y - 4, 9, 9);
+        Font.draw(g, String(k + 1), x - 2, y - 3, '#0e0f0d', { shadow: false });
+        if (side === 'left') Font.draw(g, label, x - 9, y - 4, '#e3c24e', { align: 'right' });
+        else Font.draw(g, label, x + 9, y - 4, '#e3c24e');
+      });
+    } else if (f.unit) {
+      if (lt < 0.5 && Math.floor(lt * 10) % 2) return;
+      const [x, y] = WarMap.P(view, ...pt(f.p));
+      this.unit(g, f.unit, x, y, f.side === 'enemy' ? '#e08236' : '#e3c24e');
+    } else if (f.mark) {
+      const [x, y] = WarMap.P(view, ...pt(f.mark));
+      const r = 7 + Math.round(Math.max(0, 1 - lt * 2) * 8) + (Math.floor(t * 3) % 2);
+      const col = f.color || '#e3c24e';
+      g.fillStyle = col;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const cx = x + sx * r, cy = y + sy * r;
+        g.fillRect(Math.min(cx, cx - sx * 3), cy, 4, 1);
+        g.fillRect(cx, Math.min(cy, cy - sy * 3), 1, 4);
+      }
+    } else if (f.ping) {
+      const [x, y] = WarMap.P(view, ...pt(f.ping));
+      const k = (lt % 1.6) / 1.6;
+      g.strokeStyle = k < 0.5 ? '#efb055' : '#a3421f'; g.lineWidth = 1;
+      g.beginPath(); g.arc(x + 0.5, y + 0.5, 3 + k * 22, 0, TAU); g.stroke();
+    } else if (f.edge) {
+      let [x, y] = WarMap.P(view, ...pt(f.edge));
+      const right = x > SCENE_W - 4;
+      x = clamp(x, 6, SCENE_W - 7); y = clamp(y, 10, SCENE_H - 10);
+      const bob = Math.floor(t * 4) % 2;
+      g.fillStyle = '#e3c24e';
+      for (let i = 0; i < 5; i++) g.fillRect(right ? x - 4 + i + bob : x + 4 - i - bob, y - 4 + i, 1, 9 - i * 2);
+      const w = Font.width(f.text);
+      Font.draw(g, f.text, right ? x - w - 6 : x + 8, y - 3, '#e3c24e');
+    }
+  },
+
+  // Draw a polyline up to fraction p of its length: a thick shaft with
+  // marching dashes, and an arrowhead (arrows) or a moving tip (routes).
+  // Returns how many whole segments are drawn.
+  trace(g, view, pts, p, col, t, head) {
+    const sp = pts.map(q => WarMap.P(view, ...q));
+    const lens = [];
+    let total = 0;
+    for (let i = 1; i < sp.length; i++) { const l = Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]); lens.push(l); total += l; }
+    let left = total * p, done = 0;
+    const out = [sp[0]];
+    for (let i = 1; i < sp.length && left > 0; i++) {
+      const l = lens[i - 1];
+      if (left >= l) { out.push(sp[i]); left -= l; done = i; } else {
+        const k = left / l;
+        out.push([Math.round(sp[i - 1][0] + (sp[i][0] - sp[i - 1][0]) * k), Math.round(sp[i - 1][1] + (sp[i][1] - sp[i - 1][1]) * k)]);
+        left = 0;
+      }
+    }
+    if (out.length < 2) return 0;
+    const seg = (w, c, dash, phase) => { let n = phase; for (let i = 1; i < out.length; i++) n = WarMap.line(g, out[i - 1][0], out[i - 1][1], out[i][0], out[i][1], c, w, dash, n); };
+    if (head) {
+      seg(4, col[0]); seg(2, col[1]); seg(1, col[2], [2, 5], 1000 - Math.floor(t * 14) % 7);
+      const [ax, ay] = out[out.length - 2], [bx, by] = out[out.length - 1];
+      const a = Math.atan2(by - ay, bx - ax);
+      g.fillStyle = col[0];
+      g.beginPath(); g.moveTo(bx + Math.cos(a) * 7, by + Math.sin(a) * 7); g.lineTo(bx + Math.cos(a + 2.3) * 7, by + Math.sin(a + 2.3) * 7); g.lineTo(bx + Math.cos(a - 2.3) * 7, by + Math.sin(a - 2.3) * 7); g.fill();
+      g.fillStyle = col[1];
+      g.beginPath(); g.moveTo(bx + Math.cos(a) * 5, by + Math.sin(a) * 5); g.lineTo(bx + Math.cos(a + 2.3) * 5, by + Math.sin(a + 2.3) * 5); g.lineTo(bx + Math.cos(a - 2.3) * 5, by + Math.sin(a - 2.3) * 5); g.fill();
+    } else {
+      seg(3, col[0]); seg(1, col[1], [3, 2], 1000 - Math.floor(t * 10) % 5);
+      if (p < 1) {
+        const [x, y] = out[out.length - 1];
+        g.fillStyle = '#fff6d6'; g.fillRect(x - 1, y - 1, 3, 3);
+      }
+    }
+    return p >= 1 ? sp.length - 1 : done;
+  },
+
+  // map symbols for forces, drawn in pixels
+  unit(g, kind, x, y, col) {
+    const ink = '#0e0f0d';
+    const rect = (rx, ry, w, h, c) => { g.fillStyle = c; g.fillRect(x + rx, y + ry, w, h); };
+    switch (kind) {
+      case 'armor':
+        rect(-6, -4, 13, 9, ink); rect(-5, -3, 11, 7, col); rect(-4, -2, 9, 5, ink);
+        rect(-3, -1, 7, 1, col); rect(-3, 1, 7, 1, col); rect(-4, 0, 1, 1, col); rect(4, 0, 1, 1, col);
+        break;
+      case 'air':
+        rect(-1, -5, 3, 11, ink); rect(-6, -1, 13, 4, ink); rect(-3, 4, 7, 3, ink);
+        rect(0, -4, 1, 9, col); rect(-5, 0, 11, 2, col); rect(-2, 5, 5, 1, col);
+        break;
+      case 'fleet':
+        for (const [dx, dy] of [[-7, -3], [2, 1], [-4, 5]]) { rect(dx - 1, dy - 1, 10, 4, ink); rect(dx, dy, 8, 2, col); rect(dx + 3, dy - 1, 2, 1, col); }
+        break;
+      case 'ship':
+        rect(-7, -2, 15, 5, ink); rect(-6, -1, 13, 3, col); rect(-2, -3, 4, 2, ink); rect(-1, -2, 2, 1, col);
+        break;
+      case 'fuel':
+        rect(-4, -5, 9, 11, ink); rect(-3, -4, 7, 9, col); rect(-1, -3, 3, 7, ink); rect(-1, -3, 3, 1, col); rect(-1, 0, 2, 1, col);
+        break;
+    }
+  },
+
+  resize() {
+    // the picture takes whatever the top bar and the text box leave
+    const wrap = $('scene').firstElementChild, cs = getComputedStyle(wrap);
+    const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), gap = parseFloat(cs.rowGap) || 0;
+    const aw = Math.max(200, wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    // The text box is as wide as the picture (at least wide enough for the
+    // end buttons on one row), and its width changes how tall it is, so
+    // settle the two together before drawing anything.
+    const box = $('scene-box');
+    let w, h;
+    for (let i = 0; i < 4; i++) {
+      this.fitBox();
+      const ah = Math.max(120, wrap.clientHeight - padY - 2 * gap - $('scene-top').offsetHeight - box.offsetHeight);
+      w = aw; h = w * SCENE_H / SCENE_W;
+      if (h > ah) { h = ah; w = h * SCENE_W / SCENE_H; }
+      // whole multiples of the pixel grid when that costs little room
+      const k = Math.floor(w / SCENE_W);
+      if (k >= 2 && k * SCENE_W >= w * 0.88) { w = k * SCENE_W; h = k * SCENE_H; }
+      w = Math.floor(w); h = Math.floor(h);
+      const bw = Math.max(w, Math.min(600, window.innerWidth - 24)) + 'px';
+      if (box.style.width === bw) break;
+      box.style.width = bw;
+    }
+    this.canvas.style.width = w + 'px';
+    this.canvas.style.height = h + 'px';
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = Math.round(w * dpr);
+    this.canvas.height = Math.round(h * dpr);
+    const n = Math.max(1, Math.ceil(this.canvas.height / SCENE_H));
+    this.mid.width = SCENE_W * n; this.mid.height = SCENE_H * n;
+    if (this.cur && this.cur.shot >= 0) { this.render(); this.present(); }
+  },
+
+  // The text box is sized once for the longest line in the scene (at its
+  // current width), so the picture holds still from line to line.
+  fitBox() {
+    const c = this.cur, box = $('scene-box');
+    box.style.minHeight = '';
+    if (!c) return;
+    const tx = $('scene-text'), face = $('scene-face'), cite = $('scene-who');
+    const keep = [tx.textContent, box.classList.contains('narrator'), face.hidden, cite.hidden, cite.textContent];
+    let max = 0;
+    for (const sh of c.def.shots) {
+      for (const [who, text] of sh.lines) {
+        box.classList.toggle('narrator', !who); face.hidden = !who; cite.hidden = !who;
+        if (who) cite.textContent = CAST[who].name;
+        tx.textContent = text;
+        max = Math.max(max, box.offsetHeight);
+      }
+    }
+    tx.textContent = keep[0]; box.classList.toggle('narrator', keep[1]);
+    face.hidden = keep[2]; cite.hidden = keep[3]; cite.textContent = keep[4];
+    box.style.minHeight = max + 'px';
+  },
+
+  present() {
+    this.mctx.imageSmoothingEnabled = false;
+    this.mctx.drawImage(this.lo, 0, 0, this.mid.width, this.mid.height);
+    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.imageSmoothingQuality = 'high';
+    this.ctx.drawImage(this.mid, 0, 0, this.canvas.width, this.canvas.height);
+  },
+};

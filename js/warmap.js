@@ -1,0 +1,411 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// War map: the Merrow-Kessel theater, drawn from data in the game's palette.
+// World units run 200 x 120, north up. A view picks a window and a scale
+// (pixels per unit) for the 400 x 240 scene canvas. The base picture (relief,
+// water, roads, rail, the Kessel line, who holds what, labels) is painted
+// once per view and front, then scenes draw animated arrows, routes and
+// markers over it.
+// ---------------------------------------------------------------------------
+
+const SCENE_W = 400, SCENE_H = 240;
+
+const THEATER = {
+  land: [
+    [31, 0], [200, 0], [200, 93],
+    [193, 94], [186, 96], [179, 97], [173, 100], [168, 103], [162, 104], [157, 102], [152, 99], [146, 97], [140, 98],
+    [133, 97], [126, 98], [118, 96], [111, 97], [104, 96], [98, 97], [92, 98], [89, 99.5], [87, 98], [83, 96.5],
+    [78, 97], [73, 99],
+    [70, 103], [67, 107], [64, 111], [61, 112], [58, 109], [56, 104], [54, 99], [51, 95], [47, 91],
+    [43, 86], [40, 80], [37, 74], [34, 68], [31, 62], [29, 56], [28, 50], [29, 44], [26, 38], [27, 32], [24, 26],
+    [26, 20], [23, 14], [25, 8], [28, 4],
+  ],
+  islands: [
+    [[41, 103], [45, 101], [48, 104], [47, 108], [43, 110], [40, 107]],
+    [[33, 108], [36, 107], [38, 110], [35, 113], [32, 111]],
+    [[48, 113], [50, 112], [51.5, 114], [49, 115.5]],
+  ],
+  lakes: [[[112, 26], [117, 23], [123, 24], [126, 28], [122, 31], [118, 34], [114, 33], [111, 30]]],
+  rivers: [
+    [[117, 35], [115, 40], [112, 45], [108, 50], [105, 56], [101, 62], [97, 68], [94, 74], [92, 80], [90, 86], [89, 92], [88.5, 98]],
+    [[60, 8], [55, 16], [50, 22], [44, 26], [36, 30], [27, 33]],
+    [[160, 52], [156, 62], [150, 72], [146, 82], [144, 90], [145, 97.5]],
+    [[190, 30], [182, 22], [176, 14], [170, 6], [166, 0]],
+  ],
+  roads: [
+    [[60, 106], [61, 100], [64, 95], [70, 91], [78, 89], [86, 87], [90, 86], [98, 87], [108, 88], [120, 89], [132, 90], [144, 91], [150, 91.5], [156, 92]],
+    [[86, 87], [83, 81], [80, 76], [75, 70], [71, 65]],
+    [[156, 92], [158, 80], [162, 68], [168, 56], [172, 46], [176, 40]],
+    [[132, 90], [130, 80], [128, 72], [124, 60], [118, 50], [114, 44]],
+    [[64, 95], [52, 86], [44, 76], [40, 66], [38, 56], [38, 48]],
+    [[56, 22], [70, 26], [84, 28], [98, 29]],
+    [[98, 29], [108, 20], [126, 12], [150, 9], [174, 13]],
+  ],
+  rail: [
+    [[174, 13], [158, 15], [142, 15], [128, 17], [108, 22], [98, 29], [92, 36], [88, 44]],
+    [[157, 93], [166, 84], [176, 74], [190, 66], [200, 62]],
+    // the Ashfield spur, from the tunnel at Kessel Deep down to the line
+    [[66, 12], [62, 16], [58.5, 21], [58, 28], [60.5, 35], [64, 42]],
+  ],
+  kessel: [[28, 47], [40, 46], [52, 45], [64, 44], [76, 46], [88, 44], [100, 42], [110, 43], [122, 44], [134, 41], [146, 40], [158, 42], [170, 41], [184, 38], [200, 37]],
+  // elevation bumps: cx, cy, rx, ry, height
+  hills: [[66, 11, 14, 7, 0.42], [110, 26, 52, 17, 0.55], [152, 20, 30, 14, 0.45], [70, 30, 24, 12, 0.32], [186, 14, 18, 12, 0.35], [178, 72, 20, 14, 0.22], [120, 66, 16, 9, 0.12]],
+  places: {
+    harrow:    { x: 156, y: 92, name: 'Harrow Field', kind: 'airbase', lab: [5, -10, 'left'] },
+    merrow:    { x: 62, y: 106, name: 'Cape Merrow', kind: 'cape', lab: [8, 9, 'left'] },
+    holloway:  { x: 90, y: 86, name: 'Holloway', kind: 'bridge', lab: [-4, -12, 'right'] },
+    cinder:    { x: 80, y: 76, name: 'Cinder Flats', kind: 'depot', lab: [5, -4, 'left'] },
+    greywater: { x: 71, y: 65, name: 'Greywater', kind: 'airfield', lab: [6, -4, 'left'] },
+    lessing:   { x: 128, y: 72, name: 'Lessing', kind: 'town', lab: [5, -4, 'left'] },
+    brennick:  { x: 165, y: 62, name: 'Brennick', kind: 'town', lab: [5, -4, 'left'] },
+    ansel:     { x: 186, y: 92, name: 'Port Ansel', kind: 'town', lab: [0, 5, 'center'] },
+    ashfield:  { x: 56, y: 22, name: 'Ashfield', kind: 'town', lab: [0, -11, 'center'] },
+    corran:    { x: 117, y: 34.5, name: 'Corran dam', kind: 'dam', lab: [5, 0, 'left'] },
+    yard:      { x: 98, y: 29, name: 'Kessel yard', kind: 'yard', lab: [-5, -10, 'right'] },
+    vossberg:  { x: 174, y: 13, name: 'Vossberg', kind: 'works', lab: [0, 5, 'center'] },
+    hagen:     { x: 147, y: 9.4, name: 'Hagen Pass', kind: 'pass', lab: [0, -10, 'center'] },
+    deep:      { x: 66, y: 12, name: 'Kessel Deep', kind: 'tunnel', lab: [6, -4, 'left'] },
+    velmar:    { x: 58.5, y: 10, name: 'Velmar dam', kind: 'dam', lab: [-5, -4, 'right'] },
+    tarn:      { x: 114, y: 40, name: 'Tarn crossing', kind: 'bridge', lab: [5, -4, 'left'], min: 3 },
+    halden:    { x: 109, y: 34, name: 'Halden', kind: 'town', lab: [-4, -4, 'right'], min: 3 },
+    grau:      { x: 106.5, y: 28, name: 'Grau', kind: 'airfield', lab: [0, -10, 'center'], min: 3 },
+    warden:    { x: 114.5, y: 21.5, name: 'The Warden', kind: 'gun', lab: [5, -4, 'left'], min: 3 },
+  },
+  // big lettering: x, y (world), text, colour, minimum scale, maximum scale
+  regions: [
+    [120, 4, 'THE DIRECTORATE', '#c75b26', 0, 2],
+    [176, 79, 'THE REPUBLIC', '#b9b3a0', 0, 2],
+    [150, 24, 'KESSEL HIGHLANDS', '#977650', 0, 9],
+    [118, 108, 'GULF OF HARROW', '#5f7c79', 0, 9],
+    [70, 113.6, 'SALTLINE CHANNEL', '#5f7c79', 4, 9],
+    [40, 99, 'SALT ISLES', '#4a6769', 4, 9],
+  ],
+};
+
+// Ground the Directorate holds, per stage of the war. Each zone is a list of
+// polygons; the north side stops at the Kessel line.
+const DIR_NORTH = [[0, 0], [200, 0], ...THEATER.kessel.slice().reverse(), [0, 47]];
+const FRONTS = {
+  stalemate: [DIR_NORTH],
+  invasion: [DIR_NORTH, [[36, 60], [52, 57], [70, 58], [82, 63], [88, 72], [88, 82], [85, 90], [76, 94], [70, 99], [68, 112], [52, 112], [44, 92], [34, 74]]],
+  // after Greywater: the beachhead squeezed back onto the cape
+  pocket: [DIR_NORTH, [[42, 88], [50, 86], [58, 88], [66, 92], [72, 97], [70, 103], [67, 107], [64, 111], [61, 112], [52, 112], [46, 100]]],
+  kessel: [DIR_NORTH],
+  vossberg: [[[0, 0], [200, 0], [200, 30], [180, 30], [160, 24], [140, 24], [124, 20], [100, 18], [80, 22], [60, 30], [40, 34], [0, 34]]],
+};
+
+const MAP_VIEWS = {
+  theater: { x: 0, y: 0, s: 2 },
+  south: { x: 33, y: 57, s: 4 },
+  kessel: { x: 68, y: 4, s: 4 },
+  vossberg: { x: 100, y: 0, s: 4 },
+  ashfield: { x: 26, y: 0, s: 4 },
+};
+
+const WarMap = (() => {
+  const cache = new Map();
+
+  // 2D value noise
+  const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  function vnoise(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    return lerp(lerp(h2(ix, iy), h2(ix + 1, iy), u), lerp(h2(ix, iy + 1), h2(ix + 1, iy + 1), u), v);
+  }
+  const fbm = (x, y) => vnoise(x, y) * 0.55 + vnoise(x * 2.1, y * 2.1) * 0.3 + vnoise(x * 4.3, y * 4.3) * 0.15;
+
+  function height(x, y) {
+    let h = 0.12 + fbm(x * 0.07, y * 0.07) * 0.22, hill = 0;
+    for (const [cx, cy, rx, ry, a] of THEATER.hills) {
+      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+      hill += a * Math.exp(-d * 1.8);
+    }
+    const ridge = 1 - Math.abs(vnoise(x * 0.16, y * 0.16) * 2 - 1);
+    return h + hill * (0.65 + ridge * 0.7);
+  }
+
+  // colour ramp by height: lowland olive, upland mud, high ground ash
+  const RAMP = [[0.0, [66, 79, 46]], [0.3, [82, 94, 54]], [0.48, [102, 76, 52]], [0.68, [125, 95, 63]], [0.9, [151, 118, 80]], [1.2, [160, 156, 141]]];
+  function ramp(h) {
+    for (let i = 1; i < RAMP.length; i++) {
+      if (h <= RAMP[i][0]) {
+        const [a, ca] = RAMP[i - 1], [b, cb] = RAMP[i], t = (h - a) / (b - a);
+        return [lerp(ca[0], cb[0], t), lerp(ca[1], cb[1], t), lerp(ca[2], cb[2], t)];
+      }
+    }
+    return RAMP[RAMP.length - 1][1].slice();
+  }
+
+  // fill a polygon into a mask, a scanline at a time
+  function fillMask(mask, poly, view, val = 1) {
+    const n = poly.length;
+    for (let py = 0; py < SCENE_H; py++) {
+      const wy = view.y + (py + 0.5) / view.s, xs = [];
+      for (let i = 0; i < n; i++) {
+        const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % n];
+        if ((y1 <= wy) !== (y2 <= wy)) xs.push(x1 + (wy - y1) / (y2 - y1) * (x2 - x1));
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const a = Math.max(0, Math.ceil((xs[k] - view.x) * view.s - 0.5));
+        const b = Math.min(SCENE_W - 1, Math.floor((xs[k + 1] - view.x) * view.s - 0.5));
+        for (let px = a; px <= b; px++) mask[py * SCENE_W + px] = val;
+      }
+    }
+  }
+
+  // city-block distance (in pixels) from every pixel to the nearest land pixel
+  function distance(land) {
+    const W = SCENE_W, Hh = SCENE_H, d = new Float32Array(W * Hh);
+    for (let i = 0; i < d.length; i++) d[i] = land[i] ? 0 : 1e6;
+    for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (x > 0) d[i] = Math.min(d[i], d[i - 1] + 1);
+      if (y > 0) d[i] = Math.min(d[i], d[i - W] + 1);
+    }
+    for (let y = Hh - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+      const i = y * W + x;
+      if (x < W - 1) d[i] = Math.min(d[i], d[i + 1] + 1);
+      if (y < Hh - 1) d[i] = Math.min(d[i], d[i + W] + 1);
+    }
+    return d;
+  }
+
+  const P = (view, x, y) => [Math.round((x - view.x) * view.s), Math.round((y - view.y) * view.s)];
+
+  // 1px Bresenham line with an optional dash pattern [on, off]
+  function line(g, x0, y0, x1, y1, col, w = 1, dash, phase = 0) {
+    g.fillStyle = col;
+    let dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy, n = phase;
+    for (;;) {
+      if (!dash || (n % (dash[0] + dash[1])) < dash[0]) g.fillRect(x0 - (w >> 1), y0 - (w >> 1), w, w);
+      n++;
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+    return n;
+  }
+  function polyline(g, view, pts, col, w = 1, dash, phase = 0) {
+    let n = phase;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = P(view, ...pts[i - 1]), [x1, y1] = P(view, ...pts[i]);
+      n = line(g, x0, y0, x1, y1, col, w, dash, n);
+    }
+  }
+
+  function render(viewId, front) {
+    const view = MAP_VIEWS[viewId], s = view.s;
+    const c = document.createElement('canvas');
+    c.width = SCENE_W; c.height = SCENE_H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    const N = SCENE_W * SCENE_H;
+    const land = new Uint8Array(N), zone = new Uint8Array(N);
+    fillMask(land, THEATER.land, view);
+    for (const p of THEATER.islands) fillMask(land, p, view);
+    for (const p of THEATER.lakes) fillMask(land, p, view, 0);
+    for (const p of FRONTS[front] || []) fillMask(zone, p, view);
+    const dist = distance(land);
+    const lake = new Uint8Array(N);
+    for (const p of THEATER.lakes) fillMask(lake, p, view);
+
+    const img = g.createImageData(SCENE_W, SCENE_H), px = img.data;
+    const e = 0.6;
+    for (let y = 0; y < SCENE_H; y++) {
+      for (let x = 0; x < SCENE_W; x++) {
+        const i = y * SCENE_W + x, wx = view.x + (x + 0.5) / s, wy = view.y + (y + 0.5) / s;
+        let r, gg, b;
+        if (land[i]) {
+          const h = height(wx, wy);
+          [r, gg, b] = ramp(h);
+          // hillshade, light from the north-west
+          const sh = clamp(1 + (height(wx - e, wy - e) - height(wx + e, wy + e)) * 5.5, 0.55, 1.5);
+          // farm fields across the southern lowlands
+          if (wy > 60 && h < 0.42) {
+            const cx = Math.floor(wx / 2.6 + Math.floor(wy / 1.7) * 0.37), cy = Math.floor(wy / 1.7);
+            const f = h2(cx, cy);
+            if (f < 0.3) { r += 18; gg += 14; b += 4; } else if (f < 0.5) { r += 10; gg -= 4; b -= 6; } else if (f > 0.85) { r -= 8; gg -= 8; b -= 6; }
+          }
+          // woods
+          const wood = fbm(wx * 0.18 + 40, wy * 0.18);
+          if (wood > 0.62 && h < 0.55) { r = r * 0.62; gg = gg * 0.72; b = b * 0.6; }
+          // the cinder flats: grey, burnt ground
+          const cf = Math.hypot(wx - 80, (wy - 77) * 1.3);
+          if (cf < 6) { const t = 1 - cf / 6; r = lerp(r, 92, t * 0.8); gg = lerp(gg, 93, t * 0.8); b = lerp(b, 85, t * 0.8); }
+          r *= sh; gg *= sh; b *= sh;
+          // land next to the sea gets a pale beach edge
+          if (!lake[i] && ((x > 0 && !land[i - 1]) || (x < SCENE_W - 1 && !land[i + 1]) || (y > 0 && !land[i - SCENE_W]) || (y < SCENE_H - 1 && !land[i + SCENE_W]))) { r = 176; gg = 145; b = 95; }
+          // Directorate ground: diagonal hatching
+          if (zone[i] && (x + y) % 4 === 0) { r = 126; gg = 47; b = 27; }
+        } else {
+          const dd = dist[i] / s;
+          if (lake[i]) { r = 44; gg = 68; b = 76; }
+          else if (dd <= 0.6) { r = 95; gg = 124; b = 121; }
+          else if (dd < 3) { r = 56; gg = 84; b = 90; }
+          else if (dd < 7) { r = 44; gg = 68; b = 76; }
+          else if (dd < 14) { r = 34; gg = 53; b = 62; }
+          else { r = 26; gg = 40; b = 48; }
+          // wave flecks in open water
+          if (dd > 3 && h2(x >> 2, y) < 0.035 && (x & 3) < 2) { r += 14; gg += 18; b += 18; }
+        }
+        const o = i * 4;
+        px[o] = clamp(r, 0, 255); px[o + 1] = clamp(gg, 0, 255); px[o + 2] = clamp(b, 0, 255); px[o + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    pixelize(g, SCENE_W, SCENE_H, { dither: 16 });
+
+    // edge of the Directorate's ground: a dotted rust line
+    g.fillStyle = '#a3421f';
+    for (let y = 1; y < SCENE_H - 1; y++) for (let x = 1; x < SCENE_W - 1; x++) {
+      const i = y * SCENE_W + x;
+      if (zone[i] && land[i] && (!zone[i + 1] || !zone[i - 1] || !zone[i + SCENE_W] || !zone[i - SCENE_W]) && (x + y) % 3) g.fillRect(x, y, 1, 1);
+    }
+
+    // grid
+    const step = 20;
+    g.fillStyle = '#1b1d1a';
+    for (let gx = Math.ceil(view.x / step) * step; (gx - view.x) * s < SCENE_W; gx += step) {
+      const x = Math.round((gx - view.x) * s);
+      for (let y = 0; y < SCENE_H; y += 4) g.fillRect(x, y, 1, 1);
+    }
+    for (let gy = Math.ceil(view.y / step) * step; (gy - view.y) * s < SCENE_H; gy += step) {
+      const y = Math.round((gy - view.y) * s);
+      for (let x = 0; x < SCENE_W; x += 4) g.fillRect(x, y, 1, 1);
+    }
+
+    // rivers, roads, rail
+    const rw = s >= 4 ? 2 : 1;
+    for (const r of THEATER.rivers) polyline(g, view, r, '#4a6769', rw);
+    for (const r of THEATER.roads) polyline(g, view, r, '#b9b3a0', 1, s >= 4 ? [3, 1] : [2, 1]);
+    for (const r of THEATER.rail) {
+      polyline(g, view, r, '#1b1d1a', 1);
+      if (s >= 4) {
+        for (let i = 1; i < r.length; i++) {
+          const [x0, y0] = P(view, ...r[i - 1]), [x1, y1] = P(view, ...r[i]);
+          const len = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
+          for (let t = 0; t < len; t += 4) {
+            const x = x0 + (x1 - x0) * t / len, y = y0 + (y1 - y0) * t / len;
+            line(g, Math.round(x - nx * 1.5), Math.round(y - ny * 1.5), Math.round(x + nx * 1.5), Math.round(y + ny * 1.5), '#1b1d1a');
+          }
+        }
+      }
+    }
+    // the Kessel line: trench line with teeth facing south
+    if (front !== 'vossberg') {
+      polyline(g, view, THEATER.kessel, '#0e0f0d', s >= 4 ? 3 : 2);
+      const k = THEATER.kessel;
+      for (let i = 1; i < k.length; i++) {
+        const [x0, y0] = P(view, ...k[i - 1]), [x1, y1] = P(view, ...k[i]);
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        for (let t = 2; t < len; t += 6) {
+          const x = Math.round(x0 + (x1 - x0) * t / len), y = Math.round(y0 + (y1 - y0) * t / len);
+          g.fillStyle = '#0e0f0d'; g.fillRect(x, y, 1, s >= 4 ? 4 : 3);
+        }
+      }
+    } else {
+      // broken: only stretches of it remain
+      THEATER.kessel.forEach((p, i, k) => { if (i && i % 3 !== 0) polyline(g, view, [k[i - 1], p], '#292b27', 2, [2, 3]); });
+    }
+
+    // place markers
+    for (const [id, p] of Object.entries(THEATER.places)) {
+      if (p.min && s < p.min) continue;   // small places only show on the close-up maps
+      const [x, y] = P(view, p.x, p.y);
+      if (x < -20 || y < -20 || x > SCENE_W + 20 || y > SCENE_H + 20) continue;
+      const theirs = zoneAt(front, p.x, p.y);
+      drawPlace(g, p.kind, x, y, theirs);
+    }
+    // labels
+    for (const [id, p] of Object.entries(THEATER.places)) {
+      if ((p.kind === 'cape' && s < 3) || (p.min && s < p.min)) continue;
+      const [x, y] = P(view, p.x, p.y);
+      if (x < -60 || y < -20 || x > SCENE_W + 60 || y > SCENE_H + 20) continue;
+      const theirs = zoneAt(front, p.x, p.y);
+      const col = id === 'harrow' ? '#e3c24e' : theirs ? '#e08236' : '#d3cbb4';
+      const text = p.name.toUpperCase(), w = Font.width(text);
+      const lx = x + p.lab[0] - (p.lab[2] === 'center' ? w / 2 : p.lab[2] === 'right' ? w : 0);
+      if (lx < 2 || lx + w > SCENE_W - 2 || y + p.lab[1] < 2 || y + p.lab[1] > SCENE_H - 10) continue;
+      Font.draw(g, text, x + p.lab[0], y + p.lab[1], col, { align: p.lab[2] });
+    }
+    for (const [wx, wy, text, col, min, max] of THEATER.regions) {
+      if (s < min || s > max) continue;
+      const [x, y] = P(view, wx, wy);
+      if (x < -80 || y < -10 || x > SCENE_W + 80 || y > SCENE_H) continue;
+      Font.draw(g, text, x, y, col, { align: 'center' });
+    }
+    if (front !== 'vossberg') {
+      const [kx, ky] = P(view, 66, 49);
+      if (kx > 0 && kx < SCENE_W - 30 && ky > 0 && ky < SCENE_H - 10) Font.draw(g, 'KESSEL LINE', kx, ky, '#a09c8d');
+    }
+
+    // frame, north arrow, scale bar
+    g.fillStyle = '#0e0f0d'; g.fillRect(0, 0, SCENE_W, 1); g.fillRect(0, SCENE_H - 1, SCENE_W, 1); g.fillRect(0, 0, 1, SCENE_H); g.fillRect(SCENE_W - 1, 0, 1, SCENE_H);
+    const nx = SCENE_W - 14, ny = SCENE_H - 30;
+    g.fillStyle = '#d3cbb4';
+    for (let i = 0; i < 6; i++) g.fillRect(nx - (i >> 1), ny + i, 1 + (i >> 1) * 2, 1);
+    g.fillStyle = '#88867b'; g.fillRect(nx, ny + 6, 1, 8);
+    Font.draw(g, 'N', nx, ny - 10, '#d3cbb4', { align: 'center' });
+    // one world unit is 2.5 km: the bar is 40 px either way
+    const km = s >= 4 ? 25 : 50, bar = km / 2.5 * s, bx = SCENE_W - 30 - bar;
+    g.fillStyle = '#0e0f0d'; g.fillRect(bx - 1, SCENE_H - 11, bar + 2, 4);
+    g.fillStyle = '#d3cbb4'; g.fillRect(bx, SCENE_H - 10, bar / 2, 2);
+    g.fillStyle = '#88867b'; g.fillRect(bx + bar / 2, SCENE_H - 10, bar / 2, 2);
+    Font.draw(g, km + ' KM', bx, SCENE_H - 21, '#a09c8d');
+    return c;
+  }
+
+  function zoneAt(front, x, y) {
+    for (const p of FRONTS[front] || []) {
+      let inside = false;
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+        const [xi, yi] = p[i], [xj, yj] = p[j];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      if (inside) return true;
+    }
+    return false;
+  }
+
+  function drawPlace(g, kind, x, y, theirs) {
+    const ink = '#0e0f0d', col = theirs ? '#c75b26' : '#d3cbb4';
+    const box = (bx, by, w, h, c) => { g.fillStyle = ink; g.fillRect(bx - 1, by - 1, w + 2, h + 2); g.fillStyle = c; g.fillRect(bx, by, w, h); };
+    switch (kind) {
+      case 'airbase':
+      case 'airfield': {
+        const c = kind === 'airbase' ? '#e3c24e' : col;
+        g.fillStyle = ink; g.fillRect(x - 5, y - 2, 11, 5); g.fillRect(x - 2, y - 5, 5, 11);
+        g.fillStyle = c; g.fillRect(x - 4, y - 1, 9, 3); g.fillRect(x - 1, y - 4, 3, 9);
+        break;
+      }
+      case 'town': box(x - 1, y - 1, 3, 3, col); break;
+      case 'depot': box(x - 2, y - 2, 2, 2, col); box(x + 1, y - 1, 2, 2, col); box(x - 1, y + 1, 2, 2, col); break;
+      case 'bridge': g.fillStyle = ink; g.fillRect(x - 3, y - 2, 7, 5); g.fillStyle = col; g.fillRect(x - 2, y - 1, 5, 1); g.fillRect(x - 2, y + 1, 5, 1); break;
+      case 'dam': box(x - 3, y - 1, 7, 2, '#a09c8d'); break;
+      case 'pass': box(x - 4, y - 2, 3, 4, '#88867b'); box(x + 2, y - 2, 3, 4, '#88867b'); g.fillStyle = col; g.fillRect(x - 1, y, 3, 1); break;
+      case 'yard': box(x - 3, y - 2, 7, 4, '#88867b'); g.fillStyle = ink; g.fillRect(x - 3, y - 1, 7, 1); g.fillRect(x - 3, y + 1, 7, 1); break;
+      case 'tunnel': box(x - 3, y - 2, 7, 5, '#88867b'); g.fillStyle = ink; g.fillRect(x - 1, y - 1, 3, 4); break;
+      case 'gun':
+        box(x - 3, y - 1, 6, 4, col);
+        g.fillStyle = ink; g.fillRect(x - 1, y - 6, 3, 6); g.fillStyle = col; g.fillRect(x, y - 5, 1, 5);
+        break;
+      case 'works':
+        box(x - 4, y - 2, 9, 4, col);
+        g.fillStyle = ink; for (let i = 0; i < 3; i++) g.fillRect(x - 4 + i * 3, y - 4, 1, 2);
+        g.fillStyle = col; for (let i = 0; i < 3; i++) g.fillRect(x - 3 + i * 3, y - 3, 2, 1);
+        break;
+    }
+  }
+
+  return {
+    P, line, polyline, zoneAt,
+    base(viewId, front) {
+      const key = viewId + '|' + front;
+      if (!cache.has(key)) cache.set(key, render(viewId, front));
+      return cache.get(key);
+    },
+    // world point of a named place
+    at(id) { const p = THEATER.places[id]; return [p.x, p.y]; },
+  };
+})();

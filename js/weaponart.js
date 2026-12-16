@@ -1,0 +1,431 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Weapon art: the stores bolted onto the Shrike (in flight and in the hangar),
+// the player's projectile sprites, and the hangar / Quartermaster icons.
+// Stores are drawn nose-up in the Shrike's own units (it is about 60 wide):
+// main-weapon pods at (±19.5, 11), special-weapon stores at (±11.5, 5) or on
+// the centreline.
+// ---------------------------------------------------------------------------
+
+function vRocket(g, x, y, len = 12, w = 2.6, band = '#c79a2e') {
+  g.beginPath(); g.roundRect(x - w / 2, y - len / 2, w, len, w / 2); fillStroke(g, '#a09c8d', '#383a35', 0.4);
+  g.fillStyle = band; g.fillRect(x - w / 2, y - len / 2 + 1.6, w, 1.6);
+  both(s => { polyS(g, [[x + s * w / 2, y + len / 2 - 3], [x + s * (w / 2 + 1.8), y + len / 2], [x + s * w / 2, y + len / 2]]); g.fillStyle = '#383a35'; g.fill(); });
+}
+function vSeeker(g, x, y, len = 16, w = 2.4) {
+  g.beginPath(); g.roundRect(x - w / 2, y - len / 2, w, len, w / 2); fillStroke(g, '#d3cbb4', '#5c5d55', 0.4);
+  g.beginPath(); g.arc(x, y - len / 2 + 1.2, w / 2, 0, TAU); g.fillStyle = '#8fb8c9'; g.fill();
+  both(s => {
+    polyS(g, [[x + s * w / 2, y - len / 2 + 4], [x + s * (w / 2 + 1.3), y - len / 2 + 5.5], [x + s * w / 2, y - len / 2 + 6]]); g.fillStyle = '#5c5d55'; g.fill();
+    polyS(g, [[x + s * w / 2, y + len / 2 - 4], [x + s * (w / 2 + 2.2), y + len / 2], [x + s * w / 2, y + len / 2]]); g.fill();
+  });
+}
+const holes = (g, x, y, pts, r, color = '#1b1d1a') => {
+  g.fillStyle = color;
+  for (const [dx, dy] of pts) { g.beginPath(); g.arc(x + dx, y + dy, r, 0, TAU); g.fill(); }
+};
+function vPod(g, x, y) {
+  g.beginPath(); g.roundRect(x - 2.6, y - 6.5, 5.2, 13, 2); fillStroke(g, '#4c5433', '#1b1d1a', 0.5);
+  holes(g, x, y, [[-1.1, -5], [1.1, -5], [0, -3.6]], 0.8);
+  g.fillStyle = '#c79a2e'; g.fillRect(x - 2.6, y + 2, 5.2, 1.2);
+}
+function vClusterPod(g, x, y) {
+  g.beginPath(); g.roundRect(x - 3.2, y - 7, 6.4, 14, 2.4); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
+  holes(g, x, y, [[-1.5, -5.4], [0, -5.4], [1.5, -5.4], [-0.8, -4], [0.8, -4], [-1.5, -2.6], [0, -2.6], [1.5, -2.6]], 0.55);
+  g.fillStyle = '#e3c24e'; g.fillRect(x - 3.2, y + 2.4, 6.4, 1);
+}
+function vFlakPod(g, x, y) {
+  g.fillStyle = '#1b1d1a'; g.fillRect(x - 0.8, y - 13, 1.6, 7);
+  g.fillStyle = '#383a35'; g.fillRect(x - 1.3, y - 13.5, 2.6, 1.6);
+  g.beginPath(); g.roundRect(x - 2.8, y - 6.5, 5.6, 13, 2); fillStroke(g, '#636e40', '#1b1d1a', 0.5);
+  g.fillStyle = '#a3421f'; g.fillRect(x - 2.8, y + 1, 5.6, 1.2);
+}
+function vMicroBox(g, x, y) {
+  g.beginPath(); g.rect(x - 3, y - 6, 6, 12); fillStroke(g, '#4c5433', '#1b1d1a', 0.5);
+  for (let r = 0; r < 3; r++) for (const c of [-1.4, 1.4]) {
+    g.fillStyle = '#1b1d1a'; g.fillRect(x + c - 0.9, y - 5 + r * 2.6, 1.8, 1.8);
+    g.fillStyle = '#8fb8c9'; g.fillRect(x + c - 0.5, y - 4.6 + r * 2.6, 1, 1);
+  }
+}
+function vArcCoil(g, x, y) {
+  g.beginPath(); g.roundRect(x - 1.6, y - 9, 3.2, 17, 1.4); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
+  g.fillStyle = '#c75b26'; for (let i = 0; i < 4; i++) g.fillRect(x - 2.4, y - 5 + i * 2.6, 4.8, 1.2);
+  g.beginPath(); g.arc(x, y - 9.5, 1.8, 0, TAU); fillStroke(g, '#8fb8c9', '#2c444c', 0.4);
+}
+function vDrone(g, x, y, s = 1) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  polyS(g, [[0, -9], [3, -2], [10, 4], [10, 6.5], [2.5, 5.5], [0, 8], [-2.5, 5.5], [-10, 6.5], [-10, 4], [-3, -2]]);
+  fillStroke(g, linGrad(g, -10, 0, 10, 0, ['#5c5d55', '#88867b', '#5c5d55']), '#1b1d1a', 0.6);
+  g.fillStyle = '#5d8aa0'; g.fillRect(-1.2, -5, 2.4, 3);
+  g.fillStyle = '#c79a2e'; g.fillRect(-9.5, 4.2, 2, 1.2); g.fillRect(7.5, 4.2, 2, 1.2);
+  g.restore();
+}
+function vRocketPod(g, x, y) {
+  g.beginPath(); g.roundRect(x - 3, y - 7, 6, 14, 2.6); fillStroke(g, '#383a35', '#1b1d1a', 0.5);
+  holes(g, x, y, [[-1.3, -5.3], [1.3, -5.3], [0, -4], [-1.3, -2.7], [1.3, -2.7]], 0.7, '#0e0f0d');
+  g.fillStyle = '#b8483a'; g.fillRect(x - 3, y + 1.5, 6, 1.3);
+}
+function vBomblet(g, x, y, s = 1) {
+  g.beginPath(); g.ellipse(x, y, 1.5 * s, 2.8 * s, 0, 0, TAU); fillStroke(g, '#636e40', '#1b1d1a', 0.4);
+  g.fillStyle = '#383a35'; g.fillRect(x - 1.6 * s, y + 2.2 * s, 3.2 * s, 1.2 * s);
+}
+function vBombletRack(g, x, y) {
+  g.fillStyle = '#292b27'; g.fillRect(x - 3.6, y - 5.6, 7.2, 11.2);
+  for (const [dx, dy] of [[-1.8, -2.8], [1.8, -2.8], [-1.8, 2.8], [1.8, 2.8]]) vBomblet(g, x + dx, y + dy, 0.9);
+}
+function vMoab(g, x, y, s = 1) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  both(k => { polyS(g, [[k * 3, 10], [k * 7, 16], [k * 7, 18], [k * 2, 16]]); fillStroke(g, '#4c5433', '#1b1d1a', 0.4); });
+  g.beginPath(); g.roundRect(-4.4, -14, 8.8, 30, 4.2); fillStroke(g, linGrad(g, -4.4, 0, 4.4, 0, ['#4c5433', '#76804c', '#4c5433']), '#1b1d1a', 0.6);
+  g.fillStyle = '#c79a2e'; g.fillRect(-4.4, -9, 8.8, 1.8);
+  g.fillStyle = '#383a35'; g.fillRect(-4.4, 9, 8.8, 1.2);
+  g.restore();
+}
+function vIronBomb(g, x, y, s = 1) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  both(k => { polyS(g, [[k * 2.5, 8], [k * 6, 13], [k * 6, 14.5], [k * 1.5, 13]]); fillStroke(g, '#383a35', '#1b1d1a', 0.5); });
+  g.beginPath(); g.ellipse(0, 0, 4, 11.5, 0, 0, TAU); fillStroke(g, linGrad(g, -4, 0, 4, 0, ['#383a35', '#5c5d55', '#383a35']), '#1b1d1a', 0.6);
+  g.fillStyle = '#e3c24e'; g.fillRect(-3.6, -6.5, 7.2, 1.4);
+  g.restore();
+}
+function vJdam(g, x, y, s = 1) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  both(k => { polyS(g, [[k * 2, 7], [k * 7, 12], [k * 7, 14], [k * 1.5, 13]]); fillStroke(g, '#88867b', '#1b1d1a', 0.5); });
+  g.beginPath(); g.roundRect(-3.2, -11, 6.4, 22, 3); fillStroke(g, linGrad(g, -3.2, 0, 3.2, 0, ['#5c5d55', '#a09c8d', '#5c5d55']), '#1b1d1a', 0.6);
+  both(k => { g.fillStyle = '#5c5d55'; g.fillRect(k > 0 ? 3.2 : -4.6, -2, 1.4, 7); });
+  g.fillStyle = '#e3c24e'; g.fillRect(-3.2, -8, 6.4, 1.3);
+  g.beginPath(); g.arc(0, -10, 1.6, 0, TAU); g.fillStyle = '#8fb8c9'; g.fill();
+  g.restore();
+}
+function vCanister(g, x, y, s = 1) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  both(k => { polyS(g, [[k * 2.5, 9], [k * 6.5, 14], [k * 6.5, 15.5], [k * 1.5, 14]]); fillStroke(g, '#4c5433', '#1b1d1a', 0.4); });
+  g.beginPath(); g.roundRect(-3.8, -13, 7.6, 26, 3.5); fillStroke(g, linGrad(g, -3.8, 0, 3.8, 0, ['#4c5433', '#8c935a', '#4c5433']), '#1b1d1a', 0.6);
+  g.fillStyle = '#1b1d1a'; for (const yy of [-5, 0, 5]) g.fillRect(-3.8, yy, 7.6, 0.8);
+  g.fillStyle = '#e3c24e'; g.fillRect(-3.8, -10, 7.6, 1.4);
+  g.restore();
+}
+function vEmpPod(g, x, y) {
+  g.beginPath(); g.ellipse(x, y, 5.2, 9, 0, 0, TAU); fillStroke(g, '#383a35', '#1b1d1a', 0.6);
+  g.beginPath(); g.ellipse(x, y - 1, 3.2, 5.6, 0, 0, TAU); fillStroke(g, '#5d8aa0', '#2c444c', 0.4);
+  g.strokeStyle = '#8fb8c9'; g.lineWidth = 0.6;
+  g.beginPath(); g.moveTo(x - 1.6, y - 4); g.lineTo(x + 0.8, y - 1.5); g.lineTo(x - 0.8, y + 0.5); g.lineTo(x + 1.6, y + 3); g.stroke();
+  g.fillStyle = '#ebe2c8'; g.fillRect(x - 0.6, y - 5.4, 1.2, 1.2);
+}
+
+function drawGunMount(g, id) {
+  const barrel = (x, y0, y1, w) => { g.fillStyle = '#1b1d1a'; g.fillRect(x - w / 2, y1, w, y0 - y1); };
+  switch (id) {
+    case 'single': barrel(0, -30, -37, 1.4); break;
+    case 'double': both(s => barrel(5 * s, -14, -26, 1.4)); break;
+    case 'auto':
+      g.beginPath(); g.arc(0, -24, 3.2, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
+      g.save(); g.translate(0, -24); g.rotate(0.22); g.fillStyle = '#1b1d1a'; g.fillRect(-0.7, -10, 1.4, 8); g.restore();
+      break;
+    case 'heavy':
+      barrel(0, -28, -40, 2.6);
+      g.fillStyle = '#383a35'; g.fillRect(-2, -41, 4, 2.2);
+      break;
+    case 'pulse':
+      g.strokeStyle = '#5d8aa0'; g.lineWidth = 0.8;
+      both(s => { g.beginPath(); g.moveTo(2.2 * s, -22); g.lineTo(1 * s, -32); g.stroke(); });
+      polyS(g, [[0, -38], [2, -35], [0, -32], [-2, -35]]); fillStroke(g, '#8fb8c9', '#2c444c', 0.4);
+      g.fillStyle = '#ebe2c8'; g.fillRect(-0.6, -35.6, 1.2, 1.2);
+      break;
+    case 'rail':
+      // twin rails along the nose with coil bands
+      both(s => { g.fillStyle = '#383a35'; g.fillRect(1.6 * s - 0.7, -44, 1.4, 22); });
+      g.fillStyle = '#5d8aa0'; for (let i = 0; i < 3; i++) g.fillRect(-2.8, -40 + i * 5.5, 5.6, 1.4);
+      g.fillStyle = '#8fb8c9'; g.fillRect(-0.5, -45, 1, 2);
+      break;
+  }
+}
+
+// What each weapon hangs on the jet. n: main stores still aboard (0-2).
+const MAIN_STORES = {
+  dumbfire: (g, n) => { if (n) both(s => vPod(g, 19.5 * s, 11)); },
+  seeker: (g, n) => { if (n >= 1) vSeeker(g, 19.5, 11); if (n >= 2) vSeeker(g, -19.5, 11); },
+  cluster: (g, n) => { if (n) both(s => vClusterPod(g, 19.5 * s, 11)); },
+  flak: g => both(s => vFlakPod(g, 19.5 * s, 11)),
+  micro: (g, n) => { if (n) both(s => vMicroBox(g, 19.5 * s, 11)); },
+  arc: g => both(s => vArcCoil(g, 19.5 * s, 10)),
+  drones: (g, n) => {
+    both(s => { g.fillStyle = '#383a35'; g.fillRect(19.5 * s - 1, 6, 2, 10); });
+    if (n) both(s => vDrone(g, 19.5 * s, 11, 0.62));
+  },
+};
+// n: special stores still aboard (0-2)
+const SPECIAL_STORES = {
+  bomblets: g => both(s => vBombletRack(g, 11.5 * s, 5)),
+  rockets: g => both(s => vRocketPod(g, 11.5 * s, 5)),
+  bombs: (g, n) => { if (n >= 1) vIronBomb(g, 11.5, 6, 0.62); if (n >= 2) vIronBomb(g, -11.5, 6, 0.62); },
+  jdam: (g, n) => { if (n >= 1) vJdam(g, 11.5, 6, 0.62); if (n >= 2) vJdam(g, -11.5, 6, 0.62); },
+  moab: g => vMoab(g, 0, 7, 0.9),
+  hammer: g => vCanister(g, 0, 7, 0.85),
+  emp: g => vEmpPod(g, 0, 8),
+};
+
+// st: how many stores are still on the jet ({ main: 0..2, special: 0..2 }),
+// or null for a full load.
+function drawShrikeLoaded(g, l, st) {
+  drawShrike(g);
+  drawGunMount(g, l.gun);
+  const mainN = st ? st.main : 2, specN = st ? st.special : 2;
+  MAIN_STORES[l.main](g, mainN);
+  if (specN) SPECIAL_STORES[l.special](g, specN);
+  if (l.flares) both(s => { g.beginPath(); g.roundRect(4.6 * s - 1.4, 21.5, 2.8, 4.6, 1); fillStroke(g, '#5c5d55', '#1b1d1a', 0.4); });
+  if (l.pdl) {
+    // the point-defence turret on the spine
+    g.beginPath(); g.arc(0, 15, 2.6, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
+    g.fillStyle = '#b8483a'; g.fillRect(-0.7, 12.4, 1.4, 1.6);
+  }
+}
+
+const LOADED_SPR = new Map();
+function playerSprite(p) {
+  const l = p.loadout;
+  if (!l) return SPR.player;
+  const m = p.main, md = m.def, s = p.special;
+  const mainN = md.stores === 'each' ? Math.min(2, m.ammo) : md.kind === 'drones' ? (m.drones || m.ammo <= 0 ? 0 : 2) : m.ammo > 0 ? 2 : 0;
+  const specN = s.def.stores === 'each' || s.def.kind === 'bomb' && !s.def.moab ? Math.min(2, s.ammo) : s.ammo > 0 ? 2 : 0;
+  const key = `${l.gun}|${l.main}|${l.special}|${mainN}|${specN}|${!!l.flares}|${!!l.pdl}`;
+  let spr = LOADED_SPR.get(key);
+  if (!spr) { spr = new PSprite(60, 82, g => drawShrikeLoaded(g, l, { main: mainN, special: specN })); LOADED_SPR.set(key, spr); }
+  return spr;
+}
+
+function buildWeaponSprites() {
+  const P = (w, h, fn, o) => new PSprite(w, h, fn, o);
+  SPR.glowC = glowSprite('143,184,201');
+  SPR.shell = P(10, 30, g => {
+    g.fillStyle = '#a3421f'; g.fillRect(-3, -14, 6, 28);
+    g.fillStyle = '#e08236'; g.fillRect(-3, -14, 6, 20);
+    g.fillStyle = '#efb055'; g.fillRect(-3, -14, 6, 12);
+    g.fillStyle = '#fff6d6'; g.fillRect(-2, -14, 4, 7);
+  }, { dither: 0 });
+  SPR.dTracer = P(6, 18, g => {
+    g.fillStyle = '#5d8aa0'; g.fillRect(-2, -9, 4, 18);
+    g.fillStyle = '#8fb8c9'; g.fillRect(-2, -9, 4, 11);
+    g.fillStyle = '#ebe2c8'; g.fillRect(-1, -9, 2, 6);
+  }, { outline: null, dither: 0 });
+  SPR.pRocket = P(10, 18, g => vRocket(g, 0, 0, 14, 3.4));
+  SPR.pSeeker = P(12, 22, g => vSeeker(g, 0, 0, 18, 3.2));
+  SPR.pMini = P(8, 14, g => vRocket(g, 0, 0, 11, 2.8, '#e3c24e'));
+  SPR.pMicro = P(8, 16, g => vSeeker(g, 0, 0, 13, 2.6));
+  SPR.pGRocket = P(10, 18, g => vRocket(g, 0, 0, 14, 3.4, '#b8483a'));
+  SPR.pFlak = P(10, 14, g => {
+    g.beginPath(); g.roundRect(-2.6, -5, 5.2, 10, 2.4); g.fillStyle = '#e08236'; g.fill();
+    g.fillStyle = '#efb055'; g.fillRect(-2, -5, 4, 6);
+    g.fillStyle = '#fff6d6'; g.fillRect(-1.2, -5, 2.4, 3);
+  }, { dither: 0 });
+  SPR.pJdam = P(16, 30, g => vJdam(g, 0, 0, 1.05));
+  SPR.sub = P(8, 10, g => vBomblet(g, 0, 0, 1.4));
+  SPR.bomblet = P(10, 14, g => vBomblet(g, 0, 0, 1.7));
+  SPR.ironBomb = P(16, 32, g => vIronBomb(g, 0, 0, 1.1));
+  SPR.moabBomb = P(22, 40, g => vMoab(g, 0, -1, 1.15));
+  SPR.canister = P(18, 36, g => vCanister(g, 0, 0, 1.1));
+  SPR.drone = P(26, 22, g => vDrone(g, 0, 0, 1.1));
+}
+
+// ---- hangar art --------------------------------------------------------------
+
+function tracerIcon(g, x, y, w) {
+  g.fillStyle = '#c75b26'; g.fillRect(x - w / 2, y - 10, w, 20);
+  g.fillStyle = '#efb055'; g.fillRect(x - w / 2, y - 10, w, 13);
+  g.fillStyle = '#fff6d6'; g.fillRect(x - w / 2, y - 10, w, 6);
+}
+function boltIcon(g, pts, w = 2.4) {
+  for (const [lw, c] of [[w + 2.4, '#5d8aa0'], [w, '#8fb8c9'], [Math.max(1, w - 1.4), '#fff6d6']]) {
+    g.strokeStyle = c; g.lineWidth = lw;
+    g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); g.stroke();
+  }
+}
+function burstIcon(g, x, y, r) {
+  g.fillStyle = '#e08236'; g.beginPath(); g.arc(x, y, r + 2, 0, TAU); g.fill();
+  g.fillStyle = '#efb055'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  g.fillStyle = '#fff6d6'; g.beginPath(); g.arc(x, y, r * 0.5, 0, TAU); g.fill();
+}
+
+const WEAPON_ICONS = {
+  single: g => { g.fillStyle = '#1b1d1a'; g.fillRect(-2, 4, 4, 12); tracerIcon(g, 0, -6, 4); },
+  double: g => { g.fillStyle = '#1b1d1a'; g.fillRect(-8, 4, 4, 12); g.fillRect(4, 4, 4, 12); tracerIcon(g, -6, -6, 4); tracerIcon(g, 6, -6, 4); },
+  auto: g => {
+    g.beginPath(); g.arc(-3, 10, 6, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
+    g.save(); g.translate(-3, 10); g.rotate(0.35); g.fillStyle = '#1b1d1a'; g.fillRect(-1.5, -14, 3, 10); g.restore();
+    g.save(); g.translate(3, -5); g.rotate(0.35); tracerIcon(g, 0, -2, 3.5); g.restore();
+    g.fillStyle = '#efb055';
+    for (const [x, y, w, h] of [[6, -16, 4, 1.5], [6, -16, 1.5, 4], [12, -16, 4, 1.5], [14.5, -16, 1.5, 4]]) g.fillRect(x, y, w, h);
+  },
+  heavy: g => {
+    g.fillStyle = '#1b1d1a'; g.fillRect(-3.5, 2, 7, 14); g.fillStyle = '#383a35'; g.fillRect(-5, 1, 10, 3);
+    g.beginPath(); g.roundRect(-4, -17, 8, 15, 3); fillStroke(g, '#e08236', '#5a2116', 1);
+    g.fillStyle = '#fff6d6'; g.fillRect(-2, -16, 4, 6);
+  },
+  pulse: g => {
+    g.fillStyle = '#5d8aa0'; g.fillRect(-4, -17, 8, 24);
+    g.fillStyle = '#8fb8c9'; g.fillRect(-2.5, -17, 5, 24);
+    g.fillStyle = '#ebe2c8'; g.fillRect(-1, -17, 2, 24);
+    polyS(g, [[0, 4], [6, 10], [0, 16], [-6, 10]]); fillStroke(g, '#8fb8c9', '#2c444c', 1);
+    g.fillStyle = '#ebe2c8'; g.fillRect(-1.5, 8.5, 3, 3);
+  },
+  rail: g => {
+    // a slug punching through two targets
+    for (const [x, y] of [[-7, -6], [7, -10]]) { g.beginPath(); g.arc(x, y, 4.5, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 1); }
+    g.fillStyle = '#5d8aa0'; g.fillRect(-2.5, -18, 5, 34);
+    g.fillStyle = '#ebe2c8'; g.fillRect(-1, -18, 2, 34);
+    g.fillStyle = '#383a35'; g.fillRect(-6, 8, 2, 9); g.fillRect(4, 8, 2, 9);
+    g.fillStyle = '#5d8aa0'; for (const y of [10, 14]) g.fillRect(-6, y, 12, 1.5);
+  },
+  dumbfire: g => {
+    for (const [x, y] of [[-6, 2], [6, -3]]) {
+      g.fillStyle = '#e08236'; g.beginPath(); g.arc(x, y + 13, 3, 0, TAU); g.fill();
+      g.fillStyle = '#efb055'; g.beginPath(); g.arc(x, y + 12, 1.6, 0, TAU); g.fill();
+      g.save(); g.translate(x, y); g.scale(1.25, 1.25); vRocket(g, 0, 0, 16, 3.6); g.restore();
+    }
+  },
+  seeker: g => {
+    g.strokeStyle = '#a09c8d'; g.lineWidth = 2; g.setLineDash([2, 2.5]);
+    g.beginPath(); g.moveTo(-12, 16); g.quadraticCurveTo(-10, -2, 2, -6); g.stroke(); g.setLineDash([]);
+    g.save(); g.translate(6, -8); g.rotate(1.0); g.scale(1.35, 1.35); vSeeker(g, 0, 0, 16, 3); g.restore();
+  },
+  cluster: g => {
+    for (const [a, x, y] of [[-0.45, -11, -2], [-0.2, -5, -9], [0, 0, -12], [0.2, 5, -9], [0.45, 11, -2]]) {
+      g.save(); g.translate(x, y + 6); g.rotate(a); vRocket(g, 0, 0, 11, 2.8, '#e3c24e'); g.restore();
+    }
+    g.beginPath(); g.roundRect(-4, 9, 8, 8, 2); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
+  },
+  flak: g => {
+    burstIcon(g, 5, -8, 5);
+    g.fillStyle = '#efb055';
+    for (let k = 0; k < 8; k++) { const a = k * TAU / 8; g.fillRect(5 + Math.cos(a) * 10 - 1, -8 + Math.sin(a) * 10 - 1, 2, 2); }
+    g.fillStyle = '#1b1d1a'; g.fillRect(-8, 2, 2.5, 13);
+    g.beginPath(); g.roundRect(-10, 10, 7, 8, 2); fillStroke(g, '#636e40', '#1b1d1a', 1);
+  },
+  micro: g => {
+    g.strokeStyle = '#a09c8d'; g.lineWidth = 1.6; g.setLineDash([2, 2]);
+    g.beginPath(); g.moveTo(-4, 16); g.quadraticCurveTo(-12, 2, -10, -10); g.stroke();
+    g.beginPath(); g.moveTo(4, 16); g.quadraticCurveTo(12, 2, 10, -10); g.stroke(); g.setLineDash([]);
+    for (const [x, a] of [[-10, -0.15], [10, 0.15]]) { g.save(); g.translate(x, -11); g.rotate(a); g.scale(1.1, 1.1); vSeeker(g, 0, 0, 12, 2.6); g.restore(); }
+    for (const x of [-10, 10]) { g.strokeStyle = '#b8483a'; g.lineWidth = 1.2; g.strokeRect(x - 4, -20, 8, 5); }
+  },
+  arc: g => {
+    for (const [x, y] of [[-10, -12], [9, -6], [-2, 6]]) { g.beginPath(); g.arc(x, y, 3.5, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 1); }
+    boltIcon(g, [[-2, 17], [1, 11], [-3, 8], [-2, 6], [3, 1], [6, -2], [9, -6], [3, -8], [-4, -10], [-10, -12]]);
+  },
+  drones: g => {
+    vDrone(g, -7, -4, 1.1); vDrone(g, 8, 4, 1.1);
+    tracerIcon(g, -7, -18, 2); g.save(); g.translate(8, -11); g.scale(1, 0.6); tracerIcon(g, 0, 0, 2); g.restore();
+  },
+  bomblets: g => {
+    for (const [x, y] of [[-9, -11], [3, -9], [-4, 0], [8, 2], [-1, 11]]) vBomblet(g, x, y, 1.6);
+  },
+  rockets: g => {
+    g.strokeStyle = '#b8483a'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(-14, -16); g.lineTo(-6, -8); g.moveTo(-6, -16); g.lineTo(-14, -8); g.stroke();
+    for (const x of [-4, 4]) { g.save(); g.translate(x, -2); g.scale(1.2, 1.2); vRocket(g, 0, 0, 13, 3.2, '#b8483a'); g.restore(); }
+    g.save(); g.translate(0, 14); g.scale(1.6, 0.8); vRocketPod(g, 0, 0); g.restore();
+  },
+  bombs: g => { g.save(); g.rotate(0.5); vIronBomb(g, -6, -2, 1.0); vIronBomb(g, 7, 4, 1.0); g.restore(); },
+  jdam: g => {
+    g.strokeStyle = '#a09c8d'; g.lineWidth = 2; g.setLineDash([2, 2.5]);
+    g.beginPath(); g.moveTo(-12, -16); g.quadraticCurveTo(-8, 4, 6, 8); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#efb055'; g.lineWidth = 1.5; g.strokeRect(5, 9, 10, 8);
+    g.save(); g.translate(-6, -6); g.rotate(-0.6); vJdam(g, 0, 0, 1.05); g.restore();
+  },
+  moab: g => { g.save(); g.rotate(0.55); vMoab(g, 0, -1, 1.05); g.restore(); },
+  hammer: g => {
+    g.save(); g.translate(-8, -4); g.rotate(0.3); vCanister(g, 0, 0, 0.85); g.restore();
+    for (const [x, y] of [[6, -14], [12, -6], [14, 4], [8, 12], [-2, 14]]) vBomblet(g, x, y, 1.3);
+    g.strokeStyle = '#efb055'; g.lineWidth = 1; g.setLineDash([1.5, 2]);
+    g.beginPath(); g.arc(-8, -4, 19, -1.2, 1.9); g.stroke(); g.setLineDash([]);
+  },
+  emp: g => {
+    for (const [r, c] of [[16, '#2c444c'], [12, '#5d8aa0'], [8, '#8fb8c9']]) { g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
+    boltIcon(g, [[-3, -9], [2, -2], [-2, 1], [3, 9]], 2);
+  },
+  flares: g => {
+    // a canister pod and a fan of burning flares
+    for (const [x, y, r] of [[-11, -8, 3.4], [-3, -14, 3.8], [7, -12, 3.2], [13, -4, 2.8], [-14, 2, 2.6]]) {
+      g.fillStyle = '#e08236'; g.beginPath(); g.arc(x, y, r + 1.6, 0, TAU); g.fill();
+      g.fillStyle = '#fff6d6'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    }
+    g.beginPath(); g.roundRect(-5, 4, 10, 13, 2); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
+    g.fillStyle = '#1b1d1a'; for (const x of [-2.5, 0, 2.5]) g.fillRect(x - 0.8, 5, 1.6, 4);
+    g.fillStyle = '#c79a2e'; g.fillRect(-5, 12, 10, 1.6);
+  },
+  firesup: g => {
+    // an extinguisher bottle with a spray of foam
+    for (const [x, y, r] of [[-9, -12, 4], [-3, -15, 3.4], [-12, -5, 3], [-6, -8, 2.6]]) {
+      g.fillStyle = '#a09c8d'; g.beginPath(); g.arc(x, y, r + 1, 0, TAU); g.fill();
+      g.fillStyle = '#ebe2c8'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    }
+    g.beginPath(); g.roundRect(0, -6, 10, 22, 4); fillStroke(g, '#b8483a', '#5a2116', 1);
+    g.fillStyle = '#1b1d1a'; g.fillRect(2, -10, 6, 4); g.fillRect(-2, -9, 5, 2);
+    g.fillStyle = '#ebe2c8'; g.fillRect(2, 2, 6, 5);
+  },
+  pdl: g => {
+    // a turret snapping a missile out of the air
+    g.save(); g.translate(9, -9); g.rotate(2.4); vSeeker(g, 0, 0, 14, 3); g.restore();
+    burstIcon(g, 6, -6, 3);
+    g.strokeStyle = '#b8483a'; g.lineWidth = 3; g.beginPath(); g.moveTo(-6, 8); g.lineTo(5, -5); g.stroke();
+    g.strokeStyle = '#fff6d6'; g.lineWidth = 1; g.beginPath(); g.moveTo(-6, 8); g.lineTo(5, -5); g.stroke();
+    g.beginPath(); g.arc(-8, 11, 6, Math.PI, TAU); g.lineTo(-2, 16); g.lineTo(-14, 16); g.closePath(); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
+  },
+};
+
+function drawWeaponIcon(c, id) {
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, c.width, c.height);
+  g.save(); g.translate(c.width / 2, c.height / 2); g.lineJoin = 'round'; g.lineCap = 'round';
+  WEAPON_ICONS[id](g);
+  g.restore();
+  pixelize(g, c.width, c.height, { alpha: 100, dither: 6, outline: PC.ink });
+}
+
+// The jet on the hangar floor with the chosen loadout bolted on.
+function drawHangarJet(c, l) {
+  const w = 150, h = 190;
+  c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const R = makeRng(77);
+  g.fillStyle = '#2e302b'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 44) for (let x = 0; x < w; x += 50) {
+    const v = R.range(-0.06, 0.06);
+    g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v * 1.5})`;
+    g.fillRect(x, y, 50, 44);
+  }
+  g.fillStyle = 'rgba(0,0,0,0.5)';
+  for (let x = 0; x < w; x += 50) g.fillRect(x, 0, 1, h);
+  for (let y = 0; y < h; y += 44) g.fillRect(0, y, w, 1);
+  for (let i = 0; i < 6; i++) {
+    const x = R() * w, y = R() * h, r = R.range(8, 22);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(14,15,13,0.45)'); gr.addColorStop(1, 'rgba(14,15,13,0)');
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // parking box and hazard stripes
+  g.strokeStyle = 'rgba(199,154,46,0.8)'; g.lineWidth = 2; g.setLineDash([6, 4]);
+  g.strokeRect(9, 12, w - 18, h - 24); g.setLineDash([]);
+  g.save(); g.beginPath(); g.rect(9, 4, w - 18, 6); g.clip();
+  for (let x = 0; x < w + 10; x += 8) {
+    g.fillStyle = '#8e2b26';
+    g.beginPath(); g.moveTo(x, 10); g.lineTo(x + 4, 10); g.lineTo(x + 10, 4); g.lineTo(x + 6, 4); g.fill();
+  }
+  g.restore();
+  const lg = g.createRadialGradient(w / 2, h * 0.42, 10, w / 2, h * 0.5, w * 0.8);
+  lg.addColorStop(0, 'rgba(255,220,160,0.12)'); lg.addColorStop(1, 'rgba(0,0,0,0.35)');
+  g.fillStyle = lg; g.fillRect(0, 0, w, h);
+  pixelize(g, w, h, { dither: 14 });
+  Font.draw(g, 'K-01', w / 2, h - 23, '#c79a2e', { align: 'center' });
+
+  const j = document.createElement('canvas');
+  j.width = w; j.height = h;
+  const jg = j.getContext('2d', { willReadFrequently: true });
+  jg.translate(w / 2, 99); jg.scale(2, 2);
+  jg.lineJoin = 'round'; jg.lineCap = 'round';
+  drawShrikeLoaded(jg, l, null);
+  pixelize(jg, w, h, { alpha: 110, dither: 8, outline: PC.ink });
+  g.globalAlpha = 0.5; g.drawImage(silhouette(j, '#000000'), 5, 7); g.globalAlpha = 1;
+  g.drawImage(j, 0, 0);
+}

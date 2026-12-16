@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stormwake</title>
+<meta name="claude:search" content="Stormwake is a top-down vertical scrolling shoot-em-up proof of concept with a 90s DOS look: dithered pixel art on a grimy limited palette, bitmap-font HUD and optional CRT scanlines. A linear campaign told through cutscenes on the menu screen (large speaker portraits and a regional war map of the Merrow-Kessel theater), plus a freeplay mode for any mission and weapon. Between missions you pick a loadout in the hangar (five guns with heat, air-to-air missiles, bombs) and launch a sortie. Operation Saltline flies over a scrolling sea, coastline, farmland, fuel depot and airfield with a destroyer set piece and a gunship boss; Operation Anvil crosses dry highlands, a dam and reservoir, a heavy tank laager and a rail yard, with armored supply transports that drop ammo and an armored train boss; Operation Crucible burns an industrial town in chain reactions while an enemy ace makes flybys before a VTOL duel. Radio briefings with portraits, objectives and a debrief with persistent credits, in the vein of classic arcade and DOS-era shmups.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============================== HUB ============================== -->
+<section id="hub" class="screen active" aria-label="Squadron hub">
+  <canvas id="hub-bg" aria-hidden="true"></canvas>
+  <div class="hub-ui">
+    <header class="hub-top">
+      <div class="brand">
+        <h1>Stormwake</h1>
+        <p>Kestrel Squadron · Harrow Field</p>
+      </div>
+      <div class="chips">
+        <button id="btn-files" class="chip icon-btn" type="button" aria-label="Pilot files: switch save file or reset progress"><span>Pilot file</span><b id="file-label">1 of 3</b></button>
+        <div class="chip"><span>Credits</span><b id="hub-credits">0</b></div>
+        <div class="chip"><span>Sorties flown</span><b id="hub-sorties">0</b></div>
+        <div class="chip"><span>Best score</span><b id="hub-best">0</b></div>
+        <button id="btn-mute" class="chip icon-btn" type="button" aria-label="Toggle sound"><span>Sound</span><b id="mute-label">On</b></button>
+        <button id="btn-crt" class="chip icon-btn" type="button" aria-label="Toggle scanlines"><span>Scanlines</span><b id="crt-label">On</b></button>
+      </div>
+    </header>
+
+    <main class="hub-main">
+      <article class="brief">
+        <div class="ops modes" id="modes" role="tablist" aria-label="Game mode">
+          <button type="button" role="tab" data-mode="campaign" aria-selected="true"><small>The story</small><b>Campaign</b></button>
+          <button type="button" role="tab" data-mode="freeplay" aria-selected="false"><small>Any mission or weapon</small><b>Freeplay</b></button>
+        </div>
+        <div class="track" id="track"></div>
+        <p class="kicker" id="brief-kicker">Act I · Mission 1</p>
+        <h2 id="brief-title">Operation Saltline</h2>
+        <p class="where" id="brief-where"></p>
+        <p class="op-note" id="brief-note" hidden></p>
+        <p class="story" id="brief-story"></p>
+        <ul class="objectives" id="brief-objs"></ul>
+        <p class="loadout" id="brief-loadout"><span>Loadout</span> <b id="hub-loadout">Double gun</b></p>
+        <div class="diff-pick" id="brief-diff">
+          <span class="diff-label" id="diff-label">Difficulty</span>
+          <div class="diff-opts" id="diff-opts" role="group" aria-labelledby="diff-label"></div>
+          <small id="diff-note"></small>
+        </div>
+        <div class="brief-actions">
+          <button id="btn-sortie" class="launch" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 2-7 2-3 9-3-9-7-2 7-2z"/></svg>
+            <span id="sortie-label">Next sortie</span>
+          </button>
+          <button id="btn-scene" class="ghost" type="button">Replay briefing</button>
+          <button id="btn-restart" class="ghost" type="button" hidden>Restart campaign</button>
+        </div>
+        <p class="hint" id="brief-hint">Guns: Space, Z or left click. Missiles: X or right click. Bombs: C or middle click. Gamepad and touch work too.</p>
+      </article>
+
+      <nav class="facilities" aria-label="Base facilities">
+        <button id="btn-hangar" class="fac" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.5-.6-.6-2.5z"/></svg>
+          <span><b>Hangar</b><small id="hangar-sub">Choose your weapons</small></span><em class="go">Open</em>
+        </button>
+        <button id="btn-shop" class="fac" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>
+          <span><b>Quartermaster</b><small id="shop-sub">Spend your credits</small></span><em id="shop-go">Open</em>
+        </button>
+      </nav>
+    </main>
+  </div>
+</section>
+
+<!-- ============================== HANGAR ============================== -->
+<section id="hangar" class="screen" aria-label="Hangar">
+  <div class="hangar-wrap">
+    <header class="hangar-top">
+      <div>
+        <p class="kicker" id="hangar-kicker">Harrow Field · Hangar 2 · <span id="hangar-op">Operation Saltline</span></p>
+        <p class="kicker" id="hangar-vkicker" hidden>Harrow Field · Flight simulator · Trial loadout</p>
+        <h2 id="hangar-title">Hangar</h2>
+        <p class="muted" id="hangar-desc">Arm Kestrel One: one weapon from each rack. Missiles and bombs are limited per sortie. Your choice is saved as you go.</p>
+      </div>
+      <div class="hangar-actions">
+        <button id="btn-hangar-back" class="ghost" type="button">Back to hub</button>
+        <button id="btn-hangar-shop" class="ghost" type="button">Quartermaster</button>
+        <button id="btn-hangar-virtual" class="ghost vbtn" type="button">Virtual sortie</button>
+        <button id="btn-hangar-launch" class="launch" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 2-7 2-3 9-3-9-7-2 7-2z"/></svg>
+          <span id="hangar-launch-text">Next sortie</span>
+        </button>
+      </div>
+    </header>
+    <div class="hangar-main">
+      <figure class="bay">
+        <canvas id="hangar-jet" width="150" height="190" role="img" aria-label="Your Shrike with the selected weapons fitted"></canvas>
+        <figcaption><span>VK-3 Shrike · K-01</span><b id="bay-loadout"></b></figcaption>
+      </figure>
+      <div class="racks" id="racks"></div>
+      <aside class="detail" id="wdetail" aria-live="polite"></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== QUARTERMASTER ============================== -->
+<!-- toasts sit outside the screens so they show on any of them -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<section id="files" class="screen" aria-label="Pilot files">
+  <div class="hangar-wrap">
+    <header class="hangar-top">
+      <div>
+        <p class="kicker">Harrow Field · Records</p>
+        <h2>Pilot files</h2>
+        <p class="muted">Three separate saves. Each keeps its own campaign, credits, purchases, loadouts, difficulty and freeplay setup. Sound and scanline settings are shared.</p>
+      </div>
+      <div class="hangar-actions">
+        <button id="btn-files-back" class="ghost" type="button">Back to hub</button>
+      </div>
+    </header>
+    <div class="files" id="files-list" role="list"></div>
+  </div>
+</section>
+
+<section id="shop" class="screen" aria-label="Quartermaster">
+  <div class="hangar-wrap">
+    <header class="hangar-top">
+      <div>
+        <p class="kicker">Harrow Field · Stores</p>
+        <h2>Quartermaster</h2>
+        <p class="muted" id="shop-desc">Bram's stores. New weapons and systems for Kestrel One, paid for with combat pay. Bought once, yours for the rest of the campaign.</p>
+      </div>
+      <div class="hangar-actions">
+        <div class="chip"><span>Credits</span><b id="shop-credits">0</b></div>
+        <button id="btn-shop-back" class="ghost" type="button">Back to hub</button>
+        <button id="btn-shop-hangar" class="ghost" type="button">Hangar</button>
+      </div>
+    </header>
+    <div class="shop-main">
+      <div class="stock-groups" id="stock"></div>
+      <aside class="detail" id="sdetail" aria-live="polite"></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== SCENE ============================== -->
+<section id="scene" class="screen" aria-label="Briefing scene">
+  <div class="scene-wrap">
+    <header class="scene-top" id="scene-top">
+      <p class="kicker" id="scene-kicker">Prologue</p>
+      <div class="scene-ctl">
+        <span id="scene-prog">1/1</span>
+        <button id="btn-scene-skip" class="ghost" type="button">Skip <span aria-hidden="true">&#9654;&#9654;</span></button>
+      </div>
+    </header>
+    <div class="scene-stage" id="scene-stage">
+      <canvas id="scene-canvas" role="img" aria-label="Scene"></canvas>
+    </div>
+    <div class="scene-box" id="scene-box">
+      <img id="scene-face" alt="" hidden>
+      <div class="scene-say">
+        <cite id="scene-who" hidden></cite>
+        <p id="scene-text" aria-hidden="true"></p>
+        <p id="scene-sr" class="sr-only" aria-live="polite"></p>
+      </div>
+      <div class="scene-next" id="scene-next" aria-hidden="true"><span>&#9654;</span> Click or Space</div>
+      <div class="scene-end" id="scene-end">
+        <button id="btn-scene-launch" class="launch" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 2-7 2-3 9-3-9-7-2 7-2z"/></svg>
+          Launch sortie
+        </button>
+        <button id="btn-scene-hangar" class="ghost" type="button">Hangar</button>
+        <button id="btn-scene-base" class="ghost" type="button">Back to base</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== GAME ============================== -->
+<section id="game" class="screen" aria-label="Sortie">
+  <aside class="side left">
+    <div class="panel">
+      <p class="kicker" id="side-op">Operation Saltline</p>
+      <h3 id="side-sortie">Sortie 1</h3>
+      <p class="muted">Kestrel One · VK-3 Shrike</p>
+      <p class="muted loadout-side" id="side-loadout"></p>
+    </div>
+    <div class="panel">
+      <h4>Objectives</h4>
+      <ul id="obj-list" class="obj-list"></ul>
+    </div>
+    <div class="panel controls">
+      <h4>Controls</h4>
+      <dl>
+        <dt>Move</dt><dd>WASD, arrows or mouse</dd>
+        <dt>Guns</dt><dd>Space, Z, J or left click</dd>
+        <dt>Missiles</dt><dd>X, K or right click</dd>
+        <dt>Bombs</dt><dd>C, L or middle click</dd>
+        <dt>Flares</dt><dd>F or Shift</dd>
+        <dt>Repair kit</dt><dd>R, once fitted</dd>
+        <dt>Pause</dt><dd>Esc or P</dd>
+        <dt>Sound</dt><dd>M</dd>
+        <dt>Scanlines</dt><dd>V</dd>
+      </dl>
+    </div>
+  </aside>
+
+  <div class="stage">
+    <canvas id="game-canvas"></canvas>
+    <div id="pause" class="overlay" hidden>
+      <div class="card">
+        <h2>Paused</h2>
+        <button id="btn-resume" class="launch" type="button">Resume</button>
+        <button id="btn-abort" class="ghost" type="button">Abort sortie</button>
+        <p class="muted" id="abort-note">Aborting returns to Harrow Field without pay.</p>
+      </div>
+    </div>
+  </div>
+
+  <aside class="side right">
+    <div class="panel radio">
+      <h4>Radio log</h4>
+      <ol id="radio-log"></ol>
+    </div>
+  </aside>
+</section>
+
+<!-- ============================== DEBRIEF ============================== -->
+<section id="debrief" class="screen" aria-label="Debrief">
+  <div class="debrief-wrap">
+    <article class="report">
+      <p class="kicker" id="db-kicker">Operation Saltline · Sortie 1</p>
+      <h2 id="db-title">Mission complete</h2>
+      <div class="db-camp" id="db-camp" hidden></div>
+      <div class="stats" id="db-stats"></div>
+      <div class="cols">
+        <div>
+          <h4>Objectives</h4>
+          <ul class="obj-list" id="db-objs"></ul>
+        </div>
+        <div>
+          <h4>Pay</h4>
+          <dl class="pay" id="db-pay"></dl>
+        </div>
+      </div>
+      <blockquote class="quote">
+        <img id="db-face" alt="">
+        <div><cite id="db-who"></cite><p id="db-quote"></p></div>
+      </blockquote>
+      <button id="btn-return" class="launch" type="button">Return to Harrow Field</button>
+    </article>
+  </div>
+</section>
+
+<script src="js/util.js"></script>
+<script src="js/pixel.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/cast.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/weaponart.js"></script>
+<script src="js/friendly.js"></script>
+<script src="js/act1art.js"></script>
+<script src="js/night.js"></script>
+<script src="js/level.js"></script>
+<script src="js/anvil.js"></script>
+<script src="js/crucible.js"></script>
+<script src="js/holloway.js"></script>
+<script src="js/undertow.js"></script>
+<script src="js/greywater.js"></script>
+<script src="js/switchback.js"></script>
+<script src="js/lantern.js"></script>
+<script src="js/longguns.js"></script>
+<script src="js/highwater.js"></script>
+<script src="js/thunderhead.js"></script>
+<script src="js/tripwire.js"></script>
+<script src="js/breakthrough.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/virtual.js"></script>
+<script src="js/campaign.js"></script>
+<script src="js/upgrades.js"></script>
+<script src="js/warmap.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,418 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Cast: who talks on the radio and in scenes, and their portraits.
+// Each portrait is a bust painted with vector shapes on a 64-unit grid and
+// snapped to the palette, like the sprites. The same drawing serves three
+// sizes: 28px for the HUD radio, 48px for the hub and debrief, and 200px for
+// scenes, where it also has talking and blinking frames.
+// ---------------------------------------------------------------------------
+
+const CAST = {
+  control: { name: 'Harrow Control', role: 'Radio operator · Harrow Field', color: '#8fb8c9', bg: ['#38545a', '#131c22'], voice: 520 },
+  varga:   { name: 'Maj. Ilsa Varga', role: 'Commanding officer · Kestrel Squadron', color: '#efb055', bg: ['#5a2116', '#1b1d1a'], voice: 300 },
+  tinker:  { name: 'Lt. "Tinker" Osei', role: 'Pilot · Kestrel Squadron', color: '#8fbf5c', bg: ['#2c444c', '#131c22'], voice: 640 },
+  bram:    { name: 'Chief Bram', role: 'Crew chief · Hangar 2', color: '#e3c24e', bg: ['#664c34', '#2a2018'], voice: 210 },
+  enemy:   { name: 'Directorate intercept', role: '', color: '#c75b26', bg: ['#5a2116', '#0e0f0d'], voice: 260 },
+  ace:     { name: 'Capt. Dravik "Gyrfalcon"', role: 'Directorate ace', color: '#d3cbb4', bg: ['#3a1512', '#0e0f0d'], voice: 240 },
+  holm:    { name: 'Capt. Aurel Holm', role: 'Holloway reserve battalion', color: '#a09c8d', bg: ['#4c5433', '#1b1d1a'], voice: 180 },
+  sefa:    { name: 'Lt. Sefa Dunmore', role: '3rd Airborne', color: '#c79a2e', bg: ['#38545a', '#1b1d1a'], voice: 440 },
+  marrick: { name: 'Capt. Joss Marrick', role: '9th Field Engineers', color: '#d79a5a', bg: ['#5c4330', '#1b1d1a'], voice: 200 },
+};
+
+// Shared parts. Light comes from the upper left.
+const PA = {
+  body(g, col, rx = 27, ry = 18) { g.fillStyle = col; g.beginPath(); g.ellipse(32, 66, rx, ry, 0, Math.PI, TAU); g.fill(); },
+  neck(g, skin, shade, x = 27, w = 10) {
+    g.fillStyle = skin; g.fillRect(x, 37, w, 13);
+    g.fillStyle = shade; g.fillRect(x, 40, w, 3); g.fillRect(x + w - 3, 37, 3, 13);
+  },
+  head(g, skin, shade, rx = 11, ry = 13) {
+    g.fillStyle = skin;
+    g.beginPath(); g.ellipse(32 - rx, 31, 2.2, 3.4, 0, 0, TAU); g.ellipse(32 + rx, 31, 2.2, 3.4, 0, 0, TAU); g.fill();
+    g.fillStyle = shade;
+    g.beginPath(); g.ellipse(32 + rx, 31.5, 1, 2, 0, 0, TAU); g.fill();
+    g.fillStyle = skin;
+    g.beginPath(); g.ellipse(32, 30, rx, ry, 0, 0, TAU); g.fill();
+    g.fillStyle = shade;
+    g.beginPath(); g.ellipse(32 + rx * 0.5, 32, rx * 0.5, ry * 0.78, 0, -1.25, 1.55); g.fill();
+    g.beginPath(); g.ellipse(32, 41, rx * 0.55, 2, 0, 0, Math.PI); g.fill();
+  },
+  // tilt > 0 brings the inner end of the brows down (stern); < 0 lifts it
+  eyes(g, o, e) {
+    const y = e.y || 30, gap = e.gap || 4.7;
+    for (const s of [-1, 1]) {
+      const x = 32 + s * gap;
+      if (o.blink) {
+        g.fillStyle = e.lash || '#1b1d1a'; g.fillRect(x - 1.9, y - 0.1, 3.8, 0.9);
+      } else {
+        g.fillStyle = e.white || '#d3cbb4'; g.beginPath(); g.ellipse(x, y, 2.05, 1.3, 0, 0, TAU); g.fill();
+        g.fillStyle = e.iris || '#1b1d1a'; g.beginPath(); g.ellipse(x + 0.35, y + 0.1, 1, 1.2, 0, 0, TAU); g.fill();
+        g.fillStyle = e.lash || '#1b1d1a'; g.fillRect(x - 2.1, y - 1.45, 4.2, 0.7);
+        if (e.lid) { g.fillStyle = e.lid; g.fillRect(x - 2.1, y - 2.2, 4.2, 0.8); }
+      }
+      g.save(); g.translate(x, y - (e.browY || 3.2)); g.rotate(-s * (e.tilt || 0));
+      g.fillStyle = e.brow || '#1b1d1a'; g.fillRect(-2.5, -(e.browH || 1.1) / 2, 5, e.browH || 1.1);
+      g.restore();
+    }
+  },
+  nose(g, shade, y = 30, w = 1) {
+    g.fillStyle = shade;
+    g.beginPath(); g.moveTo(32.4, y + 0.5); g.lineTo(33.6 + w, y + 5.6); g.lineTo(31.2 - w * 0.4, y + 6); g.closePath(); g.fill();
+  },
+  mouth(g, o, m) {
+    const y = m.y || 38.4, w = m.w || 5;
+    if (o.talk) {
+      g.fillStyle = m.open || '#2a2018';
+      g.beginPath(); g.ellipse(32, y + 0.5, w / 2 - 0.3, 1.5, 0, 0, TAU); g.fill();
+      g.fillStyle = '#d3cbb4'; g.fillRect(30.6, y - 0.8, 2.8, 0.6);
+    } else {
+      const sm = m.smile || 0;
+      g.strokeStyle = m.lip || '#7e2f1b'; g.lineWidth = 0.95; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(32 - w / 2, y - sm); g.quadraticCurveTo(32, y + sm * 1.3, 32 + w / 2, y - sm); g.stroke();
+    }
+  },
+};
+
+const PORTRAIT_ART = {
+  // Major Varga: red peaked cap, grey-streaked hair in a bun, olive service
+  // tunic with shoulder boards and a ribbon bar. Stern.
+  varga(g, o) {
+    const skin = '#c4976f', shade = '#977650', hair = '#3b2418';
+    PA.body(g, '#4b5236', 28, 18);
+    g.fillStyle = '#b0915f'; g.beginPath(); g.moveTo(26, 47); g.lineTo(32, 58); g.lineTo(38, 47); g.closePath(); g.fill();
+    g.fillStyle = '#2a2018'; g.fillRect(31, 50, 2, 10); g.fillRect(30.5, 49, 3, 2);
+    g.fillStyle = '#3d4329';
+    for (const s of [-1, 1]) {
+      g.beginPath(); g.moveTo(32 + s * 6, 47); g.lineTo(32 + s * 1.5, 60); g.lineTo(32 + s * 5, 64); g.lineTo(32 + s * 13, 64); g.closePath(); g.fill();
+    }
+    g.fillStyle = '#3a1612'; g.fillRect(9, 51, 11, 3); g.fillRect(44, 51, 11, 3);
+    g.fillStyle = '#e3c24e'; g.fillRect(12, 51.5, 2, 2); g.fillRect(15.5, 51.5, 2, 2); g.fillRect(47, 51.5, 2, 2); g.fillRect(50.5, 51.5, 2, 2);
+    [['#8e2b26', 40], ['#5d8aa0', 42.5], ['#e3c24e', 45]].forEach(([col, x]) => { g.fillStyle = col; g.fillRect(x, 57, 2.4, 2); });
+    // hair behind the head and the bun at the nape
+    g.fillStyle = hair;
+    g.beginPath(); g.ellipse(32, 27, 13, 13, 0, Math.PI * 0.8, Math.PI * 2.2); g.fill();
+    g.beginPath(); g.ellipse(44, 33, 3.4, 3.6, 0, 0, TAU); g.fill();
+    PA.neck(g, skin, shade);
+    PA.head(g, skin, shade);
+    PA.eyes(g, o, { tilt: 0.2, brow: hair, browH: 1.2 });
+    PA.nose(g, shade);
+    g.strokeStyle = shade; g.lineWidth = 0.6;
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 3.4, 35); g.quadraticCurveTo(32 + s * 4.8, 37.5, 32 + s * 4, 40); g.stroke(); }
+    PA.mouth(g, o, { lip: '#7e2f1b', smile: -0.35, w: 4.6 });
+    // hair swept back under the cap, with a grey streak at the temple
+    g.fillStyle = hair;
+    g.beginPath(); g.moveTo(20.5, 30); g.quadraticCurveTo(20, 20, 27, 18.5); g.lineTo(24, 25); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(43.5, 30); g.quadraticCurveTo(44, 20, 37, 18.5); g.lineTo(40.5, 25); g.closePath(); g.fill();
+    g.fillStyle = '#a09c8d';
+    g.beginPath(); g.moveTo(21.2, 27); g.quadraticCurveTo(21, 21, 25.5, 19); g.lineTo(23.2, 23.5); g.closePath(); g.fill();
+    // peaked cap
+    g.fillStyle = '#6b1f1f'; g.beginPath(); g.ellipse(31, 16.5, 14.5, 5.8, -0.1, 0, TAU); g.fill();
+    g.fillStyle = '#8e2b26'; g.beginPath(); g.ellipse(28, 14.6, 8, 2.4, -0.1, 0, TAU); g.fill();
+    g.fillStyle = '#3a1612'; g.fillRect(19.5, 18, 25, 2.8);
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.ellipse(32, 20.8, 11.5, 2.4, 0.04, 0, Math.PI); g.fill();
+    g.fillStyle = '#e3c24e'; g.beginPath(); g.ellipse(31.5, 16.4, 2, 1.7, 0, 0, TAU); g.fill();
+    g.fillStyle = '#c79a2e'; g.fillRect(24, 18.6, 15, 0.8);
+  },
+
+  // Tinker: flight suit, rust scarf, short twists, a radar headset (she's on
+  // the scope until she has a jet again) and a plaster over her brow from
+  // punching out over Greywater. Grinning.
+  tinker(g, o) {
+    const skin = '#6b4a30', shade = '#4f3b2a';
+    PA.body(g, '#56603a', 27, 18);
+    g.fillStyle = '#424f2e';
+    g.beginPath(); g.moveTo(24, 47); g.lineTo(30, 52); g.lineTo(22, 55); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(40, 47); g.lineTo(34, 52); g.lineTo(42, 55); g.closePath(); g.fill();
+    g.fillStyle = '#2a2018'; g.fillRect(31.5, 51, 1, 13);
+    g.fillStyle = '#88867b'; g.fillRect(31, 52, 2, 2);
+    // kestrel patch on the shoulder
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.arc(15.5, 57, 3.6, 0, TAU); g.fill();
+    g.fillStyle = '#e3c24e'; g.beginPath(); g.moveTo(12.8, 56.4); g.lineTo(15.5, 58); g.lineTo(18.2, 56.4); g.lineTo(15.5, 57.2); g.closePath(); g.fill();
+    g.fillRect(15, 55, 1, 3.5);
+    PA.neck(g, skin, shade);
+    // scarf
+    g.fillStyle = '#a3421f'; g.beginPath(); g.moveTo(34, 47); g.lineTo(40, 48); g.lineTo(38, 58); g.lineTo(35, 57); g.closePath(); g.fill();
+    g.fillStyle = '#c75b26'; g.beginPath(); g.ellipse(32, 47.5, 9.5, 3.4, 0, 0, TAU); g.fill();
+    g.fillStyle = '#e08236'; g.fillRect(25, 46, 8, 1);
+    PA.head(g, skin, shade, 10.6, 12.8);
+    PA.eyes(g, o, { tilt: -0.14, white: '#ebe2c8', brow: '#0e0f0d', browY: 3.5 });
+    if (!o.blink) { g.fillStyle = '#0e0f0d'; g.fillRect(24.6, 28.2, 1.2, 0.8); g.fillRect(38.2, 28.2, 1.2, 0.8); }
+    PA.nose(g, shade, 30, 1.4);
+    PA.mouth(g, o, { lip: '#2a2018', smile: 0.85, w: 5.6, y: 38.2 });
+    if (!o.talk) { g.fillStyle = '#d3cbb4'; g.fillRect(30.3, 38.1, 3.4, 0.6); }
+    // short twists, gathered into a puff on top
+    g.fillStyle = '#0e0f0d';
+    g.beginPath(); g.arc(36.5, 10.5, 5, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(32, 22, 12.4, 8.8, 0, Math.PI * 0.92, Math.PI * 2.08); g.fill();
+    for (const [x, y, r] of [[21.5, 24, 2.4], [24, 18.6, 2.6], [28.5, 15.6, 2.7], [33.5, 15, 2.8], [38.5, 16.4, 2.6], [42.3, 20.4, 2.4], [43, 25, 2]]) {
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    }
+    g.fillStyle = '#292b27';
+    for (const [x, y] of [[24, 17.8], [28.6, 14.6], [33.4, 14], [38, 15.4]]) g.fillRect(x - 0.6, y - 0.6, 1.4, 1);
+    // plaster across the brow
+    g.save(); g.translate(37.6, 24.6); g.rotate(-0.4);
+    g.fillStyle = '#d3cbb4'; g.fillRect(-4, -1.2, 8, 2.4);
+    g.fillStyle = '#a09c8d'; g.fillRect(-1.2, -1.2, 2.4, 2.4);
+    g.restore();
+    // headset: band, cup over her right ear, boom mic
+    g.strokeStyle = '#383a35'; g.lineWidth = 1.3;
+    g.beginPath(); g.arc(32, 29, 13.2, Math.PI * 1.06, Math.PI * 1.94); g.stroke();
+    g.fillStyle = '#292b27'; g.beginPath(); g.roundRect(17.6, 26, 5, 9, 1.6); g.fill();
+    g.fillStyle = '#494b44'; g.fillRect(18.4, 27, 1.2, 6);
+    g.strokeStyle = '#292b27'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(20, 34.5); g.quadraticCurveTo(21, 40, 26.6, 39.6); g.stroke();
+    g.fillStyle = '#383a35'; g.fillRect(26.4, 38.8, 2.2, 1.6);
+    g.fillStyle = '#e3c24e'; g.fillRect(42.6, 34.2, 1.1, 1.1);
+  },
+
+  // Chief Bram: broad, bald, big grey beard, welding goggles pushed up,
+  // faded overalls over a grey undershirt, a smear of grease.
+  bram(g, o) {
+    const skin = '#b88a66', shade = '#977650';
+    PA.body(g, '#2c444c', 31, 19);
+    g.fillStyle = '#88867b'; g.beginPath(); g.ellipse(32, 49, 10, 4.5, 0, 0, TAU); g.fill();
+    g.fillStyle = '#38545a'; g.fillRect(22, 54, 20, 12);
+    g.fillStyle = '#2c444c';
+    g.beginPath(); g.moveTo(15, 50); g.lineTo(20, 49); g.lineTo(25, 56); g.lineTo(21, 57); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(49, 50); g.lineTo(44, 49); g.lineTo(39, 56); g.lineTo(43, 57); g.closePath(); g.fill();
+    g.fillStyle = '#c79a2e'; g.beginPath(); g.arc(23.5, 56.5, 1.2, 0, TAU); g.arc(40.5, 56.5, 1.2, 0, TAU); g.fill();
+    g.fillStyle = '#8e2b26'; g.fillRect(36, 59, 3, 5);
+    PA.neck(g, skin, shade, 25, 14);
+    PA.head(g, skin, shade, 12, 13);
+    // grey fringe above the ears
+    g.fillStyle = '#88867b';
+    g.beginPath(); g.ellipse(21, 27, 2.4, 4.6, 0.2, 0, TAU); g.ellipse(43, 27, 2.4, 4.6, -0.2, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(184,72,58,0.35)';
+    g.beginPath(); g.ellipse(26, 34, 3, 2, 0, 0, TAU); g.ellipse(38, 34, 3, 2, 0, 0, TAU); g.fill();
+    PA.eyes(g, o, { tilt: 0.06, brow: '#a09c8d', browH: 1.8, browY: 3.4, lid: shade, gap: 5 });
+    g.fillStyle = shade; g.beginPath(); g.ellipse(32.6, 34, 2.8, 2.3, 0, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(184,72,58,0.4)'; g.beginPath(); g.ellipse(32.2, 33.6, 2, 1.6, 0, 0, TAU); g.fill();
+    // beard and moustache
+    g.fillStyle = '#a09c8d';
+    g.beginPath();
+    g.moveTo(20.4, 31); g.quadraticCurveTo(20, 44, 26, 49); g.quadraticCurveTo(32, 53, 38, 49); g.quadraticCurveTo(44, 44, 43.6, 31);
+    g.quadraticCurveTo(41, 37, 37, 37.5); g.lineTo(27, 37.5); g.quadraticCurveTo(23, 37, 20.4, 31); g.fill();
+    g.fillStyle = '#88867b';
+    for (const [x, y] of [[24, 43], [29, 47], [35, 47], [40, 43], [27, 41], [37, 41]]) g.fillRect(x, y, 1, 2);
+    PA.mouth(g, o, { y: 39.6, w: 4.4, lip: '#3b2d21', open: '#1b1d1a' });
+    g.fillStyle = '#b9b3a0'; g.beginPath(); g.ellipse(32, 37.4, 5.8, 1.9, 0, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(41,43,39,0.55)'; g.beginPath(); g.ellipse(24.5, 36, 2, 1.1, -0.4, 0, TAU); g.fill();
+    // goggles pushed up on the forehead
+    g.fillStyle = '#292b27'; g.fillRect(20, 19.4, 24, 2.6);
+    for (const x of [27, 37]) {
+      g.fillStyle = '#5c5d55'; g.beginPath(); g.arc(x, 20.5, 3.5, 0, TAU); g.fill();
+      g.fillStyle = '#4a6769'; g.beginPath(); g.arc(x, 20.5, 2.4, 0, TAU); g.fill();
+      g.fillStyle = '#8fb8c9'; g.fillRect(x - 1.4, 19, 1.2, 1);
+    }
+  },
+
+  // Harrow Control: round glasses, neat side-parted hair, a big headset,
+  // khaki shirt and a dark tie.
+  control(g, o) {
+    const skin = '#b0835e', shade = '#8a6446';
+    PA.body(g, '#977650', 26, 18);
+    g.fillStyle = '#c4aa74';
+    g.beginPath(); g.moveTo(25, 47); g.lineTo(31, 52); g.lineTo(27, 55); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(39, 47); g.lineTo(33, 52); g.lineTo(37, 55); g.closePath(); g.fill();
+    g.fillStyle = '#5a2116'; g.fillRect(31, 51, 2, 13); g.fillRect(30.5, 50, 3, 2);
+    g.fillStyle = '#7d5f3f'; g.fillRect(40, 56, 6, 4);
+    g.fillStyle = '#c79a2e'; g.fillRect(12, 51, 6, 1.4);
+    PA.neck(g, skin, shade);
+    PA.head(g, skin, shade, 10.8, 12.8);
+    PA.eyes(g, o, { tilt: 0, brow: '#2a2018', white: '#d3cbb4' });
+    PA.nose(g, shade);
+    PA.mouth(g, o, { lip: '#7e2f1b', smile: 0.15, w: 4.4 });
+    g.strokeStyle = '#1b1d1a'; g.lineWidth = 0.8;
+    g.beginPath(); g.arc(27.3, 30, 3, 0, TAU); g.moveTo(39.7, 30); g.arc(36.7, 30, 3, 0, TAU); g.moveTo(30.3, 29.6); g.lineTo(33.7, 29.6); g.stroke();
+    g.fillStyle = 'rgba(143,184,201,0.3)'; g.beginPath(); g.arc(27.3, 30, 2.6, 0, TAU); g.arc(36.7, 30, 2.6, 0, TAU); g.fill();
+    g.fillStyle = '#ebe2c8'; g.fillRect(25.6, 28.4, 1.2, 0.8); g.fillRect(35, 28.4, 1.2, 0.8);
+    g.fillStyle = '#2a2018';
+    g.beginPath(); g.ellipse(32, 21.5, 11.6, 6.8, 0, Math.PI, TAU); g.fill();
+    g.beginPath(); g.moveTo(20.6, 22); g.quadraticCurveTo(24, 16, 36, 17.5); g.quadraticCurveTo(30, 19, 27, 23.5); g.closePath(); g.fill();
+    g.fillRect(20.6, 21, 2.6, 7); g.fillRect(40.8, 21, 2.6, 7);
+    g.fillStyle = '#3b2d21'; g.fillRect(26, 16, 1, 4);
+    g.strokeStyle = '#1b1d1a'; g.lineWidth = 2;
+    g.beginPath(); g.arc(32, 28, 13.8, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+    g.fillStyle = '#292b27';
+    g.beginPath(); g.roundRect(16.4, 25, 6, 10, 2); g.roundRect(41.6, 25, 6, 10, 2); g.fill();
+    g.fillStyle = '#494b44'; g.fillRect(17.4, 26.5, 1.4, 7); g.fillRect(42.6, 26.5, 1.4, 7);
+    g.strokeStyle = '#1b1d1a'; g.lineWidth = 1.1;
+    g.beginPath(); g.moveTo(19.5, 34.5); g.quadraticCurveTo(21, 41.5, 28.4, 40.4); g.stroke();
+    g.fillStyle = '#383a35'; g.fillRect(28, 39.6, 2.4, 1.8);
+  },
+
+  // Gyrfalcon: white scarf, flight helmet with the visor up and a red stripe,
+  // oxygen mask hanging loose, a scar.
+  ace(g, o) {
+    const skin = '#c9a88a', shade = '#a0806a';
+    PA.body(g, '#1b1d1a', 27, 18);
+    PA.neck(g, skin, shade);
+    PA.head(g, skin, shade);
+    g.fillStyle = '#d3cbb4'; g.beginPath(); g.ellipse(32, 50, 12, 5, 0, 0, TAU); g.fill();
+    g.fillRect(36, 50, 5, 10);
+    PA.eyes(g, o, { tilt: 0.24, white: '#b9b3a0', iris: '#38545a', brow: '#2a2018', lid: shade, y: 30.5 });
+    PA.nose(g, shade, 30.5);
+    PA.mouth(g, o, { lip: '#664c34', smile: -0.2, w: 4.4 });
+    g.fillStyle = '#2c2e29'; g.beginPath(); g.ellipse(32, 26, 14.5, 15, 0, Math.PI * 0.92, Math.PI * 2.08); g.fill();
+    g.fillRect(17, 25, 5, 15); g.fillRect(42, 25, 5, 15);
+    g.fillStyle = '#b8483a'; g.fillRect(30, 11, 4, 14);
+    g.fillStyle = '#c79a2e'; g.beginPath(); g.ellipse(32, 15, 10, 3, 0, 0, TAU); g.fill();
+    g.strokeStyle = '#8e2b26'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(38.5, 32); g.lineTo(41, 37.5); g.stroke();
+    g.fillStyle = '#383a35'; g.beginPath(); g.roundRect(39, 36, 8, 7, 2); g.fill();
+    g.strokeStyle = '#1b1d1a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(43, 43); g.quadraticCurveTo(46, 50, 41, 56); g.stroke();
+  },
+
+  // Captain Holm: a reservist old enough to have fought the last war. Steel
+  // brodie helmet with a yellow recognition stripe, walrus moustache, mud on
+  // his greatcoat, slate collar tabs.
+  holm(g, o) {
+    const skin = '#b88a66', shade = '#8a6446';
+    PA.body(g, '#5c5f4a', 29, 18);
+    g.fillStyle = '#4c5433';
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 4, 47); g.lineTo(32 + s * 12, 50); g.lineTo(32 + s * 9, 60); g.closePath(); g.fill(); }
+    g.fillStyle = '#2c444c'; g.fillRect(22, 48, 5, 3); g.fillRect(37, 48, 5, 3);
+    g.fillStyle = '#c79a2e'; g.fillRect(23.4, 48.8, 1.2, 1.2); g.fillRect(39.4, 48.8, 1.2, 1.2);
+    g.fillStyle = '#664c34'; g.beginPath(); g.ellipse(18, 60, 5, 3, 0.3, 0, TAU); g.fill();
+    g.fillStyle = '#7d5f3f'; g.fillRect(30.5, 53, 3, 3); g.fillRect(30.5, 59, 3, 3);
+    PA.neck(g, skin, shade, 26, 12);
+    PA.head(g, skin, shade, 11.4, 12.6);
+    g.strokeStyle = shade; g.lineWidth = 0.6;
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 6, 33); g.lineTo(32 + s * 8.5, 35); g.stroke(); }
+    PA.eyes(g, o, { tilt: 0.12, brow: '#88867b', browH: 1.6, lid: shade, y: 30.5 });
+    PA.nose(g, shade, 30.5, 1.6);
+    PA.mouth(g, o, { y: 39.6, w: 4.4, lip: '#5a2116' });
+    // walrus moustache
+    g.fillStyle = '#a09c8d';
+    g.beginPath(); g.moveTo(25.5, 39); g.quadraticCurveTo(28, 35.6, 32, 36.6); g.quadraticCurveTo(36, 35.6, 38.5, 39);
+    g.quadraticCurveTo(35, 38.4, 32, 39); g.quadraticCurveTo(29, 38.4, 25.5, 39); g.fill();
+    // chin strap
+    g.strokeStyle = '#3b2d21'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(21.5, 26); g.quadraticCurveTo(23, 41, 32, 43.5); g.quadraticCurveTo(41, 41, 42.5, 26); g.stroke();
+    // brodie helmet: a wide shallow dish with a stripe
+    g.fillStyle = '#3e3f39'; g.beginPath(); g.ellipse(32, 22.5, 18.5, 4.4, -0.05, 0, TAU); g.fill();
+    g.fillStyle = '#5c5f4a'; g.beginPath(); g.ellipse(32, 19.5, 12.5, 8, 0, Math.PI, TAU); g.fill();
+    g.fillStyle = '#4c5433'; g.fillRect(19.5, 19, 25, 2.4);
+    g.fillStyle = '#e3c24e'; g.fillRect(29.6, 11.8, 4.8, 9.4);
+    g.fillStyle = '#76804c'; g.beginPath(); g.ellipse(27, 15, 4, 2, -0.3, 0, TAU); g.fill();
+  },
+
+  // Lieutenant Dunmore: paratrooper's padded helmet with goggles, a field
+  // dressing on her cheek, smock collar, a jump-wing badge. Focused.
+  sefa(g, o) {
+    const skin = '#8a6446', shade = '#664c34';
+    PA.body(g, '#5a4a33', 27, 18);
+    g.fillStyle = '#4c5433';
+    for (const [x, y, r] of [[18, 56, 4], [26, 61, 3.4], [44, 55, 3.6], [38, 62, 3]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+    g.fillStyle = '#3b2d21'; g.fillRect(22, 47, 20, 3);
+    g.fillStyle = '#88867b'; g.fillRect(41, 54, 8, 2.4); g.fillStyle = '#e3c24e'; g.fillRect(44, 53.4, 2, 3.6);
+    PA.neck(g, skin, shade);
+    PA.head(g, skin, shade, 10.4, 12.6);
+    PA.eyes(g, o, { tilt: 0.1, brow: '#1b1d1a', white: '#ebe2c8', browY: 3.3 });
+    PA.nose(g, shade, 30, 1.1);
+    PA.mouth(g, o, { lip: '#4f3b2a', smile: 0.1, w: 4.6 });
+    g.fillStyle = '#d3cbb4'; g.fillRect(36.6, 33, 4, 3);
+    g.fillStyle = '#a09c8d'; g.fillRect(37.6, 33.8, 2, 1.4);
+    // padded jump helmet, ear flaps, chin cup
+    g.fillStyle = '#3e3f39';
+    g.beginPath(); g.ellipse(32, 23, 13.4, 11, 0, Math.PI * 0.94, Math.PI * 2.06); g.fill();
+    g.fillRect(18.8, 22, 4.4, 13); g.fillRect(40.8, 22, 4.4, 13);
+    g.fillStyle = '#4a4c46'; g.beginPath(); g.ellipse(27, 16, 5, 2.4, -0.3, 0, TAU); g.fill();
+    g.strokeStyle = '#2a2018'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(21, 34.5); g.quadraticCurveTo(24, 42.5, 32, 43.8); g.quadraticCurveTo(40, 42.5, 43, 34.5); g.stroke();
+    // goggles on the helmet brow
+    g.fillStyle = '#1b1d1a'; g.fillRect(20, 18.2, 24, 2.2);
+    for (const x of [27, 37]) {
+      g.fillStyle = '#5c5d55'; g.beginPath(); g.arc(x, 19.4, 3.2, 0, TAU); g.fill();
+      g.fillStyle = '#7b958c'; g.beginPath(); g.arc(x, 19.4, 2.1, 0, TAU); g.fill();
+    }
+  },
+
+  // Captain Marrick: broad and weathered, a khaki side cap tipped over one
+  // ear, stubble, a pencil behind the other ear and a coil of det cord over
+  // his shoulder. Cheerful about it.
+  marrick(g, o) {
+    const skin = '#c48b6a', shade = '#9a6a4c';
+    PA.body(g, '#6b5a40', 30, 18);
+    g.fillStyle = '#4f3b2a';
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 3, 47); g.lineTo(32 + s * 11, 49); g.lineTo(32 + s * 6, 58); g.closePath(); g.fill(); }
+    g.fillStyle = shade; g.beginPath(); g.moveTo(28.5, 47); g.lineTo(32, 54); g.lineTo(35.5, 47); g.closePath(); g.fill();
+    g.strokeStyle = '#c75b26'; g.lineWidth = 1.3;
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(46, 53 + k * 1.3, 6, 3.4, 0.5, 0, TAU); g.stroke(); }
+    g.fillStyle = '#2c444c'; g.fillRect(16, 50, 7, 3);
+    g.fillStyle = '#e3c24e'; g.fillRect(17, 50.8, 1.4, 1.4); g.fillRect(19.8, 50.8, 1.4, 1.4);
+    PA.neck(g, skin, shade, 25, 14);
+    PA.head(g, skin, shade, 12.2, 12.6);
+    g.fillStyle = 'rgba(59,45,33,0.45)';
+    g.beginPath(); g.ellipse(32, 38, 9.6, 5.8, 0, 0, Math.PI); g.fill();
+    PA.eyes(g, o, { tilt: -0.08, brow: '#3b2d21', browH: 1.5, y: 30.5 });
+    PA.nose(g, shade, 30.5, 1.8);
+    PA.mouth(g, o, { y: 39, w: 5.4, lip: '#5a2116', smile: 0.45 });
+    g.fillStyle = '#d8b090'; g.fillRect(35, 40.6, 0.9, 3);
+    // cropped hair at the sides, the cap over it
+    g.fillStyle = '#3b2d21'; g.fillRect(19.8, 23, 2.6, 8); g.fillRect(41.6, 23, 2.6, 8);
+    g.fillStyle = '#7d6a4c';
+    g.beginPath(); g.moveTo(18.5, 22.5); g.quadraticCurveTo(30, 11, 45.5, 18.5); g.lineTo(44.5, 23); g.quadraticCurveTo(31, 18, 19.5, 25.5); g.closePath(); g.fill();
+    g.fillStyle = '#5a4a33'; g.beginPath(); g.moveTo(19.5, 25.5); g.quadraticCurveTo(31, 18, 44.5, 23); g.lineTo(44.5, 21.4); g.quadraticCurveTo(31, 16.4, 19.2, 23.8); g.closePath(); g.fill();
+    g.fillStyle = '#c79a2e'; g.fillRect(24, 19, 2.4, 2.4);
+    // the pencil
+    g.save(); g.translate(44.5, 26.5); g.rotate(-0.9);
+    g.fillStyle = '#e3c24e'; g.fillRect(-4, -0.8, 8, 1.6); g.fillStyle = '#2a2018'; g.fillRect(4, -0.5, 1.4, 1);
+    g.restore();
+  },
+
+  // anonymous Directorate voice: gas mask
+  enemy(g) {
+    PA.body(g, '#262626', 27, 18);
+    g.fillStyle = '#717068'; g.fillRect(27, 40, 10, 10);
+    g.fillStyle = '#1a1a1a'; g.beginPath(); g.ellipse(32, 28, 13.5, 15, 0, 0, TAU); g.fill();
+    g.fillStyle = '#ff4a3a'; g.beginPath(); g.ellipse(27, 28, 3.5, 2.5, 0, 0, TAU); g.ellipse(37, 28, 3.5, 2.5, 0, 0, TAU); g.fill();
+    g.fillStyle = '#333'; g.beginPath(); g.arc(32, 37, 4, 0, TAU); g.fill();
+  },
+};
+
+// opts: bg (default true) paints the speaker's backdrop; talk / blink pick a frame.
+function drawPortrait(g, id, S, opts = {}) {
+  const c = CAST[id];
+  g.save();
+  g.scale(S / 64, S / 64);
+  if (opts.bg !== false) {
+    const bg = g.createLinearGradient(0, 0, 0, 64);
+    bg.addColorStop(0, c.bg[0]); bg.addColorStop(1, c.bg[1]);
+    g.fillStyle = bg; g.fillRect(0, 0, 64, 64);
+  }
+  g.lineJoin = 'round';
+  PORTRAIT_ART[id](g, opts);
+  g.restore();
+}
+
+// Portraits: a 48px set for the hub and debrief, a 28px set for the HUD radio.
+const PORTRAITS = {}, PORTRAITS_HUD = {};
+function buildPortraits() {
+  for (const id of Object.keys(CAST)) {
+    for (const [set, S] of [[PORTRAITS, 48], [PORTRAITS_HUD, 28]]) {
+      const c = document.createElement('canvas');
+      c.width = c.height = S;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      drawPortrait(g, id, S);
+      pixelize(g, S, S, { dither: 14 });
+      set[id] = c;
+    }
+  }
+}
+
+// Scene-sized busts on a transparent background, outlined, built on first use.
+// frame: 'base' | 'talk' | 'blink'
+const BIG_PORTRAIT = 200;
+const bigPortraits = {};
+function bigPortrait(id, frame = 'base') {
+  const key = id + ':' + frame;
+  if (!bigPortraits[key]) {
+    const S = BIG_PORTRAIT, c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    drawPortrait(g, id, S, { bg: false, talk: frame === 'talk', blink: frame === 'blink' });
+    pixelize(g, S, S, { dither: 12, alpha: 120, outline: PC.ink });
+    bigPortraits[key] = c;
+  }
+  return bigPortraits[key];
+}

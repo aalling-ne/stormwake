@@ -1,0 +1,450 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Game: one sortie. Owns the camera, all entity lists, the script, the radio,
+// collisions and the end-of-mission flow.
+// ---------------------------------------------------------------------------
+
+const SCROLL_SPEED = 72;     // px/s the ground moves past
+const SETPIECE_SCROLL = 14;  // while the Vigil holds station
+const BOSS_SCROLL = 30;
+const VTOL_SCROLL = 25;     // slower than this and the Shrikes hover (Game.vtol)
+const CHATTER_TTL = 5;       // seconds a chatter line may wait in the queue
+
+const Game = {
+  state: 'idle',             // idle | play | paused | dead | complete
+
+  start(sortie, missionId, difficulty = 'normal') {
+    const M = this.mission = MISSIONS[missionId] || MISSIONS.saltline;
+    this.sortie = sortie;
+    this.seed = (Date.now() ^ Math.imul(sortie, 7919)) >>> 0;
+    this.map = M.generate(this.seed);
+    Terrain.init(this.map);
+    const placed = M.place(this.map, this.seed);
+    this.ground = placed.filter(o => !o.friend);
+    this.friends = placed.filter(o => o.friend);
+    this.escorts = []; this.strikes = []; this.wing = null; this.lit = 0; this.lights = []; this.hazards = [];
+    this.vigil = this.ground.find(o => o.kind === 'destroyer');
+    this.train = null; this.ace = null; this.aceWarn = null;
+    this.objectives = buildObjectives(this.ground, M.objectives, this.friends);
+    // hazard pay: later acts pay more for the same objectives (campaign.js)
+    this.hazard = hazardPay(M.id);
+    for (const o of this.objectives) o.bonus = Math.round(o.bonus * this.hazard);
+    this.script = M.script(); this.scriptIdx = 0;
+    this.cam = 0; this.rcam = 0; this.t = 0;
+    this.scroll = SCROLL_SPEED; this.targetScroll = SCROLL_SPEED; this.vtol = 0;
+    this.loadout = Loadout.get();
+    // salvage contract (an airframe upgrade): more pay for every kill
+    this.salvage = frameVal(this.loadout.frame, 'salvage');
+    this.radar = frameVal(this.loadout.frame, 'radar') > 0;
+    this.aimList = [];
+    this.pBullets = []; this.eBullets = []; this.air = []; this.pickups = [];
+    this.pMissiles = []; this.bombs = []; this.beams = []; this.pOrd = []; this.zaps = [];
+    this.empT = 0; this.empFlash = 0;
+    this.player = makePlayer(this.loadout);
+    this.smokers = []; this.timers = []; this.heldWaves = [];
+    this.boss = null; this.setPiece = null;
+    this.stats = { score: 0, credits: 0, airKills: 0, groundKills: 0, shots: 0, hits: 0 };
+    this.radio = { queue: [], cur: null };
+    this.banner = null; this.notice = null;
+    this.flags = {};
+    // enemy fire rate, tuned per mission (both are 1 for now)
+    this.diff = M.diff;
+    // the difficulty setting scales the damage the player takes
+    this.difficulty = DIFFICULTY[difficulty] ? difficulty : 'normal';
+    this.dmgMul = DIFFICULTY[this.difficulty].dmg;
+    this.shakeAmt = 0; this.hurt = 0; this.whiteout = 0;
+    this.endT = 0; this.outcome = null; this.prevState = 'play';
+    this.dealt = null;   // the simulator's damage counter hooks in here
+    if (M.init) M.init(this);
+    FX.clear();
+    Input.hold();   // whatever was clicked to get here doesn't steer the jet
+    this.state = 'play';
+    Sfx.music(M.music || 'mission');
+  },
+
+  later(t, fn) { this.timers.push({ t, fn }); },
+  shake(a) { this.shakeAmt = Math.min(18, Math.max(this.shakeAmt, a)); },
+
+  // kind 'brief': mission talk from our side; jumps the queue and holds back
+  // new air waves while it plays. kind 'chatter': incidental, may play mid-
+  // fight, and is dropped if it waits too long to be relevant.
+  say(who, text, kind = 'chatter') {
+    const R = this.radio;
+    const msg = { who, text, kind, t: 0, age: 0, dur: 2.2 + text.length * 0.042 };
+    if (kind === 'brief') {
+      const i = R.queue.findIndex(m => m.kind !== 'brief');
+      if (i < 0) R.queue.push(msg); else R.queue.splice(i, 0, msg);
+    } else {
+      const chatter = R.queue.filter(m => m.kind !== 'brief');
+      if (chatter.length >= 3) R.queue.splice(R.queue.indexOf(chatter[0]), 1);
+      R.queue.push(msg);
+    }
+  },
+  briefActive() {
+    const R = this.radio;
+    return (R.cur && R.cur.kind === 'brief') || R.queue.some(m => m.kind === 'brief');
+  },
+  showBanner(title, sub, dur = 3, color) { this.banner = { title, sub, dur, t: 0, color }; },
+  showNotice(title, text, color) { this.notice = { title, text, color, t: 0, dur: 3.4 }; },
+
+  reward(x, y, score, credits) {
+    this.stats.score += score;
+    this.stats.credits += Math.round(credits * (this.salvage || 1));
+    scorePop(x, y - 12, '+' + score);
+  },
+
+  objectiveHit(tag) {
+    const ob = this.objectives.find(o => o.id === tag);
+    if (!ob) return;
+    ob.count++;
+    if (ob.count === ob.need) {
+      this.showNotice('OBJECTIVE COMPLETE', ob.label, PC.greenHi);
+      Sfx.pickup();
+    }
+    UI.updateObjectives(this);
+  },
+
+  runEvent(ev) {
+    if (ev.say) this.say(ev.say[0], ev.say[1], ev.say[2]);
+    if (ev.wave) runWave(ev.wave);
+    if (ev.banner) this.showBanner(this.mission.banner, `Sortie ${this.sortie}  ·  ${this.mission.sub}`, 3.4);
+    if (ev.boss) this.startBoss();
+    if (ev.fn) ev.fn(this);
+  },
+
+  // ---- the Vigil set piece ----
+  startSetPiece(o) {
+    this.setPiece = { o, t: 0 };
+    this.targetScroll = SETPIECE_SCROLL;
+    this.say('enemy', 'Vigil to all stations: we are under air attack! Gun crews, fire at will!', 'chatter');
+    this.later(12, () => { if (this.setPiece) runWave({ type: 'cross', left: chance(0.5), n: 4 }); });
+    this.later(24, () => { if (this.setPiece) runWave({ type: 'column', x: chance(0.5) ? 130 : 470, n: 4 }); });
+    this.later(28, () => { if (this.setPiece) this.say('control', "She's making smoke and turning for open sea! Finish her, Kestrel!", 'chatter'); });
+  },
+  endSetPiece(result) {
+    this.setPiece = null;
+    if (this.state === 'play') this.targetScroll = SCROLL_SPEED;
+    if (result === 'sunk') {
+      this.say('control', 'Vigil is going down! Good kill, Kestrel. Now push on for the coast.', 'brief');
+    } else {
+      this.say('control', 'Vigil is running for open water at flank speed. Let her go, Kestrel. Push on for the coast.', 'brief');
+      this.showNotice('OBJECTIVE FAILED', 'The Vigil escaped', PC.redHi);
+    }
+  },
+
+  startBoss() {
+    this.flags.bossAt = this.t;
+    Sfx.alarm(); Sfx.music('boss');
+    this.mission.startBoss(this);
+  },
+
+  // the mission is won; `win` overrides the mission's closing line
+  onBossKilled(win = this.mission.win) {
+    this.flags.bossDown = this.t;
+    this.outcome = 'win';
+    // the debrief follows the climb-out (see depart); this is only a backstop
+    this.state = 'complete'; this.endT = 14;
+    this.player.invuln = 99;
+    this.targetScroll = 110;
+    this.eBullets.length = 0;
+    for (const e of this.air) e.fireT = 99;
+    Sfx.music('victory');
+    const w = win;
+    this.say(w.who, w.text, 'brief');
+    this.later(1.6, () => this.showBanner('MISSION COMPLETE', w.sub, 4.5, PC.yellow));
+    this.later(1.6 + 4.5, () => this.depart());
+  },
+
+  // Once the closing banner has gone: you climb out off the top of the
+  // screen, and Tinker half a second behind you.
+  depart() {
+    const p = this.player, w = this.wing;
+    if (this.state !== 'complete' || !p.alive || p.departing) return;
+    p.departing = true; p.departT = 0;
+    Sfx.woosh();
+    if (w && w.state === 'form') this.later(0.5, () => { if (w.state === 'form') { w.state = 'depart'; Sfx.woosh(0.6); } });
+  },
+  // both away: the debrief comes up a moment later
+  departed() {
+    const p = this.player, w = this.wing;
+    return p.departing && p.y < -90 && !(w && (w.state === 'form' || w.state === 'depart'));
+  },
+
+  onPlayerDown() {
+    this.outcome = 'lost';
+    this.state = 'dead'; this.endT = 4.5;
+    this.radio.queue.length = 0;
+    this.radio.cur = null;
+    this.say('control', 'Kestrel One is down! Kestrel One, do you read?', 'brief');
+    this.later(0.9, () => this.showBanner('AIRCRAFT LOST', 'Search and rescue is inbound', 3.4, PC.redHi));
+    Sfx.music(null);
+  },
+
+  togglePause() {
+    if (this.state === 'paused') {
+      this.state = this.prevState; UI.showPause(false);
+      // no coasting on toward wherever the cursor was when you paused
+      if (Input.hold()) this.player.vx = this.player.vy = 0;
+    }
+    else if (this.state === 'play' || this.state === 'dead' || this.state === 'complete') {
+      this.prevState = this.state; this.state = 'paused'; UI.showPause(true);
+    }
+  },
+
+  abort() {
+    this.state = 'idle';
+    UI.showPause(false);
+    // leaving the simulator goes back to the virtual hangar
+    if (this.mission.virtual) UI.show('hangar');
+    else UI.show('hub');
+  },
+
+  finish() {
+    this.state = 'idle';
+    const won = this.outcome === 'win';
+    const objs = this.objectives.map(o => ({ label: o.label, done: o.count >= o.need, count: o.count, total: o.total, bonus: o.bonus, hidden: o.hidden }));
+    const bonus = objs.reduce((s, o) => s + (o.done ? o.bonus : 0), 0);
+    const armorBonus = won ? Math.round(this.player.armor * 3 * this.hazard) : 0;
+    // a lost aircraft is paid nothing: combat pay and bonuses are forfeit
+    UI.showDebrief({
+      won, sortie: this.sortie, mission: this.mission, difficulty: this.difficulty, mode: this.mode || 'campaign', stats: this.stats, objs, bonus, armorBonus,
+      total: won ? this.stats.credits + bonus + armorBonus : 0,
+      accuracy: this.stats.shots ? this.stats.hits / this.stats.shots : 0,
+      armor: this.player.armor,
+    });
+  },
+
+  // ------------------------------------------------------------------ update
+  update(dt) {
+    if (this.state === 'paused' || this.state === 'idle') return;
+    this.t += dt;
+    this.scroll = lerp(this.scroll, this.targetScroll, 1 - Math.exp(-0.9 * dt));
+    // ease into a hover as the ground slows to a stop, and back out again
+    this.vtol += clamp((this.targetScroll < VTOL_SCROLL ? 1 : 0) - this.vtol, -0.8 * dt, 0.8 * dt);
+    this.cam += this.scroll * dt;
+    // the ground only ever moves in whole game pixels
+    const rcam = Math.floor(this.cam * PX) / PX, camStep = rcam - this.rcam;
+    this.rcam = rcam;
+
+    while (this.scriptIdx < this.script.length && this.cam >= this.script[this.scriptIdx].d) {
+      const ev = this.script[this.scriptIdx++];
+      if (ev.wave && this.state !== 'play') continue;
+      if (ev.wave && this.briefActive()) { this.heldWaves.push(ev.wave); continue; }
+      this.runEvent(ev);
+    }
+    if (this.heldWaves.length && !this.briefActive() && this.state === 'play') {
+      this.heldWaves.forEach((w, i) => this.later(0.6 + i * 1.2, () => { if (this.state === 'play') runWave(w); }));
+      this.heldWaves.length = 0;
+    }
+    for (let i = this.timers.length - 1; i >= 0; i--) {
+      const tm = this.timers[i];
+      tm.t -= dt;
+      if (tm.t <= 0) { this.timers.splice(i, 1); tm.fn(); }
+    }
+
+    this.aimList = buildAimList();
+    updatePlayer(this.player, dt);
+    for (const e of this.air) updateAir(e, dt);
+    for (const o of this.ground) updateGround(o, dt);
+    updateAllies(dt);
+    this.lit = Math.max(0, this.lit - dt);
+    if (this.boss) updateBoss(this.boss, dt);
+    updatePlayerBullets(dt);
+    // missiles and bombs do half damage to bosses (weapons.js, onBoss)
+    viaRack('main', () => updatePlayerMissiles(dt));
+    viaRack('special', () => { updateOrdnance(dt); updateBombs(dt); });
+    updateBeams(dt);
+    updateEnemyBullets(dt);
+    updateEmp(dt);
+    if (this.mission.update) this.mission.update(this, dt);
+    this.collide();
+    updatePickups(dt);
+    this.updateSmokers(dt);
+    FX.update(dt, camStep);
+    if (this.setPiece) this.setPiece.t += dt;
+
+    this.air = this.air.filter(e => !e.dead);
+    if (this.ground.some(o => o.dead)) this.ground = this.ground.filter(o => !o.dead);
+
+    this.updateRadio(dt);
+    if (this.banner) { this.banner.t += dt; if (this.banner.t > this.banner.dur) this.banner = null; }
+    if (this.notice) { this.notice.t += dt; if (this.notice.t > this.notice.dur) this.notice = null; }
+
+    this.shakeAmt *= Math.exp(-7 * dt);
+    this.hurt = Math.max(0, this.hurt - dt * 2.5);
+    this.whiteout = Math.max(0, this.whiteout - dt * 0.9);
+
+    if (this.state === 'complete' && this.departed()) this.endT = Math.min(this.endT, 0.7);
+    if (this.state === 'dead' || this.state === 'complete') {
+      this.endT -= dt;
+      if (this.endT <= 0) this.finish();
+    }
+  },
+
+  updateRadio(dt) {
+    const R = this.radio;
+    for (let i = R.queue.length - 1; i >= 0; i--) {
+      const m = R.queue[i];
+      m.age += dt;
+      if (m.kind !== 'brief' && m.age > CHATTER_TTL) R.queue.splice(i, 1);
+    }
+    if (R.cur) {
+      R.cur.t += dt;
+      // a waiting briefing cuts a chatter line short once it has mostly played
+      const cut = R.cur.kind !== 'brief' && R.queue.length && R.queue[0].kind === 'brief' && R.cur.t > R.cur.dur * 0.6;
+      if (R.cur.t >= R.cur.dur || cut) R.cur = null;
+    }
+    if (!R.cur && R.queue.length) { R.cur = R.queue.shift(); R.cur.t = 0; Sfx.radio(); UI.logRadio(R.cur); }
+  },
+
+  updateSmokers(dt) {
+    for (let i = this.smokers.length - 1; i >= 0; i--) {
+      const s = this.smokers[i];
+      s.t -= dt; s.cd -= dt;
+      const sy = groundY(s.d);
+      if (s.cd <= 0) {
+        s.cd = s.rate;
+        if (sy > -40 && sy < H + 40) {
+          smokePuff(s.x + rand(-4, 4), sy, s.size * rand(0.8, 1.3), { alpha: 0.5 * clamp(s.t / 2, 0.15, 1) });
+          if (s.t > 3 && chance(0.5)) FX.add({ kind: 'glow', spr: SPR.glowO, x: s.x + rand(-6, 6), y: sy + rand(-6, 6), size: rand(4, 9), life: 0.3, alpha: 0.8, ground: true, layer: 'low' });
+        }
+      }
+      if (s.t <= 0 || sy > H + 60) this.smokers.splice(i, 1);
+    }
+  },
+
+  // Ground targets a round can hit this frame, small ones before buildings
+  // (so a gun pit beside a hangar still takes the hit).
+  shotTargets() {
+    const t = this.ground.filter(o => o.active && !o.dead && o.sinking === undefined && o.sy > -20 && o.sy < H + 20);
+    return t.sort((a, c) => (a.def.rect ? 1 : 0) - (c.def.rect ? 1 : 0));
+  },
+
+  // A gun round (or a laser pulse) at (x, y): damage the first thing there,
+  // and return it (null if nothing). `skip`: things this round already went
+  // through (AP shells).
+  shotHit(x, y, dmg, targets, skip) {
+    const b = this.boss, sk = o => skip && skip.has(o);
+    if (b && !sk(b) && hitBoss(b, x, y, dmg)) return b;
+    for (const e of this.air) {
+      if (!e.dead && !sk(e) && airHit(e, x, y, 2)) { damageAir(e, dmg); return e; }
+    }
+    for (const m of this.eBullets) {
+      if (!m.missile || m.dead || sk(m) || dist2(x, y, m.x, m.y) >= 11 * 11) continue;
+      m.hp -= dmg;
+      if (m.hp <= 0) { m.dead = true; explosion(m.x, m.y, 14); this.reward(m.x, m.y, 50, 5); }
+      return m;
+    }
+    for (const o of targets) {
+      if (sk(o) || !hitGround(o, x, y)) continue;
+      if (o.armored) { Sfx.ping(); o.flash = 0.03; } else damageGround(o, dmg);
+      return o;
+    }
+    return null;
+  },
+
+  collide() {
+    const P = this.pBullets, p = this.player, b = this.boss;
+    const targets = this.shotTargets();
+    for (let i = P.length - 1; i >= 0; i--) {
+      const bl = P[i], hit = bl.src ? viaRack(bl.src, () => this.shotHit(bl.x, bl.y, bl.dmg, targets, bl.skip)) : this.shotHit(bl.x, bl.y, bl.dmg, targets, bl.skip);
+      if (hit) {
+        hitSpark(bl.x, bl.y);
+        if (!bl.wing) { Sfx.hit(); this.stats.hits++; }
+        // an AP shell carries on through its first target (armor stops it)
+        if (bl.pierce > 0 && !hit.armored) { bl.pierce--; (bl.skip || (bl.skip = new Set())).add(hit); continue; }
+        P[i] = P[P.length - 1]; P.pop();
+      }
+    }
+    wingCollide();
+    if (this.eBullets.some(e => e.dead)) this.eBullets = this.eBullets.filter(e => !e.dead);
+
+    if (!p.alive) return;
+    const E = this.eBullets;
+    for (let i = E.length - 1; i >= 0; i--) {
+      const e = E[i], r = e.r + 7;
+      if (e.strike || e.noHit) continue;   // marked missiles are after someone else; decoyed ones are spent
+      if (dist2(e.x, e.y, p.x, p.y) < r * r) {
+        if (p.invuln > 0) continue;
+        damagePlayer(p, e.dmg);
+        if (e.missile) explosion(e.x, e.y, 20); else hitSpark(e.x, e.y, '#c2577a');
+        E[i] = E[E.length - 1]; E.pop();
+        if (!p.alive) return;
+      }
+    }
+    for (const e of this.air) {
+      if (e.dead || p.bumpCD > 0) continue;
+      const r = e.def.r * 0.8 + 12;
+      if (dist2(e.x, e.y, p.x, p.y) < r * r) {
+        p.bumpCD = 0.5;
+        damagePlayer(p, e.def.big ? 25 : 16);
+        damageAir(e, 6);
+        if (!p.alive) return;
+      }
+    }
+    if (b && b.state !== 'dying' && !b.noBump && p.bumpCD <= 0) {
+      const dx = p.x - b.x, dy = p.y - b.y;
+      const [bx, by] = b.bump || [150, 55];
+      if ((dx * dx) / (bx * bx) + (dy * dy) / (by * by) < 1) { p.bumpCD = 0.5; damagePlayer(p, 20); }
+    }
+  },
+
+  // ------------------------------------------------------------------ render
+  // Draws into the 300x400 low-res frame (logical coords scaled by PX), then
+  // the HUD at pixel coords, then snaps the whole frame to the palette.
+  render(ctx) {
+    const sh = this.shakeAmt > 0.6 ? this.shakeAmt * 0.3 : 0;
+    Render.ox = Math.round(rand(-1, 1) * sh); Render.oy = Math.round(rand(-1, 1) * sh);
+    ctx.setTransform(PX, 0, 0, PX, Render.ox, Render.oy);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    Terrain.draw(ctx, this.rcam);
+    FX.draw(ctx, 'ground');
+    for (const f of this.friends) if (f.active) drawFriend(ctx, f);
+    for (const o of this.ground) if (o.active) drawGround(ctx, o);
+    if (this.mission.drawGround) this.mission.drawGround(ctx, this);
+    FX.draw(ctx, 'low');
+    drawPickups(ctx);
+    drawBombs(ctx);
+    for (const e of this.air) drawAirShadow(ctx, e);
+    drawEscortShadows(ctx);
+    if (this.boss) drawBossShadow(ctx, this.boss);
+    drawWingShadow(ctx);
+    drawPlayerShadow(ctx, this.player);
+    // at night the ground goes dark except where something lights it
+    if (this.mission.night) drawNight(ctx, this);
+    if (this.boss) drawBoss(ctx, this.boss);
+    drawEscorts(ctx);
+    for (const e of this.air) drawAir(ctx, e);
+    if (this.mission.drawAir) this.mission.drawAir(ctx, this);
+    drawPlayerBullets(ctx);
+    drawOrdnance(ctx);
+    drawPlayerMissiles(ctx);
+    drawBeams(ctx);
+    drawWing(ctx);
+    drawDrones(ctx);
+    drawPlayer(ctx, this.player);
+    drawEnemyBullets(ctx);
+    FX.draw(ctx, 'high');
+    drawAimMarks(ctx);
+    drawStrikeMarks(ctx);
+    Render.ox = Render.oy = 0;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawHUD(ctx);
+    // a mission may swap the palette (the simulator's vaporwave look)
+    paletteFrame(ctx, this.mission.lut ? this.mission.lut() : LUT);
+  },
+
+  // Testing helper: skip ahead, e.g. Game.debugJump(13800) to reach the boss.
+  debugJump(d) {
+    this.cam = d; this.rcam = Math.floor(d * PX) / PX;
+    while (this.scriptIdx < this.script.length && this.script[this.scriptIdx].d < d && !this.script[this.scriptIdx].boss) this.scriptIdx++;
+    for (const o of this.ground) if (o.d < d - 200) { o.dead = true; o.gone = true; }
+    this.setPiece = null; this.targetScroll = this.scroll = SCROLL_SPEED;
+    this.air.length = 0; this.eBullets.length = 0; this.strikes.length = 0;
+    for (const f of this.friends) if (f.d < d - 200) { f.dead = true; f.passed = true; }
+    this.pMissiles.length = 0; this.bombs.length = 0; this.beams.length = 0; this.pOrd.length = 0; this.zaps.length = 0;
+    this.radio.queue.length = 0; this.radio.cur = null; this.heldWaves.length = 0;
+    this.aceWarn = null;
+    if (this.mission.jumped) this.mission.jumped(this, d);
+  },
+};

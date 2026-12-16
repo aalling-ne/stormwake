@@ -1,0 +1,1429 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Weapons: the loadout picked in the hangar, fixed for the whole sortie.
+//   gun     - held fire, builds heat; overheating locks the gun until it cools
+//   main    - air-to-air, held fire: missiles, flak, an arc projector, drones
+//   special - anti-ground, one drop per press: bombs, rockets, guided bombs.
+//             (The EMP burst hits everything.)
+// Systems (flares, fire suppression, point defence) aren't picked: once bought
+// they're always fitted. Late-war kit (`tier` 4 or 5) is only in stock from
+// Act IV or V of the campaign; freeplay has all of it.
+// Upgrades (upgrades.js) change these numbers for a sortie: the jet flies
+// copies made by weaponDef() and systemDef(), never the tables below.
+// The art for all of this is in weaponart.js.
+// ---------------------------------------------------------------------------
+
+const DEG = Math.PI / 180;
+const OVERHEAT_RESUME = 35;   // an overheated gun unlocks once heat drops to this
+
+// Gun heat: each round adds `heat`, the gun sheds `cool` per second while
+// firing. Held down without a break, a gun overheats after
+// 100 / (heat / rate - cool) seconds.
+const WEAPONS = {
+  gun: {
+    single: {
+      name: 'Single gun', short: 'SINGLE', tag: 'Runs cool for a long time',
+      desc: "One nose cannon on a straight feed. Modest punch, and it warms up so slowly that it takes about 35 seconds of nonstop fire to overheat. Let go of the trigger now and then and it never will.",
+      quip: "Old faithful. One barrel, one feed, nothing fancy. Give her a breather now and then and she'll never cook.",
+      rate: 0.065, dmg: 2.4, speed: 980, heat: 0.836, cool: 10, barrels: [0],
+    },
+    double: {
+      name: 'Double gun', short: 'DOUBLE', tag: 'Twin barrels, more heat',
+      desc: 'Two cannons firing side by side. More lead on target than the single gun, but the heat climbs, so fire in bursts.',
+      quip: 'Two barrels, twice the lead. Twice the heat as well, so feather that trigger.',
+      shopQuip: "Second barrel's bolted on. Same feed, twice the lead. Mind the heat gauge.",
+      rate: 0.08, dmg: 2.0, speed: 980, heat: 1.7, cool: 14, barrels: [-5, 5],
+    },
+    auto: {
+      name: 'Auto-gun', short: 'AUTO', tag: 'Swivels onto the nearest target',
+      desc: 'A single cannon on a gimbal. It swings up to 15° either side of the nose to track the nearest target in front of you, air or ground. Hits a little softer than the fixed guns and overheats after about 20 seconds of nonstop fire.',
+      quip: "Gimbal mount off a scrapped gunship. It finds the closest thing in front of you and leans on it.",
+      rate: 0.075, dmg: 2.2, speed: 980, heat: 1.35, cool: 13, barrels: [0], track: 15 * DEG,
+    },
+    heavy: {
+      name: 'Heavy gun', short: 'HEAVY', tag: 'Slow, hard-hitting shells',
+      desc: 'A big-bore cannon. Slow rate of fire and slower shells, but each one hits as hard as eight from the double gun. The most damage per second of the early guns, though with so few rounds in the air it is poor at swatting missiles.',
+      quip: "Thirty-mil thumper. You'll feel every round in your teeth, and so will they.",
+      rate: 0.22, dmg: 12, speed: 760, heat: 4.2, cool: 12, barrels: [0], shell: true,
+    },
+    pulse: {
+      name: 'Pulse laser', short: 'PULSE', tag: 'Hits the instant you fire',
+      desc: 'Fires pulses of light that strike instantly, all the way up the screen, so there is nothing to lead. Low damage per pulse, and it runs the hottest of any gun.',
+      quip: "Tinker talked me into this one. No travel time, no drop. Runs hot as a kettle, mind.",
+      rate: 0.07, dmg: 2.5, heat: 1.9, cool: 17, barrels: [0], beam: true,
+    },
+    rail: {
+      name: 'Rail cannon', short: 'RAIL', tag: 'Punches through everything', tier: 4,
+      desc: 'An electromagnetic cannon. Each slug arrives the instant it fires and goes straight through everything in its path, aircraft, missiles and ground targets alike, all the way up the screen. Slow to cycle and hot.',
+      quip: "Came off a test range in a crate marked 'do not open'. I opened it. Keep it fed and keep it cool.",
+      rate: 0.28, dmg: 24, heat: 6, cool: 13, barrels: [0], rail: true,
+    },
+  },
+  main: {
+    dumbfire: {
+      kind: 'missile', name: 'Dumbfire missiles', short: 'DUMBFIRE', tag: 'Straight ahead, lots of them',
+      desc: 'Unguided air-to-air rockets. They leave the wing pods and fly dead straight, accelerating hard. Same warhead as the heatseekers and half as many again, but they only hit aircraft and pass over ground targets.',
+      quip: 'Point the nose and let them go. They fly where you aimed and nowhere else.',
+      ammo: 18, refire: 0.16, dmg: 66, splash: 36, splashDmg: 18, blast: 22,
+      speed0: 160, accel: 2200, maxSpeed: 1000, ignite: 0.08,
+      drift: -11, driftRate: 10,   // tuck in from the pods to just off the nose, then straight
+    },
+    seeker: {
+      kind: 'missile', name: 'Heatseekers', short: 'SEEKER', tag: 'Guided, but they turn wide', stores: 'each',
+      desc: 'Air-to-air missiles that lock onto the nearest aircraft ahead of them. They launch straight and turn in a wide arc, so the target needs to be mostly in front of you. A third fewer than the dumbfires, same warhead.',
+      quip: "They'll chase a tailpipe, but they turn like a barge. Put the target in front of you first.",
+      ammo: 12, refire: 0.4, dmg: 66, splash: 36, splashDmg: 18, blast: 22,
+      speed0: 170, accel: 1000, maxSpeed: 580, ignite: 0.12, seek: true, turn: 1.6, cone: 0.9, range: 560,
+      drift: 10, driftRate: 7,     // kicked a little clear of the jet first
+    },
+    cluster: {
+      kind: 'missile', name: 'Scatter rockets', short: 'SCATTER', tag: 'A wide spray of small rockets', spr: 'pMini',
+      desc: 'Pods packed with small unguided rockets. They ripple out fast and fan out a little to each side, so they cover a wide lane ahead of you. Each one hits far softer than a dumbfire, but there are a lot of them. Aircraft only.',
+      quip: "Sixty-four little ones. None of them will kill a bomber on its own, but they don't need aiming much either.",
+      ammo: 64, refire: 0.075, dmg: 20, splash: 26, splashDmg: 8, blast: 14,
+      speed0: 220, accel: 2600, maxSpeed: 950, ignite: 0.05, fan: 9 * DEG,
+      drift: -4, driftRate: 9,
+    },
+    flak: {
+      kind: 'flak', name: 'Flak cannon', short: 'FLAK', tag: 'Shells that burst near aircraft',
+      desc: 'Two pod-mounted cannons firing proximity-fused shells. A shell bursts the moment it passes close to an aircraft or a missile, or at the end of its range, and the burst hits everything around it. Softer than a missile against one big bomber, far better against a crowd.',
+      quip: "Same trick their flak crews use on us. Seemed only fair to send some back.",
+      ammo: 20, refire: 0.2, dmg: 50, radius: 70, fuse: 30, range: 560, speed: 660, spread: 2 * DEG,
+    },
+    micro: {
+      kind: 'micro', name: 'Micro-missiles', short: 'MICRO', tag: 'Smart pairs that split targets', spr: 'pMicro',
+      desc: 'Fires two small guided missiles at a time. Each warhead is just enough to kill a fighter, and they share targets: if one missile is enough to finish something, the other picks a different target. Agile, and they find targets well off the nose. Aircraft only.',
+      quip: "Clever little things. They talk to each other on the way out, so you don't waste two on one fighter.",
+      ammo: 42, salvo: 2, refire: 0.32, dmg: 14, blast: 12,
+      speed0: 150, accel: 1500, maxSpeed: 640, ignite: 0.1, seek: true, smart: true, turn: 6, cone: 1.5, range: 680,
+      drift: 26, driftRate: 6,
+    },
+    arc: {
+      kind: 'arc', name: 'Arc projector', short: 'ARC', tag: 'Chain lightning, recharges', tier: 4,
+      desc: 'Throws a bolt of lightning at the nearest aircraft or missile ahead, which then jumps to up to four more nearby. Holds five charges and makes a new one every 3 seconds, so it never runs dry for long. Aircraft and missiles only.',
+      quip: "Capacitor bank off a coastal radar, wound into the pods. Don't touch the pods. I mean it.",
+      ammo: 5, recharge: 3, refire: 0.35, dmg: 40, chainDmg: 30, chains: 4, reach: 430, cone: 45 * DEG, jump: 170,
+      empty: 'CHARGING',
+    },
+    drones: {
+      kind: 'drones', name: 'Hunter drones', short: 'DRONES', tag: 'Two gun drones fly with you', tier: 5,
+      desc: 'Launches a pair of small gun drones that fly off your wingtips for 16 seconds. They pick their own targets, aircraft and incoming missiles first, and shoot them down. Three launches a sortie.',
+      quip: "They fly themselves. Better than some pilots I've patched up. Bring them home if you can.",
+      ammo: 3, refire: 1, life: 16, rate: 0.1, dmg: 2.4, cone: 40 * DEG, range: 520,
+      empty: 'NO DRONES',
+    },
+  },
+  special: {
+    bomblets: {
+      kind: 'stick', name: 'Bomblets', short: 'BOMBLETS', tag: 'A line of small blasts',
+      desc: 'Drops a stick of ten small bombs that land in a long line ahead of you and go off one after another, covering most of the screen. Ground targets only.',
+      quip: 'Ten little ones per stick. They walk up the road in a line. Lovely on a convoy.',
+      ammo: 6, cooldown: 0.9, count: 10, stagger: 0.045, near: 90, step: 52, fall: 0.5, radius: 45, dmg: 30, blast: 24,
+    },
+    rockets: {
+      kind: 'rockets', name: 'Rocket pods', short: 'ROCKETS', tag: 'Straight-ahead ground rockets',
+      desc: 'Each press ripples four unguided rockets straight ahead from the pods. They fly under aircraft and hit the first ground target in their path, or the ground at the end of their range. Ten salvos.',
+      quip: "Dumbfires for the mud. Line up the nose and walk them in.",
+      ammo: 10, cooldown: 0.4, count: 4, stagger: 0.06, dmg: 40, splash: 30, splashDmg: 14, blast: 16, range: 500,
+      speed0: 300, accel: 2600, maxSpeed: 1000,
+    },
+    bombs: {
+      kind: 'bomb', name: 'Unguided bombs', short: 'BOMBS', tag: 'Four heavy bombs', spr: 'ironBomb',
+      desc: 'Four heavy free-fall bombs. Each lands a short way ahead and flattens most things on the ground in a wide radius. Ground targets only.',
+      quip: "Plain iron, nothing clever. Drop it on something and that something stops being a problem.",
+      ammo: 4, cooldown: 1.2, ahead: 250, fall: 1.25, radius: 160, dmg: 100, blast: 70, crater: 50,
+    },
+    jdam: {
+      kind: 'jdam', name: 'JDAM', short: 'JDAM', tag: 'Guided bombs, wide turns', stores: 'each',
+      desc: 'Guided glide bombs. Each locks onto the nearest ground target ahead of it and steers for it, but it turns wide, so the target needs to be mostly in front of you. Hits hard enough to kill a heavy tank. Ten a sortie.',
+      quip: "Bolt a brain and some fins on a bomb and it finds its own way down. Ten of them, use them on the big stuff.",
+      ammo: 10, cooldown: 0.35, dmg: 120, radius: 40, blast: 30,
+      speed0: 140, accel: 600, maxSpeed: 420, turn: 1.8, cone: 0.9, range: 560, life: 1.6,
+    },
+    moab: {
+      kind: 'bomb', moab: true, name: 'MOAB', short: 'MOAB', tag: 'Flattens most of the screen', spr: 'moabBomb',
+      desc: 'A single massive bomb. It lands ahead of you and destroys everything on the ground across most of the screen. Two on the rack. Ground targets only; bosses and their guns take only a fraction of the blast.',
+      quip: "Two on the rack. Whatever's under it when it lands has a very bad day. So does everything near it.",
+      ammo: 2, cooldown: 2.0, ahead: 270, fall: 1.4, radius: 240, dmg: 250, bossDmg: 60, blast: 110, crater: 95,
+    },
+    hammer: {
+      kind: 'smart', name: 'Hammerfall', short: 'HAMMER', tag: 'Smart bomblets find targets', tier: 4, spr: 'canister',
+      desc: 'A canister that bursts over the target area and releases eight guided bomblets. Each one picks its own ground target, and no two waste themselves on something one can kill. Four canisters. Bosses and their guns take reduced damage.',
+      quip: "Eight little brains in one can. Drop it near a mess of targets and let them argue it out.",
+      ammo: 4, cooldown: 1.2, ahead: 220, fall: 0.6, subs: 8, reach: 280, dmg: 60, bossDmg: 30, radius: 22, blast: 18,
+    },
+    emp: {
+      kind: 'emp', name: 'EMP burst', short: 'EMP', tag: 'Fries every shot on screen', tier: 5,
+      desc: 'A pulse that shorts out everything on screen. Every enemy shell and missile in the air fizzles, and for 3.5 seconds nothing they fire gets anywhere. Every enemy on screen, air and ground, takes a jolt of damage as well. Three a sortie.',
+      quip: "Panic button. Press it when the sky's more bullets than air.",
+      ammo: 3, cooldown: 3, dmg: 30, bossDmg: 80, stun: 3.5, empty: 'NO EMP',
+    },
+  },
+};
+const SLOTS = ['gun', 'main', 'special'];
+const RACKS = {
+  gun: { title: 'Guns', keys: 'Hold Space, Z, J or left click' },
+  main: { title: 'Main weapon', keys: 'Hold X, K or right click' },
+  special: { title: 'Special weapon', keys: 'Press C, L or middle click' },
+};
+const DEFAULT_LOADOUT = { gun: 'single', main: 'dumbfire', special: 'bomblets' };
+
+// The campaign and freeplay keep separate loadouts. In the campaign a weapon
+// that isn't bought yet falls back to the default for its rack.
+// The virtual hangar (the simulator) has a third, trial loadout of its own.
+const Loadout = {
+  field(mode = Mode.lo()) { return mode === 'freeplay' ? 'freeLoadout' : mode === 'virtual' ? 'virtLoadout' : 'loadout'; },
+  allowed(slot, id, mode = Mode.lo()) {
+    if (!WEAPONS[slot][id]) return false;
+    return mode === 'freeplay' || (mode === 'virtual' ? Virtual.avail(id) : Progress.has(id));
+  },
+  // the racks, plus every system fitted (true/false), `ups` (upgrades
+  // fitted) and `frame` (airframe tiers)
+  get(mode = Mode.lo()) {
+    const s = Store.load();
+    const l = Object.assign({}, DEFAULT_LOADOUT, s[this.field(mode)] || {});
+    for (const k of SLOTS) if (!this.allowed(k, l[k], mode)) l[k] = DEFAULT_LOADOUT[k];
+    // systems aren't picked: once bought they're fitted unless switched off
+    for (const id of Object.keys(SYSTEMS)) l[id] = systemFitted(id, mode);
+    // so are upgrades; freeplay keeps its own set, toggled in the hangar
+    if (mode === 'freeplay') { l.ups = (s.freeUps || []).slice(); l.frame = Object.assign({}, s.freeFrame); }
+    else if (mode === 'virtual') { l.ups = Virtual.ups(); l.frame = Virtual.frame(); }
+    else { const c = Progress.get(); l.ups = c.ups.filter(id => !c.off.includes(id)); l.frame = Upgrades.campaignFrame(c); }
+    return l;
+  },
+  set(slot, id, mode = Mode.lo()) {
+    if (!this.allowed(slot, id, mode)) return;
+    const s = Store.load(), l = this.get(mode), keep = {};
+    for (const k of SLOTS) keep[k] = l[k];
+    s[this.field(mode)] = Object.assign(keep, { [slot]: id });
+    Store.save(s);
+  },
+  systems(l) { return Object.keys(SYSTEMS).filter(id => l[id]); },
+  summary(l = this.get()) {
+    return SLOTS.map(k => WEAPONS[k][l[k]].name).concat(this.systems(l).map(id => SYSTEMS[id].name)).join(' · ');
+  },
+};
+
+// Numbers for the hangar's stat bars: [label, 0..1, text]
+function weaponStats(slot, w) {
+  if (slot === 'gun') {
+    const n = w.barrels.length, rps = n / w.rate, dps = (w.dmg * n) / w.rate;
+    const net = (w.heat / w.rate) - w.cool;
+    return [
+      ['Damage per hit', w.dmg / 24, w.dmg.toFixed(1) + (n > 1 ? ` x${n}` : '')],
+      ['Rate of fire', rps / 25, `${Math.round(rps)} rounds/s`],
+      ['Firepower', dps / 90, `${Math.round(dps)} per second` + (w.rail ? ', every target in line' : '')],
+      ['Heat', net / 16, net <= 0.2 ? 'Never overheats' : `Overheats after ${Math.round(100 / net)}s of nonstop fire`],
+      ['Shell speed', w.beam || w.rail ? 1 : w.speed / 1000, w.rail ? 'Instant, goes through targets' : w.beam ? 'Instant' : w.speed >= 900 ? 'Fast' : 'Slower'],
+    ];
+  }
+  if (slot === 'main') {
+    switch (w.kind) {
+      case 'flak': return [
+        ['Burst', w.dmg / 70, `${w.dmg} to everything nearby`],
+        ['Burst size', w.radius / 80, 'Wide'],
+        ['Ammo', w.ammo / 64, `${w.ammo} shells`],
+        ['Fuse', 0.6, 'Bursts near aircraft and missiles'],
+      ];
+      case 'micro': return [
+        ['Warhead', w.dmg / 70, `${w.dmg}: one fighter each`],
+        ['Ammo', w.ammo / 64, `${w.ammo} missiles, fired ${w.salvo === 3 ? 'three' : 'two'} at a time`],
+        ['Speed', w.maxSpeed / 1000, 'Medium, very agile'],
+        ['Guidance', 1, 'Smart: pairs split targets'],
+      ];
+      case 'arc': return [
+        ['Damage', w.dmg / 70, `${w.dmg}, then ${w.chainDmg} per jump`],
+        ['Targets', (w.chains + 1) / 6, `Up to ${w.chains + 1} per bolt`],
+        ['Charges', 0.5, `${w.ammo}, one more every ${w.recharge}s`],
+        ['Guidance', 1, 'Instant, jumps between targets'],
+      ];
+      case 'drones': return [
+        ['Firepower', ((w.count || 2) * w.dmg / w.rate) / 90, `${Math.round((w.count || 2) * w.dmg / w.rate)} per second, ${w.count === 3 ? 'three drones' : 'both drones'}`],
+        ['Ammo', w.ammo / 6, `${w.ammo} launches of ${w.life}s`],
+        ['Guidance', 1, 'Pick their own targets'],
+        ['Defence', 0.8, 'Shoot down incoming missiles'],
+      ];
+    }
+    return [
+      ['Warhead', w.dmg / 70, `${w.dmg} + blast`],
+      ['Ammo', w.ammo / 64, `${w.ammo} missiles`],
+      ['Speed', w.maxSpeed / 1000, w.maxSpeed >= 900 ? 'Very fast' : 'Medium'],
+      ['Guidance', w.seek ? 0.5 : 0, w.seek ? 'Heat-seeking, wide turns' : w.fan ? 'None, fans out to the sides' : 'None'],
+    ];
+  }
+  switch (w.kind) {
+    case 'rockets': return [
+      ['Damage', w.dmg / 120, `${w.dmg} x${w.count} per salvo`],
+      ['Ammo', w.ammo / 10, `${w.ammo} salvos of ${w.count}`],
+      ['Range', w.range / 600, 'Most of the screen'],
+      ['Guidance', 0, 'None: hits the first target in line'],
+    ];
+    case 'jdam': return [
+      ['Damage', w.dmg / 250, `${w.dmg}`],
+      ['Blast radius', w.radius / 240, 'Small'],
+      ['Ammo', w.ammo / 10, w.pair ? `${w.ammo} pairs` : `${w.ammo} bombs`],
+      ['Guidance', 0.5, 'Locks on ground targets, wide turns'],
+    ];
+    case 'smart': return [
+      ['Damage', w.dmg / 120, `${w.dmg} x${w.subs} bomblets`],
+      ['Spread', w.reach / 300, 'Most of the area ahead'],
+      ['Ammo', w.ammo / 10, `${w.ammo} canisters`],
+      ['Guidance', 1, 'Each bomblet picks its own target'],
+    ];
+    case 'emp': return [
+      ['Damage', w.dmg / 120, `${w.dmg} to everything on screen`],
+      ['Shield', w.stun / 5, `Enemy fire fizzles for ${w.stun}s`],
+      ['Ammo', w.ammo / 10, `${w.ammo} bursts`],
+    ];
+  }
+  return [
+    ['Blast damage', w.dmg / 250, w.count ? `${w.dmg} x${w.count}` : String(w.dmg)],
+    ['Blast radius', w.radius / 240, w.radius >= 200 ? 'Most of the screen' : w.radius >= 100 ? 'Huge' : 'Medium'],
+    ['Ammo', w.ammo / 10, w.count ? `${w.ammo} sticks of ${w.count}` : `${w.ammo} bombs`],
+  ].concat(w.shock ? [['Shockwave', 1, 'Wipes enemy shots in the blast']] : []);
+}
+
+// ============================== FIRING =====================================
+
+// The jet's weapons and systems for this sortie, upgrades applied.
+function armPlayer(p, l) {
+  p.loadout = l;
+  p.gun = weaponDef('gun', l.gun, l);
+  p.heat = 0; p.overheat = false; p.coolT = 9; p.gunAng = 0; p.autoTarget = null; p.autoMem = null; p.steamT = 0;
+  const m = weaponDef('main', l.main, l), s = weaponDef('special', l.special, l);
+  p.main = { def: m, ammo: m.ammo, cd: 0, side: 1, clicked: false, rc: 0, drones: null };
+  p.special = { def: s, ammo: s.ammo, cd: 0, side: 1 };
+  p.sys = {};
+  for (const id of Object.keys(SYSTEMS)) if (l[id]) p.sys[id] = systemDef(id, l);
+  p.flares = l.flares ? { n: p.sys.flares.count, max: p.sys.flares.count, cd: 0, t: 0 } : null;
+  p.firesup = l.firesup ? { on: false, puffT: 0 } : null;
+  p.pdl = l.pdl ? { cd: 0 } : null;
+  p.lastHit = -99;
+}
+
+function updateWeapons(p, dt) {
+  const g = p.gun;
+  if (g.track) aimAutoGun(p, dt);
+
+  // gun: one shot per frame at most; heat drains all the time, faster once
+  // the trigger has been off for a moment, fastest while locked out
+  p.fireCD -= dt; p.coolT += dt;
+  if (Input.firing() && !p.overheat) {
+    if (p.fireCD <= 0) { fireGun(p); p.fireCD = Math.max(0, p.fireCD + g.rate); }
+  } else if (p.fireCD < 0) p.fireCD = 0;
+  const boost = p.overheat ? 2.2 : p.coolT > 0.3 ? 1.8 : 1;
+  p.heat = Math.max(0, p.heat - g.cool * boost * dt);
+  if (p.overheat) {
+    p.steamT -= dt;
+    if (p.steamT <= 0) {
+      p.steamT = 0.07;
+      FX.add({ kind: 'smoke', spr: SPR.steam, x: p.x + rand(-4, 4), y: p.y - 34, vx: rand(-20, 20), vy: rand(-40, -10), size: 3, grow: 14, life: 0.6, alpha: 0.6, layer: 'high' });
+    }
+    if (p.heat <= OVERHEAT_RESUME) { p.overheat = false; Sfx.ui(); }
+  }
+
+  // main weapon: held fire
+  const m = p.main, md = m.def;
+  m.cd -= dt;
+  if (md.recharge && m.ammo < md.ammo) {
+    m.rc += dt;
+    if (m.rc >= md.recharge) { m.rc = 0; m.ammo++; }
+  } else m.rc = 0;
+  if (m.drones) updateDrones(p, dt);
+  if (Input.mainHeld()) {
+    if (m.cd <= 0) {
+      if (m.ammo > 0) viaRack('main', () => fireMain(p, m));
+      else if (!m.clicked) {
+        m.clicked = true; Sfx.empty();
+        scorePop(p.x, p.y - 44, md.empty || 'NO MISSILES', PC.ash);
+      }
+    }
+  } else m.clicked = false;
+
+  // special weapon: one drop per press
+  const s = p.special;
+  s.cd -= dt;
+  if (Input.takeSpecial()) {
+    if (s.ammo <= 0) { Sfx.empty(); scorePop(p.x, p.y - 44, s.def.empty || 'NO BOMBS', PC.ash); }
+    else if (s.cd <= 0) { s.ammo--; s.cd = s.def.cooldown; viaRack('special', () => dropSpecial(p, s)); }
+  }
+
+  updateSystems(p, dt);
+}
+
+// ============================== SYSTEMS ====================================
+
+function updateSystems(p, dt) {
+  // flares: one string per press, then a moment in which guided missiles
+  // coming for you or your wingman are pulled off
+  const f = p.flares;
+  if (f) {
+    f.cd -= dt;
+    if (f.t > 0) { f.t -= dt; decoyMissiles(p); }
+  }
+  if (Input.takeFlare()) {
+    if (!f) { if (!Game.flags.noFlares) { Game.flags.noFlares = true; scorePop(p.x, p.y - 44, 'NO FLARE DISPENSER', PC.ash); } }
+    else if (f.n <= 0) { Sfx.empty(); scorePop(p.x, p.y - 44, 'NO FLARES', PC.ash); }
+    else if (f.cd <= 0) popFlares(p);
+  } else if (f && p.sys.flares.auto && f.n > 0 && f.cd <= 0 && f.t <= 0 && missileClosing(p, AUTO_FLARE_RANGE)) {
+    // auto-dispense: a flare by itself when a guided missile gets close
+    popFlares(p);
+  }
+
+  // fire suppression: a few seconds after the last hit, armor below the cap
+  // creeps back up to it (and no further)
+  const fs = p.firesup;
+  if (fs) {
+    const S = p.sys.firesup, cap = p.maxArmor * S.cap / 100;
+    fs.on = p.armor < cap && Game.t - p.lastHit > S.delay && Game.state === 'play';
+    if (fs.on) {
+      p.armor = Math.min(cap, p.armor + S.rate * dt);
+      fs.puffT -= dt;
+      if (fs.puffT <= 0) {
+        fs.puffT = 0.12;
+        FX.add({ kind: 'smoke', spr: SPR.steam, x: p.x - 10 + rand(-3, 3), y: p.y + 6, vx: rand(-30, 30), vy: rand(10, 50), size: 2.5, grow: 12, life: 0.5, alpha: 0.55, layer: 'high' });
+      }
+      if (!Game.flags.fsTalk) { Game.flags.fsTalk = true; Game.say('bram', "Suppression's kicked in, Lead. It'll hold the fire down and seal what it can. Don't lean on it.", 'chatter'); }
+    }
+  }
+
+  // point-defence laser: snaps at the nearest guided missile closing on you
+  const pd = p.pdl;
+  if (pd) {
+    pd.cd -= dt;
+    if (pd.cd <= 0) {
+      const S = p.sys.pdl;
+      let best = null, bd = S.reach * S.reach;
+      for (const b of Game.eBullets) {
+        if (!b.missile || b.dead || b.strike || b.noHit) continue;
+        const q = dist2(b.x, b.y, p.x, p.y);
+        if (q < bd) { bd = q; best = b; }
+      }
+      if (best) {
+        pd.cd = S.reload;
+        Game.zaps.push({ kind: 'pd', pts: [[p.x, p.y + 12], [best.x, best.y]], t: 0, life: 0.09 });
+        killEnemyMissile(best);
+        Sfx.pd();
+      }
+    }
+  }
+}
+
+// ============================== FLARES =====================================
+
+const FLARE_WINDOW = 1.1, FLARE_RANGE = 360, FLARE_CD = 0.8, AUTO_FLARE_RANGE = 130;
+
+// a guided missile within `r` of you or your wingman, still coming
+function missileClosing(p, r) {
+  const w = Game.wing;
+  return Game.eBullets.some(b => {
+    if (!b.missile || b.dead || b.strike || b.noHit || b.decoy) return false;
+    const tw = b.target && b.target === w;
+    return dist2(b.x, b.y, tw ? w.x : p.x, tw ? w.y : p.y) < r * r;
+  });
+}
+
+function popFlares(p) {
+  const f = p.flares;
+  f.n--; f.cd = FLARE_CD; f.t = FLARE_WINDOW;
+  for (let k = 0; k < 14; k++) {
+    const side = k % 2 ? 1 : -1, sp = rand(80, 210), a = Math.PI + side * rand(0.35, 1.5);
+    FX.add({ kind: 'glow', spr: k % 3 ? SPR.glowW : SPR.glowY, x: p.x + side * 6, y: p.y + 24, vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp + 30, drag: 1.4, size: rand(6, 10), life: rand(0.9, 1.4), alpha: 1, layer: 'high' });
+  }
+  Game.stats.flares = (Game.stats.flares || 0) + 1;
+  Sfx.flare();
+  decoyMissiles(p);
+}
+
+// Guided missiles near you or your wingman lose their lock, veer off and burst
+// harmlessly in the flare cloud. Marked strike missiles chasing ground units
+// aren't fooled: you have to shoot those down.
+function decoyMissiles(p) {
+  const w = Game.wing;
+  for (const b of Game.eBullets) {
+    if (!b.missile || b.dead || b.decoy || b.strike) continue;
+    const tw = b.target && b.target === w;
+    const tx = tw ? w.x : p.x, ty = tw ? w.y : p.y;
+    if (dist2(b.x, b.y, tx, ty) > FLARE_RANGE * FLARE_RANGE) continue;
+    const side = b.x < tx ? -1 : 1;
+    b.decoy = { x: tx + side * rand(140, 220), y: ty + rand(-40, 60) };
+    b.noHit = true;
+    b.life = Math.min(b.life, rand(0.45, 0.9));
+    Game.stats.decoys = (Game.stats.decoys || 0) + 1;
+    if (!Game.flags.decoyPop || Game.t - Game.flags.decoyPop > 1.5) { Game.flags.decoyPop = Game.t; scorePop(tx, ty - 52, 'DECOYED', PC.amber); }
+  }
+}
+
+// an enemy missile shot down by something other than a gun round
+function killEnemyMissile(m, pay = true) {
+  if (m.dead) return;
+  m.dead = true;
+  explosion(m.x, m.y, 14);
+  if (pay) Game.reward(m.x, m.y, 50, 5);
+}
+
+// ============================== GUNS =======================================
+
+function fireGun(p) {
+  const g = p.gun, G = Game;
+  if (g.beam) firePulse(p, g);
+  else if (g.rail) fireRail(p, g);
+  else {
+    const a0 = g.track ? p.gunAng : 0;
+    for (const ox of g.barrels) {
+      // converged mounts: the barrels toe in so both streams meet ahead
+      const a = a0 + (g.converge ? -ox / g.converge : 0);
+      G.pBullets.push({ x: p.x + ox, y: p.y - 34, vx: Math.sin(a) * g.speed, vy: -Math.cos(a) * g.speed, rot: a, dmg: g.dmg, spr: g.shell ? SPR.shell : SPR.tracer, pierce: g.pierce || 0 });
+    }
+    G.stats.shots += g.barrels.length;
+    if (g.shell) Sfx.heavy(); else Sfx.gun();
+  }
+  p.muzzle = g.shell || g.rail ? 0.07 : 0.04;
+  p.heat += g.heat; p.coolT = 0;
+  if (p.heat >= 100) {
+    p.heat = 100; p.overheat = true; p.steamT = 0;
+    Sfx.overheat();
+    scorePop(p.x, p.y - 48, 'OVERHEAT', PC.redHi);
+    if (!G.flags.heatTalk) { G.flags.heatTalk = true; G.say('bram', "You've cooked the guns, Lead! Ease off and let them breathe.", 'chatter'); }
+  }
+}
+
+// The laser hits whatever is first in line above the nose, the moment it fires.
+function firePulse(p, g) {
+  const G = Game, x = p.x, y0 = p.y - 36, targets = G.shotTargets();
+  let y = y0, hit = false;
+  for (; y > 0; y -= 5) if (G.shotHit(x, y, g.dmg, targets)) { hit = true; break; }
+  G.beams.push({ x, y0, y1: Math.max(0, y), t: 0, life: 0.045 });
+  G.stats.shots++;
+  if (hit) { G.stats.hits++; hitSpark(x, y, PC.blueHi); Sfx.hit(); }
+  Sfx.laser();
+}
+
+// The rail slug goes through everything in its column, each thing once:
+// aircraft, missiles, ground targets, and the boss (once).
+function fireRail(p, g) {
+  const G = Game, x = p.x, y0 = p.y - 40, targets = G.shotTargets(), done = new Set();
+  let bossHit = false, any = false;
+  const spark = y => { hitSpark(x, y, PC.blueHi); any = true; };
+  for (let y = y0; y > -8; y -= 4) {
+    const b = G.boss;
+    if (b && !bossHit && hitBoss(b, x, y, g.dmg)) { bossHit = true; spark(y); }
+    for (const e of G.air) {
+      if (e.dead || done.has(e) || !airHit(e, x, y, 3)) continue;
+      done.add(e); damageAir(e, g.dmg); spark(y);
+    }
+    for (const m of G.eBullets) {
+      if (!m.missile || m.dead || dist2(x, y, m.x, m.y) >= 12 * 12) continue;
+      killEnemyMissile(m);
+    }
+    for (const o of targets) {
+      if (done.has(o) || !hitGround(o, x, y)) continue;
+      done.add(o);
+      if (o.armored) { Sfx.ping(); o.flash = 0.03; } else damageGround(o, g.dmg);
+      spark(y);
+    }
+  }
+  G.beams.push({ x, y0, y1: 0, t: 0, life: 0.16, rail: true });
+  G.stats.shots++;
+  if (any) { G.stats.hits++; Sfx.hit(); }
+  Sfx.rail();
+  G.shake(2);
+}
+
+// Things worth pointing at this frame. `seek`: a guided air-to-air weapon may
+// chase it. `ground`: a ground target. `missile`: an enemy missile.
+function buildAimList() {
+  const G = Game, L = [];
+  for (const e of G.air) if (!e.dead && e.y > -10 && e.y < H && e.x > -10 && e.x < W + 10) L.push({ ref: e, x: e.x, y: e.y, seek: true });
+  const b = G.boss;
+  if (b && b.impl) b.impl.aims(b, L);
+  else if (b && b.state !== 'dying' && b.y > -60) {
+    for (const t of b.turrets) if (t.alive) L.push({ ref: t, x: b.x + t.ox, y: b.y + t.oy, seek: true });
+    L.push({ ref: b, x: b.x, y: b.y + 10, seek: true });
+  }
+  for (const m of G.eBullets) if (m.missile && !m.dead) L.push({ ref: m, x: m.x, y: m.y, seek: false, missile: true });
+  for (const o of G.ground) {
+    if (!o.active || o.dead || o.sinking !== undefined || o.sy < 0 || o.sy > H) continue;
+    if (deckArmored(o)) continue;   // armoured until her guns are gone
+    L.push({ ref: o, x: o.sx, y: o.sy, seek: false, ground: true });
+  }
+  return L;
+}
+
+// Auto-gun: swing toward the nearest target inside the cone, else back to centre.
+// With radar lead it watches how the target moves and aims where it will be
+// when the rounds get there.
+function aimAutoGun(p, dt) {
+  const g = p.gun, mx = p.x, my = p.y - 34;
+  let best = null, bd = Infinity, ba = 0;
+  for (const t of Game.aimList) {
+    if (t.y > my - 8 || t.y < 4) continue;
+    const a = headingOf(t.x - mx, t.y - my);
+    if (Math.abs(a) > g.track) continue;
+    const d = dist2(t.x, t.y, mx, my);
+    if (d < bd) { bd = d; best = t; ba = a; }
+  }
+  if (g.lead && best) {
+    const M = p.autoMem;
+    if (M && M.ref === best.ref && dt > 0) {
+      const k = 1 - Math.exp(-8 * dt);
+      M.vx = lerp(M.vx, (best.x - M.x) / dt, k); M.vy = lerp(M.vy, (best.y - M.y) / dt, k);
+    }
+    const mem = p.autoMem = M && M.ref === best.ref ? M : { ref: best.ref, vx: 0, vy: Game.scroll };
+    mem.x = best.x; mem.y = best.y;
+    const tt = Math.sqrt(bd) / g.speed;
+    ba = clamp(headingOf(best.x + mem.vx * tt - mx, best.y + mem.vy * tt - my), -g.track, g.track);
+  } else if (!best) p.autoMem = null;
+  p.autoTarget = best;
+  p.gunAng = turnToward(p.gunAng, best ? ba : 0, 6 * dt);
+}
+
+// ============================== MAIN WEAPON ================================
+
+function fireMain(p, m) {
+  const d = m.def;
+  switch (d.kind) {
+    case 'missile':
+      launchPlayerMissile(p, d, m.side);
+      m.side = -m.side; m.ammo--; m.cd = d.refire;
+      break;
+    case 'micro':
+      // a pair at a time, one off each pod (triple pods: a third off the spine)
+      for (const s of d.salvo === 3 ? [-1, 1, 0] : [-1, 1]) { if (m.ammo > 0) { launchMicro(p, d, s); m.ammo--; } }
+      m.cd = d.refire;
+      Sfx.launch();
+      break;
+    case 'flak':
+      fireFlakShell(p, d, m.side);
+      m.side = -m.side; m.ammo--; m.cd = d.refire;
+      break;
+    case 'arc':
+      if (fireArc(p, d)) { m.ammo--; m.cd = d.refire; }
+      else {
+        m.cd = 0.15;
+        if (!m.clicked) { m.clicked = true; scorePop(p.x, p.y - 44, 'NO TARGET', PC.ash); }
+      }
+      break;
+    case 'drones':
+      if (!m.drones) { deployDrones(p, d); m.ammo--; }
+      m.cd = d.refire;
+      break;
+  }
+}
+
+// From the wing pod on `side`. def.drift: how far it slides sideways after
+// launch (outward is positive), over about 3/def.driftRate seconds.
+// def.fan: scatter rockets leave at an angle, up to this far off the nose.
+function launchPlayerMissile(p, def, side) {
+  const rot = def.fan ? side * rand(def.fan * 0.12, def.fan) : 0;
+  Game.pMissiles.push({
+    def, kind: 'msl', x: p.x + side * 19, y: p.y + 6, rot, speed: def.speed0, drift: side * def.drift * def.driftRate,
+    t: 0, smokeT: 0, lock: null, lx: 0, ly: 0,
+  });
+  Sfx.launch();
+}
+
+// Micro-missiles pick a target on the rail, so the second of a pair already
+// knows what the first is going for.
+function launchMicro(p, def, side) {
+  const m = {
+    def, kind: 'msl', x: p.x + side * 19, y: p.y + 6, rot: side * 0.3, speed: def.speed0, drift: side * def.drift * def.driftRate,
+    t: 0, smokeT: 0, lock: null, lx: 0, ly: 0,
+  };
+  const t = smartAcquire(m, Game.aimList);
+  if (t) { m.lock = t.ref; m.lx = t.x; m.ly = t.y; }
+  Game.pMissiles.push(m);
+}
+
+function seekerAcquire(m, list) {
+  let best = null, bs = Infinity;
+  for (const t of list) {
+    if (!t.seek) continue;
+    const dx = t.x - m.x, dy = t.y - m.y, d = Math.hypot(dx, dy);
+    if (d > m.def.range) continue;
+    const off = Math.abs(angleDiff(m.rot, headingOf(dx, dy)));
+    if (off > m.def.cone) continue;
+    const s = d * (1 + 1.5 * off);
+    if (s < bs) { bs = s; best = t; }
+  }
+  return best;
+}
+
+// What it would take to kill a target, and how much is already on its way.
+function targetHp(ref) {
+  if (ref.def && ref.def.ace) return Infinity;
+  return typeof ref.hp === 'number' && ref.hp > 0 ? ref.hp : Infinity;
+}
+function pendingOn(ref, except) {
+  let n = 0;
+  for (const L of [Game.pMissiles, Game.pOrd]) for (const m of L) if (m !== except && m.lock === ref) n += m.def.dmg;
+  return n;
+}
+// Like seekerAcquire, but passes over a target that is already getting
+// enough to kill it, unless there's nothing else. ground: ground targets.
+function smartAcquire(m, list, ground = false) {
+  const d = m.def;
+  let best = null, bs = Infinity, spare = null, ss = Infinity;
+  for (const t of list) {
+    if (ground ? !t.ground || t.ref.armored : !t.seek) continue;
+    const dx = t.x - m.x, dy = t.y - m.y, dist = Math.hypot(dx, dy);
+    if (dist > d.range) continue;
+    const off = Math.abs(angleDiff(m.rot, headingOf(dx, dy)));
+    if (off > d.cone) continue;
+    const s = dist * (1 + 1.5 * off);
+    if (pendingOn(t.ref, m) >= targetHp(t.ref)) { if (s < ss) { ss = s; spare = t; } }
+    else if (s < bs) { bs = s; best = t; }
+  }
+  return best || spare;
+}
+
+function updatePlayerMissiles(dt) {
+  const L = Game.pMissiles, list = Game.aimList;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const m = L[i];
+    const gone = m.kind === 'flak' ? updateFlakShell(m, dt) : updateMissile(m, dt, list);
+    if (gone) { L[i] = L[L.length - 1]; L.pop(); }
+  }
+}
+
+function updateMissile(m, dt, list) {
+  const d = m.def;
+  m.t += dt;
+  if (m.t > d.ignite) m.speed = Math.min(d.maxSpeed, m.speed + d.accel * dt);
+  if (m.decoyT > 0) m.decoyT -= dt;   // chasing a flare
+  else if (d.seek && m.t > d.ignite) {
+    let tgt = m.lock ? list.find(t => t.ref === m.lock) : null;
+    if (!tgt) {
+      tgt = d.smart ? smartAcquire(m, list) : seekerAcquire(m, list);
+      m.lock = tgt ? tgt.ref : null;
+    }
+    if (tgt) {
+      const want = headingOf(tgt.x - m.x, tgt.y - m.y);
+      if (Math.abs(angleDiff(m.rot, want)) > 1.7 && !d.smart) m.lock = null;   // overshot: fly on
+      else { m.rot = turnToward(m.rot, want, d.turn * dt); m.lx = tgt.x; m.ly = tgt.y; }
+    }
+  }
+  m.drift *= Math.exp(-d.driftRate * dt);
+  m.x += (Math.sin(m.rot) * m.speed + m.drift) * dt;
+  m.y += -Math.cos(m.rot) * m.speed * dt;
+  m.smokeT -= dt;
+  if (m.t > d.ignite && m.smokeT <= 0) {
+    const small = d.spr === 'pMini' || d.spr === 'pMicro';
+    m.smokeT = small ? 0.04 : 0.024;
+    FX.add({ kind: 'smoke', spr: SPR.steam, x: m.x - Math.sin(m.rot) * 13, y: m.y + Math.cos(m.rot) * 13, vx: rand(-6, 6), size: small ? 2 : 3, grow: small ? 8 : 12, life: small ? 0.35 : 0.5, alpha: 0.45, layer: 'low' });
+  }
+  return missileHit(m) || m.t > 5 || m.y < -50 || m.y > H + 50 || m.x < -50 || m.x > W + 50;
+}
+
+// Air-to-air: only aircraft and the gunship. Ground targets are flown over.
+function missileHit(m) {
+  const d = m.def, b = Game.boss;
+  let hit = false;
+  if (b && hitBoss(b, m.x, m.y, d.dmg)) hit = true;
+  else {
+    for (const e of Game.air) {
+      if (!e.dead && airHit(e, m.x, m.y, 5)) { damageAir(e, d.dmg); hit = true; break; }
+    }
+  }
+  if (!hit) return false;
+  explosion(m.x, m.y, d.blast);
+  if (d.splash) {
+    for (const e of Game.air) {
+      if (!e.dead && dist2(m.x, m.y, e.x, e.y) < (d.splash + e.def.r) ** 2) damageAir(e, d.splashDmg);
+    }
+  }
+  return true;
+}
+
+// ---- flak: proximity-fused shells ----
+
+function fireFlakShell(p, d, side) {
+  Game.pMissiles.push({ def: d, kind: 'flak', x: p.x + side * 19, y: p.y - 6, rot: rand(-d.spread, d.spread), t: 0, life: d.range / d.speed, lock: null, near: Infinity });
+  Game.stats.shots++;
+  Sfx.cannon();
+}
+
+function updateFlakShell(m, dt) {
+  const d = m.def, G = Game;
+  m.t += dt;
+  m.x += Math.sin(m.rot) * d.speed * dt;
+  m.y -= Math.cos(m.rot) * d.speed * dt;
+  // The fuse: once something is inside its reach, the shell waits for the
+  // closest point of its pass (or a direct hit) and bursts there, so a big
+  // bomber takes the burst on its hull rather than off its nose.
+  let go = m.t >= m.life;
+  const b = G.boss;
+  if (!go && b && hitBoss(b, m.x, m.y, d.dmg * 0.8)) go = true;
+  let near = Infinity;
+  if (!go) {
+    for (const e of G.air) {
+      if (e.dead) continue;
+      const q = Math.sqrt(dist2(m.x, m.y, e.x, e.y)) - e.def.r * 0.6;
+      if (q < e.def.r * 0.4 + d.fuse) near = Math.min(near, q);
+    }
+    for (const e of G.eBullets) {
+      if (!e.missile || e.dead) continue;
+      const q = Math.sqrt(dist2(m.x, m.y, e.x, e.y));
+      if (q < d.fuse + 8) near = Math.min(near, q);
+    }
+    if (near < 10 || (near > m.near && m.near < Infinity)) go = true;
+    m.near = near;
+  }
+  if (go) { flakBurstP(m.x, m.y, d); return true; }
+  return m.y < -30 || m.x < -30 || m.x > W + 30;
+}
+
+// The burst: full damage in the inner half, less toward the edge. Clears
+// enemy missiles inside it too.
+function flakBurstP(x, y, d) {
+  const G = Game;
+  let hit = false;
+  for (const e of G.air) {
+    if (e.dead) continue;
+    const dd = Math.sqrt(dist2(x, y, e.x, e.y)) - e.def.r * 0.6;
+    if (dd < d.radius) { damageAir(e, dd < d.radius * 0.5 ? d.dmg : d.dmg * 0.6); hit = true; }
+  }
+  for (const m of G.eBullets) if (m.missile && !m.dead && dist2(x, y, m.x, m.y) < d.radius * d.radius) { killEnemyMissile(m); hit = true; }
+  if (hit) G.stats.hits++;
+  FX.add({ kind: 'glow', spr: SPR.glowW, x, y, size: 26, grow: 60, life: 0.12, alpha: 0.9, layer: 'high' });
+  FX.add({ kind: 'ring', x, y, size: 10, grow: d.radius * 2.4, life: 0.3, alpha: 0.6, layer: 'high', color: PC.amber });
+  for (let k = 0; k < 8; k++) {
+    const a = rand(0, TAU), r = rand(8, d.radius * 0.7);
+    FX.add({ kind: 'smoke', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, drag: 1, size: rand(7, 12), grow: 10, life: rand(0.6, 1.1), alpha: 0.7, layer: 'high', delay: rand(0, 0.08) });
+    FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * rand(150, 320), vy: Math.sin(a) * rand(150, 320), drag: 4, life: rand(0.2, 0.4), size: 1.5, color: PC.amber, layer: 'high' });
+  }
+  Sfx.flak();
+}
+
+// ---- arc projector ----
+
+// Nearest aircraft or enemy missile in a cone ahead, then up to `chains`
+// jumps to whatever is nearest the last one hit. False if nothing's in reach.
+function fireArc(p, d) {
+  const G = Game, list = G.aimList, x0 = p.x, y0 = p.y - 30;
+  const ok = t => t.seek || t.missile;
+  let first = null, best = Infinity;
+  for (const t of list) {
+    if (!ok(t)) continue;
+    const dx = t.x - x0, dy = t.y - y0, dist = Math.hypot(dx, dy);
+    if (dist > d.reach || dy > 0) continue;
+    const off = Math.abs(headingOf(dx, dy));
+    if (off > d.cone) continue;
+    const s = dist * (1 + off);
+    if (s < best) { best = s; first = t; }
+  }
+  if (!first) return false;
+  const hit = new Set(), pts = [[x0, y0]];
+  let cur = first, dmg = d.dmg;
+  for (let k = 0; cur && k <= d.chains; k++) {
+    hit.add(cur.ref); pts.push([cur.x, cur.y]);
+    arcStrike(cur, dmg);
+    dmg = d.chainDmg;
+    let next = null, nd = d.jump * d.jump;
+    for (const t of list) {
+      if (!ok(t) || hit.has(t.ref)) continue;
+      const q = dist2(t.x, t.y, cur.x, cur.y);
+      if (q < nd) { nd = q; next = t; }
+    }
+    cur = next;
+  }
+  G.zaps.push({ kind: 'arc', pts, t: 0, life: 0.18, fromJet: true });
+  G.stats.shots++; G.stats.hits++;
+  Sfx.zap();
+  return true;
+}
+
+function arcStrike(t, dmg) {
+  const r = t.ref, G = Game;
+  if (t.missile) killEnemyMissile(r);
+  else if (G.air.includes(r)) damageAir(r, dmg);
+  else if (G.boss && !hitBoss(G.boss, t.x, t.y, dmg)) damageBoss(G.boss, dmg * 0.5);
+  FX.add({ kind: 'glow', spr: SPR.glowC, x: t.x, y: t.y, size: 16, grow: 30, life: 0.16, alpha: 1, layer: 'high' });
+  for (let k = 0; k < 4; k++) {
+    const a = rand(0, TAU), sp = rand(100, 240);
+    FX.add({ kind: 'spark', x: t.x, y: t.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 5, life: rand(0.15, 0.3), size: 1.4, color: PC.blueHi, layer: 'high' });
+  }
+}
+
+// ---- hunter drones ----
+
+function deployDrones(p, d) {
+  const sides = d.count === 3 ? [-1, 1, 0] : [-1, 1];   // a third drone flies ahead of the nose
+  p.main.drones = { t: d.life, list: sides.map(side => ({ side, x: p.x + side * 19, y: p.y + 11, cd: rand(0.1, 0.3), rot: 0, flash: 0 })) };
+  Sfx.launch();
+  scorePop(p.x, p.y - 52, 'DRONES OUT', PC.blueHi);
+}
+
+function updateDrones(p, dt) {
+  const m = p.main, D = m.drones, d = m.def;
+  D.t -= dt;
+  if (D.t <= 0 || !p.alive || p.departing) {
+    // home they go
+    for (const dr of D.list) FX.add({ kind: 'glow', spr: SPR.glowC, x: dr.x, y: dr.y, size: 12, grow: 30, life: 0.2, alpha: 0.9, layer: 'high' });
+    m.drones = null;
+    return;
+  }
+  const k = 1 - Math.exp(-7 * dt);
+  for (const dr of D.list) {
+    const tx = clamp(p.x + dr.side * 46, 14, W - 14), ty = p.y - (dr.side ? 22 : 64) + Math.sin(Game.t * 3 + dr.side) * 5;
+    dr.x += (tx - dr.x) * k; dr.y += (ty - dr.y) * k;
+    // aircraft and missiles in a cone ahead; incoming missiles first
+    let best = null, bs = Infinity;
+    for (const t of Game.aimList) {
+      if (t.ground) continue;
+      const dx = t.x - dr.x, dy = t.y - dr.y;
+      if (dy > -8) continue;
+      const dist = Math.hypot(dx, dy);
+      if (dist > d.range) continue;
+      const off = Math.abs(headingOf(dx, dy));
+      if (off > d.cone) continue;
+      const s = dist * (1 + off) * (t.missile ? 0.5 : 1);
+      if (s < bs) { bs = s; best = t; }
+    }
+    const want = best ? headingOf(best.x - dr.x, best.y - dr.y) : 0;
+    dr.rot = turnToward(dr.rot, want, 9 * dt);
+    dr.cd -= dt; dr.flash -= dt;
+    if (best && dr.cd <= 0 && Math.abs(angleDiff(dr.rot, want)) < 0.12) {
+      dr.cd = d.rate; dr.flash = 0.04;
+      Game.pBullets.push({ x: dr.x + Math.sin(dr.rot) * 12, y: dr.y - Math.cos(dr.rot) * 12, vx: Math.sin(dr.rot) * 950, vy: -Math.cos(dr.rot) * 950, rot: dr.rot, dmg: d.dmg, spr: SPR.dTracer, wing: true, src: 'main' });
+      Sfx.gun();
+    }
+  }
+}
+
+// ============================== SPECIAL WEAPON =============================
+
+function dropSpecial(p, s) {
+  const def = s.def;
+  switch (def.kind) {
+    case 'bomb': case 'smart':
+      Game.bombs.push(makeBomb(p.x, p.y + 10, p.x, p.y - def.ahead, def));
+      Sfx.bombDrop();
+      return;
+    case 'jdam':
+      s.side = -s.side;
+      launchJdam(p, def, s.side);
+      // twin release: the other wing's bomb a beat later
+      if (def.pair) Game.later(0.08, () => { const q = Game.player; if (q.alive && !q.departing) launchJdam(q, def, -s.side); });
+      return;
+    case 'rockets':
+      for (let i = 0; i < def.count; i++) {
+        Game.later(i * def.stagger, () => { const q = Game.player; if (q.alive && !q.departing) launchRocket(q, def, i % 2 ? 1 : -1); });
+      }
+      return;
+    case 'emp':
+      empBurst(p, def);
+      return;
+  }
+  // a stick of bomblets
+  for (let i = 0; i < def.count; i++) {
+    Game.later(i * def.stagger, () => {
+      const q = Game.player;
+      if (!q.alive) return;
+      const side = i % 2 ? 1 : -1;
+      Game.bombs.push(makeBomb(q.x + side * 8, q.y + 8, q.x + side * rand(3, 11), q.y - (def.near + i * def.step), def));
+      if (i % 2 === 0) Sfx.bombDrop();
+    });
+  }
+}
+
+// Bombs aim at a spot on the ground, so they track it as the map scrolls.
+function makeBomb(x0, y0, tx, ty, def) {
+  return { def, x0, y0, tx, d: Game.rcam + H - ty, t: 0, x: x0, y: y0, u: 0 };
+}
+
+function updateBombs(dt) {
+  const L = Game.bombs;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const b = L[i];
+    b.t += dt;
+    b.u = Math.min(1, b.t / b.def.fall);
+    const e = 1 - (1 - b.u) * (1 - b.u);
+    b.x = lerp(b.x0, b.tx, e);
+    b.y = lerp(b.y0, groundY(b.d), e);
+    if (b.u >= 1) { bombImpact(b); L[i] = L[L.length - 1]; L.pop(); }
+  }
+}
+
+const onWater = (x, d) => Game.map.onWater(x, d);
+const worldD = y => Game.rcam + H - y;
+
+function bombImpact(b) {
+  const def = b.def, x = b.tx, y = groundY(b.d), water = onWater(x, b.d);
+  if (def.kind === 'smart') { canisterBurst(x, y, def); return; }
+  if (def.moab) moabBlast(x, y, b.d, water, def);
+  else if (def.kind === 'bomb') heavyBlast(x, y, b.d, water, def);
+  else {
+    explosion(x, y, def.blast, { ground: true });
+    if (water) FX.add({ kind: 'ring', x, y, size: 6, grow: 60, life: 0.5, alpha: 0.6, ground: true, layer: 'ground', color: PC.bone });
+    else Terrain.decal(x, b.d, 16, decalCrater(9));
+  }
+  blastGround(x, y, def.radius, def.dmg, def.bossDmg);
+}
+
+function heavyBlast(x, y, d, water, def) {
+  explosion(x, y, def.blast, { ground: true });
+  FX.add({ kind: 'ring', x, y, size: 18, grow: (def.radius - 18) / 0.4, life: 0.4, alpha: 0.7, ground: true, layer: 'low', color: PC.bone });
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * TAU + rand(-0.3, 0.3), r = rand(30, def.radius * 0.7);
+    Game.later(rand(0.05, 0.3), () => explosion(x + Math.cos(a) * r, groundY(d) + Math.sin(a) * r * 0.8, rand(20, 34), { ground: true }));
+  }
+  Game.whiteout = Math.max(Game.whiteout, 0.15);
+  Game.shake(12);
+  if (water) FX.add({ kind: 'ring', x, y, size: 10, grow: 160, life: 0.7, alpha: 0.6, ground: true, layer: 'ground', color: PC.bone });
+  else Terrain.decal(x, d, def.crater + 10, decalCrater(def.crater));
+}
+
+function moabBlast(x, y, d, water, def) {
+  const R = def.radius;
+  explosion(x, y, def.blast, { ground: true });
+  FX.add({ kind: 'glow', spr: SPR.glowW, x, y, size: R * 0.7, grow: R * 1.6, life: 0.36, alpha: 0.95, ground: true, layer: 'high' });
+  // the shock front runs out to the edge of the kill zone, then a faint one past it
+  FX.add({ kind: 'ring', x, y, size: 30, grow: (R - 30) / 0.45, life: 0.45, alpha: 0.9, ground: true, layer: 'low', color: PC.bone });
+  FX.add({ kind: 'ring', x, y, size: R * 0.8, grow: R * 1.6, life: 0.6, alpha: 0.35, ground: true, layer: 'low', color: PC.white });
+  for (let k = 0; k < 20; k++) {
+    const a = (k / 20) * TAU + rand(-0.2, 0.2), r = rand(40, R * 0.92);
+    Game.later(rand(0.06, 0.55), () => explosion(x + Math.cos(a) * r, groundY(d) + Math.sin(a) * r * 0.85, rand(26, 46), { ground: true }));
+  }
+  Game.whiteout = Math.max(Game.whiteout, 0.65);
+  Game.shake(18);
+  Sfx.moab();
+  // shockwave: enemy shots inside the blast are swept out of the air
+  if (def.shock) {
+    for (const b of Game.eBullets) {
+      if (b.dead || dist2(b.x, b.y, x, y) > R * R) continue;
+      if (b.missile) killEnemyMissile(b); else b.dead = true;
+    }
+  }
+  if (!water) Terrain.decal(x, d, def.crater + 14, decalCrater(def.crater));
+}
+
+// Bosses take half damage from missiles and bombs (the main and special
+// racks), so emptying both racks the moment one shows up isn't the whole
+// answer; guns hit them in full. WEAPON_SRC names the rack whose hits are
+// being resolved (viaRack). Every function that damages a boss or a part of
+// one passes its damage through onBoss, which makes the cut once and clears
+// the source for whatever it calls in turn.
+const BOSS_RESIST = 0.5;
+let WEAPON_SRC = null;
+function viaRack(src, fn) {
+  const was = WEAPON_SRC;
+  WEAPON_SRC = src;
+  try { return fn(); } finally { WEAPON_SRC = was; }
+}
+const rackHit = () => WEAPON_SRC === 'main' || WEAPON_SRC === 'special';
+const onBoss = (dmg, fn) => (rackHit() ? viaRack(null, () => fn(dmg * BOSS_RESIST)) : fn(dmg));
+
+// Bosses and the guns on them: what the big area weapons can do to them.
+const BOSS_PARTS = new Set(['destroyer', 'dturret', 'daa', 'monitor', 'mturret', 'mrack', 'carrier', 'cisland', 'csam', 'cciws', 'loco', 'gcar', 'mcar', 'fcar']);
+const isBossPart = o => BOSS_PARTS.has(o.kind);
+
+// Damage every ground target within r of (x, y): full in the inner half,
+// a bit less toward the edge. bossDmg (optional) caps it on boss parts.
+function blastGround(x, y, r, dmg, bossDmg) {
+  for (const o of Game.ground) {
+    if (o.dead || !o.active || o.sinking !== undefined || o.sy < -60 || o.sy > H + 60) continue;
+    if (deckArmored(o)) continue;   // armoured deck
+    let dd;
+    if (o.def.rect) {
+      const [hx, hy] = o.def.rect;
+      dd = Math.hypot(Math.max(0, Math.abs(x - o.sx) - hx), Math.max(0, Math.abs(y - o.sy) - hy));
+    } else dd = Math.max(0, Math.hypot(x - o.sx, y - o.sy) - o.def.r);
+    if (dd >= r) continue;
+    let k = dd < r * 0.5 ? dmg : dmg * 0.6;
+    if (bossDmg !== undefined && isBossPart(o)) k = Math.min(k, bossDmg);
+    damageGround(o, k);
+  }
+  if (Game.mission.airBurst) blastAir(x, y, r, dmg, bossDmg);
+}
+
+// Above the clouds there's no ground to hit: on a mission marked airBurst,
+// bombs go off at altitude and catch any aircraft (and the boss) nearby.
+function blastAir(x, y, r, dmg, bossDmg) {
+  const G = Game;
+  for (const e of G.air) {
+    if (e.dead || e.y < -30 || e.y > H + 30 || e.def.ace) continue;
+    const dd = Math.max(0, Math.hypot(x - e.x, y - e.y) - e.def.r);
+    if (dd < r) damageAir(e, dd < r * 0.5 ? dmg : dmg * 0.6);
+  }
+  const b = G.boss;
+  if (b && b.impl && b.impl.blast) onBoss(bossDmg !== undefined ? Math.min(dmg, bossDmg) : dmg, k => b.impl.blast(b, x, y, r, k));
+}
+
+// ---- rockets, JDAMs and Hammerfall bomblets: the ground ordnance ----
+
+function launchRocket(p, d, side) {
+  Game.pOrd.push({ def: d, kind: 'rocket', x: p.x + side * 11.5, y: p.y + 2, rot: rand(-1.5, 1.5) * DEG, speed: d.speed0, t: 0, dist: 0, smokeT: 0 });
+  Sfx.launch();
+}
+
+function launchJdam(p, d, side) {
+  const j = { def: d, kind: 'jdam', x: p.x + side * 11.5, y: p.y + 6, rot: 0, speed: d.speed0, t: 0, drift: side * 50, smokeT: 0, lock: null, lx: 0, ly: 0 };
+  const t = smartAcquire(j, Game.aimList, true);
+  if (t) { j.lock = t.ref; j.lx = t.x; j.ly = t.y; }
+  Game.pOrd.push(j);
+  Sfx.bombDrop();
+}
+
+// Each bomblet picks the nearest ground target to the burst that isn't
+// already getting enough to kill it; with none left, a spot on the ground.
+function canisterBurst(x, y, def) {
+  const G = Game;
+  explosion(x, y, 16);
+  FX.add({ kind: 'ring', x, y, size: 8, grow: 220, life: 0.3, alpha: 0.7, layer: 'high', color: PC.amber });
+  for (let i = 0; i < def.subs; i++) {
+    const a = (i / def.subs) * TAU + rand(-0.25, 0.25);
+    const s = { def, kind: 'sub', x, y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, rot: 0, t: 0, lock: null, lx: 0, ly: 0 };
+    let best = null, bs = Infinity;
+    for (const t of G.aimList) {
+      if (!t.ground || t.ref.armored) continue;
+      const q = Math.sqrt(dist2(t.x, t.y, x, y));
+      if (q > def.reach) continue;
+      const sc = q + (pendingOn(t.ref) >= targetHp(t.ref) ? 10000 : 0);
+      if (sc < bs) { bs = sc; best = t; }
+    }
+    if (best && bs < 10000) { s.lock = best.ref; s.lx = best.x; s.ly = best.y; }
+    else { s.spot = worldD(y + Math.sin(a) * rand(50, 130)); s.spotX = x + Math.cos(a) * rand(60, 160); }
+    G.pOrd.push(s);
+  }
+  Sfx.bombDrop();
+}
+
+const groundValid = o => o && !o.dead && o.active && o.sinking === undefined && !deckArmored(o) && o.sy > -30 && o.sy < H + 30;
+
+function updateOrdnance(dt) {
+  const L = Game.pOrd, list = Game.aimList, targets = Game.shotTargets();
+  for (let i = L.length - 1; i >= 0; i--) {
+    const m = L[i];
+    const gone = m.kind === 'rocket' ? updateRocket(m, dt, targets) : m.kind === 'jdam' ? updateJdam(m, dt, list) : updateSub(m, dt);
+    if (gone) { L[i] = L[L.length - 1]; L.pop(); }
+  }
+}
+
+function updateRocket(m, dt, targets) {
+  const d = m.def;
+  m.t += dt;
+  m.speed = Math.min(d.maxSpeed, m.speed + d.accel * dt);
+  // two half-steps a frame so a fast rocket can't hop over a small target
+  for (let s = 0; s < 2; s++) {
+    const step = m.speed * dt / 2;
+    m.x += Math.sin(m.rot) * step; m.y -= Math.cos(m.rot) * step; m.dist += step;
+    for (const o of targets) {
+      if (!hitGround(o, m.x, m.y)) continue;
+      if (o.armored) { Sfx.ping(); o.flash = 0.03; } else damageGround(o, d.dmg);
+      groundBurst(m.x, m.y, d);
+      Game.stats.hits++;
+      return true;
+    }
+    if (m.dist > d.range) { groundBurst(m.x, m.y, d); return true; }
+  }
+  m.smokeT -= dt;
+  if (m.smokeT <= 0) {
+    m.smokeT = 0.03;
+    FX.add({ kind: 'smoke', spr: SPR.steam, x: m.x - Math.sin(m.rot) * 10, y: m.y + Math.cos(m.rot) * 10, vx: rand(-6, 6), size: 2.5, grow: 10, life: 0.4, alpha: 0.45, layer: 'low' });
+  }
+  return m.y < -40;
+}
+
+function updateJdam(m, dt, list) {
+  const d = m.def;
+  m.t += dt;
+  m.speed = Math.min(d.maxSpeed, m.speed + d.accel * dt);
+  let tgt = groundValid(m.lock) ? m.lock : null;
+  if (!tgt) {
+    const t = smartAcquire(m, list, true);
+    m.lock = tgt = t ? t.ref : null;
+  }
+  if (tgt) {
+    const want = headingOf(tgt.sx - m.x, tgt.sy - m.y);
+    if (Math.abs(angleDiff(m.rot, want)) > 1.9) m.lock = tgt = null;   // overshot: glide on
+    else { m.rot = turnToward(m.rot, want, d.turn * dt); m.lx = tgt.sx; m.ly = tgt.sy; }
+  }
+  m.drift *= Math.exp(-5 * dt);
+  m.x += (Math.sin(m.rot) * m.speed + m.drift) * dt;
+  m.y -= Math.cos(m.rot) * m.speed * dt;
+  m.smokeT -= dt;
+  if (m.smokeT <= 0) {
+    m.smokeT = 0.05;
+    FX.add({ kind: 'smoke', spr: SPR.steam, x: m.x - Math.sin(m.rot) * 12, y: m.y + Math.cos(m.rot) * 12, size: 2, grow: 6, life: 0.35, alpha: 0.3, layer: 'low' });
+  }
+  const there = tgt && dist2(m.x, m.y, tgt.sx, tgt.sy) < 14 * 14;
+  if (there || m.t > d.life) { groundBurst(m.x, m.y, d); return true; }
+  return m.y < -40 || m.x < -40 || m.x > W + 40;
+}
+
+function updateSub(m, dt) {
+  const d = m.def;
+  m.t += dt;
+  let tx, ty;
+  if (m.lock && groundValid(m.lock)) { tx = m.lock.sx; ty = m.lock.sy; m.lx = tx; m.ly = ty; }
+  else if (m.lock) { m.lock = null; m.spot = worldD(m.ly); m.spotX = m.lx; }
+  if (!m.lock) { tx = m.spotX; ty = groundY(m.spot); }
+  const dx = tx - m.x, dy = ty - m.y, dist = Math.hypot(dx, dy) || 1;
+  const sp = 300 + 500 * Math.min(1, m.t * 2);
+  const k = Math.min(1, 7 * dt);
+  m.vx += (dx / dist * sp - m.vx) * k; m.vy += (dy / dist * sp - m.vy) * k;
+  m.x += m.vx * dt; m.y += m.vy * dt;
+  m.rot = headingOf(m.vx, m.vy);
+  if (dist < 12 || m.t > 1.4) { groundBurst(m.x, m.y, d); return true; }
+  return false;
+}
+
+// a small warhead going off on the ground (or the water) at (x, y)
+function groundBurst(x, y, d) {
+  const wd = worldD(y), water = onWater(x, wd);
+  explosion(x, y, d.blast, { ground: true });
+  if (water) FX.add({ kind: 'ring', x, y, size: 5, grow: 50, life: 0.45, alpha: 0.6, ground: true, layer: 'ground', color: PC.bone });
+  else Terrain.decal(x, wd, 14, decalCrater(d.radius > 30 ? 14 : 8));
+  if (d.kind === 'rockets') blastGround(x, y, d.splash, d.splashDmg);
+  else blastGround(x, y, d.radius, d.dmg, d.bossDmg);
+}
+
+// ---- EMP ----
+
+function empBurst(p, d) {
+  const G = Game;
+  G.empT = d.stun; G.empFlash = 0.7;
+  FX.add({ kind: 'glow', spr: SPR.glowC, x: p.x, y: p.y, size: 60, grow: 700, life: 0.4, alpha: 0.9, layer: 'high' });
+  FX.add({ kind: 'ring', x: p.x, y: p.y, size: 20, grow: 1500, life: 0.6, alpha: 0.95, layer: 'high', color: PC.blueHi });
+  FX.add({ kind: 'ring', x: p.x, y: p.y, size: 10, grow: 1000, life: 0.75, alpha: 0.6, layer: 'high', color: PC.white });
+  fizzleEnemyFire();
+  // everything on screen takes a jolt; a boss and its guns take a heavier one (bossDmg)
+  for (const e of G.air) if (!e.dead && e.y > -20 && e.y < H + 20) { damageAir(e, d.dmg); empSparks(e.x, e.y); }
+  for (const o of G.ground) {
+    if (o.dead || !o.active || o.sinking !== undefined || o.sy < -20 || o.sy > H + 20 || deckArmored(o)) continue;
+    damageGround(o, isBossPart(o) ? d.bossDmg : d.dmg); empSparks(o.sx, o.sy);
+  }
+  const b = G.boss;
+  if (b && b.state !== 'dying' && b.y > -60) damageBoss(b, d.bossDmg);
+  if (!G.flags.empTalk) { G.flags.empTalk = true; G.say('tinker', "Whoa! Every gun out there just went dead for a second there. Make it count!", 'chatter'); }
+  Sfx.emp(); G.shake(9);
+}
+
+function empSparks(x, y) {
+  for (let k = 0; k < 5; k++) {
+    const a = rand(0, TAU), sp = rand(60, 200);
+    FX.add({ kind: 'spark', x: x + rand(-8, 8), y: y + rand(-8, 8), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 5, life: rand(0.2, 0.4), size: 1.4, color: PC.blueHi, layer: 'high', delay: rand(0, 0.15) });
+  }
+}
+
+// Every enemy shell and missile in the air shorts out.
+function fizzleEnemyFire() {
+  for (const b of Game.eBullets) {
+    if (b.dead) continue;
+    b.dead = true;
+    if (b.missile) explosion(b.x, b.y, 10);
+    else FX.add({ kind: 'glow', spr: SPR.glowC, x: b.x, y: b.y, size: 6, grow: 10, life: 0.15, alpha: 0.8, layer: 'high' });
+  }
+}
+
+// While the EMP lasts, whatever they fire fizzles as it leaves the barrel,
+// and their machines spit sparks.
+function updateEmp(dt) {
+  const G = Game;
+  G.empFlash = Math.max(0, (G.empFlash || 0) - dt);
+  if (!(G.empT > 0)) return;
+  G.empT -= dt;
+  fizzleEnemyFire();
+  if (chance(dt * 14)) {
+    const pool = G.air.filter(e => !e.dead && e.y > 0 && e.y < H);
+    for (const o of G.ground) if (o.active && !o.dead && o.sy > 0 && o.sy < H) pool.push({ x: o.sx, y: o.sy });
+    if (pool.length) { const e = pick(pool); empSparks(e.x, e.y); }
+  }
+}
+
+// ============================== DRAWING ====================================
+
+function drawPlayerMissiles(ctx) {
+  for (const m of Game.pMissiles) {
+    if (m.kind === 'flak') {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(SPR.glowO.img, m.x - 7, m.y - 7, 14, 14);
+      ctx.globalCompositeOperation = 'source-over';
+      drawSpr(ctx, SPR.pFlak, m.x, m.y, m.rot);
+      continue;
+    }
+    const spr = SPR[m.def.spr] || (m.def.seek ? SPR.pSeeker : SPR.pRocket);
+    // point it along its actual track while it's still sliding sideways
+    const rot = m.rot + clamp(Math.atan2(m.drift, m.speed), -0.45, 0.45);
+    const small = spr === SPR.pMini || spr === SPR.pMicro;
+    drawSpr(ctx, spr, m.x + 12, m.y + 18, rot, 0.9, 0.28, 1, 'shadow');
+    if (m.t > m.def.ignite) drawFlame(ctx, m.x, m.y, rot, small ? 10 : 14, small ? 0.7 : 1);
+    drawSpr(ctx, spr, m.x, m.y, rot);
+  }
+}
+
+function drawFlame(ctx, x, y, rot, back, s) {
+  ctx.globalCompositeOperation = 'lighter';
+  const fl = rand(0.8, 1.2) * s, tx = x - Math.sin(rot) * back, ty = y + Math.cos(rot) * back;
+  ctx.drawImage(SPR.glowO.img, tx - 8 * fl, ty - 8 * fl, 16 * fl, 16 * fl);
+  ctx.drawImage(SPR.glowY.img, tx - 4 * s, ty - 4 * s, 8 * s, 8 * s);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawOrdnance(ctx) {
+  for (const m of Game.pOrd) {
+    if (m.kind === 'rocket') {
+      drawSpr(ctx, SPR.pGRocket, m.x + 10, m.y + 14, m.rot, 0.9, 0.28, 1, 'shadow');
+      drawFlame(ctx, m.x, m.y, m.rot, 12, 0.9);
+      drawSpr(ctx, SPR.pGRocket, m.x, m.y, m.rot);
+    } else if (m.kind === 'jdam') {
+      // a glide bomb dropping toward the ground: its shadow closes in under it
+      const u = clamp(m.t / m.def.life, 0, 1), off = 1 - u;
+      drawSpr(ctx, SPR.pJdam, m.x + 16 * off + 3, m.y + 26 * off + 4, m.rot, 0.9, 0.3, 1, 'shadow');
+      drawSpr(ctx, SPR.pJdam, m.x, m.y, m.rot, 1 - 0.25 * u);
+    } else {
+      drawSpr(ctx, SPR.sub, m.x, m.y, m.rot);
+    }
+  }
+}
+
+function drawBombs(ctx) {
+  for (const b of Game.bombs) {
+    const spr = SPR[b.def.spr] || SPR.bomblet;
+    const sc = 1 - 0.45 * b.u, off = 1 - b.u;
+    drawSpr(ctx, spr, b.x + 14 * off + 2, b.y + 22 * off + 3, 0, sc, 0.32, 1, 'shadow');
+    drawSpr(ctx, spr, b.x, b.y, 0, sc);
+  }
+}
+
+function drawDrones(ctx) {
+  const p = Game.player, D = p.alive && p.main.drones;
+  if (!D) return;
+  for (const dr of D.list) {
+    if (D.t < 2 && Math.floor(D.t * 10) % 2) continue;   // about to head home
+    drawSpr(ctx, SPR.drone, dr.x + 14, dr.y + 22, dr.rot, 0.85, 0.3, 1, 'shadow');
+    ctx.globalCompositeOperation = 'lighter';
+    const fl = rand(0.8, 1.2), bx = dr.x - Math.sin(dr.rot) * 10, by = dr.y + Math.cos(dr.rot) * 10;
+    ctx.drawImage(SPR.glowC.img, bx - 6 * fl, by - 6 * fl, 12 * fl, 12 * fl);
+    if (dr.flash > 0) ctx.drawImage(SPR.glowY.img, dr.x + Math.sin(dr.rot) * 13 - 6, dr.y - Math.cos(dr.rot) * 13 - 6, 12, 12);
+    ctx.globalCompositeOperation = 'source-over';
+    drawSpr(ctx, SPR.drone, dr.x, dr.y, dr.rot);
+  }
+}
+
+// ============================== BEAMS & MARKS ==============================
+
+function updateBeams(dt) {
+  for (const L of [Game.beams, Game.zaps]) {
+    for (let i = L.length - 1; i >= 0; i--) { L[i].t += dt; if (L[i].t > L[i].life) L.splice(i, 1); }
+  }
+}
+
+function drawBeams(ctx) {
+  for (const b of Game.beams) {
+    const x = Math.round(b.x / 2) * 2, h = b.y0 - b.y1, f = b.t / b.life;
+    if (b.rail) {
+      // a white-hot line that thins to a fading blue trace
+      ctx.globalAlpha = 1 - f;
+      const k = f < 0.3 ? 3 : f < 0.6 ? 1 : 0;
+      ctx.fillStyle = PC.blue; ctx.fillRect(x - 3 - k, b.y1, 6 + k * 2, h);
+      ctx.fillStyle = PC.blueHi; ctx.fillRect(x - 2 - k, b.y1, 4 + k * 2, h);
+      if (f < 0.5) { ctx.fillStyle = PC.hot; ctx.fillRect(x - 1 - (k > 1 ? 1 : 0), b.y1, 2 + (k > 1 ? 2 : 0), h); }
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(SPR.glowC.img, x - 18, b.y0 - 18, 36, 36);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    // each pulse starts fat and thins out as it fades
+    const k = f < 0.5 ? 2 : 0;
+    ctx.globalAlpha = 1 - 0.6 * f;
+    ctx.fillStyle = PC.blue; ctx.fillRect(x - 4 - k, b.y1, 8 + k * 2, h);
+    ctx.fillStyle = PC.blueHi; ctx.fillRect(x - 2 - k, b.y1, 4 + k * 2, h);
+    ctx.fillStyle = PC.white; ctx.fillRect(x - 1, b.y1 + 2, 2, h - 2);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(SPR.glowC.img, x - 12, b.y0 - 12, 24, 24);
+    if (b.y1 > 0) ctx.drawImage(SPR.glowC.img, x - 14, b.y1 - 14, 28, 28);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+  drawZaps(ctx);
+}
+
+// Lightning from the arc projector (jagged, redrawn every frame) and the
+// point-defence laser's snap (a straight red line).
+function drawZaps(ctx) {
+  for (const z of Game.zaps) {
+    const f = z.t / z.life;
+    ctx.globalAlpha = 1 - f * 0.7;
+    if (z.kind === 'pd') {
+      const [[x0, y0], [x1, y1]] = z.pts;
+      ctx.strokeStyle = PC.redHi; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.strokeStyle = PC.hot; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    // the bolt stays rooted on the jet if you move while it's still lit
+    const p = Game.player;
+    if (z.fromJet && p.alive) z.pts[0] = [p.x, p.y - 30];
+    const path = [];
+    for (let i = 1; i < z.pts.length; i++) {
+      const [ax, ay] = z.pts[i - 1], [bx, by] = z.pts[i];
+      const len = Math.hypot(bx - ax, by - ay), n = Math.max(2, Math.round(len / 22));
+      const nx = -(by - ay) / (len || 1), ny = (bx - ax) / (len || 1);
+      for (let k = 0; k < n; k++) {
+        const u = k / n, j = k === 0 ? 0 : rand(-12, 12);
+        path.push([ax + (bx - ax) * u + nx * j, ay + (by - ay) * u + ny * j]);
+      }
+    }
+    path.push(z.pts[z.pts.length - 1]);
+    for (const [w, c] of [[8, PC.blue], [4, PC.blueHi], [2, PC.hot]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(path[0][0], path[0][1]);
+      for (let i = 1; i < path.length; i++) ctx.lineTo(path[i][0], path[i][1]);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [x, y] of z.pts) ctx.drawImage(SPR.glowC.img, x - 14, y - 14, 28, 28);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+}
+
+// Target brackets: amber for the auto-gun, red diamonds for missile locks,
+// amber diamonds for guided bombs.
+function drawAimMarks(ctx) {
+  const p = Game.player;
+  if (!p.alive) return;
+  ctx.setTransform(1, 0, 0, 1, Render.ox, Render.oy);
+  if (p.gun.track && p.autoTarget) bracket(ctx, p.autoTarget.x * PX, p.autoTarget.y * PX, markSize(p.autoTarget.ref), PC.amber);
+  const seen = new Set();
+  for (const m of Game.pMissiles) {
+    if (!m.lock || seen.has(m.lock)) continue;
+    seen.add(m.lock);
+    diamond(ctx, m.lx * PX, m.ly * PX, markSize(m.lock) + 2, PC.redHi);
+  }
+  for (const m of Game.pOrd) {
+    if (!m.lock || seen.has(m.lock)) continue;
+    seen.add(m.lock);
+    diamond(ctx, m.lx * PX, m.ly * PX, markSize(m.lock) + 2, PC.amber);
+  }
+  ctx.setTransform(PX, 0, 0, PX, Render.ox, Render.oy);
+}
+// half-size of a target in game pixels, so marks sit just outside it
+function markSize(ref) {
+  const d = ref.def;
+  const r = !d ? (ref.turrets ? 24 : 13) : d.rect ? Math.max(d.rect[0], d.rect[1]) * 0.6 : d.r;
+  return Math.round(clamp(r * PX + 3, 7, 26));
+}
+function bracket(ctx, cx, cy, r, color) {
+  cx = Math.round(cx); cy = Math.round(cy);
+  ctx.fillStyle = color;
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const x = cx + sx * r, y = cy + sy * r;
+    ctx.fillRect(sx < 0 ? x : x - 2, y, 3, 1);
+    ctx.fillRect(x, sy < 0 ? y : y - 2, 1, 3);
+  }
+}
+function diamond(ctx, cx, cy, r, color) {
+  cx = Math.round(cx); cy = Math.round(cy);
+  ctx.fillStyle = color;
+  for (let i = -r; i <= r; i++) {
+    const k = r - Math.abs(i);
+    // just the four tips of the diamond
+    if (Math.abs(i) > r - 4 || Math.abs(i) < 3) { ctx.fillRect(cx + i, cy - k, 1, 1); ctx.fillRect(cx + i, cy + k, 1, 1); }
+  }
+}

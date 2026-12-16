@@ -1,0 +1,7 @@
+# Local test tools (simulated pilot) - not part of the game
+dev/
+
+# OS clutter
+Thumbs.db
+Desktop.ini
+.DS_Store

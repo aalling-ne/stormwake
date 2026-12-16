@@ -1,0 +1,396 @@
+# Stormwake: plan for the full campaign
+
+This is a working plan, not a promise. It sets out how the seven missions that exist today
+grow into a full game, and which systems each step needs. Missions marked **built** are
+playable now. Everything else is a proposal to react to.
+
+## Shape of the game
+
+- **36 missions in five acts.** Act I has 4 missions and teaches the game. Acts II to V have 8 each.
+- **Mission length.** Act I missions run 3–4 minutes, because ammo never refills there. From Act II,
+  ammo crates let missions run longer: most are 4–5 minutes, and each act has one or two
+  **long-haul** missions of 6–8 minutes (Switchback is the first). Every mission ends in a set piece or boss.
+- **Linear.** The campaign runs from mission 1 to the finale. Winning moves you on; losing sends you back to the same mission, and a lost sortie pays nothing.
+- **Scenes between missions.** Before each mission a cutscene plays on the menu screen. A scene is a run of shots:
+  - **talk:** a large portrait of the speaker in their own setting (the ops room, the workshop, the radar room);
+  - **map:** the regional war map, showing the front and the next target;
+  - **card:** a title or date card.
+  - Scenes replace the old "pilots' lounge" and "war room" buttons. Talking to the squadron and following the war both happen in them.
+- **Hub between scenes.** Hangar (loadout), Quartermaster (spend credits), difficulty, and the button to fly.
+- **Freeplay** for testing and replays: any mission, any weapon, with that mission's scene first. It never touches campaign progress or credits.
+
+## Story
+
+For six years the war between the **Republic** (south) and the **Directorate** (north) has been
+frozen in the trenches of the **Kessel line**, across the highlands in the middle of the map.
+Eleven days before the game opens, the Directorate went around the line by sea and landed at
+**Cape Merrow**, deep in the Republic's south-west. **Kestrel Squadron**, flying out of
+**Harrow Field** on the south coast, is down to one flyable jet: yours.
+
+The five acts:
+
+1. **The Merrow Coast:** break the beachhead.
+2. **The Kessel Line:** starve the line, then break it.
+3. **Vossberg:** burn the Directorate's industrial heart. At the end, a Directorate weapons engineer defects with the files of the **Aurora** programme.
+4. **Northlight:** the Directorate falls back to the northern fjords, where Aurora builds its prototypes. The Republic flies captured and copied Aurora kit, which is why the late-war weapons appear here.
+5. **Stormwake:** the push on the Directorate capital, Hohenwacht.
+
+### Cast
+
+| Character | Role | Arc |
+| --- | --- | --- |
+| **Kestrel One** (the player) | The squadron's last pilot with a working jet. Never speaks. | Carries the squadron until it rebuilds around them. |
+| **Maj. Ilsa Varga** | Commanding officer. Grey-streaked, red officer's cap, stern. | Holds the squadron together. Makes the hard call to leave Tinker down in Act III, and the harder one to go back. |
+| **Lt. "Tinker" Osei** | Pilot. Shot down over Greywater before the game starts; on the radar scope until she has a jet again. Rust scarf, headset, bandaged brow. | Your **wingman** from mission 4. Shot down again in *Iron Tide* (17), rescued in *Lifeline* (18). |
+| **Capt. Aurel Holm** | Commands the Holloway reserve battalion. Brodie helmet, grey moustache. | The ground you protect in mission 2; returns in the Act II trenches, and rides the lead tank through the Kessel line in *Breakthrough* (12). |
+| **Capt. Joss Marrick** | 9th Field Engineers. Khaki side cap, stubble, a pencil behind his ear, det cord over his shoulder. | Bridges the Kessel under fire in *Tripwire* (11). |
+| **Lt. Sefa Dunmore** | 3rd Airborne. Jump helmet and goggles. | Leads the drop on Greywater in mission 4. |
+| **Chief Bram** | Crew chief. Bald, big grey beard, welding goggles, overalls. | Keeps the jet flying and runs the Quartermaster. |
+| **Harrow Control** | Radio operator with round glasses and a headset. | The calm voice on the radio. |
+| **Capt. Dravik "Gyrfalcon"** | Directorate ace. Flies a modified Shrike with thrust vectoring. | Named in intercepts in *Lantern* (7), first fight in *Crucible* (13), fully armed in *Eyrie* (15), in the Aurora prototype in *Prototype* (27), final duel in *Gyrfalcon* (35). |
+| **Dr. Mirela Sand** (new) | Directorate weapons engineer. Defects at the end of Act III. | Brings the Aurora files; works beside a sceptical Bram from Act IV. |
+| **Kestrel Three and Four** (new) | Replacement pilots. | Join for Act V, when the squadron finally flies as a full flight. |
+
+## Missions
+
+**Act I: The Merrow Coast** (break the beachhead) — all built
+
+| # | Mission | What happens | New things |
+| --- | --- | --- | --- |
+| 1 | **Saltline** (built) | Strike the beachhead's supply: destroyer *Vigil*, shore guns, armor on the Merrow road, Cinder Flats fuel, Greywater airfield. Boss: Leviathan gunship. | |
+| 2 | **Holloway** (built) | Protect the reservists on the Holloway river from telegraphed strikes. Boss: river monitor *Bulwark*. | Friendlies, strikes, protect objectives. |
+| 3 | **Undertow** (built) | Night strike on the invasion fleet. Boss: fleet carrier *Dominion*. | Night layer, searchlights. |
+| 4 | **Greywater** (built) | Escort the paratroop drop and hold the drop zone. Boss: the escaping *Condor*. | Tinker as wingman. |
+
+**Act II: The Kessel Line** (starve the line, then break it)
+
+| # | Mission | What happens | New things |
+| --- | --- | --- | --- |
+| 5 | **Anvil** (built) | Cut the Kessel line's rail supply. Boss: the armored train *Juggernaut*. | Ammo crates from supply transports. Heavy tanks. |
+| 6 | **Switchback** (built, long haul) | Close the Vossberg high road: convoys up the escarpment switchbacks, the Brannock viaduct, Rook airstrip, Hagen Pass. Boss: the *Bastion*, a gatehouse fort across the pass. | Twice the usual length. Munitions carriers and parked haulers that drop ammo, supply flights that aren't objectives, Hailstorm rocket trucks, Vulture heavy fighters. |
+| 7 | **Lantern** (built) | Night photo-recon over the Ashfield spur: hold the camera over six marked sites, up to the Kessel Deep tunnel. Boss: the *Lamplighter*, a four-engine radar plane with a rotodome. | Recon objective, Owl night fighters (climb from behind, with a warning marker), searchlights and parachute flares. First intercepts that name "Gyrfalcon" and the Ostara railway gun. |
+| 8 | **Long Guns** (built) | Hold over Holm's trenches while the barrage comes in, then push north to the sidings. Boss: the *Ostara* railway gun, which rolls out of its tunnel to fire down a marked lane. | Artillery strikes on friendlies at scale: SPGs, Howler rocket trucks, Kessel railway guns. |
+| 9 | **Highwater** (built) | Knock out the Velmar dam's power station and its radar SAM belt, flying alone. Boss: the dam fortress (radar masts, flak towers, casemates, an armored blockhouse). | Radar SAMs with a sweeping beam and a lock-on warning; the Lattice control radar. |
+| 10 | **Thunderhead** (built) | Intercept a bomber stream heading for Harrow Field, above the clouds. Boss: the six-engine *Colossus*. | Air-only mission over a cloud layer; bombs burst at altitude. Heavy bombers with nose and tail guns, and a count of the ones that get past. |
+| 11 | **Tripwire** (built) | Escort Marrick's engineers up the Tarn road and hold the crossing while they bridge the Kessel. Boss: the *Thresher* gunship helicopter. | A friendly column the camera follows, which halts at obstacles you clear. Demolition trucks and boats with edge warnings, mortar pits. |
+| 12 | **Breakthrough** (built, long haul) | Close air support as nine Republic tanks break the line: the Kessel belt, the reserve line, the Mammoth counterattack, Halden, Grau airfield, the Kessel heights. Boss: the *Warden* siege gun, armored except when its shutters open to fire. | Friendly armor in line abreast for the whole mission; anti-tank guns; Mammoth super-heavy tanks whose aim you can spoil. End of Act II. |
+
+**Act III: Vossberg** (the industrial heart)
+
+| # | Mission | What happens | New things |
+| --- | --- | --- | --- |
+| 13 | **Crucible** (built) | Burn the Vossberg works. Gyrfalcon's flybys and VTOL duel. | Chain reactions, the ace. |
+| 14 | Smokestack | Night raid on the rail yards and the synthetic-fuel plant. | Night and chain reactions together; Flakturm towers. |
+| 15 | Eyrie | Raid Gyrfalcon's mountain airbase. He launches fully armed. | Full-length ace duel; Sabre interceptors as his wing. |
+| 16 | Lockstep | Blow the Mittel canal's lock gates to strand the barge convoys. | The water drops as gates fall; armored barges. |
+| 17 | Iron Tide (long haul) | The Directorate's last offensive: a land battleship crossing the plains. | Multi-part rolling boss. Tinker is shot down. |
+| 18 | Lifeline | Alone. Cover the rescue helicopter to Tinker's crash site and hold until it lifts. | Solo mission; protect a fixed position against closing armor. |
+| 19 | Undercroft | The factory under the Vossberg hills. Blast doors open to launch things. | First prototype laser turret. |
+| 20 | Vossberg Falls | The city's flak towers and last garrison. Gyrfalcon is ordered north mid-fight. Dr. Sand defects. | End of Act III. |
+
+**Act IV: Northlight** (the Aurora programme)
+
+| # | Mission | What happens | New things |
+| --- | --- | --- | --- |
+| 21 | Black Archive | Escort Dr. Sand's convoy of captured prototypes out of Vossberg. | Shielded enemy vehicles. |
+| 22 | Thin Ice | Armor crossing a frozen lake. Crack the ice under it. | Breakable terrain. |
+| 23 | Northlight | Night under the aurora. Stealth fighters show only when they fire or when your radar sweeps them. | Stealth fighters, radar sweep. |
+| 24 | Lighthouse | Coastal laser batteries firing on the Republic fleet. | Laser towers with telegraphed beams, which can hit Tinker. Protect warships. |
+| 25 | Hive (long haul) | A drone carrier in a fjord launches swarms. | Drone swarms. |
+| 26 | Shieldwall | Shield generators cover a fortress line; drop them in sequence. | Shields that stop rounds until their generator dies. |
+| 27 | Prototype | Gyrfalcon returns in the Aurora prototype jet. | Second full duel: energy weapons, thrust vectoring. |
+| 28 | Aurora | Destroy the Aurora test site. Boss: a mobile laser platform. | End of Act IV. |
+
+**Act V: Stormwake** (the push on Hohenwacht)
+
+| # | Mission | What happens | New things |
+| --- | --- | --- | --- |
+| 29 | Overture | The great offensive opens. Kestrel flies as a full flight. | Extra wingmen. |
+| 30 | Seawall | Amphibious landing on the northern coast, Merrow in reverse. | Protect the landing craft. |
+| 31 | Ringrail | The capital's ring railway: three armored trains at once. | |
+| 32 | Scorched Earth | Stop demolition teams blowing the dams and bridges the advance needs. | Keep structures alive. |
+| 33 | Cloudbreak (long haul) | Intercept the super-bomber carrying the Directorate's last weapon. | High-altitude air mission. |
+| 34 | Last Light | Night assault on Hohenwacht's flak towers and searchlight belt. | |
+| 35 | Gyrfalcon | The final duel, one on one, in a storm front. | |
+| 36 | Stormwake | Finale over the command fortress in the storm. | Storm weather, final boss. |
+
+In today's build the campaign runs **Saltline → Holloway → Undertow → Greywater → Anvil →
+Switchback → Lantern → Long Guns → Highwater → Thunderhead → Tripwire → Breakthrough →
+Crucible**, numbered 1–13. Acts I and II are complete, and Crucible opens Act III (its scene
+closes Act II). Campaign progress is saved as the list of missions won, so a mission added
+in the middle of the order (as Lantern was) becomes the next one for a pilot who has already
+flown past that point.
+
+## Economy
+
+### How pay works (built)
+
+A sortie pays three things:
+
+- **Kill pay:** each enemy pays a fixed amount when destroyed. This is the same in every act; it
+  grows because later acts field tougher, better-paid enemies, and more of them.
+- **Objective bonuses:** each objective has a base bonus (about ¢1,500–2,000 a mission in total)
+  multiplied by the act's **hazard pay**.
+- **Armor bonus:** the armor you bring home × 3 × hazard pay. Only paid on a win.
+
+Hazard pay is ×1 in Act I, ×2 in Act II, ×3 in Act III, ×4 in Act IV and ×5 in Act V. It is the
+same on every difficulty. A loss pays kill pay only.
+
+Measured with the strong simulated pilot (double gun, heatseekers, bomblets, Normal):
+
+| Mission | Act (hazard) | Pay |
+| --- | --- | --- |
+| Saltline | I (×1) | ¢9,300 |
+| Holloway | I (×1) | ¢7,800 |
+| Undertow | I (×1) | ¢8,700 |
+| Greywater | I (×1) | ¢7,100 |
+| Anvil | II (×2) | ¢5,700 when lost at the train; about ¢9,000 for a win |
+| Switchback | II (×2) | about ¢20,000 (6.7 minutes, long haul) |
+| Lantern | II (×2) | about ¢11,000 |
+| Crucible | III (×3) | ¢14,900 |
+
+### Pay targets per act
+
+| Act | Hazard | Kill pay | Objectives and armor | Typical mission | Act total | Running total |
+| --- | --- | --- | --- | --- | --- | --- |
+| I | ×1 | ¢5–8k | ¢2k | ¢7–9k | ~¢32k | ~¢32k |
+| II | ×2 | ¢6–14k | ¢4k | ¢10–16k (long haul ~¢20k) | ~¢115k | ~¢150k |
+| III | ×3 | ¢9–16k | ¢6k | ¢16–24k | ~¢160k | ~¢310k |
+| IV | ×4 | ¢12–20k | ¢8k | ¢22–30k | ~¢210k | ~¢520k |
+| V | ×5 | ¢15–24k | ¢10k | ¢28–36k | ~¢260k | ~¢780k |
+
+Replays after losses add to this, so a typical player should finish with around ¢800–850k.
+
+### Enemy pay
+
+Rule of thumb: an enemy pays about ¢1 per hit point, plus a premium for enemies that are
+dangerous or that fight back hard (about ¢2–3 per hit point). Bosses pay ¢900–2,500 plus their parts.
+
+| Act | Enemy | HP | Pay | Status |
+| --- | --- | --- | --- | --- |
+| I | Dart fighter / Hornet / Raven bomber | 3 / 11 / 150 | ¢15 / ¢40 / ¢120 | built |
+| I | Light tank / heavy tank | 24 / 90 | ¢30 / ¢90 | built |
+| II | Munitions carrier (drops a crate) | 30 | ¢60 | built |
+| II | Hailstorm rocket truck | 44 | ¢150 | built |
+| II | Vulture heavy fighter | 70 | ¢220 | built |
+| II | The *Bastion* (plus 2 guns, 4 flak mounts, 2 silos) | 520 | ¢1,600 (+¢940 in parts) | built |
+| II | Owl night fighter (climbs from behind) | 30 | ¢90 | built |
+| II | The *Lamplighter* radar plane (plus rotodome 240, tail gun 130) | 950 | ¢1,500 (+¢350 in parts) | built |
+| II | Self-propelled gun / Howler rocket truck | 45 / 50 | ¢80 / ¢160 | built |
+| II | Kessel railway gun | 150 | ¢300–400 | built |
+| II | The *Ostara* railway gun (plus 2 flak sponsons, rocket rack) | 1,100 | ¢2,000 (+¢560 in parts) | built |
+| II | Radar SAM site / Lattice control radar | 40 / 90 | ¢120 / ¢200 | built |
+| II | Velmar dam fortress (plus 2 masts, flak towers, casemates) | 800 | ¢2,000 (+parts) | built |
+| II | Thunderhead heavy bomber | 260 | ¢350 | built |
+| II | The *Colossus* (plus 6 engines, 2 turrets, nose gun) | 1,400 | ¢1,800 (+¢140–160 a part) | built |
+| II | Demolition truck / boat, mortar pit | 18 / 20, 30 | ¢90 / ¢90, ¢100 | built |
+| II | The *Thresher* gunship (plus 2 pods, chin gun) | 1,500 | ¢1,600 (+¢150 a part) | built |
+| II | Anti-tank gun | 34 | ¢110 | built |
+| II | Mammoth super-heavy tank | 240 | ¢300 | built |
+| II | The *Warden* siege gun (plus 2 casemates, 2 flak towers, rocket rack) | 900 | ¢2,400 (+¢880 in parts) | built |
+| III | Sabre interceptor (dodges like Gyrfalcon) | ~40 | ~¢120 | planned |
+| III | Armored barge | ~160 | ~¢180 | planned |
+| III | Rocket artillery | ~60 | ~¢160 | planned |
+| III | Flakturm | ~400 | ~¢500 | planned |
+| IV | Laser tower | ~120 | ~¢350 | planned |
+| IV | Shield generator | ~150 | ~¢300 | planned |
+| IV | Stealth fighter | ~60 | ~¢250 | planned |
+| IV | Drone (in swarms of 20 or more) | ~6 | ~¢15 | planned |
+| V | Elite versions of earlier enemies | +50% | ×1.5 | planned |
+
+### What comes into stock when
+
+Rule of thumb: **a new weapon costs one to two missions' pay in the act it arrives.** Items come
+into stock when the campaign reaches their act and stay there. Prices for built items are in the
+game now. Act III gets three new items (proposed below), so every act from II on brings new stock.
+
+| Act | Guns | Main weapon | Special weapon | Systems | Total |
+| --- | --- | --- | --- | --- | --- |
+| I | Double gun ¢1,500, heavy gun ¢3,500, auto-gun ¢6,500, pulse laser ¢9,000 | Scatter rockets ¢4,000, heatseekers ¢4,500 | Rocket pods ¢4,500, unguided bombs ¢5,500 | Flares ¢5,000, fire suppression ¢6,000 | ¢50,000 |
+| II | | Flak cannon ¢9,000, micro-missiles ¢12,000 | JDAM ¢10,000, MOAB ¢15,000 | | ¢46,000 |
+| III (proposed) | Rotary cannon ¢24,000 | | Napalm ¢22,000 | ECM pod ¢26,000 | ¢72,000 |
+| IV | Rail cannon ¢38,000 | Arc projector ¢42,000 | Hammerfall ¢40,000 | | ¢120,000 |
+| V | | Hunter drones ¢60,000 | EMP burst ¢55,000 | Point-defence laser ¢45,000 | ¢160,000 |
+
+Proposed Act III items:
+
+- **Rotary cannon (gun):** takes a second to spin up, then out-damages everything before the rail cannon; heats fast.
+- **Napalm (special):** canisters that lay a strip of fire; ground units in it burn for 4 seconds.
+- **ECM pod (system):** one guided missile in three fired at you loses its lock at launch.
+
+### Weapon upgrades (built, except for the Act III items)
+
+Each weapon gets **two upgrades**, each priced at 30–80% of the weapon's base price. An upgrade
+comes into stock with its weapon and can be bought once the weapon is owned. The starting kit is
+given notional base prices for this (single gun ¢1,000, dumbfire ¢3,000, bomblets ¢3,000). The
+Quartermaster lists upgrades on each weapon's card, and the hangar's stats include them. The data
+is in `js/upgrades.js`.
+
+Built as in the tables below, except:
+
+- Long barrels: rounds 20% faster, not 25%.
+- Scatter rockets' (formerly cluster missiles) second upgrade is *Fast ripple* (salvos 30% faster) instead of *Dense pack*.
+- Tight-turn fins also widen the heatseekers' lock cone by 20%.
+- HE warheads also make the blast 30% bigger on screen.
+- JDAM twin release fires 8 pairs (16 bombs) instead of 10 singles.
+- The rotary cannon, napalm and ECM pod aren't built, so their upgrades aren't either.
+
+**Guns**
+
+| Weapon (base) | Upgrade 1 | Upgrade 2 |
+| --- | --- | --- |
+| Single gun (¢1,000) | Hot loads: +25% damage, ¢500 | Heat sink: overheats after 60 s instead of 35, ¢400 |
+| Double gun (¢1,500) | Converged mounts: streams meet at mid-screen, +15% damage, ¢700 | Long barrels: rounds 25% faster, ¢1,000 |
+| Heavy gun (¢3,500) | AP shells: each shell goes through one target, ¢1,750 | Quick-change barrels: 25% less heat, ¢1,400 |
+| Auto-gun (¢6,500) | Wide gimbal: tracks 25° either side instead of 15°, ¢3,000 | Radar lead: aims ahead of moving targets, ¢4,500 |
+| Pulse laser (¢9,000) | Focusing lens: +25% damage, ¢5,400 | Coolant loop: 30% less heat, ¢4,500 |
+| Rotary cannon (¢24,000) | Pre-spun: spin-up 1.0 s → 0.4 s, ¢9,600 | Linked belts: +20% rate of fire, ¢16,800 |
+| Rail cannon (¢38,000) | Capacitor bank: fires 25% faster, ¢15,000 | Overcharge: +35% damage, ¢26,000 |
+
+**Main weapons**
+
+| Weapon (base) | Upgrade 1 | Upgrade 2 |
+| --- | --- | --- |
+| Dumbfire (¢3,000) | Deep pods: 18 → 24 missiles, ¢1,200 | HE warheads: twice the splash radius, ¢1,800 |
+| Scatter rockets (¢4,000) | Extra racks: 64 → 84 rockets, ¢1,600 | Dense pack: one more rocket per salvo, ¢2,400 |
+| Heatseekers (¢4,500) | Extra rail: 12 → 16, ¢2,700 | Tight-turn fins: 35% tighter turns, ¢2,250 |
+| Flak cannon (¢9,000) | Wide fuse: bursts on targets 40% farther away, ¢3,600 | Heavy shells: +25% damage and radius, ¢6,300 |
+| Micro-missiles (¢12,000) | Deep magazine: 42 → 56, ¢4,800 | Triple pods: three at a time, ¢7,200 |
+| Arc projector (¢42,000) | Extra jumps: up to 6, ¢16,800 | Fast capacitors: a charge every 2 s instead of 3, ¢25,200 |
+| Hunter drones (¢60,000) | Endurance: 16 s → 24 s, ¢24,000 | Third drone, ¢42,000 |
+
+**Special weapons**
+
+| Weapon (base) | Upgrade 1 | Upgrade 2 |
+| --- | --- | --- |
+| Bomblets (¢3,000) | Extra racks: 6 → 8 drops, ¢1,200 | Heavy bomblets: +30% damage and radius, ¢1,800 |
+| Rocket pods (¢4,500) | Ripple: 6 rockets a salvo instead of 4, ¢2,700 | Extra pods: 10 → 14 salvos, ¢1,800 |
+| Unguided bombs (¢5,500) | Two more bombs (4 → 6), ¢2,750 | Delay fuse: +30% radius, ¢2,200 |
+| JDAM (¢10,000) | Bunker busters: +50% damage, ¢4,000 | Twin release: two per press, ¢7,000 |
+| MOAB (¢15,000) | Third MOAB, ¢10,500 | Shockwave: also wipes enemy shots in the blast, ¢6,000 |
+| Napalm (¢22,000) | Sticky gel: burns 6 s instead of 4, ¢8,800 | Extra canisters, ¢13,200 |
+| Hammerfall (¢40,000) | Bigger canisters: 12 bomblets instead of 8, ¢20,000 | Fifth canister, ¢28,000 |
+| EMP burst (¢55,000) | Long pulse: guns silenced 6 s instead of 3.5, ¢22,000 | Fourth burst, ¢38,500 |
+
+**Systems**
+
+| System (base) | Upgrade 1 | Upgrade 2 |
+| --- | --- | --- |
+| Flares (¢5,000) | Big magazine: 6 → 10 flares, ¢2,000 | Auto-dispense: pops a flare by itself when a missile closes in, ¢3,500 |
+| Fire suppression (¢6,000) | Halon II: climbs back to 40% instead of 25%, ¢3,600 | Quick start: begins 1.5 s after a hit instead of 3, ¢2,000 |
+| ECM pod (¢26,000) | Better jamming: one missile in two, ¢13,000 | Covers Tinker too, ¢10,400 |
+| Point-defence laser (¢45,000) | Twin emitter: a shot every 0.5 s instead of 0.8, ¢27,000 | Long reach: range 200 → 300, ¢18,000 |
+
+### Airframe upgrades (built)
+
+These improve the jet itself, or Tinker's, and don't use a rack. Tiered upgrades come into stock
+one tier at a time, in the act listed, and are bought in order.
+
+Built as below, except:
+
+- The pickup magnet pulls from 260 units (the standard pull is 120) and pulls faster.
+- The HUD shows armor as a percentage of the maximum, so plating reads as 100% when full.
+- Ammo bays don't change the arc projector's charges or the drones' launches.
+- The repair kit is R (gamepad Back); on touch it fires by itself below 30% armor.
+- Tinker's hardpoints fire at aircraft with 40 HP or more ahead of her, one every 2.6 seconds.
+
+| Upgrade | Effect | Price by tier | Tiers arrive in |
+| --- | --- | --- | --- |
+| Armor plating I / II / III | Maximum armor 100 → 120 → 140 → 160 | ¢8,000 / ¢30,000 / ¢70,000 | I / II / IV |
+| Engines I / II | Top speed 360 → 400 → 440 | ¢6,000 / ¢25,000 | I / III |
+| Ammo bays I / II | +25% / +50% on the main and special racks (and so on each crate, which refills a third of the rack) | ¢12,000 / ¢40,000 | II / IV |
+| Heat exchanger I / II | Every gun builds 15% / 30% less heat | ¢9,000 / ¢32,000 | II / III |
+| Salvage contract I / II | +15% / +30% kill pay | ¢15,000 / ¢50,000 | II / III |
+| Field repair kit | Once a sortie, a key restores 35 armor | ¢14,000 | II |
+| Pickup magnet | Crates and credits drift to you from 150 px away | ¢5,000 | I |
+| Threat radar | Arrows on the screen edge for missiles and aircraft about to come on screen | ¢7,000 | II |
+| Tinker: hardpoints | She fires heatseekers from a rack of six | ¢18,000 | II |
+| Tinker: plating | +50% armor for her jet | ¢12,000 | II |
+| Tinker: flares | She pops her own flares | ¢9,000 | III |
+
+The salvage contract is the investment choice: bought at the start of Act II it pays for itself
+in about ten missions, and then keeps paying.
+
+### How much of the shop a player can afford
+
+| By the end of | Pay so far | In stock so far (weapons, their upgrades, airframe) | Share affordable |
+| --- | --- | --- | --- |
+| Act I | ~¢32k | ~¢120k | about a quarter |
+| Act II | ~¢150k | ~¢340k | under half |
+| Act III | ~¢310k | ~¢620k | about half |
+| Act IV | ~¢520k | ~¢980k | about half |
+| Act V | ~¢780k | ~¢1.29M | about 60% |
+
+Nobody buys everything in one campaign. A player who settles on one or two favourites per rack
+can fully upgrade them and buy most of the airframe by the finale. Everything together would
+take about one and a half campaigns' pay, which leaves room for a New Game+ later.
+
+### Ammo in longer missions (built from Act II)
+
+- **Sources:** supply transports (drop a crate when shot down; some missions fly them as
+  non-objective traffic), munitions carriers in road convoys, and parked haulers on airstrips.
+  A blue **M** crate refills the main weapon, an orange **B** crate the special weapon, by a third of the rack.
+- **Rule of thumb (after playtesting):** Switchback, which introduces crates, is the generous one:
+  17 sources in about 6.5 minutes (about one crate every 23 seconds), plus a carrier every other
+  time the Bastion's gate opens. It used to have 35 and a careful player never dropped below 75%.
+  Every mission after it is lean: about one crate of each kind per 2 minutes of flying (Lantern,
+  Thunderhead and Tripwire 2; Long Guns and Highwater 4; Breakthrough, the long one, 8), plus
+  whatever the boss fight's escort cycle brings. New missions should stay at or below that.
+
+## Systems
+
+Systems are fitted to the jet and don't take a weapon rack. Every owned system is always on.
+
+- **Flare dispenser** (built): six flares a sortie. A flare breaks the lock of every guided missile
+  chasing you or your wingman. Marked strike missiles ignore it.
+- **Fire suppression** (built): below 25% armor, armor climbs back 1 point a second, starting
+  3 seconds after the last hit, up to 25%.
+- **Point-defence laser** (built, Act V): zaps the nearest guided missile within 200 units every
+  0.8 seconds.
+- **ECM pod** (proposed, Act III): see above.
+
+## Friendlies and strikes (built)
+
+Friendly units are never hit by ordinary enemy fire. They're hurt only by **strikes**, and every
+strike is telegraphed: a closing red marker on the target and a line back to whoever called it.
+Kill the attacker first and the strike never lands. Attackers can be gun batteries, bombers,
+fighters making a run, boats, or marked missiles that you shoot down.
+
+## Wingman (Tinker, from mission 4; built)
+
+- Holds formation just off your wing and trails your moves slightly.
+- Shoots whatever lines up in front of her.
+- Sidesteps enemy rounds, which never hit her. Guided missiles can, and some go for her instead of
+  you, so flares protect her too. From Act IV, lasers can hit her as well.
+- If she takes too much, she breaks off and goes home (she doesn't die), and you lose her help for the rest of the sortie.
+- Later: one key to switch her between "cover me" and "hit ground targets", and the Tinker upgrades above.
+
+## The map
+
+- One regional map, drawn from data: the coast, rivers, roads, rail, towns and the highlands.
+- A **front state** per scene shades Directorate-held ground. It moves as the war does:
+  - the landings (missions 1–4);
+  - the beachhead squeezed back onto the cape (after mission 4);
+  - the beachhead gone and the war back on the Kessel line (Act II);
+  - the line broken and the fight at Vossberg (Act III);
+  - and later states for the north (Acts IV and V), which will need the map extended past Vossberg.
+- Map shots can zoom into a region, draw arrows, mark targets, and trace the mission route.
+
+## Order of work
+
+1. **Done:** linear campaign, freeplay, the scene player, the map, portraits, all of Act I, the
+   full weapon list with late-war kit gated by act, the three systems, hazard pay, and
+   *Switchback* (mission 6) with its scene, ammo carriers and new enemies, and *Lantern*
+   (mission 7) with the recon objective, Owls and the *Lamplighter*.
+2. **Done:** the upgrade system (weapon, system and airframe upgrades; freeplay toggles) and save
+   versioning (save version 2; older saves are migrated in place).
+3. **Done:** Act II missions 8–12 (*Long Guns*, *Highwater*, *Thunderhead*, *Tripwire*,
+   *Breakthrough*), each with its scene, and the scene before Crucible that closes Act II. They
+   were tuned against a player with early upgrades (double gun, dumbfire and bomblets with both
+   double-gun upgrades, deep pods, extra bomblet racks, plating I and the magnet). With that kit
+   the simulated medium pilot on Normal wins most runs, and the strong pilot on Veteran wins
+   about 0–2 in 6.
+4. **Next:** Act III items (rotary cannon, napalm, ECM pod) and Act III missions 14–20. Crucible
+   (13) is built; it was made early and should be retuned to sit after Breakthrough.
+5. Acts IV and V.
+6. Throughout: sound pass, and a balance pass on Veteran and Ace against the newer kit.
