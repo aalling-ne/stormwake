@@ -410,7 +410,6 @@ const Game = {
     drawFires(ctx);
     FX.draw(ctx, 'low');
     drawPickups(ctx);
-    drawMarks(ctx);
     drawBombs(ctx);
     for (const e of this.air) drawAirShadow(ctx, e);
     drawEscortShadows(ctx);
@@ -419,6 +418,8 @@ const Game = {
     drawPlayerShadow(ctx, this.player);
     // at night the ground goes dark except where something lights it
     if (this.mission.night) drawNight(ctx, this);
+    // impact rings are a warning, so they sit above the darkness
+    drawMarks(ctx);
     if (this.boss) drawBoss(ctx, this.boss);
     drawEscorts(ctx);
     for (const e of this.air) drawAir(ctx, e);

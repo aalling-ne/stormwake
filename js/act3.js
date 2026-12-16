@@ -389,12 +389,14 @@ function drawMarks(ctx) {
     const y = groundY(mk.d), u = clamp(mk.t / mk.dur, 0, 1);
     if (y < -60 || y > H + 60) continue;
     const blink = mk.dur - mk.t < 0.4 ? Math.floor(Game.t * 16) % 2 === 0 : true;
-    ctx.strokeStyle = blink ? PC.redHi : PC.yellow; ctx.lineWidth = 2;
-    ctx.globalAlpha = 0.85;
+    // a dark rim under the ring so it reads on any ground, then the ring
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 6; ctx.globalAlpha = 0.5;
     ctx.beginPath(); ctx.arc(mk.x, y, mk.r, 0, TAU); ctx.stroke();
-    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = blink ? PC.redHi : PC.yellow; ctx.lineWidth = 3; ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(mk.x, y, mk.r, 0, TAU); ctx.stroke();
+    ctx.lineWidth = 2; ctx.globalAlpha = 0.85;
     ctx.beginPath(); ctx.arc(mk.x, y, mk.r * (1 - u) + 3, 0, TAU); ctx.stroke();
-    ctx.globalAlpha = 0.18; ctx.fillStyle = PC.redHi;
+    ctx.globalAlpha = 0.3; ctx.fillStyle = PC.redHi;
     ctx.beginPath(); ctx.arc(mk.x, y, mk.r * u, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
     // the round coming in over the last part of the countdown
