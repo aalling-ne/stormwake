@@ -525,7 +525,7 @@ function radarScan(o, dt, cfg) {
   const G = Game, p = G.player;
   o.scanT = (o.scanT || 0) + dt;
   if (o.scanAng === undefined) { o.scanAng = Math.PI; o.lock = 0; o.cool = 0; }
-  const live = G.state === 'play' && p.alive && o.sy > -20 && o.sy < H - 110;
+  const live = G.state === 'play' && p.alive && o.sy > -20 && o.sy < H - 110 && !bossGated(o);
   o.inside = false;
   if (o.cool > 0) { o.cool -= dt; o.lock = 0; o.scan = false; return; }
   o.scan = live;
@@ -585,6 +585,7 @@ function fortStart(G) {
   if (!o) return;
   G.fort = { o, t: 0, gates: -1 };
   o.vstate = 'fight';
+  G.engageWhen(() => bossInView([o, ...o.parts]));
   for (const q of o.parts) { q.deck = false; q.cool = q.kind === 'vmast' ? 1.5 + o.parts.indexOf(q) * 1.2 : 0; }
 }
 
@@ -595,7 +596,7 @@ function updateVfort(o, dt) {
     if (chance(dt * 12)) explosion(o.sx + rand(-60, 60), o.sy + rand(-20, 20), rand(16, 30), { ground: true });
     return false;
   }
-  if (o.vstate !== 'fight' || !p.alive || G.state !== 'play') return false;
+  if (o.vstate !== 'fight' || !G.bossOn || !p.alive || G.state !== 'play') return false;
   const masts = o.parts.filter(q => q.kind === 'vmast' && !q.dead).length;
   if (o.deck && masts === 0) {
     o.deck = false; Sfx.alarm();

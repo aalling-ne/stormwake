@@ -431,6 +431,20 @@ fighters making a run, boats, or marked missiles that you shoot down.
      14 before. With the Act III kit the simulated pilots come through with 24–100% armor (4 of 4
      full missions won), but they step out of every ring instantly, so a real player will feel the
      bomb sticks far more. The knobs are `VF_ACE` and `vfShots` in `js/vossberg.js`.
+   - **Needs hand testing: the Behemoth (Iron Tide)**, made much more intense. Double health on
+     the hull and every part; heavier fire from every gun; it advances on you the whole fight (the
+     screen scrolls backwards, slower for each wrecked track); and two indestructible railguns
+     with aiming beams (turn 0.5 rad/s, 1-second lock, 26 damage, every 3.6–5 s each). At 40% it
+     pauses for 7 s while one railgun shoots Tinker down, then fires at 75% of its old rate.
+     Boss fight only, Act III kit: the medium test pilot wins 4 of 7, the strong one 3 of 3, in
+     85–120 s; full missions, medium: 1 of 4, all losses deep in the fight. Knobs: `BH` and
+     `BRAIL` at the top of the Behemoth section in `js/irontide.js`.
+   - **Idea for later: indestructible boss weapons.** The Behemoth's railguns are the first boss
+     weapons that can't be destroyed. They're drawn in dark steel with hazard banding and none of
+     the enemy red that marks every destructible part; if earlier bosses get indestructible
+     armaments, that look can be the rule.
+   - **Every boss** is now invulnerable, and holds its fire, until its fight begins (`Game.bossOn`;
+     `engageWhen`/`bossEngage`), with a grey health bar until then.
    - **Lockstep** gained the Grauweiher, a lake section of about a minute between the second and
      third locks: the canal runs into the lake through a fixed gate (its gatehouses count as winch
      houses) and out through a breakable lock at its head, with a seaplane station on the south

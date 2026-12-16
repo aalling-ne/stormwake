@@ -582,7 +582,7 @@ function fireRail(p, g) {
 function buildAimList() {
   const G = Game, L = [];
   for (const e of G.air) if (!e.dead && e.y > -10 && e.y < H && e.x > -10 && e.x < W + 10) L.push({ ref: e, x: e.x, y: e.y, seek: true });
-  const b = G.boss;
+  const b = G.bossOn ? G.boss : null;   // (nothing to lock on to before the fight begins)
   if (b && b.impl) b.impl.aims(b, L);
   else if (b && b.state !== 'dying' && b.y > -60) {
     for (const t of b.turrets) if (t.alive) L.push({ ref: t, x: b.x + t.ox, y: b.y + t.oy, seek: true });
@@ -1142,6 +1142,18 @@ const onBoss = (dmg, fn) => (rackHit() ? viaRack(null, () => fn(dmg * BOSS_RESIS
 // Bosses and the guns on them: what the big area weapons can do to them.
 const BOSS_PARTS = new Set(['destroyer', 'dturret', 'daa', 'monitor', 'mturret', 'mrack', 'carrier', 'cisland', 'csam', 'cciws', 'loco', 'gcar', 'mcar', 'fcar']);
 const isBossPart = o => BOSS_PARTS.has(o.kind);
+// Until its fight begins (Game.bossOn) a boss and everything mounted on it
+// can't be hurt: rounds pass over it and seekers won't lock on. ('daa' also
+// arms ordinary ships, so it only counts when mounted on a boss.)
+const bossKind = k => BOSS_PARTS.has(k) && k !== 'daa';
+const bossGated = o => !Game.bossOn && (bossKind(o.kind) || (!!o.parent && bossKind(o.parent.kind)) || (!!o.hull && bossKind(o.hull.kind)));
+// every live piece of it is on screen, top edge clear by m
+const bossInView = (list, m = 6) => list.every(q => !q || q.dead || q.sy - (q.def.rect ? q.def.rect[1] : (q.def.r || 0)) >= m);
+function bossEngage() {
+  const G = Game;
+  if (G.bossOn) return;
+  G.bossOn = true; G.engage = null;
+}
 
 // Damage every ground target within r of (x, y): full in the inner half,
 // a bit less toward the edge. bossDmg (optional) caps it on boss parts.

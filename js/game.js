@@ -43,6 +43,10 @@ const Game = {
     this.player = makePlayer(this.loadout);
     this.smokers = []; this.timers = []; this.heldWaves = [];
     this.boss = null; this.setPiece = null;
+    // a boss can't be hurt (and holds its fire) until its fight begins: see
+    // engageWhen, bossEngage and bossGated (weapons.js); its bar stays grey
+    this.bossOn = false; this.engage = null;
+    this.camMax = 0;   // furthest reached (a boss can push the screen back)
     this.stats = { score: 0, credits: 0, airKills: 0, groundKills: 0, shots: 0, hits: 0 };
     this.radio = { queue: [], cur: null };
     this.banner = null; this.notice = null;
@@ -115,6 +119,7 @@ const Game = {
   // ---- the Vigil set piece ----
   startSetPiece(o) {
     this.setPiece = { o, t: 0 };
+    this.bossOn = true;   // she's on station: her fight begins
     this.targetScroll = SETPIECE_SCROLL;
     this.say('enemy', 'Vigil to all stations: we are under air attack! Gun crews, fire at will!', 'chatter');
     this.later(12, () => { if (this.setPiece) runWave({ type: 'cross', left: chance(0.5), n: 4 }); });
@@ -122,7 +127,7 @@ const Game = {
     this.later(28, () => { if (this.setPiece) this.say('control', "She's making smoke and turning for open sea! Finish her, Kestrel!", 'chatter'); });
   },
   endSetPiece(result) {
-    this.setPiece = null;
+    this.setPiece = null; this.bossOn = false;
     if (this.state === 'play') this.targetScroll = SCROLL_SPEED;
     if (result === 'sunk') {
       this.say('control', 'Vigil is going down! Good kill, Kestrel. Now push on for the coast.', 'brief');
@@ -134,6 +139,7 @@ const Game = {
 
   startBoss() {
     this.flags.bossAt = this.t;
+    this.bossOn = false; this.engage = null;
     const bm = this.mission.bossMusic || this.mission.id + 'Boss';
     Sfx.alarm(); Sfx.music(Sfx.has(bm) ? bm : 'boss');
     this.mission.startBoss(this);
@@ -220,10 +226,17 @@ const Game = {
   update(dt) {
     if (this.state === 'paused' || this.state === 'idle') return;
     this.t += dt;
+    // the boss fight begins: a flying boss once it's in position, an ace once
+    // he's done dropping in, a ground boss when its mission says so
+    if (!this.bossOn) {
+      const ad = this.ace && this.ace.duel;
+      if ((this.boss && this.boss.state === 'fight') || (ad && !ad.dead && ad.state !== 'enter') || (this.engage && this.engage())) bossEngage();
+    }
     this.scroll = lerp(this.scroll, this.targetScroll, 1 - Math.exp(-0.9 * dt));
     // ease into a hover as the ground slows to a stop, and back out again
     this.vtol += clamp((this.targetScroll < VTOL_SCROLL ? 1 : 0) - this.vtol, -0.8 * dt, 0.8 * dt);
     this.cam += this.scroll * dt;
+    this.camMax = Math.max(this.camMax, this.cam);
     // the ground only ever moves in whole game pixels
     const rcam = Math.floor(this.cam * PX) / PX, camStep = rcam - this.rcam;
     this.rcam = rcam;
@@ -441,6 +454,10 @@ const Game = {
     // a mission may swap the palette (the simulator's vaporwave look)
     paletteFrame(ctx, this.mission.lut ? this.mission.lut() : LUT);
   },
+
+  // The ground boss's fight begins once ready() holds (typically: it's fully
+  // on screen and about to open fire).
+  engageWhen(ready) { this.bossOn = false; this.engage = ready; },
 
   // Testing helper: skip ahead, e.g. Game.debugJump(13800) to reach the boss.
   debugJump(d) {

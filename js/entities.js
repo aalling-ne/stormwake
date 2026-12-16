@@ -700,7 +700,7 @@ function updateGround(o, dt) {
     // behind); the Vigil's guns cover every direction once she holds station
     const ahead = o.sy < p.y - 50 || (o.anyDir && o.parent && o.parent.vstate === 'hold' && dist2(p.x, p.y, tx, ty) > 110 * 110);
     if (o.parent && o.parent.vstate === 'wreck') return;
-    const canFire = p.alive && o.sy > 30 && o.sy < H - 140 && ahead && Game.state === 'play';
+    const canFire = p.alive && o.sy > 30 && o.sy < H - 140 && ahead && Game.state === 'play' && !bossGated(o);
     if (canFire) { if (def.fire) def.fire(o, dt, aim); else fireGround(o, dt, aim); }
   }
   if (def.dish) o.dishRot = (o.dishRot || 0) + dt * 1.6;
@@ -876,7 +876,7 @@ function drawGround(ctx, o) {
 
 // Armored decks: the Vigil until her guns are gone, and anything a mission
 // marks with `deck` (rounds and bombs skip off it).
-const deckArmored = o => (o.kind === 'destroyer' && o.guns > 0) || !!o.deck;
+const deckArmored = o => (o.kind === 'destroyer' && o.guns > 0) || !!o.deck || !!o.shield || bossGated(o);
 
 function hitGround(o, x, y) {
   if (o.dead || !o.active || o.sinking !== undefined || o.sy < 0 || o.sy > H || o.vstate === 'wreck') return false;
@@ -951,10 +951,11 @@ function killGround(o, silent = false, bare = false) {
 }
 
 function damageGround(o, dmg) {
-  if (o.dead || o.sinking !== undefined || o.armored) return;
+  if (o.dead || o.sinking !== undefined || o.armored || o.shield || bossGated(o)) return;
   if (rackHit() && isBossPart(o)) return onBoss(dmg, k => damageGround(o, k));
-  if (Game.dealt) Game.dealt(Math.min(dmg, Math.max(0, o.hp)));
+  if (Game.dealt) Game.dealt(Math.min(dmg, Math.max(0, o.hp - (o.hpFloor || 0))));
   o.hp -= dmg; o.flash = 0.05;
+  if (o.hpFloor !== undefined && o.hp < o.hpFloor) o.hp = o.hpFloor;   // (held up for a scripted moment)
   if (o.hp <= 0) { if (o.kind === 'loco') trainWrecked(o); else killGround(o); }
 }
 
@@ -1100,6 +1101,7 @@ function updateBoss(b, dt) {
 }
 
 function hitBoss(b, x, y, dmg) {
+  if (!Game.bossOn) return false;   // still moving into position: rounds pass by
   if (rackHit()) return onBoss(dmg, k => hitBoss(b, x, y, k));
   if (b.impl) return b.impl.hit(b, x, y, dmg);
   if (b.state === 'dying') return false;
@@ -1133,6 +1135,7 @@ function hitBoss(b, x, y, dmg) {
 }
 
 function damageBoss(b, dmg) {
+  if (!Game.bossOn) return;
   if (rackHit()) return onBoss(dmg, k => damageBoss(b, k));
   if (b.impl) { b.impl.damage(b, dmg); return; }
   if (b.state !== 'fight' && b.state !== 'enter') return;

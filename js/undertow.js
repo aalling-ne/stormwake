@@ -206,6 +206,7 @@ function updateCarrier(o, dt) {
     if (groundY(o.d) > 60 && G.state === 'play') carrierLaunches(o, dt);
     if (groundY(o.d) >= CARRIER_HOLD_Y) {
       o.vstate = 'hold'; o.holdT = 0; o.dHold = o.d - G.rcam;
+      bossEngage();
       G.targetScroll = CARRIER_SCROLL;
       G.say('enemy', 'Dominion to air group: scramble, scramble! Get every fighter off my deck!', 'chatter');
       carrierEscorts(G);

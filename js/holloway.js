@@ -337,6 +337,7 @@ function updateMonitor(o, dt) {
     o.x = m.riverX(o.d);
     if (groundY(o.d) >= MONITOR_HOLD_Y) {
       o.vstate = 'hold'; o.holdT = 0; o.dHold = o.d - G.rcam;
+      bossEngage();
       G.targetScroll = MONITOR_SCROLL;
       G.say('enemy', 'Bulwark to bridging companies: hold on, we are coming down to you. All turrets, engage the jet!', 'chatter');
       monitorEscorts(G);

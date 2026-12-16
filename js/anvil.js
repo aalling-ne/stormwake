@@ -497,6 +497,7 @@ function updateTrain(o, dt) {
     o.d += o.speed * dt;
     if (groundY(o.d) >= TRAIN_HOLD_Y) {
       o.vstate = 'hold'; o.holdT = 0;
+      bossEngage();
       G.targetScroll = TRAIN_SCROLL;
       G.say('enemy', 'Juggernaut to all cars: enemy jet on our tail. Every gun, fire!', 'chatter');
       G.later(5, () => G.say('tinker', "Don't sit on her tail, Lead! She's got missile racks facing backwards. Swing wide and hit her from the side!", 'chatter'));

@@ -324,6 +324,7 @@ function lfLanded(G) {
 
 function lifelineStartBoss(G) {
   G.targetScroll = 0;
+  bossEngage();   // (no boss here: the bar is the extraction clock)
   const h = G.heli;
   if (h && friendAlive(h)) h.mode = 'land';
   G.showBanner('THE CRASH SITE', 'Hold until Dustoff One lifts', 3.4, PC.yellow);

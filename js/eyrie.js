@@ -386,13 +386,16 @@ function drawEyrieChute(ctx, G) { if (G.eyChute) drawPilotChute(ctx, G.eyChute);
 // ground: vy is movement over the ground, so it scrolls with the terrain.
 function tickPilotChute(c, dt) {
   c.t += dt;
-  if (c.t > 0.5) { c.vy = lerp(c.vy, c.fall ?? 26, 1 - Math.exp(-2 * dt)); c.vx *= Math.exp(-1.5 * dt); }
+  if (c.t > 0.5) {
+    c.vy = lerp(c.vy, c.fall ?? 26, 1 - Math.exp(-2 * dt));
+    c.vx = c.wind !== undefined ? lerp(c.vx, c.wind, 1 - Math.exp(-1.2 * dt)) : c.vx * Math.exp(-1.5 * dt);
+  }
   c.x += c.vx * dt;
   if (c.ground) {
     if (c.d === undefined) c.d = worldD(c.y);
     c.d -= c.vy * dt; c.y = groundY(c.d);
   } else c.y += c.vy * dt;
-  return c.y < H + 40;
+  return c.y < H + 40 && c.y > -60 && c.x > -40 && c.x < W + 40;
 }
 function drawPilotChute(ctx, c) {
   const open = clamp((c.t - 0.5) / 0.5, 0, 1), sway = Math.sin(c.t * 2.2) * 0.25 * open;

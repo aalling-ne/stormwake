@@ -536,7 +536,7 @@ function vossbergStartBoss(G) {
   G.later(8.5, () => {
     if (o.dead) return;
     o.vstate = 'fight'; o.curT = 1.5;
-    G.flags.vfFight = true;
+    G.flags.vfFight = true; bossEngage();
   });
   loopWaves(G, [
     { type: 'sabre', xs: [160, 300, 440], missile: true }, { type: 'vulture', xs: [170, 430] }, { type: 'cross', left: false, n: 6 },

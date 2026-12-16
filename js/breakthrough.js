@@ -609,6 +609,7 @@ function updateWarden(o, dt) {
     o.wakeT -= dt;
     if (o.wakeT <= 0 && G.state === 'play') {
       o.vstate = 'fight'; o.laneT = 0.6;
+      bossEngage();
       G.say('enemy', 'Warden to all batteries: the enemy is on the heights. Open the shutters. Let us see what she can do.', 'chatter');
     }
   } else if (o.vstate === 'buttoned') {

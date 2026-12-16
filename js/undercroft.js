@@ -582,7 +582,7 @@ function undercroftStartBoss(G) {
   G.later(9.5, () => {
     if (o.dead) return;
     o.vstate = 'fight'; o.mode = 'idle'; o.st = 0; o.idle = 1.0;
-    G.flags.ucFight = true;
+    G.flags.ucFight = true; bossEngage();
     G.say('tinker', "And those four pumps keep it cool, Lead. Wreck them and it'll stay open longer after every shot.", 'chatter');
   });
   loopWaves(G, [

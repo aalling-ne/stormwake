@@ -431,7 +431,7 @@ function updateIronside(o, dt) {
     if (chance(dt * 12)) explosion(o.sx + rand(-20, 20), o.sy + rand(-70, 70), rand(16, 28), { ground: true });
     return false;
   }
-  if (o.vstate !== 'fight' || !p.alive || G.state !== 'play') return false;
+  if (o.vstate !== 'fight' || !G.bossOn || !p.alive || G.state !== 'play') return false;
   // dry: armor's no use to her now
   if (o.deck && o.settle > 0.6) {
     o.deck = false; Sfx.alarm();
@@ -476,7 +476,7 @@ function updateIturret(o, dt) {
   o.x = s.x; o.d = s.d + o.oy; o.sx = o.x; o.sy = groundY(o.d);
   o.tx = o.sx; o.ty = o.sy;
   o.trot = turnToward(o.trot, aimFrom(o.sx, o.sy), 1.6 * dt);
-  if (s.vstate !== 'fight' || !p.alive || G.state !== 'play') return false;
+  if (s.vstate !== 'fight' || !G.bossOn || !p.alive || G.state !== 'play') return false;
   o.fireT -= dt;
   if (o.fireT <= 0 && Math.abs(angleDiff(o.trot, aimFrom(o.sx, o.sy))) < 0.3) {
     o.k++;
@@ -604,6 +604,7 @@ function lockstepStartBoss(G) {
   G.ironside = o;
   G.showBanner('WARNING', 'The Ironside', 3, PC.redHi);
   o.vstate = 'fight';
+  G.engageWhen(() => bossInView([o, ...o.parts, ...o.towers]));
   for (const q of o.parts.concat(o.towers, [o.gate])) q.deck = false;
   G.later(1.4, () => G.say('tinker', "While the chamber's full her armor's under water, Lead. Break the lower gate and let the water out!", 'brief'));
   loopWaves(G, [

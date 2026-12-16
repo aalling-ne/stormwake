@@ -5,11 +5,15 @@
 // on every road, rocket artillery in the fields, and behind them the
 // Behemoth: a land battleship on four tracks, the size of a city block.
 //
-// The Behemoth creeps down the screen and stops to fight. Two triple main
-// turrets mark where their shells will land; four secondaries fire aimed
-// pairs; a missile battery on the stern ripples seekers. Its hull is armored
-// until both main turrets and the battery are gone. Partway through, the
-// battery's big launcher knocks Tinker out of the sky (scripted: she ejects).
+// The Behemoth rolls down into view, and once its fight begins it never
+// stops advancing: the screen backs away ahead of it, and every track you
+// wreck slows it (all four, and it's stuck). Two triple main turrets mark
+// where their shells will land; four secondaries fire aimed pairs and flak;
+// a missile battery on the stern ripples seekers. Its hull is armored until
+// both main turrets and the battery are gone. Two railguns on its bows can't
+// be destroyed: each holds an orange aiming beam on you, slower than you can
+// strafe, and before it fires the beam slows to a stop and turns red. At 40%
+// it eases off, and one railgun shoots Tinker down (scripted: she ejects).
 // ---------------------------------------------------------------------------
 
 const IT = {
@@ -96,12 +100,14 @@ function placeIronTide(m, seed) {
   column(IT.GRENZ1 + 1400, ['htank', 'scarrier', 'htank', 'mcarrier']);
 
   // --- the Behemoth (it creeps in from above when the fight starts)
-  const hull = add('behemoth', 300, IT.BOSS + 1000, { tag: 'boss', deck: true, vstate: 'idle', ph2: false, ringT: 3, fanT: 2, trackT: 0 });
+  const hull = add('behemoth', 300, IT.BOSS + 1000, { tag: 'boss', deck: true, vstate: 'idle', ph2: false, ringT: 3, fanT: 2, trackT: 0, rate: 1, lullT: 0, rut: 0 });
   const part = (kind, ox, oy, o = {}) => add(kind, 300 + ox, IT.BOSS + 1000 - oy, Object.assign({ deck: true, hull, ox, oy, trot: Math.PI, fireT: rand(1.5, 3.5) }, o));
   hull.mains = [part('bmain', 0, 96), part('bmain', 0, -70)];
   hull.secs = [part('bsec', -64, 34), part('bsec', 64, 34), part('bsec', -64, -118), part('bsec', 64, -118)];
   hull.battery = part('bmsl', 0, -140);
   hull.tracks = [[-114, -88], [114, -88], [-114, 84], [114, 84]].map(([ox, oy]) => part('btrack', ox, oy, { tag: 'tracks' }));
+  // the railguns: mounted on the bows, not targets (nothing can knock them out)
+  hull.rails = [-1, 1].map((s, i) => ({ ox: s * 60, oy: 120, ang: Math.PI, st: 'track', t: 2.6 + i * 2.2, lt: 0, ldur: BRAIL.LOCK, x: 0, y: 0, target: null }));
   const out = finish();
   // the hull goes last, so rounds find its turrets before its deck
   out.splice(out.indexOf(hull), 1); out.push(hull);
@@ -186,21 +192,42 @@ const IRONTIDE_ZONES = [
 // ---------------------------------------------------------------------------
 // The Behemoth
 // ---------------------------------------------------------------------------
+const BH = {
+  ENTER: 48,          // px/s it rolls down into view while the screen holds
+  ENGAGE_Y: 184,      // ...until its stern clears the top: the fight begins
+  SPEED: 26,          // its advance from then on (the screen backs away)
+  SLOW: [1, 0.72, 0.48, 0.24, 0],   // ...with 0-4 tracks wrecked
+  HOLD: [200, 290],   // where it sits on screen: lower as the fight drags on
+  TINKER: 0.4,        // at this much health left, a railgun takes Tinker
+  LULL: 7,            // seconds it eases off around that
+  EASED: 0.75,        // its other guns fire this much as often after that
+};
+// railguns: turn rate (rad/s; you can outrun it), lock (the beam slows to a
+// stop and goes red), cooldown, damage, the round's half-width
+const BRAIL = { TURN: 0.5, LOCK: 1.0, WING_LOCK: 1.5, CD: [3.6, 5.0], DMG: 26, HW: 8 };
+
 Object.assign(GROUND_TYPES, {
-  behemoth: { spr: null, hp: 780, rect: [96, 150], score: 20000, credits: 3000, size: 100, update: updateBehemoth, onKill: behemothDown },
-  bmain: { spr: null, hp: 200, r: 22, score: 2500, credits: 300, size: 40, update: updateBmain, draw: drawBpart },
-  bsec: { spr: null, hp: 90, r: 14, score: 1200, credits: 150, size: 28, update: updateBsec, draw: drawBpart },
-  bmsl: { spr: null, hp: 180, rect: [26, 18], score: 2500, credits: 300, size: 40, update: updateBmsl, draw: drawBpart },
-  btrack: { spr: null, hp: 160, rect: [12, 54], score: 1500, credits: 200, size: 36, update: updateBtrack, onKill: btrackDown },
+  behemoth: { spr: null, hp: 1560, rect: [96, 150], score: 20000, credits: 3000, size: 100, update: updateBehemoth, onKill: behemothDown },
+  bmain: { spr: null, hp: 400, r: 22, score: 2500, credits: 300, size: 40, update: updateBmain, draw: drawBpart },
+  bsec: { spr: null, hp: 180, r: 14, score: 1200, credits: 150, size: 28, update: updateBsec, draw: drawBpart },
+  bmsl: { spr: null, hp: 360, rect: [26, 18], score: 2500, credits: 300, size: 40, update: updateBmsl, draw: drawBpart },
+  btrack: { spr: null, hp: 320, rect: [12, 54], score: 1500, credits: 200, size: 36, update: updateBtrack, onKill: btrackDown },
 });
 for (const k of ['behemoth', 'bmain', 'bsec', 'bmsl', 'btrack']) BOSS_PARTS.add(k);
 
-// parts ride on the hull
+// parts ride on the hull, and fire once its fight is on (not while it eases off)
 function bFollow(o) {
   const h = o.hull;
   o.x = h.x + o.ox; o.d = h.d - o.oy; o.sx = o.x; o.sy = groundY(o.d);
   o.tx = o.sx; o.ty = o.sy;
-  return h.vstate === 'fight' && Game.player.alive && Game.state === 'play' && h.sy > 120;
+  return h.vstate === 'fight' && Game.bossOn && h.lullT <= 0 && Game.player.alive && Game.state === 'play';
+}
+
+// the bar: hull, turrets and battery (the tracks are an objective of their own)
+function behemothParts(o) { return [o, ...o.mains, ...o.secs, o.battery]; }
+function behemothFrac(o) {
+  const L = behemothParts(o);
+  return L.reduce((s, q) => s + (q.dead ? 0 : Math.max(0, q.hp)), 0) / L.reduce((s, q) => s + q.def.hp, 0);
 }
 
 function updateBehemoth(o, dt) {
@@ -211,70 +238,87 @@ function updateBehemoth(o, dt) {
     return false;
   }
   if (o.vstate !== 'fight') return false;
-  // it rolls down to meet you, slower with each track gone
   const lost = o.tracks.filter(q => q.dead).length;
-  if (o.sy < 290 - lost * 30) {
-    o.d -= 15 * (1 - lost * 0.22) * dt; o.sy = groundY(o.d);
-    o.moving = true;
+  let v;
+  if (!G.bossOn) {
+    // rolling down into view while the screen holds
+    v = BH.ENTER;
+  } else {
+    // advancing on you: it grinds south and the screen backs away ahead of it,
+    // holding it a little lower down the screen as the fight goes on
+    v = BH.SPEED * BH.SLOW[lost];
+    o.ft = (o.ft || 0) + dt;
+    const holdY = lerp(BH.HOLD[0], BH.HOLD[1], clamp(o.ft / 90, 0, 1));
+    if (G.state === 'play') G.targetScroll = clamp(-v + 0.7 * (holdY - o.sy), -70, 24);
+  }
+  o.d -= v * dt; o.sy = groundY(o.d);
+  o.moving = v > 0;
+  if (o.moving) {
     o.trackT -= dt;
     if (o.trackT <= 0) {
       o.trackT = 0.25;
       for (const s of [-1, 1]) FX.add({ kind: 'smoke', x: o.sx + s * 112 + rand(-10, 10), y: o.sy - 150, size: 7, grow: 20, life: 1.2, alpha: 0.35, ground: true, layer: 'ground' });
     }
-  } else o.moving = false;
+    // it leaves its ruts behind it
+    o.rut += v * dt;
+    while (o.rut > 20) { o.rut -= 20; for (const s of [-1, 1]) Terrain.decal(o.x + s * 112, o.d + 150, 16, decalTreads); }
+  }
+  if (!G.bossOn) return false;
+  updateRails(o, dt);
   if (!p.alive || G.state !== 'play') return false;
-  o.ft = (o.ft || 0) + dt;
-  // the big launcher takes Tinker out (once, partway in)
-  if (!G.flags.lance && (o.ft > 22 || o.mains.some(q => q.dead)) && o.sy > 150) itLance(G, o);
+  if (o.lullT > 0) o.lullT -= dt;
+  // at 40%: it eases off, and a railgun takes Tinker (it can't die before that)
+  if (!G.flags.itRail && (behemothFrac(o) <= BH.TINKER || o.hp <= 1)) itRailTinker(G, o);
   if (o.deck && o.mains.every(q => q.dead) && o.battery.dead) {
     o.deck = false; Sfx.alarm();
     G.say('enemy', 'Behemoth, the main battery is lost! The citadel is exposed!', 'chatter');
     G.later(1.2, () => G.say('varga', "Her armor's open, Kestrel! Hit the citadel!", 'chatter'));
   }
   if (!o.ph2 && o.hp < o.def.hp * 0.5) { o.ph2 = true; G.shake(12); G.say('enemy', 'Fire in the engine rooms! Keep firing, keep firing!', 'chatter'); }
-  if (!o.deck) {
+  if (!o.deck && o.lullT <= 0) {
     o.ringT -= dt;
     if (o.ringT <= 0) {
-      o.ringT = (o.ph2 ? 3.2 : 4.2) / G.diff;
-      const n = o.ph2 ? 18 : 14, a0 = rand(0, TAU);
+      o.ringT = (o.ph2 ? 2.7 : 3.4) / (G.diff * o.rate);
+      const n = o.ph2 ? 20 : 16, a0 = rand(0, TAU);
       for (let k = 0; k < n; k++) eShot(o.sx, o.sy + 10, a0 + (k / n) * TAU, 140, SPR.bPink, 6, 5);
       Sfx.eshot();
     }
     o.fanT -= dt;
     if (o.fanT <= 0) {
-      o.fanT = (o.ph2 ? 2.4 : 3.2) / G.diff;
-      eFan(o.sx, o.sy + 40, aimFrom(o.sx, o.sy + 40), o.ph2 ? 7 : 5, 0.7, 200, SPR.bRed, 7);
+      o.fanT = (o.ph2 ? 2.0 : 2.6) / (G.diff * o.rate);
+      eFan(o.sx, o.sy + 40, aimFrom(o.sx, o.sy + 40), o.ph2 ? 9 : 7, 0.8, 200, SPR.bRed, 7);
       Sfx.eshot();
     }
-    if (chance(dt * 5)) smokePuff(o.sx + rand(-40, 40), o.sy + rand(-60, 60), rand(10, 14), { alpha: 0.45 });
   }
+  if (!o.deck && chance(dt * 5)) smokePuff(o.sx + rand(-40, 40), o.sy + rand(-60, 60), rand(10, 14), { alpha: 0.45 });
   return false;
 }
 
-// triple main turrets: three marked shells around you
+// triple main turrets: four marked shells around you
 function updateBmain(o, dt) {
-  const G = Game, p = G.player;
+  const G = Game, p = G.player, h = o.hull;
   const live = bFollow(o);
   o.trot = turnToward(o.trot, aimFrom(o.sx, o.sy), 0.9 * dt);
   if (!live) return false;
   o.fireT -= dt;
   if (o.fireT <= 0) {
-    o.fireT = rand(4.8, 5.6) / G.diff; o.muzzle = 0.2;
-    const spots = [[p.x, p.y], [clamp(p.x + p.vx * 0.8, 40, W - 40), clamp(p.y + p.vy * 0.8, 140, H - 60)], [clamp(p.x + rand(-110, 110), 40, W - 40), clamp(p.y + rand(-80, 60), 140, H - 60)]];
-    spots.forEach(([x, y], i) => G.later(i * 0.14, () => { if (G.state === 'play') addMark(x, y, { r: 42, dur: 1.9 + i * 0.1, dmg: 20, src: [o.sx, o.d] }); }));
+    o.fireT = rand(3.4, 4.0) / (G.diff * h.rate); o.muzzle = 0.2;
+    const spot = (dx, dy) => [clamp(p.x + dx, 40, W - 40), clamp(p.y + dy, 140, H - 60)];
+    const spots = [spot(0, 0), spot(p.vx * 0.8, p.vy * 0.8), spot(rand(-130, -50), rand(-80, 60)), spot(rand(50, 130), rand(-80, 60))];
+    spots.forEach(([x, y], i) => G.later(i * 0.12, () => { if (G.state === 'play') addMark(x, y, { r: 42, dur: 1.9 + i * 0.1, dmg: 20, src: [o.sx, o.d] }); }));
     G.shake(5); Sfx.cannon();
   }
   return false;
 }
 function updateBsec(o, dt) {
-  const G = Game, p = G.player;
+  const G = Game, p = G.player, h = o.hull;
   const live = bFollow(o);
   o.trot = turnToward(o.trot, aimFrom(o.sx, o.sy), 1.8 * dt);
   if (!live) return false;
   o.fireT -= dt;
   if (o.fireT <= 0 && Math.abs(angleDiff(o.trot, aimFrom(o.sx, o.sy))) < 0.3) {
     o.k = (o.k || 0) + 1;
-    o.fireT = rand(2.6, 3.2) / G.diff; o.muzzle = 0.1;
+    o.fireT = rand(2.1, 2.6) / (G.diff * h.rate); o.muzzle = 0.1;
     const mx = o.sx + dirX(o.trot) * 16, my = o.sy + dirY(o.trot) * 16;
     if (o.k % 3 === 0) flakShell(mx, my, p.x, p.y, 260, 8);
     else for (const k of [-1, 1]) eShot(mx + Math.cos(o.trot) * 3 * k, my + Math.sin(o.trot) * 3 * k, o.trot, 230, SPR.bRed, 7, 5);
@@ -283,16 +327,16 @@ function updateBsec(o, dt) {
   return false;
 }
 function updateBmsl(o, dt) {
-  const G = Game;
+  const G = Game, h = o.hull;
   const live = bFollow(o);
   o.trot = Math.PI;
   if (!live) return false;
   o.fireT -= dt;
   if (o.fireT <= 0) {
-    o.fireT = rand(8.0, 9.0) / G.diff; o.muzzle = 0.2;
-    for (let k = 0; k < 3; k++) G.later(k * 0.2, () => {
+    o.fireT = rand(6.0, 7.0) / (G.diff * h.rate); o.muzzle = 0.2;
+    for (let k = 0; k < 5; k++) G.later(k * 0.18, () => {
       if (o.dead || G.state !== 'play') return;
-      launchMissile(o.sx + (k % 2 ? 9 : -9), o.sy + 6, Math.PI + (k % 2 ? 0.7 : -0.7));
+      launchMissile(o.sx + (k % 2 ? 9 : -9), o.sy + 6, Math.PI + (k - 2) * 0.42);
     });
   }
   return false;
@@ -303,25 +347,81 @@ function btrackDown(o) {
   o.dead = true;
   for (let k = 0; k < 3; k++) G.later(k * 0.15, () => explosion(o.sx + rand(-8, 8), o.sy + rand(-40, 40), rand(18, 26), { ground: true }));
   const n = h.tracks.filter(q => q.dead || q === o).length;
-  if (n === 1) G.say('tinker', "Track's off! She's limping, Lead!", 'chatter');
+  if (n === 1) G.say(G.flags.itRail ? 'control' : 'tinker', G.flags.itRail ? "Track's off! She's slowing, Kestrel!" : "Track's off! She's slowing, Lead!", 'chatter');
   if (n === 4) G.say('enemy', 'Behemoth is immobilised! All tracks are gone!', 'chatter');
   return false;
 }
 
-// Tinker's shot down: a warning, a streak off the stern, a hit she can't shake
-function itLance(G, o) {
-  G.flags.lance = true;
+// --- the railguns -----------------------------------------------------------
+// Each holds its beam on you (or, once, on Tinker), turning slower than you
+// can strafe. To fire, the beam slows to a stop over the lock and goes red.
+function railMuzzle(r) { return [r.x + dirX(r.ang) * 24, r.y + dirY(r.ang) * 24]; }
+function updateRails(o, dt) {
+  const G = Game, p = G.player;
+  G.hazards = [];   // (a locked beam: the line its round will take)
+  for (const r of o.rails) {
+    r.x = o.sx + r.ox; r.y = o.sy + r.oy;
+    r.flash = Math.max(0, (r.flash || 0) - dt);
+    const w = G.wing, onWing = r.target === 'wing' && w && w.state === 'form';
+    if (r.target === 'wing' && !onWing) r.target = null;
+    const tx = onWing ? w.x : p.x, ty = onWing ? w.y : p.y;
+    const want = headingOf(tx - r.x, ty - r.y);
+    let rate = onWing && r.st === 'track' ? 1.8 : BRAIL.TURN;
+    if (r.st === 'lock') rate *= Math.max(0, 1 - r.lt / (r.ldur * 0.85));
+    r.ang = turnToward(r.ang, want, rate * dt);
+    if (!p.alive || G.state !== 'play') { r.st = 'track'; continue; }
+    if (r.st === 'track') {
+      r.t -= dt;
+      if (r.t <= 0 && (onWing || o.lullT <= 0)) { r.st = 'lock'; r.lt = 0; r.ldur = onWing ? BRAIL.WING_LOCK : BRAIL.LOCK; Sfx.lock(1); }
+    } else if (r.st === 'lock') {
+      r.lt += dt;
+      if (!onWing) { const [mx, my] = railMuzzle(r); G.hazards.push({ lane: true, x: mx, y: my, ang: r.ang, hw: BRAIL.HW + 6 }); }
+      if (r.lt >= r.ldur) {
+        railFire(o, r, onWing); r.st = 'track';
+        // (after Tinker it waits out the lull, and then some, so the two don't fire together)
+        r.t = onWing ? Math.max(0, o.lullT) + 2.2 : rand(BRAIL.CD[0], BRAIL.CD[1]) / G.diff;
+      }
+    }
+  }
+}
+function railFire(o, r, onWing) {
+  const G = Game, p = G.player;
+  const [mx, my] = railMuzzle(r), dx = dirX(r.ang), dy = dirY(r.ang);
+  let len = 1400;
+  if (onWing) {
+    len = Math.hypot(G.wing.x - mx, G.wing.y - my);
+    r.target = null;
+    itTinkerHit(G);
+  } else {
+    // the round: anything on the line, out to the edge of the screen
+    const t = (p.x - mx) * dx + (p.y - my) * dy;
+    if (t > 0 && Math.abs((p.x - mx) * dy - (p.y - my) * dx) < BRAIL.HW + 6) damagePlayer(p, BRAIL.DMG);
+  }
+  (G.itStreaks || (G.itStreaks = [])).push({ x0: mx, y0: my, x1: mx + dx * len, y1: my + dy * len, t: 0 });
+  r.flash = 0.2; G.shake(4); Sfx.rail();
+}
+
+// 40%: it eases off for a few seconds, and the railgun nearer Tinker swings
+// its beam onto her. The hull can't be finished off until she's been hit.
+function itRailTinker(G, o) {
+  G.flags.itRail = true;
+  o.lullT = BH.LULL; o.rate = BH.EASED;
   const w = G.wing;
   if (!w || w.state !== 'form') return;
-  const src = !o.battery.dead ? o.battery : o;
-  G.say('tinker', "Big launch off the stern! It's on me. Breaking!", 'chatter');
-  G.later(0.9, () => {
-    if (G.state !== 'play' || w.state !== 'form') return;
-    G.itLance = { x0: src.sx, y0: src.sy, t: 0, dur: 0.55 };
-  });
+  o.hpFloor = 1;
+  const [r, other] = o.rails.slice().sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x));
+  r.target = 'wing'; r.st = 'track'; r.t = 1.3;
+  if (other.st === 'lock') other.st = 'track';
+  other.t = Math.max(other.t, BH.LULL);
+  G.later(0.5, () => { if (G.state === 'play' && w.state === 'form') G.say('tinker', "Lead, that beam just swung onto me! I can't shake it, I can't...", 'chatter'); });
+  // (if she's somehow not hit, the hull still can't hold out forever)
+  G.later(6, () => { delete o.hpFloor; });
 }
-function itLanceHit(G) {
-  const w = G.wing;
+
+// Tinker's hit: her jet goes, she punches out
+function itTinkerHit(G) {
+  const w = G.wing, o = G.behemoth;
+  if (o) delete o.hpFloor;
   if (!w || w.state !== 'form') return;
   explosion(w.x, w.y, 34); G.shake(10);
   w.state = 'shot'; w.st = 0; w.vx = (w.x < Game.player.x ? -1 : 1) * 70; w.vy = 50; w.hp = 0;
@@ -329,7 +429,8 @@ function itLanceHit(G) {
   G.showNotice('TINKER IS HIT', 'Her jet is going down', PC.redHi);
   G.say('tinker', "I'm hit, I'm hit! She won't answer the stick... I'm punching out!", 'chatter');
   G.later(1.0, () => {
-    G.itChute = { x: clamp(w.x, 50, W - 50), y: clamp(w.y, 120, H - 160), vx: w.vx * 0.2, vy: -40, t: 0, fall: 34 };
+    // her chute drifts out to the side, clear of its tracks
+    G.itChute = { x: clamp(w.x, 50, W - 50), y: clamp(w.y, 120, H - 160), vx: w.vx * 0.2, vy: -40, t: 0, fall: 0, ground: true, wind: (w.x < 300 ? -1 : 1) * 46 };
     G.say('varga', "Tinker's out, she's got a good chute! Kestrel, nobody can reach her while that thing is rolling. Kill it.", 'brief');
   });
 }
@@ -349,9 +450,10 @@ function updateShotWing(G, dt) {
 
 function behemothDown(o) {
   const G = Game;
-  o.vstate = 'wreck'; o.deck = true;
+  o.vstate = 'wreck'; o.deck = true; o.moving = false;
   for (const q of [...o.mains, ...o.secs, o.battery, ...o.tracks]) if (!q.dead) killGround(q, true);
-  G.eBullets.length = 0; G.marks = [];
+  G.eBullets.length = 0; G.marks = []; G.itStreaks = []; G.hazards = [];
+  G.targetScroll = 0;
   G.say('enemy', 'Behemoth to Orlen... the magazines... ', 'chatter');
   for (let k = 0; k < 18; k++) G.later(k * 0.14, () => explosion(o.sx + rand(-110, 110), o.sy + rand(-150, 150), rand(26, 48), { ground: true }));
   G.later(2.6, () => {
@@ -366,6 +468,12 @@ function behemothDown(o) {
     G.onBossKilled();
   });
   return false;
+}
+
+// two strips of churned earth with the track plates pressed into them
+function decalTreads(g, x, y) {
+  g.fillStyle = 'rgba(36,30,22,0.42)'; g.fillRect(x - 13, y - 11, 26, 22);
+  g.fillStyle = 'rgba(20,17,12,0.35)'; for (let k = -9; k < 11; k += 6) g.fillRect(x - 12, y + k, 24, 2);
 }
 
 // --- art ----------------------------------------------------------------------
@@ -411,6 +519,20 @@ function buildIronTideSprites() {
   SPR.bmainSpr = new PSprite(48, 96, drawBmainSpr);
   SPR.bsecSpr = new PSprite(28, 52, drawBsecSpr);
   SPR.bmslSpr = new PSprite(56, 40, drawBmslSpr);
+  SPR.brailSpr = new PSprite(26, 60, drawBrailSpr);
+}
+// a railgun: a squat armored mount, twin rails and an emitter lens. Dark
+// steel with hazard banding and no enemy red: it isn't a target
+function drawBrailSpr(g) {
+  g.beginPath(); g.arc(0, 0, 10, 0, TAU); fillStroke(g, linGrad(g, -10, 0, 10, 0, ['#1b1d1a', '#4f4e48', '#1b1d1a']), '#0e0f0d', 1.2);
+  for (let k = 0; k < 8; k++) {
+    g.fillStyle = k % 2 ? '#c8a23a' : '#121310';
+    g.beginPath(); g.arc(0, 0, 10, (k / 8) * TAU, ((k + 1) / 8) * TAU); g.arc(0, 0, 7, ((k + 1) / 8) * TAU, (k / 8) * TAU, true); g.fill();
+  }
+  g.fillStyle = '#121310'; g.fillRect(-4, -28, 2.5, 24); g.fillRect(1.5, -28, 2.5, 24);
+  g.fillStyle = '#717068'; g.fillRect(-4.5, -12, 9, 3); g.fillRect(-4.5, -22, 9, 2);
+  g.fillStyle = '#e0782c'; g.fillRect(-1.5, -29, 3, 3);
+  g.beginPath(); g.arc(0, 0, 4, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 0.8);
 }
 function drawBpart(ctx, o) {
   const s = o.kind === 'bmain' ? SPR.bmainSpr : o.kind === 'bsec' ? SPR.bsecSpr : SPR.bmslSpr;
@@ -430,23 +552,15 @@ function drawBpart(ctx, o) {
 // Mission hooks
 // ---------------------------------------------------------------------------
 function ironTideInit(G) {
-  G.behemoth = null; G.itLance = null; G.itChute = null;
+  G.behemoth = null; G.itChute = null; G.itStreaks = [];
   wingInit(G);
   // Tinker can be battered before the Behemoth, but not lost: that's its job
   if (G.wing) G.wing.floor = Math.ceil(G.wing.max * 0.2);
 }
 
 function ironTideUpdate(G, dt) {
-  const L = G.itLance;
-  if (L) {
-    L.t += dt;
-    const w = G.wing;
-    if (w && L.t < L.dur && chance(dt * 60)) {
-      const u = L.t / L.dur;
-      FX.add({ kind: 'smoke', spr: SPR.steam, x: lerp(L.x0, w.x, u), y: lerp(L.y0, w.y, u), size: 4, grow: 10, life: 0.6, alpha: 0.5, layer: 'high' });
-    }
-    if (L.t >= L.dur) { G.itLance = null; itLanceHit(G); }
-  }
+  for (const k of G.itStreaks) k.t += dt;
+  G.itStreaks = G.itStreaks.filter(k => k.t < 0.3);
   updateShotWing(G, dt);
   if (G.itChute && !tickPilotChute(G.itChute, dt)) G.itChute = null;
 }
@@ -465,16 +579,46 @@ function ironTideDrawUnder(ctx, G) {
     for (const s of [-1, 1]) for (let y = -156 + ph; y < 156; y += 9) ctx.fillRect(o.sx + s * 112 - 13, o.sy + y, 26, 2);
   }
   for (const q of o.tracks) if (q.dead) { ctx.fillStyle = 'rgba(14,15,13,0.85)'; ctx.fillRect(q.sx - 15, q.sy - 50, 30, 100); }
+  // the railguns
+  if (o.vstate !== 'wreck') for (const r of o.rails) {
+    const x = o.sx + r.ox, y = o.sy + r.oy;
+    drawSpr(ctx, SPR.brailSpr, x + 2, y + 3, r.ang, 1, 0.3, 1, 'shadow');
+    drawSpr(ctx, SPR.brailSpr, x, y, r.ang);
+  }
 }
 
+// the aiming beams (orange; slowing and going red as one locks), the rounds
+// and Tinker's chute, above everything else on the ground
 function ironTideDrawAir(ctx, G) {
-  const L = G.itLance, w = G.wing;
-  if (L && w) {
-    const u = clamp(L.t / L.dur, 0, 1), x = lerp(L.x0, w.x, u), y = lerp(L.y0, w.y, u);
+  const o = G.behemoth, w = G.wing;
+  if (o && !o.dead && o.vstate === 'fight' && G.bossOn && G.player.alive && G.state !== 'complete') {
+    for (const r of o.rails) {
+      const [mx, my] = railMuzzle(r);
+      const onWing = r.target === 'wing' && w && w.state === 'form';
+      const len = onWing ? Math.hypot(w.x - mx, w.y - my) : 1400;
+      const ex = mx + dirX(r.ang) * len, ey = my + dirY(r.ang) * len;
+      const u = r.st === 'lock' ? clamp(r.lt / r.ldur, 0, 1) : 0;
+      const blink = r.st === 'lock' && r.ldur - r.lt < 0.25 && Math.floor(G.t * 20) % 2 === 0;
+      ctx.globalAlpha = 0.25 + 0.2 * u; ctx.strokeStyle = '#000'; ctx.lineWidth = 4 + u * 2;
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.globalAlpha = blink ? 1 : 0.75 + 0.25 * u;
+      ctx.strokeStyle = u > 0.5 ? PC.redHi : u > 0 ? PC.orange : '#e0782c'; ctx.lineWidth = blink ? 3 : 2 + u;
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'lighter';
+      const s = 7 + u * 7;
+      ctx.drawImage((u > 0.5 ? SPR.glowO : SPR.glowY).img, mx - s, my - s, s * 2, s * 2);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+  for (const k of G.itStreaks) {
+    const f = 1 - k.t / 0.3;
     ctx.globalCompositeOperation = 'lighter';
-    ctx.drawImage(SPR.glowW.img, x - 9, y - 9, 18, 18);
-    ctx.drawImage(SPR.glowO.img, x - 14, y - 14, 28, 28);
-    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = f * 0.7; ctx.strokeStyle = PC.orange; ctx.lineWidth = 10 * f + 2;
+    ctx.beginPath(); ctx.moveTo(k.x0, k.y0); ctx.lineTo(k.x1, k.y1); ctx.stroke();
+    ctx.globalAlpha = f; ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 3 * f + 1;
+    ctx.beginPath(); ctx.moveTo(k.x0, k.y0); ctx.lineTo(k.x1, k.y1); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
   if (G.itChute) drawPilotChute(ctx, G.itChute);
 }
@@ -484,24 +628,24 @@ function ironTideStartBoss(G) {
   const o = G.ground.find(q => q.kind === 'behemoth' && !q.dead);
   if (!o) return;
   G.behemoth = o;
-  // it starts above the screen and rolls down into view
-  o.d = G.rcam + H + 230; o.vstate = 'fight';
+  // it starts above the screen and rolls down into view; its fight begins
+  // once it's all on screen (and it can't be finished before Tinker's moment)
+  o.d = G.rcam + H + 200; o.vstate = 'fight'; o.hpFloor = 1;
   for (const q of [...o.mains, ...o.secs, o.battery, ...o.tracks]) { q.deck = false; bFollow(q); q.active = true; }
   o.active = true;
+  G.engageWhen(() => o.sy >= BH.ENGAGE_Y);
   G.showBanner('WARNING', 'The Behemoth', 3.5, PC.redHi);
   Sfx.alarm();
-  G.later(1.2, () => G.say('control', "Kestrel, that's a land battleship. Its main guns mark where they'll land: keep out of the rings. The citadel's armored until the main turrets and the missile battery are gone.", 'brief'));
+  G.later(1.2, () => G.say('control', "Kestrel, that's a land battleship, and it's coming straight at us. The main guns mark where they'll land, and those beams are railguns: when one stops and goes red, get off the line. Wreck its tracks to slow it.", 'brief'));
   loopWaves(G, [
     { type: 'sabre', xs: [160, 440] }, { type: 'transport', x: 160, drop: 'ammoMain' }, { type: 'hover', xs: [170, 430], drop: 'repair' },
     { type: 'cross', left: false, n: 5 }, { type: 'transport', x: 440, drop: 'ammoSpecial' }, { type: 'vulture', xs: [300] },
-  ], 11, () => !o.dead && o.vstate === 'fight', 10);
+  ], 9, () => !o.dead && o.vstate === 'fight', 10);
 }
 
 function ironTideBar(G) {
   const o = G.behemoth;
   if (!o || o.dead || o.vstate === 'wreck') return null;
-  const parts = [o, ...o.mains, ...o.secs, o.battery];
-  const hp = parts.reduce((s, q) => s + (q.dead ? 0 : Math.max(0, q.hp)), 0);
-  const max = parts.reduce((s, q) => s + q.def.hp, 0);
-  return ['THE BEHEMOTH', hp / max, o.deck ? 'MAIN BATTERY: ARMORED' : o.ph2 ? 'BURNING' : 'CITADEL OPEN'];
+  const lost = o.tracks.filter(q => q.dead).length;
+  return ['THE BEHEMOTH', behemothFrac(o), lost === 4 ? 'IMMOBILISED' : o.deck ? 'MAIN BATTERY: ARMORED' : o.ph2 ? 'BURNING' : 'CITADEL OPEN'];
 }

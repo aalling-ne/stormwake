@@ -613,7 +613,7 @@ function updateBastion(o, dt) {
   if (o.vstate === 'approach') {
     // the scroll eases to a stop with the wall near the top of the screen
     if (o.sy >= FORT_HOLD_Y - 80) {
-      o.vstate = 'hold'; o.holdT = 0;
+      o.vstate = 'hold'; o.holdT = 0; bossEngage();
       G.targetScroll = 0;
       G.say('enemy', 'Bastion to all guns: the intruders are in the pass. Open fire!', 'chatter');
       G.later(7, () => G.say('tinker', "Those two casemates are what keeps the keep buttoned up, Lead. Knock them out and the gatehouse is open.", 'chatter'));

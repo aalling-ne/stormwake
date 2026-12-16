@@ -737,6 +737,7 @@ function updateOstara(o, dt) {
     if (chance(dt * 14)) smokePuff(300 + rand(-50, 50), groundY(G.map.ridgeS(300)) + rand(-6, 6), rand(8, 14), { alpha: 0.5 });
     if (o.st <= 0) {
       o.vstate = 'fight'; o.deck = false; o.laneT = 1.3; o.outs++;
+      bossEngage();
       if (o.outs === 1) G.say('enemy', 'Ostara to Kessel Deep: rolling out. Main gun loaded, crews to the flak!', 'chatter');
     }
   } else if (o.vstate === 'fight') {

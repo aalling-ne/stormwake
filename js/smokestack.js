@@ -221,7 +221,7 @@ function updateCauldron(o, dt) {
   o.openT = Math.max(0, o.openT - dt);
   const goal = o.openT > 0 ? 1 : o.deck ? 0 : o.ph2 ? 0.55 : 0.4;
   o.iris += clamp(goal - o.iris, -dt * 4, dt * 4);
-  if (o.vstate !== 'fight' || !p.alive || G.state !== 'play') return false;
+  if (o.vstate !== 'fight' || !G.bossOn || !p.alive || G.state !== 'play') return false;
   const live = o.stacks.filter(q => !q.dead).length;
   if (o.deck && live === 0) {
     o.deck = false; Sfx.alarm();
@@ -335,7 +335,7 @@ function updateCauldronPools(G, dt) {
 function updateCstack(o, dt) {
   const G = Game, p = G.player, c = o.core;
   o.tx = o.sx; o.ty = o.sy;
-  if (!c || c.vstate !== 'fight') return false;
+  if (!c || c.vstate !== 'fight' || !G.bossOn) return false;
   if (chance(dt * 3)) { const [tx, ty] = nozzleTip(o); smokePuff(tx + rand(-4, 4), ty + rand(-4, 4), rand(6, 9), { alpha: 0.3 }); }
   if (!p.alive || G.state !== 'play') return false;
   if (o.jet) { if (cauldronJet(o.jet, dt)) o.jet = null; return false; }
@@ -613,6 +613,7 @@ function smokestackStartBoss(G) {
   G.cauldron = o;
   G.showBanner('WARNING', 'The Cauldron', 3, PC.redHi);
   o.vstate = 'fight';
+  G.engageWhen(() => bossInView([o, ...o.stacks]));
   for (const q of o.stacks) q.deck = false;
   for (const q of G.ground) if (q.cguard) q.deck = false;
   G.later(2.2, () => G.say('tinker', "They've turned those ignition towers on us, Lead! The nozzles burn a lane where they point. Watch for the markings and stay out!", 'brief'));

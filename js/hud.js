@@ -60,7 +60,7 @@ function drawHUD(ctx) {
 function drawProgress(ctx, G) {
   Font.draw(ctx, '¢' + fmt(G.stats.credits), LW - 4, 3, PC.yellow, { align: 'right' });
   const px0 = 104, px1 = 194, py = 5, M = G.mission, end = M.end;
-  const prog = clamp(G.cam / end, 0, 1);
+  const prog = clamp(G.camMax / end, 0, 1);
   ctx.fillStyle = '#383a35'; ctx.fillRect(px0, py, px1 - px0, 2);
   ctx.fillStyle = PC.mustard; ctx.fillRect(px0, py, Math.round((px1 - px0) * prog), 2);
   ctx.fillStyle = '#717068';
@@ -68,7 +68,7 @@ function drawProgress(ctx, G) {
   hudPip(ctx, px1, py - 1, PC.redHi);
   const mx = Math.round(px0 + (px1 - px0) * prog);
   ctx.fillStyle = PC.yellow; ctx.fillRect(mx - 1, py - 2, 3, 6); ctx.fillStyle = PC.ink; ctx.fillRect(mx, py - 1, 1, 4);
-  Font.draw(ctx, zoneName(G.cam, M.zones).toUpperCase(), (px0 + px1) / 2, 11, PC.ash, { align: 'center' });
+  Font.draw(ctx, zoneName(G.camMax, M.zones).toUpperCase(), (px0 + px1) / 2, 11, PC.ash, { align: 'center' });
 }
 
 function drawBottomBar(ctx, G, p) {
@@ -175,12 +175,14 @@ function drawBottomBar(ctx, G, p) {
 
   // ---- health bar for the boss or a set-piece target (the mission decides)
   let ry = 25;
+  // (grey until the fight begins: until then the boss can't be hurt)
   const bar = (label, frac, note) => {
+    const live = G.bossOn;
     hudBox(ctx, 30, 24, 240, 17);
-    Font.draw(ctx, label, 35, 27, PC.redHi);
-    if (note) Font.draw(ctx, note, 265, 27, PC.amber, { align: 'right' });
+    Font.draw(ctx, label, 35, 27, live ? PC.redHi : '#8a887c');
+    if (note) Font.draw(ctx, note, 265, 27, live ? PC.amber : '#6b6a62', { align: 'right' });
     ctx.fillStyle = '#383a35'; ctx.fillRect(35, 36, 230, 2);
-    ctx.fillStyle = PC.redHi; ctx.fillRect(35, 36, Math.round(230 * clamp(frac, 0, 1)), 2);
+    ctx.fillStyle = live ? PC.redHi : '#6b6a62'; ctx.fillRect(35, 36, Math.round(230 * clamp(frac, 0, 1)), 2);
     ry = 44;
   };
   const bb = M.bar(G);

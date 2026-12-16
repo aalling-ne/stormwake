@@ -540,7 +540,7 @@ const Terrain = {
   map: null, chunks: new Map(), decals: new Map(),
 
   init(map) {
-    this.map = map; this.chunks.clear(); this.decals.clear();
+    this.map = map; this.chunks.clear(); this.decals.clear(); this.lastCam = undefined;
   },
   get(k) {
     let c = this.chunks.get(k);
@@ -560,7 +560,13 @@ const Terrain = {
       ctx.drawImage(c.canvas, -CHUNK_PAD, top, W + CHUNK_PAD * 2, CHUNK);
     }
     if (!this.chunks.has(k1 + 1)) this.get(k1 + 1);   // stay one chunk ahead
-    for (const k of this.chunks.keys()) if (k < k0 - 1) { this.chunks.delete(k); this.decals.delete(k); }
+    // (and one behind when the screen is backing up)
+    if (this.lastCam !== undefined && cam < this.lastCam && !this.chunks.has(k0 - 1)) this.get(k0 - 1);
+    this.lastCam = cam;
+    // chunks left behind are dropped; their craters and wrecks are kept a
+    // while, so a screen that backs up finds them again
+    for (const k of this.chunks.keys()) if (k < k0 - 2) this.chunks.delete(k);
+    for (const k of this.decals.keys()) if (k < k0 - 14) this.decals.delete(k);
   },
   decal(x, d, r, fn) {
     const dc = { x, d, r, fn };
