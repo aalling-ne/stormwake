@@ -297,7 +297,7 @@ Built as below, except:
 - The HUD shows armor as a percentage of the maximum, so plating reads as 100% when full.
 - Ammo bays don't change the arc projector's charges or the drones' launches.
 - The repair kit is R (gamepad Back); on touch it fires by itself below 30% armor.
-- Tinker's hardpoints fire at aircraft with 40 HP or more ahead of her, one every 2.6 seconds.
+- Tinker's micro-missile pod fires a stock pair every 6 seconds when the smart seeker finds an aircraft ahead of her; unlimited, and shares targets with the player's missiles.
 
 | Upgrade | Effect | Price by tier | Tiers arrive in |
 | --- | --- | --- | --- |
@@ -309,7 +309,7 @@ Built as below, except:
 | Field repair kit | Once a sortie, a key restores 35 armor | ¢14,000 | II |
 | Pickup magnet | Crates and credits drift to you from 150 px away | ¢5,000 | I |
 | Threat radar | Arrows on the screen edge for missiles and aircraft about to come on screen | ¢7,000 | II |
-| Tinker: hardpoints | She fires heatseekers from a rack of six | ¢18,000 | II |
+| Tinker: micro-missile pod | She fires a micro-missile pair every 6 s, unlimited | ¢18,000 | II |
 | Tinker: plating | +50% armor for her jet | ¢12,000 | II |
 | Tinker: flares | She pops her own flares | ¢9,000 | III |
 

@@ -473,13 +473,14 @@ function drawEscorts(ctx) {
 // ---------------------------------------------------------------------------
 // the wingman
 // ---------------------------------------------------------------------------
-// Her airframe upgrades (upgrades.js): plating, a rack of heatseekers, flares.
+// Her airframe upgrades (upgrades.js): plating, a micro-missile pod, flares.
 function wingInit(G) {
   const p = G.player, fr = (G.loadout && G.loadout.frame) || {}, hp = frameVal(fr, 'tPlate');
   G.wing = {
     wingman: true, x: p.x - 70, y: H + 60, vx: 0, vy: -200, hp, max: hp, state: 'form', side: -1,
     dx: 0, dy: 0, fireCD: 0.5, bank: 0, flash: 0, smokeT: 0, t: 0, warned: 0, muzzle: 0, kills: 0,
-    missiles: frameVal(fr, 'tHard'), mslCD: 3, mslSide: 1, flares: frameVal(fr, 'tFlare'), flareCD: 0,
+    micro: frameVal(fr, 'tHard') > 0, mslCD: 3, flares: frameVal(fr, 'tFlare'), flareCD: 0,
+    lx: 0, lu: null, luT: 0, luX: 0, luVx: 0,
   };
 }
 
@@ -491,7 +492,14 @@ function updateWing(dt) {
   if (w.state === 'form') {
     // tuck in on the left; swap sides when you hug that edge
     if (p.x < 150) w.side = 1; else if (p.x > W - 150) w.side = -1;
-    const tx = clamp(p.x + w.side * 64, 26, W - 26), ty = clamp(p.y + 34, 90, H - 36);
+    // she slides across her own side of you to put her guns on a target:
+    // never closer than 38 px to you, never more than 40 px further out
+    const base = p.x + w.side * 64, a = p.x + w.side * 38, b = p.x + w.side * 104;
+    const lo = Math.max(26, Math.min(a, b)), hi = Math.min(W - 26, Math.max(a, b));
+    const goal = wingLineup(w, lo, hi, dt);
+    w.lx = lerp(w.lx, goal == null ? 0 : goal - base, 1 - Math.exp((goal == null ? -3 : -5.5) * dt));
+    w.lx = clamp(w.lx, Math.min(a, b) - base, Math.max(a, b) - base);
+    const tx = clamp(base + w.lx, 26, W - 26), ty = clamp(p.y + 34, 90, H - 36);
     // sidestep rounds that are about to pass through her (cosmetic: they never hit)
     let ax = 0, ay = 0;
     for (const b of G.eBullets) {
@@ -510,7 +518,7 @@ function updateWing(dt) {
     w.vy += ((gy - w.y) * 26 - w.vy * 10) * dt;
     w.x += w.vx * dt; w.y += w.vy * dt;
     wingGuns(w, dt);
-    if (w.missiles > 0) wingMissiles(w, dt);
+    if (w.micro) wingMissiles(w, dt);
     if (w.flares > 0) wingFlares(w, dt);
   } else if (w.state === 'rtb') {
     w.vy = Math.min(260, w.vy + 120 * dt); w.vx *= Math.exp(-1.5 * dt);
@@ -525,6 +533,55 @@ function updateWing(dt) {
   // damage smoke, and the downwash while hovering
   jetSmoke(w, w.hp / w.max, dt, w.state === 'rtb');
   if (w.state === 'form') shrikeDownwash(w, dt);
+}
+
+// What she slides over to line up on: the nearest aircraft ahead of her that
+// she can reach from her band [lo, hi], else the boss, else something on the
+// ground. She holds a target a moment before switching, so she doesn't twitch.
+// Returns the x she wants to fly at, or null to sit at her usual spot.
+function wingLineup(w, lo, hi, dt) {
+  const G = Game;
+  w.luT -= dt;
+  const cur = w.lu, keep = cur && w.luT > 0 && wingCanLine(cur, w, lo, hi);
+  if (!keep) {
+    let best = null, bs = Infinity;
+    for (const e of G.air) {
+      if (!wingCanLine(e, w, lo, hi)) continue;
+      const s = (w.y - e.y) + Math.abs(clamp(e.x, lo, hi) - w.x) * 2;
+      if (s < bs) { bs = s; best = e; }
+    }
+    if (!best) {
+      for (const o of G.ground) {
+        if (!wingCanLine(o, w, lo, hi)) continue;
+        const s = (w.y - o.sy) + Math.abs(clamp(o.sx, lo, hi) - w.x) * 2 + 120;
+        if (s < bs) { bs = s; best = o; }
+      }
+    }
+    if (best !== cur) { w.lu = best; w.luX = best ? onGround(best) ? best.sx : best.x : 0; w.luVx = 0; }
+    w.luT = best ? 0.7 : 0;
+  }
+  const t = w.lu;
+  if (t) {
+    const ground = onGround(t), x = ground ? t.sx : t.x, y = ground ? t.sy : t.y;
+    // lead an aircraft by its sideways speed over the rounds' flight time
+    w.luVx = lerp(w.luVx, (x - w.luX) / Math.max(dt, 1e-4), 1 - Math.exp(-6 * dt)); w.luX = x;
+    const lead = ground ? 0 : clamp(w.luVx * Math.max(0, w.y - 32 - y) / 980, -40, 40);
+    return clamp(x + lead, lo, hi);
+  }
+  if (G.boss && G.boss.state === 'fight' && G.boss.y < w.y - 60) return clamp(G.boss.x, lo, hi);
+  return null;
+}
+const onGround = o => o.sx !== undefined && o.sy !== undefined;
+// Is this something ahead of her that she can bring her guns onto?
+function wingCanLine(o, w, lo, hi) {
+  if (!o || o.dead) return false;
+  if (onGround(o)) {
+    if (!o.active || o.sinking !== undefined) return false;
+    return o.sy > 40 && o.sy < w.y - 70 && o.sx > lo - 14 && o.sx < hi + 14;
+  }
+  if (o.def && o.def.ace) return false;
+  const span = airSpan(o.def) * 0.6;
+  return o.y > 30 && o.y < w.y - 50 && o.x > lo - span && o.x < hi + span;
 }
 
 // She fires at whatever is lined up in front of her, air before ground.
@@ -543,29 +600,20 @@ function wingGuns(w, dt) {
   if (chance(0.3)) Sfx.gun();
 }
 
-// Hardpoints: a heatseeker at a big aircraft ahead of her (not a fighter
-// her guns can handle), one every few seconds.
+// Micro-missile pod: a pair every few seconds at aircraft ahead of her.
+// Same missiles as yours (stock, no upgrades), and they share targets with
+// yours. The pod never runs dry.
+const WING_MICRO_EVERY = 6;
 function wingMissiles(w, dt) {
   const G = Game;
   w.mslCD -= dt;
   if (w.mslCD > 0 || G.state !== 'play') return;
-  const def = WEAPONS.main.seeker;
-  let best = null, bs = Infinity;
-  for (const e of G.air) {
-    if (e.dead || e.def.ace || e.hp < 40 || e.y < 30 || e.y > w.y - 60) continue;
-    const dx = e.x - w.x, dy = e.y - w.y, d = Math.hypot(dx, dy);
-    if (d > def.range || Math.abs(headingOf(dx, dy)) > 0.6) continue;
-    if (d < bs) { bs = d; best = e; }
-  }
-  if (!best) { w.mslCD = 0.4; return; }
-  w.mslSide = -w.mslSide;
-  G.pMissiles.push({
-    def, kind: 'msl', x: w.x + w.mslSide * 16, y: w.y + 6, rot: 0, speed: def.speed0, drift: w.mslSide * def.drift * def.driftRate,
-    t: 0, smokeT: 0, lock: best, lx: best.x, ly: best.y,
-  });
-  w.missiles--; w.mslCD = 2.6;
+  const def = WEAPONS.main.micro;
+  if (!smartAcquire({ def, x: w.x, y: w.y, rot: 0 }, G.aimList)) { w.mslCD = 0.5; return; }
+  for (const s of [-1, 1]) launchMicro(w, def, s);
   Sfx.launch();
-  if (!G.flags.wingMsl) { G.flags.wingMsl = true; G.say('tinker', 'Fox two! Bram, I owe you a drink.', 'chatter'); }
+  w.mslCD = WING_MICRO_EVERY;
+  if (!G.flags.wingMsl) { G.flags.wingMsl = true; G.say('tinker', 'Pod is hot! Bram, I owe you a drink.', 'chatter'); }
 }
 
 // Her own flares: when a guided missile closes on her, she pops one.

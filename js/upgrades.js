@@ -151,12 +151,12 @@ const AIRFRAME = [
     rows(v) { return [['Warning', v, v ? 'Aircraft and missiles about to come on screen' : 'None']]; },
   },
   {
-    id: 'tHard', name: 'Tinker: hardpoints', tag: 'Tinker carries heatseekers', base: 0, wing: true,
-    desc: "Rails under Tinker's wings. She fires heatseekers of her own at the bigger aircraft ahead of her: six a sortie.",
+    id: 'tHard', name: 'Tinker: micro-missile pod', tag: 'Tinker fires micro-missiles', base: 0, wing: true,
+    desc: "A micro-missile pod for Tinker's Shrike. Every six seconds or so she lets a pair go at the aircraft ahead of her. They share targets with yours, so the two of you don't waste missiles on one fighter, and the pod never runs dry.",
     quip: "She asked nicely. Then she asked again with a wrench in her hand.",
-    tiers: [{ price: 18000, act: 2, v: 6 }],
-    tierText: v => `${v} heatseekers for Tinker`,
-    rows(v) { return [['Tinker missiles', v / 6, v ? `${v} heatseekers a sortie` : 'Guns only']]; },
+    tiers: [{ price: 18000, act: 2, v: 1 }],
+    tierText: () => 'A micro-missile pod for Tinker',
+    rows(v) { return [['Tinker missiles', v, v ? 'A pair every 6 s, never runs dry' : 'Guns only']]; },
   },
   {
     id: 'tPlate', name: 'Tinker: plating', tag: "Tougher wingman", base: 100, wing: true,
@@ -396,9 +396,8 @@ Object.assign(WEAPON_ICONS, {
     g.fillStyle = '#e2412e'; g.fillRect(6, -10, 3, 3); g.fillRect(-9, 4, 3, 3);
   },
   tHard: g => {
-    g.save(); g.translate(-5, 2); vSeeker(g, 0, 0, 26, 4); g.restore();
-    g.save(); g.translate(6, 4); vSeeker(g, 0, 0, 22, 3.4); g.restore();
-    g.fillStyle = '#b5541f'; g.fillRect(-14, 13, 28, 4);
+    WEAPON_ICONS.micro(g);
+    g.fillStyle = '#b5541f'; g.fillRect(-14, 18, 28, 3);
   },
   tPlate: g => {
     WEAPON_ICONS.armor(g);
