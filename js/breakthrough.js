@@ -540,7 +540,7 @@ function updateWarden(o, dt) {
   if (o.vstate !== 'fight') { o.deck = true; return false; }
   // the barrel follows you, slowly
   const px = o.sx, py = o.sy + WARDEN.PIVOT;
-  o.brot = turnToward(o.brot, clamp(headingOf(p.x - px, p.y - py), Math.PI - 1.0, Math.PI + 1.0), 0.7 * dt);
+  o.brot = turnToward(o.brot, clampAround(headingOf(p.x - px, p.y - py), Math.PI, 1.0), 0.7 * dt);
   if (G.state !== 'play') return false;
   if (!o.ph2 && o.hp < WARDEN.HP * 0.5) {
     o.ph2 = true;

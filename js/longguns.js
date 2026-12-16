@@ -673,7 +673,7 @@ const OST = {
   HP: 1100, OUT: LG.DEEP - 140, IN: LG.DEEP + 190, PIVOT: 26, LEN: 140,
   LANE_HW: 22,          // the shell's own path, as marked
   KILL_R: 18,           // a direct hit from the shell is the end of you
-  HALF: 0.38,           // the shockwave cone's half-angle
+  HALF: 0.54,           // the shockwave cone's half-angle
   SHOCK: 40,            // what the shockwave does to an aircraft caught in it (x difficulty)
   SPEED: 2600,          // the shell, px/s
   TRAVERSE: 0.62,       // how far the barrel swings either side of straight down
@@ -796,7 +796,7 @@ function ostaraSurge(G, n) {
 
 function ostaraFire(o, dt) {
   const G = Game, [px, py] = ostaraPivot(o);
-  const aim = clamp(aimFrom(px, py), Math.PI - OST.TRAVERSE, Math.PI + OST.TRAVERSE);
+  const aim = clampAround(aimFrom(px, py), Math.PI, OST.TRAVERSE);
   // the main gun: track you, lay the lane, lock, and a long beat later fire
   if (!o.lane) {
     o.ang = turnToward(o.ang, aim, [0.9, 1.05, 1.2][o.phase] * dt);

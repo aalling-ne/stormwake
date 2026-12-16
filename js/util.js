@@ -28,6 +28,9 @@ function angleDiff(a, b) {
   return d;
 }
 const turnToward = (cur, target, step) => cur + clamp(angleDiff(cur, target), -step, step);
+// an angle held within `max` either side of `centre` (wraps correctly, so a
+// gun pointing down can still follow a target down and to the left)
+const clampAround = (a, centre, max) => centre + clamp(angleDiff(centre, a), -max, max);
 
 // Seeded RNG (mulberry32) - used so terrain is reproducible per sortie seed.
 function makeRng(seed) {
