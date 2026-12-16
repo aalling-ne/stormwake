@@ -24,12 +24,15 @@ const CAST = {
 // ---------------------------------------------------------------------------
 // Callouts: the stock lines anyone might say on any sortie (Bram on a crate
 // of their ammunition, Tinker launching her pod). Each has a few wordings.
-// The first time a callout is triggered in a sortie it always plays; after
-// that a trigger has a one-in-three chance, and the first time one is passed
-// over, that callout stays quiet for the rest of the sortie. Triggers within
-// CALLOUT_GAP seconds of the last time it was said are ignored outright.
+// So they don't turn up on every sortie, each one plays the first time it's
+// ever triggered on this pilot file; after that, each sortie it has a
+// one-in-three chance of being "on", and if it is, it plays once, the first
+// time it's triggered. Warnings marked `always` (low armor, Tinker hit) play
+// every time they're triggered, on every sortie. The file remembers which
+// callouts it has heard (save.heard: key -> wording last used). The
+// simulator rolls the same chance but doesn't count toward the file.
 // ---------------------------------------------------------------------------
-const CALLOUT_REPEAT = 1 / 3, CALLOUT_GAP = 20;
+const CALLOUT_CHANCE = 1 / 3;
 const CALLOUTS = {
   // Bram
   ammo: { who: 'bram', lines: [
@@ -44,7 +47,7 @@ const CALLOUTS = {
     "Guns are cooked! Give them a moment or you'll warp the lot.",
     "That's the heat cut-out, Lead. Feather the trigger. You're not watering a garden.",
   ] },
-  smoke: { who: 'bram', lines: [
+  smoke: { who: 'bram', always: true, lines: [
     "You're trailing smoke, Lead! Don't you dare bend my airplane.",
     "That's smoke off your wing root, Lead. I only just patched that!",
     "She's hurt, Lead. Bring her home in one piece and I'll fix the rest.",
@@ -87,17 +90,17 @@ const CALLOUTS = {
     "More Hailstorm rockets! Keep sliding and they'll pop behind you.",
     "Rocket pod's opened up on you, Lead! Keep jinking!",
   ] },
-  wingHit: { who: 'tinker', lines: [
+  wingHit: { who: 'tinker', always: true, lines: [
     "I'm hit! Still flying. They're putting missiles on me too, Lead!",
     "Took one! I'm okay, I'm okay. They've got missiles on me, Lead!",
     "Ow! That one rang my bell. Still with you, Lead!",
   ] },
-  wingBad: { who: 'tinker', lines: [
+  wingBad: { who: 'tinker', always: true, lines: [
     "I can't take many more of those, Lead! Watch the missiles for me!",
     "She's coming apart, Lead! Keep those missiles off me!",
     "I'm leaking everything, Lead! One more hit and I'm done!",
   ] },
-  wingOut: { who: 'tinker', lines: [
+  wingOut: { who: 'tinker', always: true, lines: [
     "That's it for me, Lead, she's shot to pieces! Breaking off for Harrow. Sorry!",
     "I've lost my hydraulics, Lead! Turning for home. Give them hell for me!",
     "She won't take any more, Lead! Breaking off for Harrow. Sorry!",
@@ -117,13 +120,25 @@ function callout(key, delay = 0) {
   const G = Game, c = CALLOUTS[key];
   if (!c || G.state !== 'play' || (c.who === 'tinker' && tinkerSilent(G))) return false;
   const all = G.flags.callouts || (G.flags.callouts = {});
-  const s = all[key] || (all[key] = { n: 0, off: false, last: -1, at: -1e9 });
-  if (s.off || G.t - s.at < CALLOUT_GAP) return false;
-  if (s.n > 0 && Math.random() >= CALLOUT_REPEAT) { s.off = true; return false; }
-  let i = Math.floor(Math.random() * c.lines.length);
-  if (c.lines.length > 1 && i === s.last) i = (i + 1) % c.lines.length;
-  s.n++; s.last = i; s.at = G.t;
-  const say = () => { if (G.state === 'play' && !(c.who === 'tinker' && tinkerSilent(G))) G.say(c.who, c.lines[i], 'chatter'); };
+  let s = all[key];
+  if (!s) {   // first trigger this sortie: is it on?
+    const heard = Store.load().heard || {};
+    const known = Object.prototype.hasOwnProperty.call(heard, key);
+    s = all[key] = { on: !!c.always || !known || Math.random() < CALLOUT_CHANCE, said: false, last: known ? heard[key] : -1, first: !known };
+  }
+  if (!s.on || (s.said && !c.always)) return false;
+  // the very first time, the first wording; after that any other than the last
+  let i = 0;
+  if (!s.first || s.said) {
+    i = Math.floor(Math.random() * c.lines.length);
+    if (c.lines.length > 1 && i === s.last) i = (i + 1) % c.lines.length;
+  }
+  s.said = true; s.last = i;
+  const say = () => {
+    if (G.state !== 'play' || (c.who === 'tinker' && tinkerSilent(G))) return;
+    G.say(c.who, c.lines[i], 'chatter');
+    if (!G.mission.virtual) { const f = Store.load(); f.heard = Object.assign(f.heard || {}, { [key]: i }); Store.save(f); }
+  };
   if (delay > 0) G.later(delay, say); else say();
   return true;
 }
