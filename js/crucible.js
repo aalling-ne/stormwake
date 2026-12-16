@@ -516,6 +516,10 @@ const CRUCIBLE_ZONES = [
 // ---------------------------------------------------------------------------
 const ACE_HP = 680;
 const ACE_WARN = 1.8;   // seconds of warning before a tracked pass
+// A doubling-back pass: the moment he leaves the screen he turns and comes
+// straight back from the other side, with a much shorter warning.
+const ACE_QUICK_WARN = 1.0;
+const ACE_OPP = { L: 'R', R: 'L', BL: 'BR', BR: 'BL' };
 const ACE_CALLS = {
   L: 'Gyrfalcon, inbound from your left!', R: 'Gyrfalcon, coming in from the right!',
   BL: "He's on your six, Lead! Low left!", BR: "He's on your six, Lead! Low right!",
@@ -608,23 +612,28 @@ function aceTheme(G) {
   Sfx.music('gyrfalcon', { bar: true });
 }
 
+// opts.back: he doubles back from the other side as soon as he's gone
 function aceFlyby(side, opts = {}) {
   const G = Game, A = G.ace;
   if (!A || G.flags.bossAt || G.state !== 'play') return;
+  // one pass at a time: if he's still out on the last one, this one waits
+  if (G.aceWarn || G.air.some(a => a.ai === aceFlybyAI && !a.dead)) { G.later(0.5, () => aceFlyby(side, opts)); return; }
   aceTheme(G);
-  const P = acePath(side);
+  const P = acePath(side), extra = opts.back ? { back: ACE_OPP[side] } : {};
   if (A.tracked && !opts.first) {
-    G.aceWarn = { P, side, t: 0, dur: ACE_WARN };
+    G.aceWarn = { P, side, t: 0, dur: ACE_WARN, opts: extra };
     Sfx.warn();
     const six = side[0] === 'B';
     if (A.calls < 2 || (six && !A.calledSix)) {
       A.calls++; if (six) A.calledSix = true;
       G.say('tinker', ACE_CALLS[side], 'chatter');
     }
-  } else launchAce(P, !!opts.first);
+  } else launchAce(P, !!opts.first, extra);
 }
 
-function launchAce(P, first = false) {
+// extra: back (the side he doubles back from), backOpts (passed on to that
+// pass), onExit (called when he leaves the screen)
+function launchAce(P, first = false, extra = {}) {
   const G = Game, A = G.ace;
   A.passes++;
   const k = A.passes;
@@ -634,7 +643,7 @@ function launchAce(P, first = false) {
     : [[0.18, 'missiles'], [0.36, 'flak'], [0.54, 'flak'], [0.7, 'burst']];
   spawnAir('ace', bezPath(P.P0, P.P1, P.P2, P.dur), {
     ai: aceFlybyAI, draw: aceDraw, dur: P.dur, shots, si: 0, first, trailT: 0, flareCD: 0, burst: 0, burstT: 0,
-    rot: headingOf(P.P1[0] - P.P0[0], P.P1[1] - P.P0[1]), bank: 0, vx: 0, vy: 0,
+    rot: headingOf(P.P1[0] - P.P0[0], P.P1[1] - P.P0[1]), bank: 0, vx: 0, vy: 0, ...extra,
   });
   Sfx.flyby();
   const lines = A.lines || { 2: 'Kestrel. They tell me you fly a Shrike. So do I.', 5: "Still flying? Good. I'd hate for this to be easy." };
@@ -661,6 +670,18 @@ function aceFlybyAI(e, dt) {
   if ((e.entered && !on) || e.t > e.dur * 2) {
     e.dead = true;
     if (e.first) aceFirstPassDone(G);
+    if (e.back && G.state === 'play' && !G.ace.down) aceDoubleBack(e);
+    if (e.onExit) e.onExit(e);
+  }
+}
+
+function aceDoubleBack(e) {
+  const G = Game, A = G.ace;
+  G.aceWarn = { P: acePath(e.back), side: e.back, t: 0, dur: ACE_QUICK_WARN, quick: true, opts: e.backOpts || {} };
+  Sfx.warn();
+  if (!A.calledBack) {
+    A.calledBack = true;
+    G.say('tinker', "He's turning right back, Lead! Other side, now!", 'chatter');
   }
 }
 
@@ -930,7 +951,7 @@ function drawAceWarn(ctx, w) {
   ctx.globalAlpha = 1;
   if (!entry) return;
   const ex = clamp(entry[0], 7, LW - 8), ey = clamp(entry[1], top + 6, bot - 7);
-  const on = Math.floor(G.t * 8) % 2 === 0, col = on ? PC.redHi : PC.yellow;
+  const on = Math.floor(G.t * (w.quick ? 16 : 8)) % 2 === 0, col = on ? PC.redHi : PC.yellow;
   // edge glow
   ctx.fillStyle = col;
   if (ex < 12) ctx.fillRect(0, ey - 12, 2, 24);
@@ -965,7 +986,7 @@ function crucibleUpdate(G, dt) {
   w.t += dt;
   if (w.t >= w.dur) {
     G.aceWarn = null;
-    if (G.state === 'play' && !G.flags.bossAt) launchAce(w.P);
+    if (G.state === 'play' && !G.flags.bossAt) launchAce(w.P, false, w.opts);
   }
 }
 

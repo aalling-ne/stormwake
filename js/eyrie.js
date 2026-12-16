@@ -13,7 +13,7 @@ const EY = {
   FIELD0: 2600, FIELD1: 5700, RW0: 2750, RW1: 5600,
   SHELT0: 6100, SHELT1: 8300,
   BOSS: 8800, GEN_END: 13000,
-  HP: 440,
+  HP: 975,    // half as much again as Crucible's duel takes off him
 };
 const EY_STOPS = [[-1e9, [172, 174, 166]], [EY.FIELD0 - 200, [162, 165, 158]], [EY.FIELD1 + 300, [166, 168, 160]], [1e9, [176, 178, 170]]];
 
@@ -180,7 +180,7 @@ function eyrieScript() {
   const brief = (d, who, text) => S.push({ d, say: [who, text, 'brief'] });
   const chat = (d, who, text) => S.push({ d, say: [who, text, 'chatter'] });
   const wave = (d, w) => S.push({ d, wave: w });
-  const pass = (d, side) => S.push({ d, fn: () => aceFlyby(side) });
+  const pass = (d, side, back = false) => S.push({ d, fn: () => aceFlyby(side, { back }) });
 
   S.push({ d: 0, banner: true });
   brief(30, 'varga', "Kestrel, the Eyrie is at the head of this valley: Gyrfalcon's home field. His whole squadron is on the ground this morning. Catch them there.");
@@ -198,7 +198,7 @@ function eyrieScript() {
   pass(3500, 'L');
   wave(3300, { type: 'transport', x: 450, drop: 'ammoMain', escorts: true });
   wave(3900, { type: 'sabre', xs: [160, 440], missile: true });
-  pass(4400, 'BR');
+  pass(4400, 'BR', true);
   wave(4650, { type: 'hover', xs: [180, 420], drop: 'repair' });
   wave(4950, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
   pass(5250, 'R');
@@ -206,9 +206,9 @@ function eyrieScript() {
 
   brief(5700, 'control', "The field's burning, Kestrel. Above it the rest of his squadron is dug into the mountain in hardened shelters. Crack them open.");
   wave(6650, { type: 'sabre', xs: [200, 400] });
-  pass(6900, 'BL');
+  pass(6900, 'BL', true);
   wave(7050, { type: 'vulture', xs: [170, 430] });
-  pass(7350, 'L');
+  pass(7600, 'L', true);
   wave(7550, { type: 'transport', x: 300, drop: 'ammoMain', escorts: true });
   wave(7800, { type: 'hover', xs: [180, 420], drop: 'repair' });
   wave(8200, { type: 'sabre', xs: [180, 420] });
@@ -228,14 +228,29 @@ const EYRIE_ZONES = [[0, 'Hagen valley'], [EY.FIELD0 - 200, 'The Eyrie airfield'
 // ---------------------------------------------------------------------------
 // The duel, fully armed
 // ---------------------------------------------------------------------------
-const EY_LINES = { 2: "Kestrel. You came to my home. Bold.", 4: "My mechanics will be weeks cleaning up after you.", 6: "Enough of this. Let's settle it." };
+const EY_LINES = { 2: "Kestrel. You came to my home. Bold.", 5: "My mechanics will be weeks cleaning up after you.", 8: "Enough of this. Let's settle it." };
+
+// Gyrfalcon at home, fully armed: a step up from Crucible everywhere. Heavier
+// passes (some doubling straight back), flyby hits only take him to 90%,
+// about half as much health again to strip in the duel as Crucible had, and
+// a faster, heavier duel.
+const EY_ACE = { passFloor: 0.9, rate: 0.72, rate3: 0.66, burstN: 6, supply: 9, swoop: [18, 22] };
+const EY_ACE_PATTERN = ['burst', 'missiles', 'flak', 'fan', 'burst', 'strafe', 'missiles', 'flak', 'fan', 'burst', 'missiles', 'flak'];
+// as many attacks a pass as Crucible's (the double-backs are the step up)
+function eyrieShots(k, six) {
+  if (six) return [[0.2, 'flak'], [0.34, 'burst'], [0.48, 'flak'], [0.62, 'missiles'], [0.78, 'fan']];
+  if (k <= 3) return [[0.16, 'missiles'], [0.28, 'flak'], [0.4, 'burst'], [0.54, 'fan'], [0.7, 'missiles']];
+  return [[0.14, 'missiles'], [0.26, 'flak'], [0.36, 'burst'], [0.48, 'fan'], [0.58, 'flak'], [0.7, 'missiles'], [0.8, 'burst']];
+}
 
 function eyrieInit(G) {
   aceInit(G);
   wingInit(G);
   const A = G.ace;
   A.hp = A.max = EY.HP;
-  A.full = true; A.tracked = true; A.lines = EY_LINES; A.phase = 1; A.onHit = eyrieOnHit; A.rate = 1.1;
+  A.full = true; A.tracked = true; A.lines = EY_LINES; A.phase = 1; A.onHit = eyrieOnHit;
+  A.passFloor = EY_ACE.passFloor; A.rate = EY_ACE.rate; A.burstN = EY_ACE.burstN;
+  A.flak2 = true; A.passShots = eyrieShots; A.pattern = EY_ACE_PATTERN;
   G.eyChute = null;
 }
 
@@ -277,21 +292,22 @@ function eyrieSmoke(e, dt) {
   if (chance(dt * 14)) smokePuff(e.x - dirX(e.rot) * 18 + rand(-4, 4), e.y - dirY(e.rot) * 18, rand(5, 8), { alpha: 0.5 });
 }
 
-// two tracked diving passes, then he drops back in to hover and fight
+// a tracked diving pass that doubles straight back from the other side,
+// then he drops back in to hover and fight
 function eyrieSwoop(G, e) {
-  const sides = chance(0.5) ? ['L', 'BR'] : ['R', 'BL'];
-  let i = 0;
-  const next = () => {
+  const side = pick(['L', 'R', 'BL', 'BR']);
+  const reenter = () => {
     if (G.state !== 'play' || e.dead || e.state !== 'away' || G.ace.down) return;
-    if (i < sides.length) {
-      G.aceWarn = { P: acePath(sides[i++]), side: sides[i - 1], t: 0, dur: ACE_WARN };
-      Sfx.warn();
-      G.later(ACE_WARN + 2.4, next);
-    } else {
-      Object.assign(e, { state: 'enter', st: 0, x: W / 2, y: -60, vx: 0, vy: 160, rot: Math.PI, swoopT: rand(16, 19) });
-    }
+    if (G.aceWarn || G.air.some(a => a.ai === aceFlybyAI && !a.dead)) { G.later(0.5, reenter); return; }
+    Object.assign(e, { state: 'enter', st: 0, x: W / 2, y: -60, vx: 0, vy: 160, rot: Math.PI, swoopT: rand(...EY_ACE.swoop) });
   };
-  G.later(0.5, next);
+  G.later(0.5, () => {
+    if (G.state !== 'play' || e.dead || e.state !== 'away' || G.ace.down) return;
+    G.aceWarn = { P: acePath(side), side, t: 0, dur: ACE_WARN, opts: { back: ACE_OPP[side], backOpts: { onExit: () => G.later(0.4, reenter) } } };
+    Sfx.warn();
+  });
+  // in case the second pass never shows (he's shot down mid-dive, say)
+  G.later(12, reenter);
 }
 
 function eyrieOnHit(e) {
@@ -305,10 +321,10 @@ function eyrieOnHit(e) {
     G.say('ace', 'Falke Two, Falke Three: on me. We finish him together.', 'chatter');
     G.later(1.2, () => G.say('tinker', "Two more Sabres joining him, Lead! Keep your head on a swivel!", 'chatter'));
     loopWaves(G, [{ type: 'sabre', xs: [140, 460], missile: true }, { type: 'sabre', xs: [460, 140] }],
-      () => rand(8, 10), () => !A.down && G.state === 'play', 2.0);
+      () => rand(11, 13), () => !A.down && G.state === 'play', 2.0);
   }
   if (A.phase === 2 && f <= 0.33) {
-    A.phase = 3; A.rate = 0.95;
+    A.phase = 3; A.rate = EY_ACE.rate3;
     A.duel.swoopT = 4;
     G.say('ace', "You're better than they said, Kestrel. So am I.", 'chatter');
   }
@@ -396,7 +412,7 @@ function eyrieUpdate(G, dt) {
     if (w.t >= w.dur) {
       G.aceWarn = null;
       const swooping = G.ace.duel && G.ace.duel.state === 'away';
-      if (G.state === 'play' && (!G.flags.bossAt || swooping) && !G.ace.down) launchAce(w.P);
+      if (G.state === 'play' && (!G.flags.bossAt || swooping) && !G.ace.down) launchAce(w.P, false, w.opts);
     }
   }
   if (G.eyChute && !tickPilotChute(G.eyChute, dt)) G.eyChute = null;
@@ -418,9 +434,9 @@ function eyrieStartBoss(G) {
     if ((r && r.who === 'tinker') || !G.briefActive()) spawnEyrieDuel(G); else G.later(0.2, wait);
   };
   G.later(1.0, wait);
-  // supplies while it lasts
-  loopWaves(G, [{ type: 'transport', x: 160, drop: 'ammoMain' }, { type: 'hover', xs: [180, 420], drop: 'repair' }, { type: 'transport', x: 440, drop: 'ammoSpecial' }],
-    14, () => !A.down && G.state === 'play', 12);
+  // supplies while it lasts: it's a long fight, so a repair every other drop
+  loopWaves(G, [{ type: 'hover', xs: [180, 420], drop: 'repair' }, { type: 'transport', x: 160, drop: 'ammoMain' }, { type: 'hover', xs: [180, 420], drop: 'repair' }, { type: 'transport', x: 440, drop: 'ammoSpecial' }],
+    () => EY_ACE.supply, () => !A.down && G.state === 'play', 10);
 }
 
 function eyrieBar(G) {

@@ -405,12 +405,24 @@ fighters making a run, boats, or marked missiles that you shoot down.
    flares and ECM, a few upgrades, plating II and ammo bays I): with it the simulated medium pilot
    on Normal wins nearly every run. With the early Act II kit it wins about half, and loses most
    of Lifeline, Undercroft and Vossberg Falls.
-   - **Needs hand testing: Crucible's Gyrfalcon** (raised after a playtest with a real campaign
+   - **Crucible's Gyrfalcon: hand tested, good.** The user nearly beat it on Veteran with the Act II
+     weapons. The notes from when it was raised follow.
      kit found him too easy). 1,300 armor (was 680), flyby hits only take him to 90%, heavier
      passes (five or seven attacks each, a doubled flak shell, five-pair bursts) and a quicker,
      missile-heavier duel. With the Act III kit the simulated pilots win every duel started at
      full armor (41–68 s), but only 3 of 8 full missions on Normal: they reach the duel with
      60–126 of 140 armor and mostly lose there. With the early Act II kit they lose 7 of 8 duels.
-     Eyrie and Vossberg Falls keep the old Gyrfalcon numbers.
+   - **Needs hand testing: Eyrie's Gyrfalcon**, made a step up from Crucible. As many attacks a
+     pass as Crucible, and three of his five passes double straight back from the other side with a
+     1-second warning (`ACE_QUICK_WARN`). Flyby hits only take him to 90%. In the duel he has 975
+     armor, fought to zero: half as much again as Crucible's duel strips. Same attack rate as
+     Crucible but six-pair bursts and a heavier mix; wingmen at two thirds, diving passes that
+     double back at a third. A repair drop every 18 s during the duel. With the Act III kit the
+     simulated pilots win only about a quarter of duels started at full armor, and those wins take
+     about 2½ minutes (they lose most fights with him at 50–300 armor), and 2 of 8 full missions.
+     The test pilots deal far less damage to a dodging ace than a real player with the rotary
+     cannon. If it's too much, the knobs are `EY_ACE` (attack rate, burst size, supply interval,
+     dive spacing) and `EY.HP` in `js/eyrie.js`.
+     Vossberg Falls keeps the old Gyrfalcon numbers.
 5. **Next:** Acts IV and V. The scene that closes Act III belongs before Act IV's first mission.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.
