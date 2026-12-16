@@ -423,6 +423,18 @@ fighters making a run, boats, or marked missiles that you shoot down.
      The test pilots deal far less damage to a dodging ace than a real player with the rotary
      cannon. If it's too much, the knobs are `EY_ACE` (attack rate, burst size, supply interval,
      dive spacing) and `EY.HP` in `js/eyrie.js`.
-     Vossberg Falls keeps the old Gyrfalcon numbers.
+   - **Needs hand testing: Vossberg Falls' Gyrfalcon**, meant to be his most dangerous. Nine passes
+     in about 30 seconds: four tracked passes, each doubling straight back (the third crosses three
+     times), with a 0.9-second warning on the turns. The new jet crosses the screen in 1.75 s instead
+     of 2, and each pass carries six to eight attacks, including a new one: a stick of five bomb
+     rings laid along his track across where you're heading. About 57 attacks in all, against about
+     14 before. With the Act III kit the simulated pilots come through with 24–100% armor (4 of 4
+     full missions won), but they step out of every ring instantly, so a real player will feel the
+     bomb sticks far more. The knobs are `VF_ACE` and `vfShots` in `js/vossberg.js`.
+   - **Lockstep** gained the Grauweiher, a lake section of about a minute between the second and
+     third locks: the canal crosses on a causeway, with a seaplane station on the south shore,
+     gunboats circling, flak rafts, and a battery on each island. The simulated pilot wins in about
+     4 minutes, up from about 3. A fixed head gate now holds the canal above the summit lock, and
+     the canal runs on to the end of the map.
 5. **Next:** Acts IV and V. The scene that closes Act III belongs before Act IV's first mission.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

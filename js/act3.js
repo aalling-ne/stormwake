@@ -25,6 +25,10 @@ const DRY_TREES = [['#2f3424', '#3f4630'], ['#343826', '#474c33'], ['#3b3426', '
 //   rail: { x, amp, from, to }
 //   canal: { x, hw, from, to }       a waterway up the screen
 //   rivers: [{ d, hw }]              waterways across it (the road bridges them)
+//   lakes: [{ x, d, rx, ry, isl: [{ x, d, rx, ry }], dyke: { x, hw } }]
+//                                    a lake with a wobbly shore; islands in it
+//                                    are land, and so is a dyke (a causeway
+//                                    straight up through it, e.g. for a canal)
 //   lots: [[d0, d1, x0, x1, kind]]   'c' concrete, 'g' gravel, 's' snowy concrete
 //   streets: [d]                      east-west streets out to the road
 //   houses: [[d0, d1]], ruin: bool    terraces (or bombed-out ones)
@@ -63,7 +67,13 @@ function act3Map(seed, spec) {
   const inCanal = (x, d, pad = 0) => m.canal && d > m.canal.from - pad && d < m.canal.to + pad && Math.abs(x - m.canalX(d)) < m.canal.hw + pad;
   m.rivers = spec.rivers || [];
   const inRiver = (x, d, pad = 0) => m.rivers.some(rv => Math.abs(d - rv.d) < rv.hw + pad);
-  m.onWater = (x, d) => inCanal(x, d) || inRiver(x, d);
+  const wob = () => [R() * TAU, R() * TAU, R() * TAU];
+  m.lakes = (spec.lakes || []).map(L => Object.assign({}, L, { ph: wob(), isl: (L.isl || []).map(i => Object.assign({}, i, { ph: wob() })) }));
+  // pad > 0 also counts the shore near the water (keeping things back from it)
+  const inLake = (x, d, pad = 0) => m.lakes.some(L => inLakeShape(L, x, d, pad) && !L.isl.some(i => inLakeShape(i, x, d, -pad)) &&
+    !(L.dyke && Math.abs(x - L.dyke.x) < L.dyke.hw - pad));
+  m.inLake = inLake;
+  m.onWater = (x, d) => inCanal(x, d) || inRiver(x, d) || inLake(x, d);
 
   m.runway = spec.runway || null;
   const onRunway = (x, d, r) => m.runway && d > m.runway.d0 - r && d < m.runway.d1 + r && Math.abs(x - m.runway.x) < m.runway.hw + r;
@@ -83,20 +93,20 @@ function act3Map(seed, spec) {
   for (const [a, b, n, r0, r1] of spec.rocks || []) {
     for (let i = 0, tries = 0; i < n && tries < n * 25; tries++) {
       const r = R.range(r0 || 30, r1 || 70), x = R.range(-20, W + 20), d = R.range(a, b);
-      if (m.onRoad(x, d, r + 10) || onRail(x, d, r + 6) || inCanal(x, d, r + 10) || inRiver(x, d, r + 10) || onRunway(x, d, r + 10) || inLot(x, d, r + 8)) continue;
+      if (m.onRoad(x, d, r + 10) || onRail(x, d, r + 6) || inCanal(x, d, r + 10) || inRiver(x, d, r + 10) || inLake(x, d, r + 10) || onRunway(x, d, r + 10) || inLot(x, d, r + 8)) continue;
       if (m.rocks.some(k => dist2(k.x, k.d, x, d) < (k.r + r + 10) ** 2)) continue;
       m.rocks.push(makeBlob(R, x, d, r, 14, 0.75)); i++;
     }
   }
   const onRock = (x, d, r) => m.rocks.some(k => dist2(k.x, k.d, x, d) < (k.r * 0.95 + r) ** 2);
 
-  m.reserved = (x, d, r) => onRail(x, d, r) || onRunway(x, d, r) || inRiver(x, d, r + 10) || inCanal(x, d, r + 12) || onRock(x, d, r) ||
+  m.reserved = (x, d, r) => onRail(x, d, r) || onRunway(x, d, r) || inRiver(x, d, r + 10) || inCanal(x, d, r + 12) || inLake(x, d, r + 8) || onRock(x, d, r) ||
     m.streets.some(s => Math.abs(d - s) < 13 + r && x < m.roadX(d) + 10) || (m.reserve && m.reserve(x, d, r));
 
   // terraces (whole or bombed out)
   m.houses = [];
   m.ruin = !!spec.ruin;
-  const houseFree = (x, d, w) => !m.onRoad(x, d, w / 2 + 14) && !onRail(x, d, w / 2 + 10) && !inCanal(x, d, w / 2 + 14) && !inRiver(x, d, 30) &&
+  const houseFree = (x, d, w) => !m.onRoad(x, d, w / 2 + 14) && !onRail(x, d, w / 2 + 10) && !inCanal(x, d, w / 2 + 14) && !inRiver(x, d, 30) && !inLake(x, d, w / 2 + 16) &&
     !inLot(x, d, w / 2 + 8) && !onRock(x, d, w / 2 + 6) && !onRunway(x, d, w / 2 + 20) && !m.streets.some(s => Math.abs(d - s) < 26);
   for (const [a, b] of spec.houses || []) {
     for (let d = a; d < b; d += R.range(48, 60)) {
@@ -155,6 +165,24 @@ function act3Map(seed, spec) {
   }
   m.trees.sort((a, b) => a.d - b.d);
   return m;
+}
+
+// A lake's shore: an ellipse with a gentle wobble (the same shape for the
+// water test and the paint)
+const lakeWob = (E, a) => 1 + 0.06 * Math.sin(3 * a + E.ph[0]) + 0.04 * Math.sin(5 * a + E.ph[1]) + 0.025 * Math.sin(9 * a + E.ph[2]);
+function inLakeShape(E, x, d, pad = 0) {
+  const nx = (x - E.x) / Math.max(1, E.rx + pad), nd = (d - E.d) / Math.max(1, E.ry + pad);
+  const k = lakeWob(E, Math.atan2(nd, nx));
+  return nx * nx + nd * nd < k * k;
+}
+function lakePath(g, E, grow = 0) {
+  g.beginPath();
+  for (let i = 0; i <= 72; i++) {
+    const a = (i / 72) * TAU, k = lakeWob(E, a);
+    const x = E.x + Math.cos(a) * (E.rx + grow) * k, d = E.d + Math.sin(a) * (E.ry + grow) * k;
+    if (i) g.lineTo(x, -d); else g.moveTo(x, -d);
+  }
+  g.closePath();
 }
 
 function paintAct3(g, c) {
@@ -242,6 +270,28 @@ function paintAct3(g, c) {
     for (let i = 0; i < 26; i++) {
       const x = r.range(X0, X1), y = top + r.range(8, h - 6), len = r.range(8, 22);
       g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y - 3, x + len, y); g.stroke();
+    }
+  }
+
+  // lakes: a muddy shore, dark water with ripples, islands
+  for (const L of m.lakes) {
+    if (!near(L.d, L.ry * 1.15 + 30)) continue;
+    lakePath(g, L, 14); g.fillStyle = S.snow ? '#7d8682' : '#4a4733'; g.fill();
+    lakePath(g, L, 6); g.fillStyle = S.snow ? '#6a726e' : '#3b3a2b'; g.fill();
+    lakePath(g, L, 0); g.fillStyle = S.ice ? '#8fa8b0' : '#22353e'; g.fill();
+    g.save(); lakePath(g, L, -4); g.clip();
+    lakePath(g, L, -4); g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,0.18)'; g.stroke();   // a darker band under the bank
+    const r = makeRng(hashSeed(m.seed, k, 57));
+    g.strokeStyle = 'rgba(123,149,140,0.28)'; g.lineWidth = 2;
+    for (let i = 0; i < 40; i++) {
+      const x = r.range(X0, X1), y = -r.range(d0 - 20, d1 + 20), len = r.range(8, 22);
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y - 3, x + len, y); g.stroke();
+    }
+    g.restore();
+    for (const I of L.isl) {
+      lakePath(g, I, 8); g.fillStyle = '#4a4733'; g.fill();
+      lakePath(g, I, 0); g.fillStyle = S.snow ? '#c9cbc4' : '#5a5e40'; g.fill();
+      lakePath(g, I, -I.rx * 0.45); g.fillStyle = S.snow ? '#ebe9e0' : '#666b48'; g.fill();
     }
   }
 

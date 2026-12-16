@@ -602,7 +602,7 @@ function acePath(side) {
     P2 = [W + 80, rand(40, 170)];
   }
   if (side === 'R' || side === 'BR') for (const P of [P0, P1, P2]) P[0] = W - P[0];
-  return { P0, P1, P2, dur: 2.0, six: side[0] === 'B' };
+  return { P0, P1, P2, dur: Game.ace?.passDur || 2.0, six: side[0] === 'B' };
 }
 
 // his theme comes in with him, at the next bar line
@@ -613,13 +613,14 @@ function aceTheme(G) {
 }
 
 // opts.back: he doubles back from the other side as soon as he's gone
+// (a number: that many times, crossing back and forth)
 function aceFlyby(side, opts = {}) {
   const G = Game, A = G.ace;
-  if (!A || G.flags.bossAt || G.state !== 'play') return;
+  if (!A || A.recalled || G.flags.bossAt || G.state !== 'play') return;
   // one pass at a time: if he's still out on the last one, this one waits
   if (G.aceWarn || G.air.some(a => a.ai === aceFlybyAI && !a.dead)) { G.later(0.5, () => aceFlyby(side, opts)); return; }
   aceTheme(G);
-  const P = acePath(side), extra = opts.back ? { back: ACE_OPP[side] } : {};
+  const P = acePath(side), extra = opts.back ? { back: ACE_OPP[side], backN: +opts.back || 1 } : {};
   if (A.tracked && !opts.first) {
     G.aceWarn = { P, side, t: 0, dur: ACE_WARN, opts: extra };
     Sfx.warn();
@@ -670,14 +671,15 @@ function aceFlybyAI(e, dt) {
   if ((e.entered && !on) || e.t > e.dur * 2) {
     e.dead = true;
     if (e.first) aceFirstPassDone(G);
-    if (e.back && G.state === 'play' && !G.ace.down) aceDoubleBack(e);
+    if (e.back && G.state === 'play' && !G.ace.down && !G.ace.recalled) aceDoubleBack(e);
     if (e.onExit) e.onExit(e);
   }
 }
 
 function aceDoubleBack(e) {
   const G = Game, A = G.ace;
-  G.aceWarn = { P: acePath(e.back), side: e.back, t: 0, dur: ACE_QUICK_WARN, quick: true, opts: e.backOpts || {} };
+  const n = (e.backN || 1) - 1, opts = n > 0 ? { back: ACE_OPP[e.back], backN: n } : (e.backOpts || {});
+  G.aceWarn = { P: acePath(e.back), side: e.back, t: 0, dur: A.quickWarn || ACE_QUICK_WARN, quick: true, opts };
   Sfx.warn();
   if (!A.calledBack) {
     A.calledBack = true;
@@ -707,6 +709,18 @@ function aceFire(e, kind) {
   } else if (kind === 'fan') {
     eFan(e.x, e.y + 14, aim, 7, 0.9, 210, SPR.bPink, 6);
     Sfx.eshot();
+  } else if (kind === 'stick') {
+    // a stick of bombs laid along his track, across where you're heading:
+    // five marked rings, rippling down one after another
+    const hx = dirX(e.rot), hy = dirY(e.rot);
+    const cx = clamp(p.x + p.vx * 0.5, 40, W - 40), cy = clamp(p.y + p.vy * 0.5, 120, H - 50);
+    for (let k = -2; k <= 2; k++) {
+      const dur = 1.25 + (k + 2) * 0.09;
+      const x = cx + hx * k * 58, y = cy + hy * k * 58;
+      if (x < -20 || x > W + 20) continue;
+      addMark(x, Math.max(30, y - G.scroll * dur), { r: 30, dur, dmg: 12 });
+    }
+    Sfx.bombDrop();
   }
 }
 

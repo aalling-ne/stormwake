@@ -148,16 +148,18 @@ function vossbergScript() {
   wave(2850, { type: 'uturn', left: false, n: 6 });
 
   // Gyrfalcon, in a new jet
-  fn(3200, G => G.say('tinker', "Lead! Fast mover on the scope, coming in high. That's Gyrfalcon. They gave him a new jet. I'll mark his passes.", 'chatter'));
-  fn(3500, () => aceFlyby('L'));
+  // (every pass doubles back on itself; the third crosses three times)
+  fn(3100, G => G.say('tinker', "Lead! Fast mover on the scope, coming in high. That's Gyrfalcon. They gave him a new jet. I'll mark his passes.", 'chatter'));
+  fn(3350, () => aceFlyby('L', { back: 1 }));
   wave(3800, { type: 'sabre', xs: [150, 450] });
-  fn(4150, () => aceFlyby('BR'));
+  fn(3900, () => aceFlyby('BR', { back: 1 }));
+  fn(4400, () => aceFlyby('R', { back: 2 }));
   wave(4450, { type: 'hover', xs: [180, 420], drop: 'repair' });
-  fn(4800, () => aceFlyby('R'));
+  fn(5000, () => aceFlyby('BL', { back: 1 }));
   wave(5050, { type: 'cross', left: false, n: 5 });
-  fn(5300, () => aceFlyby('BL'));
   chat(5500, 'enemy', 'Gyrfalcon, this is Nordheim. You are recalled north. Break off and return at once. Acknowledge.');
   fn(5600, G => {
+    G.ace.recalled = true; G.aceWarn = null;
     G.say('ace', "Acknowledged, Nordheim. Kestrel... it seems we finish this another day.", 'chatter');
     G.later(2.2, () => vfAceSalute(G));
     G.later(5.4, () => { if (G.state === 'play') Sfx.music('vossbergfalls', { bar: true }); });   // he's gone: the city's music again
@@ -202,11 +204,23 @@ const VOSSBERG_ZONES = [
 // ---------------------------------------------------------------------------
 // Gyrfalcon's last pass: no shots, a waggle of the wings, gone north
 // ---------------------------------------------------------------------------
+// Gyrfalcon at his most dangerous: the new jet crosses the screen faster,
+// every pass doubles back with less warning than at the Eyrie, and each
+// carries more than any pass before it, including a stick of bombs laid
+// across your path.
+const VF_ACE = { passDur: 1.75, quickWarn: 0.9, burstN: 6 };
+function vfShots(k, six) {
+  if (six) return [[0.2, 'flak'], [0.32, 'burst'], [0.44, 'stick'], [0.56, 'flak'], [0.66, 'missiles'], [0.8, 'fan']];
+  if (k <= 3) return [[0.14, 'missiles'], [0.26, 'flak'], [0.36, 'stick'], [0.46, 'burst'], [0.56, 'fan'], [0.68, 'missiles']];
+  return [[0.12, 'missiles'], [0.22, 'flak'], [0.32, 'burst'], [0.42, 'stick'], [0.5, 'fan'], [0.6, 'flak'], [0.7, 'missiles'], [0.8, 'burst']];
+}
 function vfAceInit(G) {
   aceInit(G);
   const A = G.ace;
   A.tracked = true; A.passFloor = 0.6;
-  A.lines = { 2: "Kestrel. You thought the Eyrie was the end of me? They build jets faster than you can shoot them down.", 4: "Still you fly like a farmer. A very lucky farmer." };
+  A.passDur = VF_ACE.passDur; A.quickWarn = VF_ACE.quickWarn; A.burstN = VF_ACE.burstN;
+  A.flak2 = true; A.passShots = vfShots;
+  A.lines = { 2: "Kestrel. You thought the Eyrie was the end of me? They build jets faster than you can shoot them down.", 6: "Still you fly like a farmer. A very lucky farmer." };
 }
 
 function vfAceSalute(G) {
@@ -483,7 +497,7 @@ function vossbergUpdate(G, dt) {
   const w = G.aceWarn;
   if (w) {
     w.t += dt;
-    if (w.t >= w.dur) { G.aceWarn = null; if (G.state === 'play' && !G.flags.bossAt) launchAce(w.P); }
+    if (w.t >= w.dur) { G.aceWarn = null; if (G.state === 'play' && !G.flags.bossAt && !G.ace.recalled) launchAce(w.P, false, w.opts); }
   }
   // Sand's car destroyed: the mission goes with it
   const c = G.vfCar;
@@ -501,7 +515,7 @@ function vossbergUpdate(G, dt) {
 // debug jumps: put Sand's car on the avenue when jumping into her run
 function vossbergJumped(G, d) {
   G.aceWarn = null;
-  if (d > 3500 && d < 5600) aceTheme(G);
+  if (d > 3350 && d < 5600) aceTheme(G);
   else { G.flags.gyrTheme = d >= 5600; Sfx.music('vossbergfalls', { bar: true }); }
   if (G.vfCar) { G.vfCar.dead = G.vfCar.gone = true; G.escorts = G.escorts.filter(e => e !== G.vfCar); G.vfCar = null; }
   if (d > 6650 && d < VF.BRIDGE - 400) {

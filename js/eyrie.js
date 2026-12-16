@@ -338,7 +338,8 @@ function eyrieEject(e) {
   for (const q of [e, d]) if (q && !q.dead) { q.invuln = true; q.ai = eyrieCrashAI; q.ct = 0; q.vy = Math.max(q.vy || 0, 20); }
   if (d && d.state === 'away') d.dead = true;
   G.eBullets.length = 0;
-  G.eyChute = { x: clamp(e.x, 60, W - 60), y: clamp(e.y, 150, H - 200), vx: (e.vx || 0) * 0.3, vy: -30, t: 0 };
+  // pinned to the ground: once it's open it hangs over one spot and scrolls away below you
+  G.eyChute = { x: clamp(e.x, 60, W - 60), y: clamp(e.y, 150, H - 200), vx: (e.vx || 0) * 0.3, vy: -30, t: 0, ground: true, fall: 0 };
   // his wingmen break off
   for (const a of G.air) if (a !== e && a !== d && !a.dead) a.ai = eyrieFleeAI;
   G.reward(e.x, e.y, 6000, 800);
@@ -381,11 +382,16 @@ function eyrieAceDraw(ctx, e) {
 }
 
 function drawEyrieChute(ctx, G) { if (G.eyChute) drawPilotChute(ctx, G.eyChute); }
-// a pilot under a parachute (shared: Iron Tide uses it for Tinker)
+// a pilot under a parachute (shared: Iron Tide uses it for Tinker).
+// ground: vy is movement over the ground, so it scrolls with the terrain.
 function tickPilotChute(c, dt) {
   c.t += dt;
-  if (c.t > 0.5) { c.vy = lerp(c.vy, c.fall || 26, 1 - Math.exp(-2 * dt)); c.vx *= Math.exp(-1.5 * dt); }
-  c.x += c.vx * dt; c.y += c.vy * dt;
+  if (c.t > 0.5) { c.vy = lerp(c.vy, c.fall ?? 26, 1 - Math.exp(-2 * dt)); c.vx *= Math.exp(-1.5 * dt); }
+  c.x += c.vx * dt;
+  if (c.ground) {
+    if (c.d === undefined) c.d = worldD(c.y);
+    c.d -= c.vy * dt; c.y = groundY(c.d);
+  } else c.y += c.vy * dt;
   return c.y < H + 40;
 }
 function drawPilotChute(ctx, c) {
