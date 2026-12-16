@@ -405,5 +405,12 @@ fighters making a run, boats, or marked missiles that you shoot down.
    flares and ECM, a few upgrades, plating II and ammo bays I): with it the simulated medium pilot
    on Normal wins nearly every run. With the early Act II kit it wins about half, and loses most
    of Lifeline, Undercroft and Vossberg Falls.
+   - **Needs hand testing: Crucible's Gyrfalcon** (raised after a playtest with a real campaign
+     kit found him too easy). 1,300 armor (was 680), flyby hits only take him to 90%, heavier
+     passes (five or seven attacks each, a doubled flak shell, five-pair bursts) and a quicker,
+     missile-heavier duel. With the Act III kit the simulated pilots win every duel started at
+     full armor (41–68 s), but only 3 of 8 full missions on Normal: they reach the duel with
+     60–126 of 140 armor and mostly lose there. With the early Act II kit they lose 7 of 8 duels.
+     Eyrie and Vossberg Falls keep the old Gyrfalcon numbers.
 5. **Next:** Acts IV and V. The scene that closes Act III belongs before Act IV's first mission.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

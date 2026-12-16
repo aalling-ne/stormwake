@@ -521,9 +521,24 @@ const ACE_CALLS = {
   BL: "He's on your six, Lead! Low left!", BR: "He's on your six, Lead! Low right!",
 };
 
-// Crucible: Tinker flies on your wing (Act III, until Iron Tide)
+// Crucible: Tinker flies on your wing (Act III, until Iron Tide).
+// Gyrfalcon here is tougher and busier than the shared defaults (Eyrie and
+// Vossberg Falls set their own): more health, flyby hits only take him to
+// 90%, heavier passes, a doubled flak shell on every pass, five-pair bursts,
+// and a quicker, missile-heavier duel.
+const CR_ACE = { HP: 1300, passFloor: 0.9, rate: 0.72, burstN: 5 };
+const CR_ACE_PATTERN = ['burst', 'flak', 'missiles', 'fan', 'burst', 'strafe', 'missiles', 'flak', 'fan', 'missiles'];
+function crucibleShots(k, six) {
+  if (six) return [[0.22, 'flak'], [0.36, 'flak'], [0.5, 'burst'], [0.64, 'missiles'], [0.8, 'flak']];
+  if (k <= 3) return [[0.16, 'missiles'], [0.3, 'flak'], [0.42, 'burst'], [0.56, 'flak'], [0.7, 'missiles']];
+  return [[0.14, 'missiles'], [0.26, 'flak'], [0.36, 'burst'], [0.48, 'fan'], [0.58, 'flak'], [0.7, 'missiles'], [0.8, 'burst']];
+}
 function crucibleInit(G) {
   aceInit(G);
+  const A = G.ace;
+  A.hp = A.max = CR_ACE.HP;
+  A.passFloor = CR_ACE.passFloor; A.rate = CR_ACE.rate; A.burstN = CR_ACE.burstN;
+  A.flak2 = true; A.passShots = crucibleShots; A.pattern = CR_ACE_PATTERN;
   wingInit(G);
 }
 
@@ -614,7 +629,7 @@ function launchAce(P, first = false) {
   A.passes++;
   const k = A.passes;
   // from behind he holds his missiles until he's out in front of you
-  const shots = P.six ? [[0.3, 'flak'], [0.48, 'flak'], [0.68, 'missiles']]
+  const shots = A.passShots ? A.passShots(k, P.six) : P.six ? [[0.3, 'flak'], [0.48, 'flak'], [0.68, 'missiles']]
     : k <= 3 ? [[0.22, 'missiles'], [0.4, 'flak'], [0.58, 'flak']]
     : [[0.18, 'missiles'], [0.36, 'flak'], [0.54, 'flak'], [0.7, 'burst']];
   spawnAir('ace', bezPath(P.P0, P.P1, P.P2, P.dur), {
@@ -665,9 +680,9 @@ function aceFire(e, kind) {
   } else if (kind === 'flak') {
     // one shell where you are; in the duel a second where you're heading
     flakShell(e.x, e.y, p.x, p.y, 300, 10);
-    if (e.duel) flakShell(e.x, e.y, clamp(p.x + p.vx * 0.6, 40, W - 40), clamp(p.y + p.vy * 0.6, 100, H - 60), 300, 10);
+    if (e.duel || G.ace.flak2) flakShell(e.x, e.y, clamp(p.x + p.vx * 0.6, 40, W - 40), clamp(p.y + p.vy * 0.6, 100, H - 60), 300, 10);
   } else if (kind === 'burst') {
-    e.burst = 3; e.burstT = 0;
+    e.burst = G.ace.burstN || 3; e.burstT = 0;
   } else if (kind === 'fan') {
     eFan(e.x, e.y + 14, aim, 7, 0.9, 210, SPR.bPink, 6);
     Sfx.eshot();
@@ -808,7 +823,7 @@ function aceAttack(e, dt) {
   e.atkT -= dt;
   if (e.atkT > 0 || e.burst > 0) return;
   e.atkT = (A.hp / A.max < 0.75 ? 1.12 : 1.42) * (A.rate || 1) / G.diff;
-  const kind = ACE_PATTERN[e.atk++ % ACE_PATTERN.length];
+  const pat = A.pattern || ACE_PATTERN, kind = pat[e.atk++ % pat.length];
   if (kind === 'strafe') {
     e.strafeT = 1.3; e.streamT = 0.25;
     e.tx = e.x < W / 2 ? W - 70 : 70; e.ty = clamp(G.player.y - 300, 110, 240); e.wpT = 1.5;
