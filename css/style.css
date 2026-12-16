@@ -33,7 +33,7 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--pixel); font-weight: 700; line-he
 .muted { color: var(--mute); font-size: 19px; margin: 4px 0 0; }
 
 /* bevelled panel, the basic building block */
-.bevel, .chip, .brief, .fac, .panel, .card, .report, #toast, .stats div {
+.bevel, .chip, .brief, .missions, .fac, .panel, .card, .report, #toast, .stats div {
   background: var(--panel);
   border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi);
   box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
@@ -52,8 +52,8 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 #hub-bg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .hub-ui {
   position: absolute; inset: 0; overflow-y: auto;
-  display: grid; grid-template-rows: auto 1fr; gap: 24px;
-  padding: clamp(16px, 3vw, 40px);
+  display: grid; grid-template-rows: auto 1fr; gap: clamp(14px, 2vh, 24px);
+  padding: clamp(14px, 2.4vh, 32px) clamp(16px, 3vw, 40px);
 }
 .hub-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
 .brand h1 {
@@ -66,13 +66,33 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .chip { display: flex; flex-direction: column; justify-content: center; padding: 6px 14px; min-height: 52px; }
 .chip span { font-family: var(--pixel); font-size: 10px; color: var(--mute); line-height: 1.3; text-transform: uppercase; }
 .chip b { font-family: var(--body); font-size: 27px; line-height: 1; font-weight: 400; color: var(--ink); }
+.chip.credits b { color: var(--yellow); }
 .icon-btn { text-align: left; }
 .icon-btn:hover { background: var(--panel-2); }
 .icon-btn:active { border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
 
-.hub-main { display: grid; grid-template-columns: minmax(0, 580px); align-content: center; gap: 22px; }
-.brief { padding: clamp(18px, 2.5vw, 28px); border-top: 4px solid var(--red); }
-.brief h2 { font-size: clamp(24px, 3vw, 36px); text-transform: uppercase; color: var(--ink); }
+/* narrow: one column (missions, briefing, facilities). Wide: the mission
+   list and the facilities on the left, the briefing beside them, so the
+   whole hub fits a 1080p screen without scrolling. */
+.hub-main {
+  display: grid; gap: 16px 20px; align-content: center;
+  grid-template-columns: minmax(0, 580px);
+  grid-template-areas: "missions" "brief" "fac";
+}
+.missions { grid-area: missions; padding: 12px 14px 14px; border-top: 4px solid var(--mustard); }
+.brief { grid-area: brief; padding: clamp(16px, 2vw, 26px); border-top: 4px solid var(--red); }
+.facilities { grid-area: fac; }
+@media (min-width: 1000px) {
+  .hub-main {
+    align-self: center; align-content: start;
+    grid-template-columns: minmax(290px, 340px) minmax(0, 620px);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "missions brief" "fac brief";
+  }
+  .hub-main .facilities { grid-template-columns: minmax(0, 1fr); align-self: start; }
+  .brief { align-self: start; }
+}
+.brief h2 { font-size: clamp(22px, 2.3vw, 32px); text-transform: uppercase; color: var(--ink); }
 .brief .where { margin: 8px 0 0; color: var(--yellow); font-size: 21px; }
 .brief .story { margin: 12px 0 0; max-width: 60ch; }
 /* operation tabs: pick which mission the next sortie flies */
@@ -87,22 +107,30 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .ops button:hover { color: var(--ink); background: var(--panel-2); }
 .ops button[aria-selected="true"] { background: var(--panel-2); color: var(--yellow); border-color: var(--mustard) var(--lo) var(--lo) var(--mustard); }
 .ops button[aria-selected="true"] small { color: var(--rust); }
-.brief .op-note { margin: 6px 0 0; font-size: 18px; color: var(--mute); }
-/* the missions in order: progress (campaign) or a picker (freeplay) */
-.track { display: flex; gap: 4px; margin: 0 0 14px; flex-wrap: wrap; }
-.track > * {
-  display: flex; flex-direction: column; gap: 1px; min-width: 96px; padding: 4px 10px 5px;
+.missions .ops { margin-bottom: 10px; }
+.missions .ops button { flex: 1 1 0; min-width: 0; padding: 5px 10px 6px; }
+.missions .op-note { margin: 10px 0 0; font-size: 18px; line-height: 1.1; color: var(--mute); }
+/* the missions in order, grouped by act: progress (campaign) or a picker (freeplay) */
+.track { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px; }
+.track h3 {
+  grid-column: 1 / -1; margin: 6px 0 1px; font-family: var(--pixel); font-size: 10px; font-weight: 400;
+  color: var(--rust); text-transform: uppercase; line-height: 1.2;
+}
+.track h3:first-child { margin-top: 0; }
+.track h3 small { color: var(--mute); font-size: inherit; }
+.track > button, .track > span {
+  display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 4px 8px 5px;
   background: var(--bg); color: var(--mute); text-align: left;
   border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo);
 }
-.track small { font-family: var(--pixel); font-size: 9px; text-transform: uppercase; line-height: 1.2; }
-.track b { font-family: var(--pixel); font-size: 12px; text-transform: uppercase; line-height: 1.2; font-weight: 400; }
+.track small { flex: none; min-width: 1.7em; font-family: var(--pixel); font-size: 9px; text-transform: uppercase; line-height: 1.2; opacity: 0.8; }
+.track b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--pixel); font-size: 10px; text-transform: uppercase; line-height: 1.2; font-weight: 400; }
 .track .done { color: var(--green); }
 .track .now { color: var(--yellow); border-color: var(--mustard) var(--lo) var(--lo) var(--mustard); background: var(--panel-2); }
 .track .locked b { color: #494b44; }
 .track button:hover { color: var(--ink); background: var(--panel-2); }
 .track button[aria-pressed="true"] { background: var(--panel-2); color: var(--yellow); border-color: var(--mustard) var(--lo) var(--lo) var(--mustard); }
-.brief-actions { margin-top: 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.brief-actions { margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .brief-actions .launch { margin-top: 0; }
 .brief-actions .ghost.armed { background: var(--red-lo); border-color: var(--red-hi) var(--lo) var(--lo) var(--red-hi); color: var(--ink); }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -113,10 +141,10 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
   background: var(--red-hi); box-shadow: 2px 2px 0 var(--lo);
 }
 .objectives em { font-style: normal; color: var(--yellow); }
-.brief .loadout { margin: 14px 0 0; }
+.brief .loadout { margin: 10px 0 0; line-height: 1.1; }
 .brief .loadout span { font-family: var(--pixel); font-size: 11px; color: var(--mute); text-transform: uppercase; margin-right: 6px; }
 .brief .loadout b { font-weight: 400; color: var(--yellow); }
-.diff-pick { margin: 12px 0 0; display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+.diff-pick { margin: 10px 0 0; display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
 .diff-label { font-family: var(--pixel); font-size: 11px; color: var(--mute); text-transform: uppercase; }
 .diff-opts { display: flex; gap: 4px; }
 .diff-opts button {
@@ -138,7 +166,7 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .launch svg { width: 20px; height: 20px; fill: currentColor; shape-rendering: crispEdges; }
 .launch:hover { background: #a3421f; }
 .launch:active { border-color: var(--red-lo) var(--red-hi) var(--red-hi) var(--red-lo); transform: translate(2px, 2px); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6); }
-.hint { margin: 12px 0 0; font-size: 19px; color: var(--mute); }
+.hint { margin: 10px 0 0; font-size: 18px; line-height: 1.1; color: var(--mute); }
 
 .facilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .fac { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; min-height: 64px; position: relative; }
@@ -274,8 +302,11 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 /* the card follows you down the racks, so the systems and airframe at the
    bottom aren't edited out of sight */
 #hangar .detail { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+/* and so does the jet, in the three-column layout */
+.bay { position: sticky; top: 12px; }
 @media (max-width: 1240px) {
   .hangar-main { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); grid-template-areas: "bay racks" "detail racks"; }
+  .bay { position: static; }
 }
 @media (max-width: 720px) {
   #hangar .detail { position: static; max-height: none; overflow: visible; }
@@ -299,6 +330,14 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 }
 .shop-main { display: grid; gap: 18px; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); grid-template-areas: "stock detail"; }
 .shop-main .stock-groups { grid-area: stock; display: grid; gap: 18px; }
+/* the credits and the card stay with you as you scroll the stock */
+.shop-side {
+  grid-area: detail; position: sticky; top: 12px; max-height: calc(100vh - 24px);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.shop-side .chip { flex: none; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; }
+.shop-side .chip b { font-size: 30px; }
+.shop-side .detail { min-height: 0; overflow-y: auto; }
 .stock-group { display: grid; gap: 10px; }
 .stock-group h3 { margin: 0; font-family: var(--pixel); font-size: 12px; color: var(--mustard); text-transform: uppercase; border-bottom: 2px solid var(--lo); padding-bottom: 4px; }
 .ware.later { opacity: 0.55; }
@@ -325,7 +364,13 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .ware.owned em { color: var(--green); }
 .ware.owned b { color: var(--green); }
 .ware.poor em { color: var(--red-hi); }
-@media (max-width: 900px) { .shop-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stock" "detail"; } }
+@media (max-width: 900px) {
+  .shop-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stock" "detail"; }
+  .shop-side { position: static; max-height: none; }
+  /* the credits float in a corner, since the card is at the bottom here */
+  .shop-side .chip { position: fixed; right: 12px; bottom: 12px; z-index: 30; }
+  .shop-side .detail { overflow: visible; }
+}
 
 /* upgrades: under each weapon's card, and the airframe tiers */
 .upgs { display: grid; gap: 6px; }
@@ -529,7 +574,7 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
   .cols { grid-template-columns: minmax(0, 1fr); }
   .facilities { grid-template-columns: minmax(0, 1fr); }
   /* tabs share one row on a phone */
-  .ops button, .track > * { flex: 1 1 0; min-width: 0; padding: 5px 8px 6px; }
+  .ops button { flex: 1 1 0; min-width: 0; padding: 5px 8px 6px; }
   .ops button b { font-size: 12px; }
   .track b { font-size: 10px; }
   .scene-box { padding: 10px 12px 18px; gap: 10px; }

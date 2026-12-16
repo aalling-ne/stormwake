@@ -95,6 +95,20 @@ const UI = {
     this.buildRacks();
     $('btn-mute').addEventListener('click', () => { Sfx.toggleMute(); this.syncMute(); });
     $('btn-crt').addEventListener('click', () => { Sfx.ui(); App.toggleCrt(); });
+    // fullscreen, like F11 (hidden where the page isn't allowed it, e.g. some embeds)
+    const d = document;
+    $('btn-full').hidden = !(d.fullscreenEnabled || d.webkitFullscreenEnabled);
+    $('btn-full').addEventListener('click', () => {
+      Sfx.ui();
+      const el = d.documentElement;
+      let p;
+      if (d.fullscreenElement || d.webkitFullscreenElement) p = (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      else p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      if (p && p.catch) p.catch(() => this.toast('Fullscreen was refused by the browser. Try F11.'));
+    });
+    d.addEventListener('fullscreenchange', () => this.syncFull());
+    d.addEventListener('webkitfullscreenchange', () => this.syncFull());
+    this.syncFull();
     $('btn-resume').addEventListener('click', () => Game.togglePause());
     $('btn-abort').addEventListener('click', () => Game.abort());
     $('btn-return').addEventListener('click', () => { Sfx.ui(); this.show('hub'); });
@@ -129,18 +143,28 @@ const UI = {
     $('file-label').textContent = `${Store.slot} of ${Store.FILES}`;
     $('hub-credits').textContent = '¢ ' + fmt(s.credits);
     $('hub-sorties').textContent = fmt(s.sorties);
-    $('hub-best').textContent = fmt(s.best);
+    // best score: freeplay only, for the mission picked
+    $('chip-best').hidden = !free || !id;
+    if (free && id) { const b = (s.bestBy || {})[id]; $('hub-best').textContent = b ? fmt(b) : '—'; }
     document.querySelectorAll('#modes [data-mode]').forEach(b => b.setAttribute('aria-selected', String((b.dataset.mode === 'freeplay') === free)));
     // the missions in order: progress in the campaign, a picker in freeplay
     const track = $('track');
     track.classList.toggle('pick', free);
     track.setAttribute('aria-label', free ? 'Mission' : 'Campaign progress');
+    // grouped by act; an act's name shows once you've reached it
+    let act = 0;
     track.innerHTML = CAMPAIGN.map((e, i) => {
       const M = MISSIONS[e.mission], n = i + 1;
-      if (free) return `<button type="button" data-op="${e.mission}" aria-pressed="${e.mission === id}"><small>${n} · ${esc(e.act)}</small><b>${esc(M.hub.tab)}</b></button>`;
+      let head = '';
+      if (e.actN !== act) {
+        act = e.actN;
+        const open = free || CAMPAIGN.some((q, j) => q.actN === act && (c.won.includes(q.mission) || j === c.idx));
+        head = `<h3>${esc(e.act)}${open ? ` <small>· ${esc(e.actName)}</small>` : ''}</h3>`;
+      }
+      if (free) return head + `<button type="button" data-op="${e.mission}" aria-pressed="${e.mission === id}" title="Mission ${n}: ${esc(M.name)}"><small>${n}</small><b>${esc(M.hub.tab)}</b></button>`;
       const st = c.won.includes(e.mission) ? 'done' : i === c.idx ? 'now' : 'locked';
       const tag = { done: 'Flown', now: 'Next', locked: 'Locked' }[st];
-      return `<span class="${st}"><small>${n} · ${tag}</small><b>${st === 'locked' ? 'Classified' : esc(M.hub.tab)}</b></span>`;
+      return head + `<span class="${st}" title="Mission ${n}: ${tag}"><small>${n}</small><b>${st === 'locked' ? 'Classified' : esc(M.hub.tab)}</b><i class="sr-only"> (${tag})</i></span>`;
     }).join('');
 
     const body = ['brief-objs', 'brief-loadout', 'brief-diff', 'brief-hint', 'brief-where'];
@@ -168,7 +192,7 @@ const UI = {
     $('brief-where').textContent = hb.where;
     $('brief-story').textContent = hb.story;
     $('brief-objs').innerHTML = hb.objectives.map(o => `<li>${o}</li>`).join('');
-    const note = free ? 'Every weapon is unlocked and every system fitted; in the hangar you can switch systems off and fit any upgrade or airframe tier. The briefing scene plays before launch. Campaign progress and credits are not affected.' : '';
+    const note = free ? 'Every weapon, system and upgrade is yours to fit in the hangar. Credits and campaign progress are not affected.' : '';
     $('brief-note').textContent = note;
     $('brief-note').hidden = !note;
     $('hangar-op').textContent = free ? 'Freeplay · ' + M.name : M.name;
@@ -605,6 +629,7 @@ const UI = {
   },
 
   syncMute() { $('mute-label').textContent = Sfx.muted ? 'Off' : 'On'; },
+  syncFull() { $('full-label').textContent = document.fullscreenElement || document.webkitFullscreenElement ? 'On' : 'Off'; },
   syncCrt() {
     $('crt-label').textContent = App.crt ? 'On' : 'Off';
     document.body.classList.toggle('crt', App.crt);
@@ -663,6 +688,8 @@ const UI = {
     s.sorties += 1;
     if (r.won) s.wins += 1;
     s.best = Math.max(s.best, Math.floor(r.stats.score));
+    s.bestBy = s.bestBy || {};
+    s.bestBy[r.mission.id] = Math.max(s.bestBy[r.mission.id] || 0, Math.floor(r.stats.score));
     s.kills += r.stats.airKills + r.stats.groundKills;
     Store.save(s);
     // campaign: a win moves the story on and may unlock weapons

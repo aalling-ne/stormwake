@@ -23,25 +23,28 @@
       </div>
       <div class="chips">
         <button id="btn-files" class="chip icon-btn" type="button" aria-label="Pilot files: switch save file or reset progress"><span>Pilot file</span><b id="file-label">1 of 3</b></button>
-        <div class="chip"><span>Credits</span><b id="hub-credits">0</b></div>
+        <div class="chip credits"><span>Credits</span><b id="hub-credits">0</b></div>
         <div class="chip"><span>Sorties flown</span><b id="hub-sorties">0</b></div>
-        <div class="chip"><span>Best score</span><b id="hub-best">0</b></div>
+        <div class="chip" id="chip-best" hidden><span id="best-label">Mission best</span><b id="hub-best">0</b></div>
+        <button id="btn-full" class="chip icon-btn" type="button" aria-label="Toggle fullscreen" hidden><span>Fullscreen</span><b id="full-label">Off</b></button>
         <button id="btn-mute" class="chip icon-btn" type="button" aria-label="Toggle sound"><span>Sound</span><b id="mute-label">On</b></button>
         <button id="btn-crt" class="chip icon-btn" type="button" aria-label="Toggle scanlines"><span>Scanlines</span><b id="crt-label">On</b></button>
       </div>
     </header>
 
     <main class="hub-main">
-      <article class="brief">
+      <section class="missions" aria-label="Missions">
         <div class="ops modes" id="modes" role="tablist" aria-label="Game mode">
           <button type="button" role="tab" data-mode="campaign" aria-selected="true"><small>The story</small><b>Campaign</b></button>
           <button type="button" role="tab" data-mode="freeplay" aria-selected="false"><small>Any mission or weapon</small><b>Freeplay</b></button>
         </div>
         <div class="track" id="track"></div>
+        <p class="op-note" id="brief-note" hidden></p>
+      </section>
+      <article class="brief">
         <p class="kicker" id="brief-kicker">Act I · Mission 1</p>
         <h2 id="brief-title">Operation Saltline</h2>
         <p class="where" id="brief-where"></p>
-        <p class="op-note" id="brief-note" hidden></p>
         <p class="story" id="brief-story"></p>
         <ul class="objectives" id="brief-objs"></ul>
         <p class="loadout" id="brief-loadout"><span>Loadout</span> <b id="hub-loadout">Double gun</b></p>
@@ -135,14 +138,16 @@
         <p class="muted" id="shop-desc">Bram's stores. New weapons and systems for Kestrel One, paid for with combat pay. Bought once, yours for the rest of the campaign.</p>
       </div>
       <div class="hangar-actions">
-        <div class="chip"><span>Credits</span><b id="shop-credits">0</b></div>
         <button id="btn-shop-back" class="ghost" type="button">Back to hub</button>
         <button id="btn-shop-hangar" class="ghost" type="button">Hangar</button>
       </div>
     </header>
     <div class="shop-main">
       <div class="stock-groups" id="stock"></div>
-      <aside class="detail" id="sdetail" aria-live="polite"></aside>
+      <div class="shop-side">
+        <div class="chip credits"><span>Credits</span><b id="shop-credits">0</b></div>
+        <aside class="detail" id="sdetail" aria-live="polite"></aside>
+      </div>
     </div>
   </div>
 </section>
