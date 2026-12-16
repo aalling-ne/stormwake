@@ -230,15 +230,16 @@ class PSprite {
     this.w = w; this.h = h; this.draw = draw;
     this.outline = opt.outline === undefined ? PC.ink : opt.outline;
     this.dither = opt.dither === undefined ? 10 : opt.dither;
+    this.steps = opt.steps || ROT_STEPS;   // rotation steps cached (a long barrel needs more)
     this.cache = new Map();
     this.base = this.get(0, 1);
   }
   get(angle = 0, sx = 1) {
-    const k = ((Math.round(angle / TAU * ROT_STEPS) % ROT_STEPS) + ROT_STEPS) % ROT_STEPS;
+    const N = this.steps, k = ((Math.round(angle / TAU * N) % N) + N) % N;
     const s = Math.round(sx * 20);
     const id = k * 100 + s;
     let v = this.cache.get(id);
-    if (!v) { v = { img: this.render(k * TAU / ROT_STEPS, s / 20) }; this.cache.set(id, v); }
+    if (!v) { v = { img: this.render(k * TAU / N, s / 20) }; this.cache.set(id, v); }
     return v;
   }
   render(a, sx) {

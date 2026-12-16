@@ -225,7 +225,7 @@ const MISSIONS = {
     diff: 1, end: LG.BOSS, zones: LONGGUNS_ZONES, objectives: LONGGUNS_OBJECTIVES,
     generate: generateLongGuns, place: placeLongGuns, script: longGunsScript,
     init: longGunsInit, update: longGunsUpdate, startBoss: longGunsStartBoss, bar: longGunsBar,
-    drawGround: longGunsDrawGround, jumped: longGunsJumped,
+    drawGround: longGunsDrawGround, drawAir: longGunsDrawAir, jumped: longGunsJumped,
     lostLines: {
       ground: [
         ['holm', "Direct hit on the line! Kestrel, get those guns!"],

@@ -12,9 +12,11 @@
 //   The push. North over the Directorate trench belt, the artillery park and
 //     the sidings where the long guns are parked.
 //   The Ostara. The scroll stops with the tunnel mouth near the top of the
-//     screen. The gun rolls out on its rails, swings its barrel onto you and
-//     fires down a marked lane, then backs into the tunnel to reload. Hit it
-//     while it's out. Flak sponsons and a rocket rack ride on the carriage.
+//     screen. The gun rolls out on its rails, tracks you with its barrel and
+//     fires a hypersonic shell down a marked lane: a direct hit kills, and
+//     the shockwave hammers anything in the wide cone around it. At 2/3 and
+//     1/3 strength she backs into the tunnel and her fighters surge up to
+//     cover her. Flak sponsons and a rocket rack ride on the carriage.
 // ---------------------------------------------------------------------------
 
 const LG = {
@@ -30,6 +32,7 @@ const LG = {
 };
 LG.HOLD = LG.LINE - 260;    // the scroll eases to a stop with Holm's line low on the screen
 LG.BOSS = LG.DEEP - 730;    // ...and again with the tunnel mouth near the top
+const LG_PORTAL = { HW: 60, H: 70, R: 40 };   // the tunnel mouth: half-width, height, arch radius
 
 const LG_STOPS = [
   [-1e9, [86, 88, 60]],
@@ -68,7 +71,7 @@ function generateLongGuns(seed) {
   m.trackX = (i, d) => m.railX(d) - i * 46 * fan(d);
 
   // the ridge at Kessel Deep, the tunnel mouth in its face
-  m.ridgeS = x => LG.DEEP + (14 * Math.sin(x * 0.031 + p1) + 7 * Math.sin(x * 0.09 + p2)) * smooth(40, 130, Math.abs(x - 300)) + 4;
+  m.ridgeS = x => LG.DEEP + (14 * Math.sin(x * 0.031 + p1) + 7 * Math.sin(x * 0.09 + p2)) * smooth(90, 180, Math.abs(x - 300)) + 4;
   m.ridgeN = x => LG.DEEP + 260 + 26 * Math.sin(x * 0.012 + p0) + 9 * Math.sin(x * 0.05 + p2);
   m.inRidge = (x, d, pad = 0) => d > m.ridgeS(x) - pad && d < m.ridgeN(x) + pad;
 
@@ -308,12 +311,15 @@ function paintLongGuns(g, c) {
       g.beginPath(); g.ellipse(x, -d, rad, rad * 0.55, r.range(-0.5, 0.5), 0, TAU); g.fill();
     }
     g.restore();
-    // the portal: a stone arch with a steel door frame
-    const x = 300, y = -m.ridgeS(300);
-    g.fillStyle = '#5c5d55'; g.beginPath(); g.roundRect(x - 40, y - 62, 80, 64, [30, 30, 2, 2]); g.fill();
-    g.fillStyle = '#0e0f0d'; g.beginPath(); g.roundRect(x - 28, y - 52, 56, 54, [24, 24, 0, 0]); g.fill();
-    g.fillStyle = '#88867b'; for (let k = -36; k <= 32; k += 8) g.fillRect(x + k, y - 62, 5, 3);
-    g.fillStyle = '#c79a2e'; for (let k = -28; k < 28; k += 8) g.fillRect(x + k, y - 2, 4, 3);
+    // the portal: a great stone arch, wide enough for the Ostara and her sponsons
+    const x = 300, y = -m.ridgeS(300), hw = LG_PORTAL.HW, ph = LG_PORTAL.H;
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.roundRect(x - hw - 10, y - ph - 6, (hw + 18) * 2, ph + 14, [hw, hw, 2, 2]); g.fill();
+    g.fillStyle = '#5c5d55'; g.beginPath(); g.roundRect(x - hw - 14, y - ph - 10, (hw + 14) * 2, ph + 12, [hw + 10, hw + 10, 2, 2]); g.fill();
+    g.strokeStyle = 'rgba(14,15,13,0.45)'; g.lineWidth = 1;
+    for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(x - hw - 14, y - k * 17); g.lineTo(x - hw, y - k * 17); g.moveTo(x + hw, y - k * 17); g.lineTo(x + hw + 14, y - k * 17); g.stroke(); }
+    g.fillStyle = '#0e0f0d'; g.beginPath(); g.roundRect(x - hw, y - ph, hw * 2, ph + 2, [LG_PORTAL.R, LG_PORTAL.R, 0, 0]); g.fill();
+    g.fillStyle = '#88867b'; for (let k = -hw - 8; k <= hw + 4; k += 9) g.fillRect(x + k, y - ph - 9, 5, 3);
+    g.fillStyle = '#c79a2e'; for (let k = -hw; k < hw; k += 8) g.fillRect(x + k, y - 2, 4, 3);
   }
 
   // stumps, then trees
@@ -438,7 +444,7 @@ function buildLongGunsSprites() {
   SPR.kgunBarrel = P(20, 124, drawKgunBarrel);
   SPR.ammoDump = P(34, 34, drawAmmoDump);
   SPR.ostara = P(104, 212, drawOstara);
-  SPR.ostaraBarrel = P(24, 300, drawOstaraBarrel);
+  SPR.ostaraBarrel = P(24, 300, drawOstaraBarrel, { steps: 256 });   // fine steps: she tracks you smoothly
   SPR.bigShell = ballSprite('#e08236', '#fff6d6', 11);
 }
 
@@ -656,9 +662,24 @@ function endHold(G) {
 }
 
 // ---------------------------------------------------------------------------
-// The Ostara. Rolls out of the tunnel, fires down a marked lane, backs in.
+// The Ostara. Rolls out of the tunnel and stays out, laying her barrel on you
+// and firing a hypersonic shell down a marked lane. The shell itself kills
+// outright; its shockwave fills a wide cone either side of the lane and tears
+// up any aircraft caught in it, so the cone is what really pens you in. At
+// two thirds and one third strength she backs into the tunnel to reload, and
+// every fighter at Kessel Deep comes up to cover her while she's inside.
 // ---------------------------------------------------------------------------
-const OST = { HP: 1100, OUT: LG.DEEP - 140, IN: LG.DEEP + 120, PIVOT: 26, LEN: 140, LANE_HW: 26 };
+const OST = {
+  HP: 1100, OUT: LG.DEEP - 140, IN: LG.DEEP + 190, PIVOT: 26, LEN: 140,
+  LANE_HW: 22,          // the shell's own path, as marked
+  KILL_R: 18,           // a direct hit from the shell is the end of you
+  HALF: 0.38,           // the shockwave cone's half-angle
+  SHOCK: 40,            // what the shockwave does to an aircraft caught in it (x difficulty)
+  SPEED: 2600,          // the shell, px/s
+  TRAVERSE: 0.62,       // how far the barrel swings either side of straight down
+  RETREAT: [0.67, 0.33],
+};
+const OST_APEX = OST.LANE_HW / Math.tan(OST.HALF);   // the cone's apex sits this far behind the muzzle
 Object.assign(GROUND_TYPES, {
   ostara: { spr: null, hp: OST.HP, rect: [30, 84], score: 15000, credits: 2000, size: 90, sh: 0, update: updateOstara, onKill: ostaraDown },
   oflak: { spr: null, hp: 140, r: 14, score: 1500, credits: 200, size: 28, update: updateOstaraPart },
@@ -668,15 +689,27 @@ for (const k of ['ostara', 'oflak', 'orack']) BOSS_PARTS.add(k);
 
 function spawnOstara(G) {
   const o = makeGround('ostara', 300, OST.IN, {
-    tag: 'boss', active: true, deck: true, vstate: 'hidden', st: 3.5, laneT: 1.5, fanT: 2, recoil: 0, ph2: false, outs: 0, ang: Math.PI, lane: null,
+    tag: 'boss', active: true, deck: true, vstate: 'hidden', st: 4.5, laneT: 1.5, fanT: 2, recoil: 0, phase: 0, ph2: false,
+    retreats: 0, retreat: false, hideT: 0, outs: 0, ang: Math.PI, lane: null,
   });
   const part = (kind, ox, od, fireT) => makeGround(kind, 300 + ox, OST.IN + od, { parent: o, offX: ox, offD: od, active: true, deck: true, fireT, trot: Math.PI });
   o.parts = [part('oflak', -38, -6, 2.5), part('oflak', 38, -6, 3.8), part('orack', 0, 66, 4.5)];
   G.ground.push(o, ...o.parts);
-  G.ostara = o;
+  G.ostara = o; G.ostaraShell = null;
 }
 
 const ostaraPivot = o => [o.sx, o.sy + OST.PIVOT - o.recoil];
+function ostaraMuzzle(o) {
+  const [px, py] = ostaraPivot(o);
+  return [px + Math.sin(o.ang) * OST.LEN, py - Math.cos(o.ang) * OST.LEN];
+}
+// her strength as the bar shows it: carriage and guns together
+function ostaraFrac(o) {
+  const parts = [o, ...o.parts];
+  return parts.reduce((s, q) => s + (q.dead ? 0 : Math.max(0, q.hp)), 0) / parts.reduce((s, q) => s + q.def.hp, 0);
+}
+// hostile aircraft still about (the supply haulers don't count)
+const ostaraAirLeft = G => G.air.filter(e => !e.dead && e.tag !== 'supply').length;
 
 function updateOstara(o, dt) {
   const G = Game, p = G.player;
@@ -688,63 +721,102 @@ function updateOstara(o, dt) {
   }
   o.st -= dt; o.recoil = Math.max(0, o.recoil - dt * 24);
   if (o.vstate === 'hidden') {
-    o.deck = true;
-    if (o.st <= 0) { o.vstate = 'emerge'; o.st = 3.4; o.dur = 3.4; Sfx.alarm(); }
+    o.deck = true; o.hideT += dt;
+    // after a retreat she waits for her air cover to do its work
+    const ready = !o.retreat || (o.hideT > 14 && ostaraAirLeft(G) <= 1) || o.hideT > 32;
+    if (o.st <= 0 && ready) {
+      o.vstate = 'emerge'; o.st = 3.6; o.dur = 3.6; Sfx.alarm();
+      if (o.retreat) ostaraBackOut(G, o);
+      o.retreat = false;
+    }
   } else if (o.vstate === 'emerge') {
     const u = 1 - clamp(o.st / o.dur, 0, 1);
     o.d = lerp(OST.IN, OST.OUT, easeInOut(u));
-    o.deck = u < 0.7;
-    if (chance(dt * 14)) smokePuff(300 + rand(-20, 20), groundY(G.map.ridgeS(300)) + rand(-6, 6), rand(8, 14), { alpha: 0.5 });
+    o.deck = u < 0.75;
+    if (chance(dt * 14)) smokePuff(300 + rand(-50, 50), groundY(G.map.ridgeS(300)) + rand(-6, 6), rand(8, 14), { alpha: 0.5 });
     if (o.st <= 0) {
-      o.vstate = 'fight'; o.st = o.ph2 ? 24 : 18; o.deck = false; o.laneT = 1.3; o.outs++;
+      o.vstate = 'fight'; o.deck = false; o.laneT = 1.3; o.outs++;
       if (o.outs === 1) G.say('enemy', 'Ostara to Kessel Deep: rolling out. Main gun loaded, crews to the flak!', 'chatter');
     }
   } else if (o.vstate === 'fight') {
     o.deck = false;
     if (p.alive && G.state === 'play') ostaraFire(o, dt);
-    if (o.st <= 0 && !o.lane) {
-      o.vstate = 'withdraw'; o.st = 2.8; o.dur = 2.8; o.deck = true;
-      if (o.outs === 1) G.later(1.4, () => G.say('tinker', "She's backing into the tunnel! She'll be out again, Lead. Watch the mouth.", 'chatter'));
-    }
+    const next = OST.RETREAT[o.retreats];
+    if (next !== undefined && ostaraFrac(o) < next) ostaraRetreat(G, o);
   } else if (o.vstate === 'withdraw') {
+    o.deck = true;
     const u = 1 - clamp(o.st / o.dur, 0, 1);
     o.d = lerp(OST.OUT, OST.IN, easeInOut(u));
-    if (o.st <= 0) { o.vstate = 'hidden'; o.st = o.ph2 ? 3.5 : 5; }
+    if (o.st <= 0) { o.vstate = 'hidden'; o.st = 4; o.hideT = 0; }
   }
-  if (!o.ph2 && o.hp < OST.HP * 0.5) {
-    o.ph2 = true;
-    G.say('tinker', "She's burning, Lead! Keep on her!", 'chatter');
-    G.later(2.5, () => G.say('enemy', 'Ostara to Kessel Deep: we are hit! Keep the door open, we fight from the mouth!', 'chatter'));
-  }
-  if (o.ph2 && chance(dt * 10)) smokePuff(o.sx + rand(-20, 20), o.sy + rand(-60, 40), rand(6, 11), { alpha: 0.5 });
-  // the bot keeps out of a marked lane
+  if (o.phase >= 1 && chance(dt * (o.phase >= 2 ? 10 : 3))) smokePuff(o.sx + rand(-20, 20), o.sy + rand(-60, 40), rand(6, 11), { alpha: 0.5 });
+  // the bot keeps out of a marked lane and its blast cone
   if (o.lane && o.lane.t > 0.6) {
-    const [px, py] = ostaraPivot(o);
-    G.hazards.push({ lane: true, x: px + Math.sin(o.ang) * OST.LEN, y: py - Math.cos(o.ang) * OST.LEN, ang: o.ang, hw: OST.LANE_HW + 6 });
+    const [mx, my] = ostaraMuzzle(o), ax = Math.sin(o.ang), ay = -Math.cos(o.ang);
+    G.hazards.push({ lane: true, x: mx, y: my, ang: o.ang, hw: OST.LANE_HW + 6 });
+    G.hazards.push({ cone: true, x: mx - ax * OST_APEX, y: my - ay * OST_APEX, ang: o.ang, half: OST.HALF, len: 1400 });
   }
   return false;
 }
 
+// at two thirds and one third: back into the tunnel, and up come the fighters
+function ostaraRetreat(G, o) {
+  o.retreats++; o.phase = o.retreats; o.ph2 = true;
+  o.lane = null; o.vstate = 'withdraw'; o.st = 2.8; o.dur = 2.8; o.deck = true; o.retreat = true;
+  if (o.retreats === 1) {
+    G.say('enemy', 'Ostara to Kessel Deep: taking hits, pulling back to reload. All fighters, cover the mouth!', 'chatter');
+    G.later(2.6, () => G.say('tinker', "She's backing into the tunnel! Here comes her air cover, Lead, and it's a lot of it!", 'chatter'));
+  } else {
+    G.say('enemy', 'Ostara is burning! Back inside! Every fighter at Kessel Deep, up, now!', 'chatter');
+    G.later(2.6, () => G.say('control', "Second wave inbound, Kestrel. Hold on. She'll have to come out again.", 'chatter'));
+  }
+  ostaraSurge(G, o.retreats);
+}
+function ostaraBackOut(G, o) {
+  if (o.retreats === 1) G.say('tinker', "She's rolling out again, Lead! Watch that cone!", 'chatter');
+  else {
+    G.say('enemy', 'Ostara to Kessel Deep: keep the door open, we fight from the mouth!', 'chatter');
+    G.later(3, () => G.say('tinker', "She's burning, Lead! Keep on her!", 'chatter'));
+  }
+}
+
+const OST_SURGE = [
+  [[0, { type: 'cross', left: true, n: 5 }], [1.6, { type: 'cross', left: false, n: 5 }], [4, { type: 'lancer', xs: [150, 450] }],
+    [6.5, { type: 'hover', xs: [140, 300, 460], drop: 'repair' }], [9, { type: 'bomber', x: 200, escorts: true }],
+    [11, { type: 'transport', x: 420, drop: 'ammoMain', escorts: true }], [13, { type: 'uturn', left: true, n: 6 }]],
+  [[0, { type: 'uturn', left: true, n: 6 }], [1, { type: 'uturn', left: false, n: 6 }], [3.5, { type: 'vulture', xs: [170, 430] }],
+    [6, { type: 'lancer', xs: [120, 300, 480] }], [8, { type: 'cross', left: true, n: 6 }], [9.5, { type: 'bomber', x: 400, escorts: true }],
+    [11, { type: 'hover', xs: [160, 440], drop: 'repair' }], [12.5, { type: 'transport', x: 180, drop: 'ammoSpecial', escorts: true }],
+    [14, { type: 'cross', left: false, n: 6 }]],
+];
+function ostaraSurge(G, n) {
+  G.later(1, () => G.showBanner('WARNING', 'Enemy fighters inbound', 2.5, PC.redHi));
+  for (const [t, w] of OST_SURGE[n - 1]) G.later(1.5 + t, () => { const o = G.ostara; if (G.state === 'play' && o && !o.dead && o.vstate !== 'wreck') runWave(w); });
+}
+
 function ostaraFire(o, dt) {
   const G = Game, [px, py] = ostaraPivot(o);
-  const aim = clamp(aimFrom(px, py), Math.PI - 0.42, Math.PI + 0.42);
-  // the main gun: swing onto you, lock, and a long beat later it fires down the lane
+  const aim = clamp(aimFrom(px, py), Math.PI - OST.TRAVERSE, Math.PI + OST.TRAVERSE);
+  // the main gun: track you, lay the lane, lock, and a long beat later fire
   if (!o.lane) {
-    o.ang = turnToward(o.ang, aim, 0.8 * dt);
+    o.ang = turnToward(o.ang, aim, [0.9, 1.05, 1.2][o.phase] * dt);
     o.laneT -= dt;
-    if (o.laneT <= 0) { o.lane = { t: 0, fired: false }; Sfx.warn(); }
+    if (o.laneT <= 0) {
+      o.lane = { t: 0, fired: false }; Sfx.warn();
+      if (!o.warned) { o.warned = true; G.say('tinker', "Lead, that red wedge is her blast cone! Get clear of the whole thing, not just the line of the shell!", 'chatter'); }
+    }
   } else {
     const L = o.lane;
     L.t += dt;
-    if (L.t < 0.8) o.ang = turnToward(o.ang, aim, 1.4 * dt);
+    if (L.t < 0.8) o.ang = turnToward(o.ang, aim, 1.5 * dt);
     if (L.t >= 2.2 && !L.fired) { L.fired = true; ostaraShot(o); }
-    if (L.t >= 2.5) { o.lane = null; o.laneT = o.ph2 ? rand(3.6, 4.4) : rand(5.2, 6.2); }
+    if (L.t >= 2.5) { o.lane = null; o.laneT = [rand(4.6, 5.6), rand(3.8, 4.6), rand(3.2, 3.8)][o.phase]; }
   }
-  // the crew's guns along the carriage, once she's burning
-  if (o.ph2) {
+  // the crew's guns along the carriage, once she's been hurt
+  if (o.phase >= 1) {
     o.fanT -= dt;
     if (o.fanT <= 0) {
-      o.fanT = 2.3 / G.diff;
+      o.fanT = (o.phase >= 2 ? 1.8 : 2.3) / G.diff;
       const fx = o.sx + (chance(0.5) ? -24 : 24), fy = o.sy + 70;
       eFan(fx, fy, aimFrom(fx, fy), 5, 0.6, 180, SPR.bPink, 7);
       Sfx.eshot();
@@ -753,15 +825,58 @@ function ostaraFire(o, dt) {
 }
 
 function ostaraShot(o) {
-  const G = Game, [px, py] = ostaraPivot(o);
-  const mx = px + Math.sin(o.ang) * OST.LEN, my = py - Math.cos(o.ang) * OST.LEN;
-  G.eBullets.push({ x: mx, y: my, vx: Math.sin(o.ang) * 760, vy: -Math.cos(o.ang) * 760, spr: SPR.bigShell, dmg: 24, r: 15 });
-  o.recoil = 12;
-  G.shake(12);
-  explosion(mx, my, 40);
-  FX.add({ kind: 'ring', x: mx, y: my, size: 10, grow: 160, life: 0.3, alpha: 0.6, layer: 'high' });
-  for (let k = 0; k < 6; k++) smokePuff(mx + rand(-14, 14), my + rand(-10, 10), rand(10, 16), { alpha: 0.5 });
+  const G = Game, [mx, my] = ostaraMuzzle(o);
+  G.ostaraShell = { x: mx, y: my, ax: Math.sin(o.ang), ay: -Math.cos(o.ang), s: 0, age: 0, checked: false };
+  o.recoil = 14;
+  G.shake(18); G.whiteout = Math.max(G.whiteout, 0.22);
+  explosion(mx, my, 46);
+  FX.add({ kind: 'ring', x: mx, y: my, size: 12, grow: 220, life: 0.35, alpha: 0.7, layer: 'high' });
+  for (let k = 0; k < 8; k++) smokePuff(mx + rand(-16, 16), my + rand(-12, 12), rand(12, 18), { alpha: 0.55 });
   Sfx.cannon(); Sfx.explode();
+}
+
+// The shell crosses the screen in a fraction of a second. You're judged once,
+// as it passes: in its path you're gone, in the cone the shockwave hits you.
+function updateOstaraShell(G, dt) {
+  const s = G.ostaraShell;
+  if (!s) return;
+  const prev = s.s, tan = Math.tan(OST.HALF);
+  s.age += dt; s.s += OST.SPEED * dt;
+  // the blast wave tears up the ground down the cone as it goes
+  if (prev < 1100) {
+    const reach = Math.min(s.s, 1100);
+    for (let k = 0; k < 4; k++) {
+      const t = rand(prev, reach), w = (t + OST_APEX) * tan * rand(-0.95, 0.95);
+      smokePuff(s.x + s.ax * t - s.ay * w, s.y + s.ay * t + s.ax * w, rand(9, 16), { alpha: 0.38 });
+    }
+  }
+  const p = G.player;
+  if (!s.checked && p.alive) {
+    const dx = p.x - s.x, dy = p.y - s.y, t = dx * s.ax + dy * s.ay, n = Math.abs(dy * s.ax - dx * s.ay);
+    if (t < -20) s.checked = true;   // up beside the carriage, behind the muzzle
+    else if (s.s >= t) {
+      s.checked = true;
+      if (n < OST.KILL_R) ostaraDirectHit(G, p);
+      else if (n < (t + OST_APEX) * tan) ostaraShockHit(G, p);
+    }
+  }
+  if (s.age > 0.9) G.ostaraShell = null;
+}
+function ostaraDirectHit(G, p) {
+  if (p.invuln > 0) return;
+  explosion(p.x, p.y, 80);
+  G.whiteout = Math.max(G.whiteout, 0.5);
+  damagePlayer(p, 1e6);
+}
+function ostaraShockHit(G, p) {
+  if (p.invuln > 0) return;
+  damagePlayer(p, OST.SHOCK);
+  G.shake(14);
+  FX.add({ kind: 'ring', x: p.x, y: p.y, size: 8, grow: 90, life: 0.25, alpha: 0.7, layer: 'high' });
+  if (p.alive && !G.flags.ostShock) {
+    G.flags.ostShock = true;
+    G.later(0.8, () => G.say('bram', "That blast wave near peeled the skin off her, Lead! Stay out of that cone!", 'chatter'));
+  }
 }
 
 function updateOstaraPart(o, dt) {
@@ -793,7 +908,7 @@ function ostaraDown(o) {
   for (let k = 0; k < 9; k++) G.later(k * 0.22, () => explosion(o.sx + rand(-30, 30), o.sy + rand(-90, 90), rand(30, 52), { ground: true }));
   G.later(1.8, () => {
     explosion(o.sx, o.sy, 110, { ground: true });
-    for (let k = 0; k < 10; k++) smokePuff(300 + rand(-40, 40), groundY(G.map.ridgeS(300)) + rand(-20, 10), rand(16, 26), { alpha: 0.6 });
+    for (let k = 0; k < 10; k++) smokePuff(300 + rand(-60, 60), groundY(G.map.ridgeS(300)) + rand(-20, 10), rand(16, 26), { alpha: 0.6 });
     G.whiteout = 0.5; G.shake(20);
   });
   G.later(2.4, () => {
@@ -808,19 +923,21 @@ function ostaraDown(o) {
 function longGunsBar(G) {
   const o = G.ostara;
   if (!o || o.dead || o.vstate === 'wreck') return null;
-  const parts = [o, ...o.parts];
-  const hp = parts.reduce((s, q) => s + (q.dead ? 0 : Math.max(0, q.hp)), 0);
-  const max = parts.reduce((s, q) => s + q.def.hp, 0);
-  return ['OSTARA RAILWAY GUN', hp / max, o.deck ? 'IN THE TUNNEL' : o.ph2 ? 'BURNING' : 'OUT OF THE TUNNEL'];
+  const tag = o.vstate === 'withdraw' ? 'WITHDRAWING' : o.deck ? 'IN THE TUNNEL' : o.phase >= 2 ? 'BURNING' : 'OUT OF THE TUNNEL';
+  return ['OSTARA RAILWAY GUN', ostaraFrac(o), tag];
 }
 
 // drawn over the ground units: the Ostara (clipped at the tunnel mouth) and her lane
 function longGunsDrawGround(ctx, G) {
   const o = G.ostara;
   if (!o || o.dead) return;
-  const portal = groundY(G.map.ridgeS(300)) - 4;
+  const base = groundY(G.map.ridgeS(300)), hw = LG_PORTAL.HW, ph = LG_PORTAL.H;
   ctx.save();
-  ctx.beginPath(); ctx.rect(-60, portal, W + 120, H + 200); ctx.clip();
+  // everything south of the ridge face, and whatever shows inside the open mouth
+  ctx.beginPath();
+  ctx.rect(-60, base - 4, W + 120, H + 200);
+  ctx.roundRect(300 - hw + 1, base - ph + 1, (hw - 1) * 2, ph, [LG_PORTAL.R - 1, LG_PORTAL.R - 1, 0, 0]);
+  ctx.clip();
   drawSpr(ctx, SPR.loco, o.sx, o.sy - 102 - 64, Math.PI);
   drawSpr(ctx, SPR.loco, o.sx, o.sy - 102 - 192, Math.PI);
   drawSpr(ctx, SPR.ostara, o.sx + 4, o.sy + 5, 0, 1, 0.3, 1, 'shadow');
@@ -834,22 +951,34 @@ function longGunsDrawGround(ctx, G) {
   }
   const [px, py] = ostaraPivot(o);
   drawSpr(ctx, SPR.ostaraBarrel, px, py, o.ang);
+  // the tunnel's shadow over whatever is still inside it
+  const gr = ctx.createLinearGradient(0, base - ph, 0, base + 14);
+  gr.addColorStop(0, 'rgba(8,9,7,0.96)'); gr.addColorStop(0.75, 'rgba(8,9,7,0.6)'); gr.addColorStop(1, 'rgba(8,9,7,0)');
+  ctx.fillStyle = gr; ctx.fillRect(300 - hw, base - ph, hw * 2, ph + 14);
   ctx.restore();
-  // the lane the barrel is laid on
+  // the lane the barrel is laid on, and the blast cone either side of it
   const L = o.lane;
   if (L && o.vstate === 'fight') {
     const locked = L.t >= 0.8, blink = Math.floor(G.t * (L.t > 1.6 ? 14 : 7)) % 2 === 0;
-    const ax = Math.sin(o.ang), ay = -Math.cos(o.ang), nx = -ay, ny = ax, hw = OST.LANE_HW, len = 1100;
-    const mx = px + ax * OST.LEN, my = py + ay * OST.LEN;
-    ctx.globalAlpha = locked ? (blink ? 0.3 : 0.18) : 0.06 + 0.12 * L.t;
+    const ax = Math.sin(o.ang), ay = -Math.cos(o.ang), nx = -ay, ny = ax, hw2 = OST.LANE_HW, len = 1100;
+    const [mx, my] = ostaraMuzzle(o), tan = Math.tan(OST.HALF), cw = (len + OST_APEX) * tan;
+    const P = (t, w) => [mx + ax * t + nx * w, my + ay * t + ny * w];
+    const poly = pts => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+    const grow = clamp(L.t / 0.8, 0, 1);
+    // the cone
+    ctx.globalAlpha = locked ? (blink ? 0.3 : 0.2) : 0.08 + 0.12 * grow;
     ctx.fillStyle = PC.redHi;
-    ctx.beginPath();
-    ctx.moveTo(mx + nx * hw, my + ny * hw); ctx.lineTo(mx + nx * hw + ax * len, my + ny * hw + ay * len);
-    ctx.lineTo(mx - nx * hw + ax * len, my - ny * hw + ay * len); ctx.lineTo(mx - nx * hw, my - ny * hw);
-    ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = locked ? 0.9 : 0.4;
-    ctx.strokeStyle = PC.redHi; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.t * 60;
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(mx + s * nx * hw, my + s * ny * hw); ctx.lineTo(mx + s * nx * hw + ax * len, my + s * ny * hw + ay * len); ctx.stroke(); }
+    poly([P(0, hw2), P(len, cw), P(len, -cw), P(0, -hw2)]); ctx.fill();
+    ctx.globalAlpha = locked ? 1 : 0.45;
+    ctx.strokeStyle = PC.redHi; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.lineDashOffset = -G.t * 50;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(...P(0, s * hw2)); ctx.lineTo(...P(len, s * cw)); ctx.stroke(); }
+    // the lane: the shell's own path
+    ctx.globalAlpha = locked ? (blink ? 0.5 : 0.34) : 0.1 + 0.16 * grow;
+    poly([P(0, hw2), P(len, hw2), P(len, -hw2), P(0, -hw2)]); ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = locked ? 0.95 : 0.4;
+    ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.t * 60;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(...P(0, s * hw2)); ctx.lineTo(...P(len, s * hw2)); ctx.stroke(); }
     ctx.setLineDash([]); ctx.lineDashOffset = 0;
     if (locked) {
       ctx.fillStyle = PC.yellow;
@@ -864,21 +993,55 @@ function longGunsDrawGround(ctx, G) {
   }
 }
 
+// over the aircraft: the shell, a white-hot streak, and its blast wave
+function longGunsDrawAir(ctx, G) {
+  const s = G.ostaraShell;
+  if (!s) return;
+  const tan = Math.tan(OST.HALF), nx = -s.ay, ny = s.ax, head = Math.min(s.s, 1300);
+  const P = (t, w) => [s.x + s.ax * t + nx * w, s.y + s.ay * t + ny * w];
+  // the trail it leaves, hanging in the air a moment
+  const trail = clamp(1 - s.age / 0.9, 0, 1);
+  ctx.globalAlpha = 0.3 * trail; ctx.strokeStyle = PC.white; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(...P(0, 0)); ctx.lineTo(...P(head, 0)); ctx.stroke();
+  // the blast wave: a pale wedge racing down the cone, fading fast
+  const fade = clamp(1 - s.age / 0.5, 0, 1);
+  if (fade > 0) {
+    const t0 = Math.max(0, head - 280), w0 = (t0 + OST_APEX) * tan, w1 = (head + OST_APEX) * tan;
+    ctx.globalAlpha = 0.2 * fade; ctx.fillStyle = PC.white;
+    ctx.beginPath(); ctx.moveTo(...P(t0, w0)); ctx.lineTo(...P(head, w1)); ctx.lineTo(...P(head, -w1)); ctx.lineTo(...P(t0, -w0)); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.65 * fade; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(...P(head, w1)); ctx.lineTo(...P(head, -w1)); ctx.stroke();
+  }
+  // the shell itself
+  if (s.s < 1300) {
+    const tail = Math.max(0, s.s - 260);
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    const streak = (from, col, a, w) => { ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...P(from, 0)); ctx.lineTo(...P(head, 0)); ctx.stroke(); };
+    streak(tail, PC.orange, 0.5, 10);
+    streak(Math.min(head, tail + 70), PC.amber, 0.85, 6);
+    streak(Math.min(head, tail + 140), PC.hot, 1, 3);
+    const [hx, hy] = P(head, 0);
+    ctx.globalAlpha = 1; ctx.drawImage(SPR.glowW.img, hx - 18, hy - 18, 36, 36);
+    ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'butt';
+  }
+  ctx.globalAlpha = 1;
+}
+
 // escorts while she fights, and the transports that keep your racks full
 function ostaraEscorts(G) {
   const seq = [
-    { type: 'lancer', xs: [140, 460] }, { type: 'cross', left: true, n: 4 }, { type: 'hover', xs: [160, 440], drop: 'repair' },
-    { type: 'transport', x: 160, drop: 'ammoMain' }, { type: 'uturn', left: false, n: 5 }, { type: 'vulture', xs: [440] },
-    { type: 'transport', x: 440, drop: 'ammoSpecial' },
+    { type: 'lancer', xs: [140, 460] }, { type: 'cross', left: true, n: 5 }, { type: 'hover', xs: [160, 440], drop: 'repair' },
+    { type: 'transport', x: 160, drop: 'ammoMain' }, { type: 'uturn', left: false, n: 6 }, { type: 'vulture', xs: [440] },
+    { type: 'cross', left: false, n: 5 }, { type: 'transport', x: 440, drop: 'ammoSpecial' }, { type: 'bomber', x: 300, escorts: true },
   ];
   let i = 0;
   const next = () => {
     const o = G.ostara;
     if (!o || o.dead || o.vstate === 'wreck' || G.state !== 'play') return;
-    runWave(seq[i++ % seq.length]);
-    G.later(12, next);
+    if (!o.retreat) runWave(seq[i++ % seq.length]);   // (her surge covers the retreats)
+    G.later(8, next);
   };
-  G.later(7, next);
+  G.later(9, next);
 }
 
 // ---------------------------------------------------------------------------
@@ -1014,11 +1177,12 @@ const LONGGUNS_ZONES = [
 // Mission hooks
 // ---------------------------------------------------------------------------
 function longGunsInit(G) {
-  G.hold = null; G.ostara = null;
+  G.hold = null; G.ostara = null; G.ostaraShell = null;
   wingInit(G);
 }
 function longGunsUpdate(G, dt) {
   if (G.hold) holdUpdate(G, dt);
+  if (G.ostaraShell) updateOstaraShell(G, dt);
 }
 function longGunsJumped(G, d) {
   if (d > LG.HOLD + 10 && !G.flags.holdOver) { G.hold = null; G.flags.holdOver = true; UI.updateObjectives(G); }
@@ -1028,5 +1192,5 @@ function longGunsStartBoss(G) {
   G.targetScroll = 0;
   spawnOstara(G);
   ostaraEscorts(G);
-  G.later(1.4, () => G.say('control', "That's the Ostara! She hides in the tunnel between shots. Hit her while she's out, and stay out of the line of that barrel.", 'brief'));
+  G.later(1.4, () => G.say('control', "That's the Ostara! Stay well clear of that barrel, Kestrel. The shockwave off one of her shells alone can tear an aircraft apart.", 'brief'));
 }
