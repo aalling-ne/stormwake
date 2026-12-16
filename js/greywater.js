@@ -293,7 +293,9 @@ const CONDOR = {
     } else if (b.state === 'fight') {
       b.escapeT -= dt;
       const lag = 1 - b.escapeT / CONDOR_TIME;
-      b.x = W / 2 + 120 * Math.sin(b.t * 0.28) * (alive > 2 ? 1 : 0.6);
+      // down to two engines her sway narrows: glide into it, don't jump
+      b.swayA = approach(b.swayA ?? 120, alive > 2 ? 120 : 72, 0.7, dt);
+      b.x = W / 2 + b.swayA * Math.sin(b.t * 0.28);
       b.y = CONDOR_Y - 50 * clamp(lag, 0, 1) + 8 * Math.sin(b.t * 0.9);
       if (G.player.alive && G.state === 'play') condorGuns(b, dt, alive);
       if (b.escapeT <= 12 && !b.warned) { b.warned = true; G.say('control', "She's nearly out of reach, Kestrel! Ten seconds!", 'chatter'); }

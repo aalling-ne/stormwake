@@ -295,9 +295,13 @@ const COLOSSUS = {
       b.y = lerp(-220, COL.Y, easeOutCubic(u));
       if (u >= 1) { b.state = 'fight'; b.t = 0; b.noBump = false; colEscorts(G); }
     } else if (b.state === 'fight') {
-      const sp = b.ph2 ? 1.3 : 1;
-      b.x = W / 2 + (120 - lost * 10) * Math.sin(b.t * 0.24 * sp);
-      b.y = COL.Y + lost * 8 + 12 * Math.sin(b.t * 0.6);
+      // each engine lost narrows her sway and drops her lower: glide into it
+      // (and accumulate the sway's phase), so nothing jumps when a part goes
+      b.sway = (b.sway || 0) + dt * 0.24 * (b.ph2 ? 1.3 : 1);
+      b.swayA = approach(b.swayA ?? 120, 120 - lost * 10, 0.7, dt);
+      b.sag = approach(b.sag || 0, lost * 8, 0.7, dt);
+      b.x = W / 2 + b.swayA * Math.sin(b.sway);
+      b.y = COL.Y + b.sag + 12 * Math.sin(b.t * 0.6);
       if (p.alive && G.state === 'play') colAttacks(b, dt);
     } else if (b.state === 'dying') {
       b.dyingT -= dt;

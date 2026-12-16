@@ -591,8 +591,9 @@ const LAMPLIGHTER = {
       b.y = lerp(-180, LAMP_Y, easeOutCubic(u));
       if (u >= 1) { b.state = 'fight'; b.t = 0; b.noBump = false; lampEscorts(G); }
     } else if (b.state === 'fight') {
-      const sp = b.ph2 ? 1.35 : 1;
-      b.x = W / 2 + 115 * Math.sin(b.t * 0.3 * sp);
+      // the sway's phase is accumulated, so speeding up never jumps her sideways
+      b.sway = (b.sway || 0) + dt * 0.3 * (b.ph2 ? 1.35 : 1);
+      b.x = W / 2 + 115 * Math.sin(b.sway);
       b.y = LAMP_Y + 14 * Math.sin(b.t * 0.7);
       if (p.alive && G.state === 'play') lampAttacks(b, dt);
     } else if (b.state === 'dying') {

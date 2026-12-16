@@ -31,6 +31,9 @@ const turnToward = (cur, target, step) => cur + clamp(angleDiff(cur, target), -s
 // an angle held within `max` either side of `centre` (wraps correctly, so a
 // gun pointing down can still follow a target down and to the left)
 const clampAround = (a, centre, max) => centre + clamp(angleDiff(centre, a), -max, max);
+// ease a value toward a target at `rate` per second: for motion settings that
+// change mid-fight (a boss losing an engine), so the change glides in
+const approach = (cur, target, rate, dt) => cur + (target - cur) * Math.min(1, rate * dt);
 
 // Seeded RNG (mulberry32) - used so terrain is reproducible per sortie seed.
 function makeRng(seed) {

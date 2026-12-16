@@ -976,8 +976,9 @@ function updateBoss(b, dt) {
     b.y = lerp(-150, 170, easeOutCubic(u));
     if (u >= 1) { b.state = 'fight'; b.t = 0; }
   } else if (b.state === 'fight') {
-    const sp = bossPhase2(b) ? 1.35 : 1;
-    b.x = W / 2 + 150 * Math.sin(b.t * 0.42 * sp);
+    // the sway's phase is accumulated, so speeding up never jumps her sideways
+    b.sway = (b.sway || 0) + dt * 0.42 * (bossPhase2(b) ? 1.35 : 1);
+    b.x = W / 2 + 150 * Math.sin(b.sway);
     b.y = 170 + 24 * Math.sin(b.t * 0.8);
   } else if (b.state === 'dying') {
     b.dyingT -= dt;
