@@ -77,7 +77,9 @@ function updatePlayer(p, dt) {
   // damage smoke, and the downwash while hovering
   const f = p.armor / p.maxArmor;
   jetSmoke(p, f, dt);
-  if (f < 0.5 && !p.warned) { p.warned = true; Game.say('bram', "You're trailing smoke, Lead! Don't you dare bend my airplane.", 'chatter'); }
+  // (Bram again, maybe, if she's patched up and then shot up again)
+  if (f < 0.5 && !p.warned) { p.warned = true; callout('smoke'); }
+  else if (f > 0.6) p.warned = false;
   shrikeDownwash(p, dt);
 }
 
@@ -1251,7 +1253,7 @@ function collectPickup(k) {
       Game.stats.credits += 50;
       scorePop(p.x, p.y - 40, 'RACK FULL +50 ¢', '#e3c24e');
     }
-    if (!Game.flags.ammoTalk) { Game.flags.ammoTalk = true; Game.say('bram', "Ha! Their crates fit our racks. Tinker will swear it fell off a truck.", 'chatter'); }
+    callout('ammo');
   } else {
     Game.stats.credits += 100;
     scorePop(p.x, p.y - 40, '+100 ¢', '#e3c24e');

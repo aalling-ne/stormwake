@@ -537,10 +537,8 @@ function fireHailstorm(o, dt, aim) {
     o.ripple = 4; o.burstT = 0.55; o.muzzle = 0.55;
     o.fireT = rand(5.6, 6.8) / G.diff;
     o.aimPt = [p.x, p.y];
-    if (!G.flags.hailTip) {
-      G.flags.hailTip = true;
-      G.later(2.2, () => G.say('tinker', "Rockets! They burst wherever you were, Lead. Keep moving and they'll miss.", 'chatter'));
-    }
+    // (each launcher's first salvo may get a call from Tinker)
+    if (!o.called) { o.called = true; callout('hail', 2.2); }
   }
 }
 

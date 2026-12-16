@@ -428,8 +428,9 @@ function updateSystems(p, dt) {
         fs.puffT = 0.12;
         FX.add({ kind: 'smoke', spr: SPR.steam, x: p.x - 10 + rand(-3, 3), y: p.y + 6, vx: rand(-30, 30), vy: rand(10, 50), size: 2.5, grow: 12, life: 0.5, alpha: 0.55, layer: 'high' });
       }
-      if (!Game.flags.fsTalk) { Game.flags.fsTalk = true; Game.say('bram', "Suppression's kicked in, Lead. It'll hold the fire down and seal what it can. Don't lean on it.", 'chatter'); }
+      if (!fs.was) callout('suppress');
     }
+    fs.was = fs.on;
   }
 
   // point-defence laser: snaps at the nearest guided missile closing on you
@@ -531,7 +532,7 @@ function fireGun(p) {
     p.heat = 100; p.overheat = true; p.steamT = 0;
     Sfx.overheat();
     scorePop(p.x, p.y - 48, 'OVERHEAT', PC.redHi);
-    if (!G.flags.heatTalk) { G.flags.heatTalk = true; G.say('bram', "You've cooked the guns, Lead! Ease off and let them breathe.", 'chatter'); }
+    callout('heat');
   }
 }
 
@@ -1333,7 +1334,7 @@ function empBurst(p, d) {
   }
   const b = G.boss;
   if (b && b.state !== 'dying' && b.y > -60) damageBoss(b, d.bossDmg);
-  if (!G.flags.empTalk) { G.flags.empTalk = true; G.say('tinker', "Whoa! Every gun out there just went dead for a second there. Make it count!", 'chatter'); }
+  callout('emp');
   Sfx.emp(); G.shake(9);
 }
 

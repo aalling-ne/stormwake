@@ -613,7 +613,7 @@ function wingMissiles(w, dt) {
   for (const s of [-1, 1]) launchMicro(w, def, s);
   Sfx.launch();
   w.mslCD = WING_MICRO_EVERY;
-  if (!G.flags.wingMsl) { G.flags.wingMsl = true; G.say('tinker', 'Pod is hot! Bram, I owe you a drink.', 'chatter'); }
+  callout('pod');
 }
 
 // Her own flares: when a guided missile closes on her, she pops one.
@@ -638,7 +638,7 @@ function wingFlares(w, dt) {
     b.life = Math.min(b.life, rand(0.45, 0.9));
     G.stats.decoys = (G.stats.decoys || 0) + 1;
   }
-  if (!G.flags.wingFlare) { G.flags.wingFlare = true; G.say('tinker', 'Flares! Got it off me.', 'chatter'); }
+  callout('flare');
 }
 
 function damageWing(w, dmg) {
@@ -650,13 +650,13 @@ function damageWing(w, dmg) {
   if (w.hp <= 0) {
     w.state = 'rtb'; w.vy = 40;
     explosion(w.x, w.y, 26);
-    G.say('tinker', "That's it for me, Lead, she's shot to pieces! Breaking off for Harrow. Sorry!", 'chatter');
+    callout('wingOut');
     G.showNotice('WINGMAN DOWN', 'Tinker is heading home', PC.amber);
     G.flags.wingLost = true;
   } else if (f < 0.3 && w.warned < 2) {
-    w.warned = 2; G.say('tinker', "I can't take many more of those, Lead! Watch the missiles for me!", 'chatter');
+    w.warned = 2; callout('wingBad');
   } else if (f < 0.7 && w.warned < 1) {
-    w.warned = 1; G.say('tinker', "I'm hit! Still flying. They're putting missiles on me too, Lead!", 'chatter');
+    w.warned = 1; callout('wingHit');
   }
 }
 

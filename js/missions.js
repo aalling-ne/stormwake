@@ -466,6 +466,7 @@ const MISSIONS = {
 
   irontide: {
     id: 'irontide', name: 'Operation Iron Tide', banner: 'OPERATION IRON TIDE', sub: 'Stop the last offensive',
+    tinkerShotDown: true,   // her jet can only be lost here by being shot down: then she's silent
     diff: 1, end: IT.BOSS, zones: IRONTIDE_ZONES, objectives: IRONTIDE_OBJECTIVES,
     generate: generateIronTide, place: placeIronTide, script: ironTideScript,
     init: ironTideInit, update: ironTideUpdate, startBoss: ironTideStartBoss, bar: ironTideBar,
@@ -490,6 +491,7 @@ const MISSIONS = {
 
   lifeline: {
     id: 'lifeline', name: 'Operation Lifeline', banner: 'OPERATION LIFELINE', sub: 'Bring Tinker home',
+    noTinker: true,   // she's the one on the ground: none of her stock callouts
     diff: 1, end: LF.BOSS, zones: LIFELINE_ZONES, objectives: LIFELINE_OBJECTIVES,
     generate: generateLifeline, place: placeLifeline, script: lifelineScript,
     init: lifelineInit, update: lifelineUpdate, startBoss: lifelineStartBoss, bar: lifelineBar,

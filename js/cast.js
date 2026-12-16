@@ -21,6 +21,113 @@ const CAST = {
   sand:    { name: 'Dr. Mirela Sand', role: 'Directorate weapons engineer', color: '#b9a8d0', bg: ['#3a3446', '#0e0f0d'], voice: 470 },
 };
 
+// ---------------------------------------------------------------------------
+// Callouts: the stock lines anyone might say on any sortie (Bram on a crate
+// of their ammunition, Tinker launching her pod). Each has a few wordings.
+// The first time a callout is triggered in a sortie it always plays; after
+// that a trigger has a one-in-three chance, and the first time one is passed
+// over, that callout stays quiet for the rest of the sortie. Triggers within
+// CALLOUT_GAP seconds of the last time it was said are ignored outright.
+// ---------------------------------------------------------------------------
+const CALLOUT_REPEAT = 1 / 3, CALLOUT_GAP = 20;
+const CALLOUTS = {
+  // Bram
+  ammo: { who: 'bram', lines: [
+    "Ha! Their crates fit our racks. Tinker will swear it fell off a truck.",
+    "Free ammunition, courtesy of the Directorate. Don't tell the quartermaster.",
+    "Racks topped up from their own stores. I do love a generous enemy.",
+    "That's their ammo in your racks now, Lead. Send it back to them.",
+  ] },
+  heat: { who: 'bram', lines: [
+    "You've cooked the guns, Lead! Ease off and let them breathe.",
+    "Barrels are glowing, Lead! Short bursts, I'm begging you.",
+    "Guns are cooked! Give them a moment or you'll warp the lot.",
+    "That's the heat cut-out, Lead. Feather the trigger. You're not watering a garden.",
+  ] },
+  smoke: { who: 'bram', lines: [
+    "You're trailing smoke, Lead! Don't you dare bend my airplane.",
+    "That's smoke off your wing root, Lead. I only just patched that!",
+    "She's hurt, Lead. Bring her home in one piece and I'll fix the rest.",
+    "Your armor's going, Lead! Every hole you take, I'm the one riveting it shut.",
+  ] },
+  suppress: { who: 'bram', lines: [
+    "Suppression's kicked in, Lead. It'll hold the fire down and seal what it can. Don't lean on it.",
+    "Suppression's working, Lead. It'll patch the small stuff. Not the big stuff.",
+    "Foam's flowing! That buys you a little armor back. Only a little.",
+  ] },
+  // Tinker
+  pod: { who: 'tinker', lines: [
+    "Pod is hot! Bram, I owe you a drink.",
+    "Pod away! Two little presents inbound.",
+    "Micro-pod firing! I'll pick off what I can, Lead.",
+    "Pair away! I love this pod.",
+  ] },
+  flare: { who: 'tinker', lines: [
+    "Flares! Got it off me.",
+    "Popping flares! That missile's chasing sparks now.",
+    "Flares out! Not today.",
+    "Decoys away! That was close, Lead.",
+  ] },
+  emp: { who: 'tinker', lines: [
+    "Whoa! Every gun out there just went dead for a second there. Make it count!",
+    "Their guns just blinked out, Lead! Go, go!",
+    "Nice pulse! They're deaf and blind for a moment. Hit them!",
+    "Everything down there just went quiet. Don't waste it!",
+  ] },
+  rockets: { who: 'tinker', lines: [
+    "Rocket artillery! They mark where they'll land, Lead. Get out of the red rings!",
+    "Rocket trucks firing! Watch for the red rings, Lead!",
+    "More rockets inbound! Stay out of the rings!",
+    "That's a rocket battery laying on you, Lead. Keep moving!",
+  ] },
+  // a Hailstorm launcher's first salvo
+  hail: { who: 'tinker', lines: [
+    "Rockets! They burst wherever you were, Lead. Keep moving and they'll miss.",
+    "Hailstorm launch! They're aimed at where you are, Lead. Don't be there.",
+    "More Hailstorm rockets! Keep sliding and they'll pop behind you.",
+    "Rocket pod's opened up on you, Lead! Keep jinking!",
+  ] },
+  wingHit: { who: 'tinker', lines: [
+    "I'm hit! Still flying. They're putting missiles on me too, Lead!",
+    "Took one! I'm okay, I'm okay. They've got missiles on me, Lead!",
+    "Ow! That one rang my bell. Still with you, Lead!",
+  ] },
+  wingBad: { who: 'tinker', lines: [
+    "I can't take many more of those, Lead! Watch the missiles for me!",
+    "She's coming apart, Lead! Keep those missiles off me!",
+    "I'm leaking everything, Lead! One more hit and I'm done!",
+  ] },
+  wingOut: { who: 'tinker', lines: [
+    "That's it for me, Lead, she's shot to pieces! Breaking off for Harrow. Sorry!",
+    "I've lost my hydraulics, Lead! Turning for home. Give them hell for me!",
+    "She won't take any more, Lead! Breaking off for Harrow. Sorry!",
+  ] },
+};
+
+// Tinker can't call anything out when she's down: Lifeline is her rescue,
+// and in Iron Tide (where her jet can't just be battered out of the fight) a
+// wing that isn't flying has been shot down.
+function tinkerSilent(G) {
+  const M = G.mission, w = G.wing;
+  return !!M.noTinker || (!!M.tinkerShotDown && !!w && w.state !== 'form');
+}
+
+// Say a callout (see above), now or after `delay` seconds. True if it will.
+function callout(key, delay = 0) {
+  const G = Game, c = CALLOUTS[key];
+  if (!c || G.state !== 'play' || (c.who === 'tinker' && tinkerSilent(G))) return false;
+  const all = G.flags.callouts || (G.flags.callouts = {});
+  const s = all[key] || (all[key] = { n: 0, off: false, last: -1, at: -1e9 });
+  if (s.off || G.t - s.at < CALLOUT_GAP) return false;
+  if (s.n > 0 && Math.random() >= CALLOUT_REPEAT) { s.off = true; return false; }
+  let i = Math.floor(Math.random() * c.lines.length);
+  if (c.lines.length > 1 && i === s.last) i = (i + 1) % c.lines.length;
+  s.n++; s.last = i; s.at = G.t;
+  const say = () => { if (G.state === 'play' && !(c.who === 'tinker' && tinkerSilent(G))) G.say(c.who, c.lines[i], 'chatter'); };
+  if (delay > 0) G.later(delay, say); else say();
+  return true;
+}
+
 // Shared parts. Light comes from the upper left.
 const PA = {
   body(g, col, rx = 27, ry = 18) { g.fillStyle = col; g.beginPath(); g.ellipse(32, 66, rx, ry, 0, Math.PI, TAU); g.fill(); },

@@ -608,10 +608,8 @@ function fireRipsaw(o, dt, aim) {
     smokePuff(o.sx + rand(-6, 6), o.sy + rand(-6, 6), 8, { alpha: 0.5 });
   }));
   Sfx.missile();
-  if (!G.flags.ripTip) {
-    G.flags.ripTip = true;
-    G.later(1.2, () => G.say('tinker', "Rocket artillery! They mark where they'll land, Lead. Get out of the red rings!", 'chatter'));
-  }
+  // (each battery's first salvo may get a call from Tinker)
+  if (!o.called) { o.called = true; callout('rockets', 1.2); }
 }
 
 // --- Flakturm ---------------------------------------------------------------
