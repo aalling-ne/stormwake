@@ -68,7 +68,7 @@ function act3Map(seed, spec) {
   m.rivers = spec.rivers || [];
   const inRiver = (x, d, pad = 0) => m.rivers.some(rv => Math.abs(d - rv.d) < rv.hw + pad);
   const wob = () => [R() * TAU, R() * TAU, R() * TAU];
-  m.lakes = (spec.lakes || []).map(L => Object.assign({}, L, { ph: wob(), isl: (L.isl || []).map(i => Object.assign({}, i, { ph: wob() })) }));
+  m.lakes = (spec.lakes || []).map(L => Object.assign({}, L, { ph: L.ph || wob(), isl: (L.isl || []).map(i => Object.assign({}, i, { ph: wob() })) }));
   // pad > 0 also counts the shore near the water (keeping things back from it)
   const inLake = (x, d, pad = 0) => m.lakes.some(L => inLakeShape(L, x, d, pad) && !L.isl.some(i => inLakeShape(i, x, d, -pad)) &&
     !(L.dyke && Math.abs(x - L.dyke.x) < L.dyke.hw - pad));

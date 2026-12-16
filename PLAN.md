@@ -432,8 +432,9 @@ fighters making a run, boats, or marked missiles that you shoot down.
      full missions won), but they step out of every ring instantly, so a real player will feel the
      bomb sticks far more. The knobs are `VF_ACE` and `vfShots` in `js/vossberg.js`.
    - **Lockstep** gained the Grauweiher, a lake section of about a minute between the second and
-     third locks: the canal crosses on a causeway, with a seaplane station on the south shore,
-     gunboats circling, flak rafts, and a battery on each island. The simulated pilot wins in about
+     third locks: the canal runs into the lake through a fixed gate (its gatehouses count as winch
+     houses) and out through a breakable lock at its head, with a seaplane station on the south
+     shore, gunboats circling, flak rafts, and a battery on each island. The simulated pilot wins in about
      4 minutes, up from about 3. A fixed head gate now holds the canal above the summit lock, and
      the canal runs on to the end of the map.
 5. **Next:** Acts IV and V. The scene that closes Act III belongs before Act IV's first mission.

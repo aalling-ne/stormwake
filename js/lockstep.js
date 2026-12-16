@@ -11,19 +11,23 @@
 // chamber empties: she sits on the bottom, exposed, and fights like it. Above
 // her the head gate (it can't be broken) holds back the canal beyond.
 //
-// Halfway up, the canal crosses the Grauweiher lake on a causeway: a seaplane
-// station on the south shore, gunboats and flak rafts on the water, batteries
-// on the islands.
+// Halfway up, the canal runs through the Grauweiher lake: a seaplane station
+// on the south shore, gunboats and flak rafts on the water, batteries on the
+// islands. A fixed gate at the foot of the lake holds it, whatever drains
+// below (its gatehouses can be wrecked); a lock at its head can be broken to
+// drain the canal above.
 // ---------------------------------------------------------------------------
 
 const LS = {
   X: 300, HW: 44,
-  LOCKS: [2150, 3950, 10050, 11850],
+  LOCKS: [2150, 3950, 8300, 10050, 11850],  // the breakable gates (8300: the lake's head)
+  LGATE: 5210,                              // the fixed gate at the lake's foot
   LAKE0: 4560, LAKE1: 8860,                 // the Grauweiher stretch
   BOSS: 13600, GEN_END: 17300,
 };
 LS.LOWER = LS.BOSS + 380; LS.SHIP = LS.BOSS + 520; LS.UPPER = LS.BOSS + 660; LS.CANAL_END = LS.GEN_END + 300;
-LS.LAKE = { x: 300, d: 6750, rx: 285, ry: 1450 };
+// (a fixed shape, so the shores always meet the canal in the same place)
+LS.LAKE = { x: 300, d: 6750, rx: 285, ry: 1450, ph: [4.4, 3.63, 5.45] };
 LS.ISLANDS = [{ x: 122, d: 6750, rx: 56, ry: 82 }, { x: 480, d: 7150, rx: 58, ry: 80 }];
 const LS_STOPS = [[-1e9, [84, 86, 64]], [3000, [80, 82, 62]], [LS.LAKE0, [78, 84, 64]], [LS.LAKE1, [80, 82, 62]], [11300, [86, 84, 66]], [1e9, [86, 84, 66]]];
 const smooth01 = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -35,18 +39,24 @@ function generateLockstep(seed) {
     // the road swings off the east edge round the lake
     road: { to: LS.BOSS + 340, fn: d => 486 + 10 * Math.sin(d * 0.0009) + 165 * smooth01(lakeLo - 500, lakeLo + 50, d) * (1 - smooth01(lakeHi - 50, lakeHi + 500, d)) },
     canal: { x: LS.X, hw: LS.HW, from: -300, to: LS.CANAL_END, amp: 0, selfDrawn: true },
-    lakes: [Object.assign({}, L, { isl: LS.ISLANDS, dyke: { x: LS.X, hw: LS.HW + 30 } })],
+    lakes: [Object.assign({}, L, { isl: LS.ISLANDS })],
     houses: [[400, 1500], [4200, 4560], [8900, 9500], [12400, 13100]],
-    lots: LS.LOCKS.map(d => [d - 70, d + 70, 170, 236, 'c']).concat(LS.LOCKS.map(d => [d - 70, d + 70, 364, 430, 'c'])),
+    lots: LS.LOCKS.concat([LS.LGATE]).flatMap(d => [[d - 70, d + 70, 170, 236, 'c'], [d - 70, d + 70, 364, 430, 'c']]),
     trees: { step: 60, skip: [[LS.BOSS + 200, LS.BOSS + 900, 0.9]] },
   });
   // pounds: the stretches of water between gates (index i lies above gate i-1)
-  const gates = LS.LOCKS.concat([LS.LOWER, LS.UPPER]);
+  const gates = LS.LOCKS.concat([LS.LGATE, LS.LOWER, LS.UPPER]).sort((a, b) => a - b);
   m.pounds = [];
   let lo = -1e9;
   for (const g of gates) { m.pounds.push({ d0: lo, d1: g, level: 1, drain: 0 }); lo = g; }
   m.pounds.push({ d0: lo, d1: 1e9, level: 1, drain: 0 });
   m.paintExtra = paintLockstepExtra;
+  // where the canal meets the lake: the lowest and highest d at which its
+  // whole width (walls and all) is open water
+  const wide = d => { for (let x = LS.X - LS.HW - 10; x <= LS.X + LS.HW + 10; x += 6) if (!m.inLake(x, d)) return false; return true; };
+  let slo = lakeLo; while (slo < L.d && !wide(slo)) slo += 4;
+  let shi = lakeHi; while (shi > L.d && !wide(shi)) shi -= 4;
+  m.lsShore = [slo + 6, shi - 6];
   m.reserve = (x, d, r) => d > LS.BOSS + 300 && d < LS.UPPER + 60 && Math.abs(x - LS.X) < 170 + r;
   // the seaplane moorings: just off the south shore, each with a jetty back to the bank
   m.lsMoor = [];
@@ -66,15 +76,8 @@ const poundAt = (m, d) => m.pounds.find(p => d >= p.d0 && d < p.d1);
 // and the lock chambers
 function paintLockstepExtra(g, c) {
   const { d0, d1 } = c, x0 = LS.X - LS.HW, x1 = LS.X + LS.HW;
-  // across the lake the canal runs on a causeway: a grassy bank faced with stone
   const Lk = c.m.lakes[0];
   if (Lk && d1 > Lk.d - Lk.ry * 1.15 && d0 < Lk.d + Lk.ry * 1.15) {
-    g.save(); lakePath(g, Lk, 16); g.clip();
-    const w = LS.HW + 30, top = -(d1 + 40), h = d1 - d0 + 80;
-    g.fillStyle = '#6e6c63'; g.fillRect(LS.X - w - 3, top, (w + 3) * 2, h);
-    g.fillStyle = '#525638'; g.fillRect(LS.X - w + 3, top, (w - 3) * 2, h);
-    g.fillStyle = 'rgba(0,0,0,0.25)'; for (let d = Math.ceil((d0 - 40) / 12) * 12; d < d1 + 40; d += 12) { g.fillRect(LS.X - w - 3, -d, 6, 1); g.fillRect(LS.X + w - 3, -d, 6, 1); }
-    g.restore();
     // jetties out to the seaplane moorings
     for (const M of c.m.lsMoor || []) {
       if (M.d < d0 - 80 || M.shore > d1 + 80) continue;
@@ -83,21 +86,11 @@ function paintLockstepExtra(g, c) {
       g.fillStyle = 'rgba(0,0,0,0.3)'; for (let d = M.shore; d < M.d - 14; d += 5) g.fillRect(M.x + 6, -d, 6, 1);
     }
   }
-  const lo = Math.max(-300, d0 - 40), hi = Math.min(LS.CANAL_END, d1 + 40);
-  if (lo < hi) {
-    g.fillStyle = '#5c5d55'; g.fillRect(x0 - 10, -hi, LS.HW * 2 + 20, hi - lo);
-    g.fillStyle = '#88867b'; g.fillRect(x0 - 10, -hi, 2, hi - lo); g.fillRect(x1 + 8, -hi, 2, hi - lo);
-    g.fillStyle = '#3f3b2a'; g.fillRect(x0, -hi, LS.HW * 2, hi - lo);
-    const r = makeRng(hashSeed(c.m.seed, c.k, 71));
-    for (let i = 0; i < 26; i++) {
-      const x = r.range(x0 + 4, x1 - 4), d = r.range(lo, hi);
-      g.fillStyle = r.chance(0.5) ? 'rgba(34,53,62,0.7)' : 'rgba(24,22,16,0.5)';
-      g.beginPath(); g.ellipse(x, -d, r.range(4, 12), r.range(3, 7), 0, 0, TAU); g.fill();
-    }
-    g.fillStyle = 'rgba(0,0,0,0.25)'; for (let d = Math.ceil(lo / 24) * 24; d < hi; d += 24) { g.fillRect(x0 - 10, -d, 10, 1); g.fillRect(x1, -d, 10, 1); }
-  }
+  // the canal runs into the lake at its foot and out again at its head
+  const [s0, s1] = c.m.lsShore;
+  for (const [ra, rb] of [[-300, s0], [s1, LS.CANAL_END]]) paintCanalRun(g, c, Math.max(ra, d0 - 40), Math.min(rb, d1 + 40), ra, rb);
   // lock quays: a wider stone apron either side of each gate
-  for (const gd of LS.LOCKS.concat([LS.LOWER, LS.UPPER])) {
+  for (const gd of LS.LOCKS.concat([LS.LGATE, LS.LOWER, LS.UPPER])) {
     if (gd < d0 - 100 || gd > d1 + 100) continue;
     g.fillStyle = '#717068'; g.fillRect(x0 - 26, -gd - 30, 16, 60); g.fillRect(x1 + 10, -gd - 30, 16, 60);
     g.fillStyle = '#4f4e48'; for (const s of [-1, 1]) for (const k of [-18, 0, 18]) g.fillRect(LS.X + s * (LS.HW + 18) - 3, -gd + k - 3, 6, 6);
@@ -111,6 +104,31 @@ function paintLockstepExtra(g, c) {
     g.fillStyle = EN_RED; g.fillRect(x0 - 30, -(LS.SHIP), 4, 16); g.fillRect(x1 + 26, -(LS.SHIP), 4, 16);
   }
   return null;
+}
+
+// one stretch of canal, lo..hi of the run ra..rb: stone walls and a mud bed,
+// with pier heads where a run ends at the lake
+function paintCanalRun(g, c, lo, hi, ra, rb) {
+  const x0 = LS.X - LS.HW, x1 = LS.X + LS.HW;
+  if (lo < hi) {
+    g.fillStyle = '#5c5d55'; g.fillRect(x0 - 10, -hi, LS.HW * 2 + 20, hi - lo);
+    g.fillStyle = '#88867b'; g.fillRect(x0 - 10, -hi, 2, hi - lo); g.fillRect(x1 + 8, -hi, 2, hi - lo);
+    g.fillStyle = '#3f3b2a'; g.fillRect(x0, -hi, LS.HW * 2, hi - lo);
+    const r = makeRng(hashSeed(c.m.seed, c.k, ra > 0 ? 72 : 71));
+    for (let i = 0; i < 26; i++) {
+      const x = r.range(x0 + 4, x1 - 4), d = r.range(lo, hi);
+      g.fillStyle = r.chance(0.5) ? 'rgba(34,53,62,0.7)' : 'rgba(24,22,16,0.5)';
+      g.beginPath(); g.ellipse(x, -d, r.range(4, 12), r.range(3, 7), 0, 0, TAU); g.fill();
+    }
+    g.fillStyle = 'rgba(0,0,0,0.25)'; for (let d = Math.ceil(lo / 24) * 24; d < hi; d += 24) { g.fillRect(x0 - 10, -d, 10, 1); g.fillRect(x1, -d, 10, 1); }
+  }
+  // pier heads where the run meets the lake
+  for (const e of [rb, ra]) {
+    if (e === -300 || e === LS.CANAL_END || e < lo - 2 || e > hi + 2) continue;
+    g.fillStyle = 'rgba(0,0,0,0.3)'; for (const s of [-1, 1]) g.fillRect(LS.X + s * (LS.HW + 7) - 7 + 3, -e - 9 + 3, 14, 18);
+    g.fillStyle = '#717068'; for (const s of [-1, 1]) g.fillRect(LS.X + s * (LS.HW + 7) - 7, -e - 9, 14, 18);
+    g.fillStyle = '#a09c8d'; for (const s of [-1, 1]) g.fillRect(LS.X + s * (LS.HW + 7) - 7, -e - 9, 14, 2);
+  }
 }
 
 // --- art ----------------------------------------------------------------------
@@ -287,11 +305,13 @@ function placeLockstep(m, seed) {
     add('lockgate', LS.X, d, { tag: 'gates' });
     for (const s of [-1, 1]) { add('winch', LS.X + s * 104, d + (s < 0 ? 30 : -30), { tag: 'winches' }); reserve(LS.X + s * 104, d, 30); }
   }
+  // the lake's fixed gate: no breaking it, but its gatehouses burn
+  for (const s of [-1, 1]) { add('winch', LS.X + s * 104, LS.LGATE + (s < 0 ? 30 : -30), { tag: 'winches' }); reserve(LS.X + s * 104, LS.LGATE, 30); }
   // barge convoys in every pound (they push up toward the next gate)
   const convoy = (d, n) => { for (let i = 0; i < n; i++) add('barge', LS.X + (i % 2 ? 17 : -17), d + i * 110, { tag: 'barges', speed: R.range(11, 15), lane: i % 2 ? 17 : -17, slow: 2.1, fireT: rand(1.5, 3) }); };
   convoy(1950, 2); convoy(2700, 3); convoy(4400, 3); convoy(10650, 3); convoy(12200, 3);
-  // crossing the lake on the causeway
-  convoy(6050, 2); convoy(7850, 2);
+  // out on the lake
+  convoy(6050, 2); convoy(7700, 2);
   // up in the pounds above the gates, waiting their turn at the next lock
   convoy(3600, 2); convoy(9700, 2); convoy(11450, 2);
 
@@ -303,7 +323,7 @@ function placeLockstep(m, seed) {
   // --- the Grauweiher: the seaplane station and guns on the south shore,
   // gunboats and flak rafts on the water, a battery on each island
   guns([['aa', 90, 4720], ['flak', 520, 4780], ['sam', 470, 5120], ['aa', 60, 5180]]);
-  for (const [k, x, d] of [['hangar', 150, 5300], ['fuel', 64, 5330], ['fuel', 92, 5290], ['warehouse', 220, 5250]]) place(k, x, d);
+  for (const [k, x, d] of [['hangar', 150, 5300], ['fuel', 64, 5330], ['fuel', 92, 5290], ['warehouse', 120, 5140]]) place(k, x, d);
   const wet = (x, d) => { for (let i = 0; i < 30 && !m.inLake(x, d, -18); i++) { x += (LS.LAKE.x - x) * 0.06; d += (LS.LAKE.d - d) * 0.04; } return [x, d]; };
   const lake = (kind, x, d, opts) => { const [px, pd] = wet(x, d); return add(kind, px, pd, Object.assign({ tag: 'lake' }, opts || {})); };
   for (const M of m.lsMoor) lake('seaplane', M.x, M.d, { rot: R.range(-0.2, 0.2) });
@@ -356,7 +376,7 @@ function lockstepScript() {
   wave(3800, { type: 'hover', xs: [180, 420], drop: 'repair' });
 
   // the Grauweiher
-  brief(4620, 'tinker', "Canal crosses the Grauweiher on a causeway up ahead, Lead. Seaplane station on the south shore, gunboats out on the water.");
+  brief(4620, 'tinker', "Canal runs through the Grauweiher up ahead, Lead. Seaplane station on the south shore, gunboats out on the water.");
   wave(5200, { type: 'sabre', xs: [160, 440] });
   chat(5350, 'enemy', 'Grauweiher station, the raider is over the lake! Gunboats, open fire!');
   wave(5550, { type: 'cross', left: true, n: 6 });
@@ -396,7 +416,7 @@ const LOCKSTEP_OBJECTIVES = [
 ];
 const LOCKSTEP_ZONES = [
   [0, 'The lower locks'], [LS.LOCKS[1] - 300, 'The Mittel flight'], [LS.LAKE0, 'The Grauweiher'], [LS.LAKE1, 'The Mittel flight'],
-  [LS.LOCKS[3] - 300, 'The upper pounds'], [LS.BOSS - 200, 'The summit lock'],
+  [LS.LOCKS[4] - 300, 'The upper pounds'], [LS.BOSS - 200, 'The summit lock'],
 ];
 
 // ---------------------------------------------------------------------------
@@ -545,21 +565,27 @@ function lockstepUpdate(G, dt) {
 // the water, pound by pound, and the Ironside's hull (her turrets sit on top)
 function lockstepDrawUnder(ctx, G) {
   const m = G.map, top = G.rcam + H + 60, bot = G.rcam - 60;
-  const x0 = LS.X - LS.HW;
+  const x0 = LS.X - LS.HW, [s0, s1] = m.lsShore;
   for (const P of m.pounds) {
     if (P.level <= 0) continue;
-    const a = Math.max(P.d0, bot, -300), b = Math.min(P.d1, top, LS.CANAL_END);
-    if (a >= b) continue;
-    const ya = groundY(b), yb = groundY(a);
-    ctx.globalAlpha = 0.25 + 0.75 * P.level;
-    ctx.fillStyle = '#22353e'; ctx.fillRect(x0, ya, LS.HW * 2, yb - ya);
-    ctx.globalAlpha = 0.3 * P.level; ctx.fillStyle = '#5f7c79';
-    for (let d = Math.ceil(a / 40) * 40; d < b; d += 40) ctx.fillRect(x0 + ((d * 7) % 60), groundY(d), 18, 1);
-    ctx.globalAlpha = 1;
+    // (the lake itself is painted with the ground)
+    for (const [ra, rb] of [[-300, s0], [s1, LS.CANAL_END]]) {
+      const a = Math.max(P.d0, bot, ra), b = Math.min(P.d1, top, rb);
+      if (a >= b) continue;
+      const ya = groundY(b), yb = groundY(a);
+      ctx.globalAlpha = 0.25 + 0.75 * P.level;
+      ctx.fillStyle = '#22353e'; ctx.fillRect(x0, ya, LS.HW * 2, yb - ya);
+      ctx.globalAlpha = 0.3 * P.level; ctx.fillStyle = '#5f7c79';
+      for (let d = Math.ceil(a / 40) * 40; d < b; d += 40) ctx.fillRect(x0 + ((d * 7) % 60), groundY(d), 18, 1);
+      ctx.globalAlpha = 1;
+    }
   }
-  // the head gate: it holds the canal above the summit lock, whatever happens below
-  const hy = groundY(LS.UPPER);
-  if (hy > -40 && hy < H + 40) { drawSpr(ctx, SPR.headGate, LS.X + 4, hy + 5, 0, 1, 0.34, 1, 'shadow'); drawSpr(ctx, SPR.headGate, LS.X, hy); }
+  // the fixed gates: one holds the lake, the head gate holds the canal above
+  // the summit lock, whatever happens below
+  for (const gd of [LS.LGATE, LS.UPPER]) {
+    const hy = groundY(gd);
+    if (hy > -40 && hy < H + 40) { drawSpr(ctx, SPR.headGate, LS.X + 4, hy + 5, 0, 1, 0.34, 1, 'shadow'); drawSpr(ctx, SPR.headGate, LS.X, hy); }
+  }
   const o = G.ironside || G.ground.find(q => q.kind === 'ironside');
   if (o && !o.dead && o.sy > -200 && o.sy < H + 200) {
     const s = 1 - (o.settle || 0) * 0.06;
@@ -596,8 +622,8 @@ function lockstepBar(G) {
 }
 
 function lockstepJumped(G, d) {
-  // jumping past a lock counts its gate as broken
-  for (const o of G.ground) if (o.kind === 'lockgate' && o.d < d + H && !o.dead) {
+  // jumping past a lock counts its gate as broken (not the ones still ahead on screen)
+  for (const o of G.ground) if (o.kind === 'lockgate' && o.d < d) {
     const idx = G.map.pounds.findIndex(p => Math.abs(p.d0 - o.d) < 2);
     if (idx >= 0) { G.map.pounds[idx].drain = 1; G.map.pounds[idx].level = 0; }
   }
