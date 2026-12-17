@@ -416,4 +416,26 @@ const TRACKS = {
     ],
     boss: { bpm: 150, add: [{ kind: 'drum', inst: 'timp', pat: '........x.......' }] },
   },
+
+  // ---- 21 · Black Archive: up the cold valley to the vault. D minor, driving.
+  blackarchive: {
+    bpm: 128, prog: 'Dm Bb F C Dm Bb Gm A', echo: 0.2,
+    parts: [
+      { kind: 'bass', pat: 'r.rr.rr.r.rr.ro.', len: 0.8 },
+      { kind: 'drum', inst: 'kick', pat: 'x.....x...x.....' },
+      { kind: 'drum', inst: 'snare', pat: BB, gain: 0.8 },
+      { kind: 'drum', inst: 'hat', pat: H8, gain: 0.8 },
+      { kind: 'drum', inst: 'clank', pat: '..............x.', gain: 0.35 },
+      { kind: 'pad', cut: 1300 },
+      { kind: 'arp', pat: '0.2.1.2.0.2.3.2.', inst: 'glass', gain: 0.5 },
+      { kind: 'mel', inst: 'saw', gain: 0.55, on: '.xx.', cut: 2000, notes:
+        'D5:4 F5:4 A5:6 G5:2 | F5:8 D5:4 Bb4:4 | C5:4 F5:4 A5:4 C6:4 | G5:12 E5:4 | ' +
+        'D6:4 C6:2 A5:2 F5:4 A5:4 | Bb5:6 A5:2 F5:4 D5:4 | G5:4 Bb5:4 D6:4 C6:4 | C#6:8 A5:8' },
+      { kind: 'mel', inst: 'bell', gain: 0.35, on: '..x.', notes:
+        'D5:4 F5:4 A5:6 G5:2 | F5:8 D5:4 Bb4:4 | C5:4 F5:4 A5:4 C6:4 | G5:12 E5:4 | ' +
+        'D6:4 C6:2 A5:2 F5:4 A5:4 | Bb5:6 A5:2 F5:4 D5:4 | G5:4 Bb5:4 D6:4 C6:4 | C#6:8 A5:8' },
+    ],
+    // the Furies: faster, the arp doubled, a stab on the one
+    boss: { bpm: 144, add: [CRASH, { kind: 'stab', pat: 'X.......X..X....', inst: 'saw', gain: 0.45 }, { kind: 'drum', inst: 'hat', pat: H16, gain: 0.5 }] },
+  },
 };

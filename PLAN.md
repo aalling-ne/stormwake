@@ -92,14 +92,34 @@ The five acts:
 
 | # | Mission | What happens | New things |
 | --- | --- | --- | --- |
-| 21 | Black Archive | Escort Dr. Sand's convoy of captured prototypes out of Vossberg. | Shielded enemy vehicles. |
-| 22 | Thin Ice | Armor crossing a frozen lake. Crack the ice under it. | Breakable terrain. |
-| 23 | Northlight | Night under the aurora. Stealth fighters show only when they fire or when your radar sweeps them. | Stealth fighters, radar sweep. |
-| 24 | Lighthouse | Coastal laser batteries firing on the Republic fleet. | Laser towers with telegraphed beams, which can hit Tinker. Protect warships. |
-| 25 | Hive (long haul) | A drone carrier in a fjord launches swarms. | Drone swarms. |
-| 26 | Shieldwall | Shield generators cover a fortress line; drop them in sequence. | Shields that stop rounds until their generator dies. |
-| 27 | Prototype | Gyrfalcon returns in the Aurora prototype jet. | Second full duel: energy weapons, thrust vectoring. |
-| 28 | Aurora | Destroy the Aurora test site. Boss: a mobile laser platform. | End of Act IV. |
+| 21 | Black Archive | Cover Dr. Sand's convoy up the valley into the Bureau's Black Archive before the prototypes inside are destroyed. Mid-mission, Harrow relays news from the south: Gyrfalcon. Boss: the *Furies*, three Aurora drone interceptors that take turns diving on the convoy. | Warded (shielded) vehicles and shield projectors; a three-body air boss. A lost Sand truck fails the mission. |
+| 22 | Thin Ice | The 2nd Armored crosses frozen Lake Vessa. Shore batteries crack the ice ahead of it; your bombs crack it under theirs. Boss: the *Narwhal*, an under-ice boat that breaks up through the ice to fire, then dives. | Breakable ice; a boss you can only hit while it's surfaced. |
+| 23 | Northlight | Night under the aurora, over the Northlight radar chain that watches the coast. Its stations sweep the sky: get caught in a sweep and the SAMs fire. Stealth fighters show only when your own radar sweeps them, when they fire or when they're hit. Boss: the *Wraith*, a stealth flying wing. | Enemy radar sweeps, stealth fighters, an air boss you mostly can't see. |
+| 24 | Lighthouse | The fleet sails into Skarnfjord to land troops behind the Nordmark line. Laser batteries on the cliffs telegraph beams at the ships and at Tinker. Boss: the *Lighthouse*, a laser tower on a rock in the narrows: its beam turns like a lighthouse's, and mirror buoys throw it back at you. It sinks both troopships before you can reach it: a win in the air and a strategic defeat. | Laser batteries; protect warships; a rotating beam. |
+| 25 | Hive | Back in Republic territory: drone carriers strike the Kessel rail yard that feeds the northern army. Defend the yard. Gyrfalcon makes passes in his Vossberg jet; both commands order their pilots not to engage, and he promises a rematch and a new toy. Boss: the *Hive*, a drone carrier. | Drone swarms; defend fixed friendly structures. |
+| 26 | Shieldwall | Back north: shield domes cover the fortress line at the head of Skarnfjord. Kill each dome's generator to open it. Boss: the *Aegis*, a shield core inside three turning shield rings. | Shield domes that stop rounds; rotating barriers. |
+| 27 | Prototype | An easy one: the Ulmen power station that feeds the test site. Mission complete, the victory music plays, and Gyrfalcon cuts in at full speed in the Aurora Mk1. | Second full duel: energy weapons, thrust vectoring. |
+| 28 | Aurora | The test site on the Tann peninsula. Boss: *Aurora*, a laser platform that circles the test range on a ring of rail. | A boss that circles you. End of Act IV. |
+
+**Act IV story: two fronts.** The Directorate falls back into the Nordmark, the fjord country
+north of Vossberg, where the Bureau builds Aurora. Kestrel goes after Aurora at the source. At
+the same time the Bureau opens a second front in the south-west: its western group strikes south
+out of the Ashfield salient, led by Gyrfalcon's new wing flying Aurora weapons. The news reaches
+Kestrel during Black Archive: Greywater is under attack, and a Republic squadron has been wiped
+out by one pilot. Greywater falls again. Command wants Kestrel sent south; Sand argues that what
+Gyrfalcon flies is built in the north, and Command decides Kestrel is worth more at the source.
+Lighthouse is the low point: Kestrel wins the fight but the fleet loses its troopships and the
+landing is called off, while the western push reaches the old Kessel line. Kestrel is pulled
+back south for Hive. From Shieldwall on, Kestrel hits Aurora itself; with the test site gone at
+the end of the act, Gyrfalcon's wing has nothing left to fly, and the second front stalls.
+
+New faces: Cdr. Teo Brask commands the fleet in Lighthouse (portrait, and a ship's-bridge scene
+setting). Tinker flies again from Black Archive, in a jet Bram rebuilt with captured parts.
+Dr. Sand appears in scenes from now on, in a new Archive workshop setting, beside a sceptical Bram.
+
+Places in the Nordmark (the war map grows north to y = -60): the Black Archive, Lake Vessa, the
+Northlight chain on the coast, Skarnfjord and its narrows, the Ulmen power station, and the Aurora
+test site on the Tann peninsula.
 
 **Act V: Stormwake** (the push on Hohenwacht)
 

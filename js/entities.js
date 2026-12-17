@@ -536,6 +536,12 @@ function drawAir(ctx, e) {
 function damageAir(e, dmg) {
   if (e.dead) return;
   if (e.def.ace) { onBoss(dmg, k => aceDamage(e, k)); return; }
+  // a flying boss (Act IV): untouchable until its fight begins, and it shrugs off half of what the racks throw
+  if (e.def.bossAir) {
+    if (!Game.bossOn || e.invuln) return;
+    if (rackHit()) { onBoss(dmg, k => damageAir(e, k)); return; }
+    if (e.def.onDamage) e.def.onDamage(e, dmg);
+  }
   if (Game.dealt) Game.dealt(Math.min(dmg, Math.max(0, e.hp)));
   e.hp -= dmg; e.flash = 0.05;
   if (e.hp <= 0) killAir(e);
@@ -549,8 +555,9 @@ function killAir(e) {
   Game.reward(e.x, e.y, def.score, def.credits);
   Game.stats.airKills++;
   if (e.tag) Game.objectiveHit(e.tag);
+  if (def.onKill) def.onKill(e);
   if (e.drop) spawnPickup(e.drop, e.x, e.y);
-  else if (e.kind !== 'dart' && chance(0.3)) spawnPickup(chance(0.5) ? 'repair' : 'credits', e.x, e.y);
+  else if (e.kind !== 'dart' && !def.noDrop && chance(0.3)) spawnPickup(chance(0.5) ? 'repair' : 'credits', e.x, e.y);
 }
 
 // ============================== GROUND TARGETS =============================
@@ -871,6 +878,7 @@ function drawGround(ctx, o) {
     }
   }
   if (def.draw && sink === 1) def.draw(ctx, o);
+  if (o.wardMax && sink === 1) drawWard(ctx, o);
   if (def.dish) {
     drawSpr(ctx, SPR.radarDish, o.sx + 6, o.sy + 7, o.dishRot || 0, 1, 0.3, 1, 'shadow');
     drawSpr(ctx, SPR.radarDish, o.sx, o.sy - 2, o.dishRot || 0);
@@ -956,6 +964,8 @@ function killGround(o, silent = false, bare = false) {
 function damageGround(o, dmg) {
   if (o.dead || o.sinking !== undefined || o.armored || o.shield || bossGated(o)) return;
   if (rackHit() && isBossPart(o)) return onBoss(dmg, k => damageGround(o, k));
+  // a ward (Act IV) soaks it up first
+  if (o.ward > 0) { dmg = absorbWard(o, dmg); if (dmg <= 0) return; }
   if (Game.dealt) Game.dealt(Math.min(dmg, Math.max(0, o.hp - (o.hpFloor || 0))));
   o.hp -= dmg; o.flash = 0.05;
   if (o.hpFloor !== undefined && o.hp < o.hpFloor) o.hp = o.hpFloor;   // (held up for a scripted moment)

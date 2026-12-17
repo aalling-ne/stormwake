@@ -560,6 +560,33 @@ const MISSIONS = {
       ],
     },
   },
+
+  // ---------------------------------------------------------------- Act IV
+  blackarchive: {
+    id: 'blackarchive', name: 'Operation Black Archive', banner: 'OPERATION BLACK ARCHIVE', sub: 'Into the vault',
+    diff: 1, end: BA.BOSS, zones: ARCHIVE_ZONES, objectives: ARCHIVE_OBJECTIVES,
+    generate: generateArchive, place: placeArchive, script: archiveScript,
+    init: archiveInit, update: archiveUpdate, jumped: archiveJumped, startBoss: archiveStartBoss, bar: archiveBar,
+    drawAir: archiveDrawAir, drawUnder: archiveDrawUnder, drawHud: archiveDrawHud,
+    lostLines: { escort: [['tinker', "We lost a truck, Lead! Keep them off the rest!"], ['sefa', "Kestrel, one of Holm's vehicles is burning on the road!"], ['tinker', "There goes one of the tanks! Cover the column, Lead!"]] },
+    win: { who: 'sand', text: "They're all gone. Kestrel, the vault is open, and it's all still here. Everything Aurora built, still in its crates.", sub: 'The Black Archive is taken. Return to base.' },
+    debrief: {
+      lost: ['bram', "They pulled you out of the snow in the Grauwald, Lead. The convoy turned back without you. We go again before the trains do."],
+      failed: ['varga', "Sand's truck burned on the valley road, and nobody else can read what's in that vault. We go again, Kestrel, and this time we keep her alive."],
+      all: ['varga', "The Black Archive is ours, Kestrel, every crate of it, and the whole convoy came through. Sand is already arguing with Bram about where to put it all."],
+      some: ['varga', "The vault is ours and Sand is inside it, cataloguing. We paid for the road, but what's in those crates will pay us back."],
+    },
+    hub: {
+      act: 'Act IV', tab: 'Black Archive',
+      where: 'The Grauwald · 0700 hours · Snow on the hills',
+      story: "North of Vossberg the Bureau has a vault under the Grauwald hills, and Dr. Sand says everything Aurora has built is inside it, waiting for a train north. Holm's convoy is taking her up the valley road to seize it. Their armor carries wards now: shields that soak up rounds. Cover the convoy all the way to the vault doors. Tinker flies with you again.",
+      objectives: [
+        "Get Holm's convoy to the vault",
+        'Break the warded armor',
+        'Knock out the lances at the gate',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and

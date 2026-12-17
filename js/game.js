@@ -394,7 +394,7 @@ const Game = {
       const r = e.def.r * 0.8 + 12;
       if (dist2(e.x, e.y, p.x, p.y) < r * r) {
         p.bumpCD = 0.5;
-        damagePlayer(p, e.def.big ? 25 : 16);
+        damagePlayer(p, e.def.bumpDmg ?? (e.def.big ? 25 : 16));
         damageAir(e, 6);
         if (!p.alive) return;
       }
