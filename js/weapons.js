@@ -613,7 +613,7 @@ function buildAimList() {
   for (const m of G.eBullets) if (m.missile && !m.dead) L.push({ ref: m, x: m.x, y: m.y, seek: false, missile: true });
   for (const o of G.ground) {
     if (!o.active || o.dead || o.sinking !== undefined || o.sy < 0 || o.sy > H) continue;
-    if (deckArmored(o)) continue;   // armoured until her guns are gone
+    if (deckArmored(o) || o.def.noAim) continue;   // armoured until her guns are gone (or a dome's skin)
     L.push({ ref: o, x: o.sx, y: o.sy, seek: false, ground: true });
   }
   return L;

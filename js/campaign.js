@@ -39,6 +39,7 @@ const CAMPAIGN = [
   { mission: 'northlight', act: 'Act IV', actN: 4, actName: 'Northlight', scene: 'northlight' },
   { mission: 'lighthouse', act: 'Act IV', actN: 4, actName: 'Northlight', scene: 'lighthouse' },
   { mission: 'hive', act: 'Act IV', actN: 4, actName: 'Northlight', scene: 'hive' },
+  { mission: 'shieldwall', act: 'Act IV', actN: 4, actName: 'Northlight', scene: 'shieldwall' },
 ];
 const ACT_NAMES = ['', 'Act I', 'Act II', 'Act III', 'Act IV', 'Act V'];
 // Hazard pay: objective bonuses and the intact-airframe bonus are multiplied

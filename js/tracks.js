@@ -526,4 +526,26 @@ const TRACKS = {
     boss: { bpm: 132, add: [CRASH, { kind: 'pad', wave: 'choir', cut: 900 }, { kind: 'drum', inst: 'tom', pat: '....x.x.....xxx.', gain: 0.6 },
       { kind: 'mel', inst: 'glass', gain: 0.3, on: 'x.x.', notes: 'E6:16 | .:16 | G6:16 | .:16 | E6:16 | .:16 | F#6:16 | .:16' }] },
   },
+  // Shieldwall: cold and mechanical, a fortress humming with power. A low
+  // pulsing bass, clanking hits, a glassy figure turning over it.
+  shieldwall: {
+    bpm: 116, prog: 'F#m D A E F#m D Bm C#', echo: 0.28,
+    parts: [
+      { kind: 'bass', pat: 'r..r..r.r..r..r.', len: 1.0 },
+      { kind: 'drum', inst: 'kick', pat: 'x.....x...x.....', gain: 0.85 },
+      { kind: 'drum', inst: 'snare', pat: BB, gain: 0.5 },
+      { kind: 'drum', inst: 'clank', pat: '...x.......x..x.', gain: 0.4 },
+      { kind: 'drum', inst: 'shaker', pat: H8, gain: 0.3 },
+      { kind: 'pad', cut: 900 },
+      { kind: 'arp', pat: '0.1.2.3.2.1.0.1.', inst: 'glass', gain: 0.28 },
+      { kind: 'mel', inst: 'lead', gain: 0.42, on: '.xxx', notes:
+        'C#5:6 E5:2 F#5:8 | D5:8 A4:8 | E5:4 A5:4 C#6:6 B5:2 | B5:12 G#5:4 | ' +
+        'C#6:6 B5:2 A5:4 F#5:4 | F#5:8 D5:8 | D5:4 F#5:4 B5:6 A5:2 | G#5:8 F5:8' },
+      { kind: 'mel', inst: 'brass', gain: 0.38, oct: -12, on: '..x.', notes:
+        'F#4:16 | D4:16 | E4:16 | E4:16 | F#4:16 | D4:16 | D4:16 | C#4:16' },
+    ],
+    // the Aegis: a choir over it, the toms rolling, the glass figure faster
+    boss: { bpm: 128, add: [CRASH, { kind: 'pad', wave: 'choir', cut: 1000 }, { kind: 'drum', inst: 'tom', pat: '........x.x.xxx.', gain: 0.6 },
+      { kind: 'stab', pat: 'X.....X.....X...', inst: 'brass', gain: 0.35 }] },
+  },
 };

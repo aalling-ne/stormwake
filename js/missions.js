@@ -682,6 +682,28 @@ const MISSIONS = {
       ],
     },
   },
+  shieldwall: {
+    id: 'shieldwall', name: 'Operation Shieldwall', banner: 'OPERATION SHIELDWALL', sub: 'The Skarn fortress line',
+    diff: 1, end: SW.BOSS, zones: SHIELDWALL_ZONES, objectives: SHIELDWALL_OBJECTIVES,
+    generate: generateShieldwall, place: placeShieldwall, script: shieldwallScript,
+    init: shieldwallInit, update: shieldwallUpdate, jumped: shieldwallJumped, startBoss: shieldwallStartBoss, bar: shieldwallBar,
+    drawUnder: shieldwallDrawUnder, drawGround: shieldwallDrawGround, drawAir: shieldwallDrawAir, onBlast: shieldwallOnBlast,
+    win: { who: 'varga', text: "The Aegis is down, and every dome on the line went dark with it. The road to Ulmen is open, Kestrel.", sub: 'The Shieldwall is broken.' },
+    debrief: {
+      lost: ['bram', "We got you out from under the domes, Lead. The line's still standing. We'll find another way through."],
+      all: ['varga', "Every dome on the Skarn line is down, and the Aegis with them. The road to Ulmen is open. Sand says the power station is next."],
+      some: ['varga', "The Aegis is down and the line's broken, even with a few domes left standing. The road to Ulmen is open. Sand says the power station is next."],
+    },
+    hub: {
+      act: 'Act IV', tab: 'Shieldwall',
+      where: 'The Skarn line · 0930 hours · Overcast, light snow',
+      story: "With the landing called off, the Skarn fortress line still holds the head of the fjord and the road to Ulmen and the Aurora test site. The Bureau has put shield domes over its guns. A dome stops anything you fire into it. Kill the generators that feed it, and it goes down.",
+      objectives: [
+        'Bring down the shield domes',
+        'Destroy the fortress guns',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and

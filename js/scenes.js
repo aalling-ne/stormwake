@@ -1146,6 +1146,12 @@ const SCENES = {
       { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Hive. Hold the Kessel yard."]] },
     ],
   },
+  shieldwall: {
+    mission: 'shieldwall', title: 'Shieldwall',
+    shots: [
+      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Shieldwall. Break the Skarn fortress line."]] },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------
