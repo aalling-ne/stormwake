@@ -734,11 +734,11 @@ const MISSIONS = {
     generate: generateAurora, place: placeAurora, script: auroraScript,
     init: auroraInit, update: auroraUpdate, jumped: auroraJumped, startBoss: auroraStartBoss, bar: auroraBar,
     drawUnder: auroraDrawUnder, drawGround: auroraDrawGround, drawAir: auroraDrawAir,
-    win: { who: 'varga', text: "Aurora's gone, Kestrel, and Tann with it. Whatever the Bureau builds next, it won't be built here. Come home.", sub: 'The Tann test site is destroyed.' },
+    win: { who: 'varga', text: "The Mk0's gone, Kestrel, and Tann with it. Whatever the Bureau builds next, it won't be built here. Come home.", sub: 'The Tann test site is destroyed.' },
     debrief: {
       lost: ['bram', "We got you off the peninsula, Lead. The ring's still turning out there. We go back when you're ready."],
       all: ['varga', "The test site is rubble, the labs with it, and the ring cut to pieces. Aurora is finished in the north. Sand says there's nothing left there to build another Mk1."],
-      some: ['varga', "Aurora is down and the ring with it, even with some of the labs still standing. The test site's finished. Sand says there's nothing left there to build another Mk1."],
+      some: ['varga', "The Mk0 is down and the ring with it, even with some of the labs still standing. The test site's finished. Sand says there's nothing left there to build another Mk1."],
     },
     hub: {
       act: 'Act IV', tab: 'Aurora',
@@ -747,7 +747,7 @@ const MISSIONS = {
       objectives: [
         'Destroy the Aurora labs and hangars',
         "Cut the ring's power relays",
-        'Destroy Aurora',
+        'Destroy the Aurora Mk0',
       ],
     },
   },

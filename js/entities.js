@@ -315,6 +315,11 @@ function updateEnemyBullets(dt) {
       b.fuse -= dt;
       if (b.fuse <= 0) { L[i] = L[L.length - 1]; L.pop(); flakBurst(b); continue; }
     }
+    // (some shots burn out where they were meant to: a fizzle, and gone)
+    if (b.ttl !== undefined) {
+      b.ttl -= dt;
+      if (b.ttl <= 0) { FX.add({ kind: 'glow', spr: b.glow || SPR.glowW, x: b.x, y: b.y, size: 10, life: 0.15, alpha: 0.7, layer: 'high' }); L[i] = L[L.length - 1]; L.pop(); continue; }
+    }
     b.x += b.vx * dt; b.y += b.vy * dt;
     const m = b.strike ? 90 : 0;   // marked missiles may loop back in from just off screen
     if (b.x < -30 - m || b.x > W + 30 + m || b.y < -40 - m || b.y > H + 30 + m) { L[i] = L[L.length - 1]; L.pop(); }
@@ -335,6 +340,7 @@ function drawEnemyBullets(ctx) {
   }
   ctx.globalCompositeOperation = 'lighter';
   for (const b of Game.eBullets) {
+    if (b.glow) { const s = 15 + 3 * Math.sin(Game.t * 30 + b.x); ctx.globalAlpha = 0.8; ctx.drawImage(b.glow.img, b.x - s / 2, b.y - s / 2, s, s); ctx.globalAlpha = 1; }
     if (!b.flak) continue;
     const s = 14 + 6 * Math.sin(b.fuse * 30);
     ctx.drawImage(SPR.glowO.img, b.x - s / 2, b.y - s / 2, s, s);

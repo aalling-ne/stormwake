@@ -99,7 +99,7 @@ The five acts:
 | 25 | **Hive** (built) | Back in Republic territory: drone carriers strike the Kessel rail yard that feeds the northern army. Defend the yard. Gyrfalcon makes passes in his Vossberg jet; both commands order their pilots not to engage, and he promises a rematch and a new toy. Boss: the *Hive*, a drone carrier. | Drone swarms; defend fixed friendly structures. |
 | 26 | **Shieldwall** (built) | Back north: shield domes cover the fortress line at the head of Skarnfjord. Kill each dome's generator to open it. Boss: the *Aegis*, a shield core inside three turning shield rings. | Shield domes that stop rounds; rotating barriers. |
 | 27 | **Prototype** (built) | A lighter one: the Ulmen power station that feeds the test site, ending in a short fight with the lance-and-flak battery that shields the main substation. Mission complete, the victory music plays, and Gyrfalcon cuts in at full speed in the Aurora Mk1. The Mk1 isn't finished: at about a third of its health it overheats and he takes it home. | Second full duel: energy weapons, thrust vectoring. |
-| 28 | **Aurora** (built) | The test site on the Tann peninsula: the labs and prototype hangars, then the relays that feed the test ring (each one cut is charge the boss won't have). On the apron Gyrfalcon lifts off in the Mk1 and leaves north with it. Boss: *Aurora*, a laser platform that circles you on a ring of rail; at two thirds its counterweight lights and a bar of light links the two across the ring. | A boss that circles you. End of Act IV. |
+| 28 | **Aurora** (built) | The test site on the Tann peninsula: the labs and prototype hangars, then the relays that feed the test ring (each one cut is charge the boss won't have), past arc fences that can't be destroyed. On the apron Gyrfalcon lifts off in the Mk1 and leaves north with it. Boss: the *Aurora Mk0*, a laser platform that circles you on a ring of rail, fenced in by arcs once the ground stops; at two thirds its counterweight lights and a bar of light links the two across the ring. | A boss that circles you. End of Act IV. |
 
 **Act IV story: two fronts.** The Directorate falls back into the Nordmark, the fjord country
 north of Vossberg, where the Bureau builds Aurora. Kestrel goes after Aurora at the source. At
@@ -645,6 +645,17 @@ fighters making a run, boats, or marked missiles that you shoot down.
      pulse kit 4 of 4 and tracker kit 3 of 4. Aurora lost the arc's and missiles' damage, so its
      hull came down from 6300 to 5400: the pulse kit then won 6 of 6 (95–108 s; 5 of 6 in about
      94 s before), the tracker kit 1 of 6 (2 of 6 before).
+   - **Aurora Mk0 made meaner (Dec 2026):** renamed from *Aurora*. Arc fences (`AU_ARCS`, `ARC` in
+     `js/aurora.js`): six sets across the range, plus two fence lines round the ring (`AU.FENCE_X`,
+     `FENCE_LO`, `FENCE_HI`) that light once the ground stops; the ring now sits a little lower
+     (centre about y 475) so the low fence leaves no room under it. New attacks: discharge nodes
+     from the first phase (`AUR.DIS`, `DIS_N`), rail surges from the second (`AUR.SURGE`). New
+     carriage, counterweight, gun, node and tower art, wrecks for the guns and counterweight
+     (they used to turn into black circles), Argus-style lance and bar. Hull back at 5400, guns
+     380, counterweight 850. **Needs a hand test:** boss-only from full armor, the strong test
+     pilot (pulse kit) lost 6 of 6 (two at 4–5% left); the old fight won 1–3 of 4 for the same
+     pilot. Full sorties: strong won 1 of 3, arriving with 81–132 armor. First things to ease:
+     `AUR.DIS[0]` (phase-one discharges), then `AUR.SURGE.EVERY`, then the fences' `ARC.DMG`.
    - **Prototype played straight (Dec 2026):** the briefing and radio no longer wink at the twist
      ("a quiet day", "home for supper"). The substation is now guarded by the *Ulmen battery*,
      a small boss fight: two lance towers and four flak guns (520 armor in all) that power a shield
