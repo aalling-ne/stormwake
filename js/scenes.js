@@ -1465,19 +1465,19 @@ const SCENES = {
         ],
         lines: [
           ['varga', "Operation Prototype. The cooling towers, the turbine halls, the lines north, and the main substation."],
-          ['varga', "Their fighters are all down south or dead. It should be a quiet day."],
+          ['varga', "Most of their fighters are committed south. What's left at Ulmen is a battery of lances and flak round the substation, powering a shield over it."],
         ],
       },
       {
         type: 'talk', who: 'bram', set: 'shop',
         lines: [
-          ['bram', "A quiet day, she says. I've heard that one before."],
-          ['bram', "I've put a full set of plates on your bird anyway, Lead."],
+          ['bram', "Lances again. I've put fresh plates on your bird and new shielding on the belly, Lead."],
+          ['bram', "Bring it back with fewer scorch marks than last time."],
         ],
       },
       {
         type: 'talk', who: 'varga', set: 'ops', front: 'north4', pins: [[98, -36], [116, -57], [150, -40]],
-        lines: [['varga', "Wheels up at 1500, Kestrel. Home for supper."]],
+        lines: [['varga', "Wheels up at 1500, Kestrel. When Ulmen goes dark, Tann goes dark with it."]],
       },
     ],
   },

@@ -1,10 +1,12 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // Operation Prototype (Act IV, mission 27): the Ulmen power station that
-// feeds the Aurora test site. An easy one: cooling towers, turbine halls, the
-// pylon lines north, and the main substation at the end. Knock it out and
-// the mission's won: the closing line, MISSION COMPLETE, the victory music...
-// and Gyrfalcon cuts in at full speed in the Aurora Mk1.
+// feeds the Aurora test site. A lighter one: cooling towers, turbine halls,
+// the pylon lines north, and the main substation at the end, held by a
+// battery of lance towers and flak guns that powers a shield over it (the
+// battery is a small boss fight, with its own bar). Knock the substation out
+// and the mission's won: the closing line, MISSION COMPLETE, the victory
+// music... and Gyrfalcon cuts in at full speed in the Aurora Mk1.
 //
 // The duel: the Mk1 hovers and vectors its thrust (it can stop dead and dart
 // sideways), and it fights with energy weapons: a lance that creeps after
@@ -13,7 +15,7 @@
 // and he takes it home.
 // ---------------------------------------------------------------------------
 
-const PT = { FINAL: 8300, HP: 3000, BREAK: 0.35 };
+const PT = { FINAL: 8300, HP: 3000, BREAK: 0.35, LANCE_HP: 110, FLAK_HP: 75 };
 PT.SUB_D = PT.FINAL + 520;        // the substation sits at about y 360 once the ground stops
 PT.GEN_END = PT.FINAL + 4200;
 const MK1 = {
@@ -46,7 +48,12 @@ function generatePrototype(seed) {
 Object.assign(GROUND_TYPES, {
   ptpylon: { spr: 'ptPylon', hp: 26, r: 13, score: 300, credits: 60, size: 22, sh: 6, wreck: 14, spark: true },
   ptsub: { spr: 'ptSub', hp: 380, rect: [62, 44], score: 5000, credits: 800, size: 70, sh: 6, onKill: ptSubDown },
+  // the battery round the substation: lance towers and flak guns on
+  // revetments, each feeding the shield over it
+  ptlance: Object.assign({}, GROUND_TYPES.lance, { hp: PT.LANCE_HP, score: 1500, credits: 260, onKill: ptBatteryHit }),
+  ptflak: Object.assign({}, GROUND_TYPES.flak, { hp: PT.FLAK_HP, score: 1200, credits: 220, fire: ptFlakFire, onKill: ptBatteryHit }),
 });
+for (const k of ['ptlance', 'ptflak']) BOSS_PARTS.add(k);
 
 function placePrototype(m, seed) {
   const { add, reserve, place, finish } = groundPlacer(m);
@@ -78,10 +85,16 @@ function placePrototype(m, seed) {
     li++;
   }
   gun('aa', 300, 6150); gun('flak', 250, 6550); gun('sam', 340, 7000); gun('aa', 260, 7600);
-  // --- the main substation, its transformers round it
-  add('ptsub', 300, PT.SUB_D, { tag: 'substation' }); reserve(300, PT.SUB_D, 80);
+  // --- the main substation, its transformers round it, and the battery
+  // shielded by the battery from the start: nothing gets through until it's silent
+  add('ptsub', 300, PT.SUB_D, { tag: 'substation', armored: true }); reserve(300, PT.SUB_D, 80);
   for (const [dx, dd] of [[-96, 30], [-96, -20], [96, 30], [96, -20], [-40, -80], [40, -80]]) { add('xformer', 300 + dx, PT.SUB_D + dd, {}); reserve(300 + dx, PT.SUB_D + dd, 14); }
-  gun('aa', 120, PT.SUB_D + 100); gun('flak', 480, PT.SUB_D + 90);
+  PT_BATTERY.forEach(([kind, dx, dd], i) => {
+    add(kind, 300 + dx, PT.SUB_D + dd, kind === 'ptlance'
+      ? { tag: 'battery', every: [3.6, 4.8], first: 1.2 + i * 0.9 }
+      : { tag: 'battery', rot: Math.PI, trot: Math.PI, fireT: 1.5 + i * 0.6 });
+    reserve(300 + dx, PT.SUB_D + dd, 24);
+  });
   return finish();
 }
 
@@ -115,6 +128,41 @@ function drawPtLines(ctx, G) {
   }
 }
 
+// [kind, dx, dd] from the substation: lance towers on the far side (higher
+// up the screen), flak guns round the near side and the flanks
+const PT_BATTERY = [
+  ['ptlance', -128, 150], ['ptlance', 128, 150],
+  ['ptflak', -236, 24], ['ptflak', 236, 24], ['ptflak', -152, -112], ['ptflak', 152, -112],
+];
+const ptBatteryLeft = G => G.ground.filter(o => o.tag === 'battery' && !o.dead);
+
+// the flak guns: one aimed shell at a time, bursting into a ring
+function ptFlakFire(o, dt, aim) {
+  const p = Game.player;
+  o.fireT -= dt;
+  if (o.fireT > 0 || Math.abs(angleDiff(o.trot, aim)) > 0.3) return;
+  o.fireT = rand(2.8, 3.6) / Game.diff; o.muzzle = 0.1;
+  const bx = o.tx + dirX(o.trot) * 16, by = o.ty + dirY(o.trot) * 16;
+  flakShell(bx, by, clamp(p.x + p.vx * 0.4, 30, W - 30), p.y, 250, 9);
+  Sfx.cannon();
+}
+
+// a piece of the battery down; the last takes the shield with it
+function ptBatteryHit(o) {
+  const G = Game, left = ptBatteryLeft(G).filter(q => q !== o).length;
+  if (left > 0) {
+    if (!G.flags.ptBattHit) { G.flags.ptBattHit = true; G.later(0.4, () => G.say('tinker', "One down! The shield over the substation just flickered.", 'chatter')); }
+    return;
+  }
+  const s = G.ground.find(q => q.kind === 'ptsub' && !q.dead);
+  if (s) {
+    s.armored = false;
+    FX.add({ kind: 'ring', x: s.sx, y: s.sy, size: 40, grow: 120, life: 0.45, alpha: 0.8, layer: 'low', color: PC.blueHi });
+  }
+  Sfx.zap(); G.shake(6);
+  G.later(0.5, () => { if (G.state === 'play' && !G.flags.ptFake) G.say('varga', "The battery's silent and the shield is down, Kestrel. Put that substation in the ground.", 'chatter'); });
+}
+
 function ptSubDown(o) {
   const G = Game;
   for (let k = 0; k < 6; k++) G.later(k * 0.16, () => explosion(o.sx + rand(-50, 50), o.sy + rand(-34, 34), rand(30, 46), { ground: true }));
@@ -132,8 +180,8 @@ function prototypeScript() {
 
   S.push({ d: 0, banner: true });
   brief(30, 'varga', "Kestrel, Varga. The Ulmen power station feeds the Aurora test site on the Tann peninsula. Shut it down and Tann goes dark before we hit it.");
-  brief(40, 'sand', "Cooling towers, turbine halls, and the lines north to the main substation. The substation is the one that matters.");
-  brief(50, 'tinker', "A power station with hardly any guns. Sounds like a quiet day for once.");
+  brief(40, 'sand', "Cooling towers, turbine halls, and the lines north to the main substation. The substation is the one that matters, and it's the one they'll fight for.");
+  brief(50, 'tinker', "Station in sight, Lead. Let's turn out the lights.");
   wave(1150, { type: 'cross', left: true, n: 5 });
   wave(1600, { type: 'hover', xs: [180, 420] });
   wave(2100, { type: 'uturn', left: false, n: 5 });
@@ -147,9 +195,10 @@ function prototypeScript() {
   wave(5500, { type: 'sabre', xs: [160, 440] });
   wave(5900, { type: 'transport', x: 160, drop: 'ammoMain', escorts: true });
   wave(6300, { type: 'kite', xs: [200, 400] });
-  chat(6600, 'enemy', 'Nordheim to Ulmen: no fighters to spare. Hold on.');
+  chat(6600, 'enemy', 'Nordheim to Ulmen: no fighters to spare. Your battery will have to hold them.');
   wave(6800, { type: 'uturn', left: true, n: 6 });
   wave(7300, { type: 'sabre', xs: [180, 420] });
+  chat(7450, 'enemy', 'Ulmen battery, they are coming up the lines. Charge the lances. Nothing reaches the substation.');
   wave(7700, { type: 'cross', left: true, n: 5 });
   fn(PT.FINAL, G => ptFinal(G));
   return S.sort((a, b) => a.d - b.d);
@@ -158,6 +207,7 @@ function prototypeScript() {
 const PROTOTYPE_OBJECTIVES = [
   { id: 'power', label: 'Knock out the cooling towers and turbine halls', bonus: 300, frac: 0.6 },
   { id: 'pylons', label: 'Cut the lines north', bonus: 300, frac: 0.6 },
+  { id: 'battery', label: 'Silence the substation battery', bonus: 300, frac: 1 },
   { id: 'substation', label: 'Destroy the main substation', bonus: 400 },
   { id: 'ace', label: 'Drive off the Aurora Mk1', bonus: 900, hidden: true, total: 1 },
 ];
@@ -165,12 +215,26 @@ const PROTOTYPE_ZONES = [
   [0, 'Ulmen'], [1400, 'Ulmen power station'], [4300, 'The lines north'], [PT.FINAL - 100, 'The main substation'],
 ];
 
-// the ground stops over the substation
+// The ground stops over the substation, and the battery round it opens up:
+// a short boss fight with its own bar (grey until it's all in view and Varga
+// has finished). The battery's shield keeps the substation whole until the
+// last gun is gone.
 function ptFinal(G) {
-  if (G.flags.ptFinal) return;
+  if (G.flags.ptFinal || G.flags.ptFake) return;
   G.flags.ptFinal = true;
   G.targetScroll = 0;
-  G.say('varga', "That's the main substation, Kestrel. Every line to Tann runs through it. Take it down.", 'brief');
+  G.ptBattery = true;
+  Sfx.alarm(); Sfx.music('prototypeBoss');
+  G.showBanner('WARNING', 'The Ulmen battery', 3.2, PC.redHi);
+  G.say('varga', "That's the main substation, Kestrel. The battery round it powers a shield over it: silence the battery, then take it down.", 'brief');
+  G.engageWhen(() => {
+    const go = bossInView(ptBatteryLeft(G)) && !G.briefActive();
+    if (go) G.say('tinker', "Lance towers up top, flak on the flanks. Here we go, Lead!", 'chatter');
+    return go;
+  });
+  loopWaves(G, [
+    { type: 'cross', left: true, n: 4 }, { type: 'hover', xs: [170, 430], drop: 'repair' }, { type: 'uturn', left: false, n: 4 },
+  ], 6, () => G.ptBattery && !G.flags.ptFake && ptBatteryLeft(G).length > 0, 14);
 }
 
 // ---------------------------------------------------------------------------
@@ -178,7 +242,7 @@ function ptFinal(G) {
 // ---------------------------------------------------------------------------
 function ptFakeWin(G) {
   if (G.flags.ptFake || G.state !== 'play') return;
-  G.flags.ptFake = true;
+  G.flags.ptFake = true; G.ptBattery = false;
   G.eBullets.length = 0;
   for (const e of G.air) e.fireT = 99;
   // the garrison's done too: it looks every bit like a won sortie
@@ -524,6 +588,7 @@ function prototypeJumped(G, d) {
   // past the substation: knock it out and go straight to the fake win
   if (d >= PT.FINAL + 40) {
     G.flags.ptFinal = true; G.targetScroll = 0;
+    for (const o of ptBatteryLeft(G)) killGround(o, true, true);
     const s = G.ground.find(o => o.kind === 'ptsub');
     if (s && !s.dead) killGround(s, true, true);
     G.later(0.5, () => ptFakeWin(G));
@@ -533,11 +598,60 @@ function prototypeJumped(G, d) {
 function prototypeBar(G) {
   const e = G.ace && G.ace.duel;
   if (e && !e.dead && e.state !== 'retreat') return ['GYRFALCON  AURORA MK1', (G.ace.hp - G.ace.max * PT.BREAK) / (G.ace.max * (1 - PT.BREAK))];
-  return null;
+  if (!G.ptBattery) return null;
+  // the battery, then the substation it was guarding
+  const parts = G.ground.filter(o => o.tag === 'battery');
+  const left = parts.filter(o => !o.dead);
+  if (left.length) {
+    const max = parts.reduce((t, o) => t + o.def.hp, 0), hp = left.reduce((t, o) => t + Math.max(0, o.hp), 0);
+    return ['ULMEN BATTERY', hp / max, `GUNS ${left.length}/${parts.length}`];
+  }
+  const s = G.ground.find(o => o.kind === 'ptsub' && !o.dead);
+  return s ? ['MAIN SUBSTATION', s.hp / s.def.hp] : null;
+}
+
+// under everything: the battery's revetments, and the power running from
+// each piece of it to the shield over the substation
+function prototypeDrawUnder(ctx, G) {
+  const s = G.ground.find(o => o.kind === 'ptsub');
+  if (!s) return;
+  const sy = groundY(s.d);
+  if (sy < -300 || sy > H + 300) return;
+  for (const o of G.ground) {
+    if (o.tag !== 'battery') continue;
+    const y = groundY(o.d);
+    ctx.fillStyle = '#4a4942'; ctx.beginPath(); ctx.arc(o.x, y, 25, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#6f6d64'; ctx.beginPath(); ctx.arc(o.x, y, 21, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(14,15,13,0.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(o.x, y, 25, 0, TAU); ctx.stroke();
+    if (o.dead || !s.armored) continue;
+    // a conduit to the substation, power pulsing along it toward the shield
+    const dx = s.x - o.x, dy = sy - y, len = Math.hypot(dx, dy);
+    ctx.strokeStyle = '#2b2c26'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(o.x, y); ctx.lineTo(s.x, sy); ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = PC.blueHi; ctx.globalAlpha = G.bossOn ? 0.8 : 0.35;
+    for (let u = (G.t * 90) % 28; u < len - 50; u += 28) ctx.fillRect(o.x + dx * u / len - 1.5, y + dy * u / len - 1.5, 3, 3);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+// the shield over the substation, while the battery stands
+function drawPtShield(ctx, G) {
+  const s = G.ground.find(o => o.kind === 'ptsub' && !o.dead);
+  if (!s || !s.armored || s.sy < -120 || s.sy > H + 120) return;
+  const k = 0.3 + 0.12 * Math.sin(G.t * 3) + (s.flash > 0 ? 0.4 : 0);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = k * 0.5; ctx.fillStyle = PC.blue;
+  ctx.beginPath(); ctx.ellipse(s.sx, s.sy, 84, 66, 0, 0, TAU); ctx.fill();
+  ctx.globalAlpha = k + 0.25; ctx.strokeStyle = PC.blueHi; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(s.sx, s.sy, 84, 66, 0, 0, TAU); ctx.stroke();
+  ctx.globalAlpha = k; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(s.sx, s.sy, 84, 66, 0, G.t * 1.5, G.t * 1.5 + 1.2); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
 
 function prototypeDrawGround(ctx, G) {
   drawPtLines(ctx, G);
+  drawPtShield(ctx, G);
 }
 function prototypeDrawAir(ctx, G) {
   act4DrawAir(ctx, G);

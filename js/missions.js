@@ -709,7 +709,7 @@ const MISSIONS = {
     diff: 1, end: PT.FINAL, zones: PROTOTYPE_ZONES, objectives: PROTOTYPE_OBJECTIVES,
     generate: generatePrototype, place: placePrototype, script: prototypeScript,
     init: prototypeInit, update: prototypeUpdate, jumped: prototypeJumped, startBoss: prototypeStartBoss, bar: prototypeBar,
-    drawGround: prototypeDrawGround, drawAir: prototypeDrawAir,
+    drawUnder: prototypeDrawUnder, drawGround: prototypeDrawGround, drawAir: prototypeDrawAir,
     bossMusic: 'gyrfalconBoss',
     win: { who: 'varga', text: "He's breaking off. You just met the Mk1 and walked away from it, Kestrel. Ulmen is dark. Now come home.", sub: 'Ulmen is dark. Return to base.' },
     debrief: {

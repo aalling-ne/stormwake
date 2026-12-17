@@ -548,22 +548,34 @@ const TRACKS = {
     boss: { bpm: 128, add: [CRASH, { kind: 'pad', wave: 'choir', cut: 1000 }, { kind: 'drum', inst: 'tom', pat: '........x.x.xxx.', gain: 0.6 },
       { kind: 'stab', pat: 'X.....X.....X...', inst: 'brass', gain: 0.35 }] },
   },
-  // Prototype: a quiet day for once. Light, steady, almost cheerful: a
-  // humming station going dark one hall at a time.
+  // Prototype: the push on Ulmen with the north finally open. Heroic and
+  // bright, D major: a long brass call over driving drums, the strings
+  // running underneath. The battery at the substation brings in the timpani
+  // and toms.
   prototype: {
-    bpm: 118, prog: 'G D Em C G D C D', echo: 0.24,
+    bpm: 138, prog: 'D A Bm G D A G A', echo: 0.16, vol: 0.8,
     parts: [
-      { kind: 'bass', pat: 'r...r.r.r...r.r.', len: 1.0 },
-      { kind: 'drum', inst: 'kick', pat: 'x.......x.......', gain: 0.75 },
-      { kind: 'drum', inst: 'rim', pat: '....x.......x...', gain: 0.5 },
-      { kind: 'drum', inst: 'shaker', pat: H8, gain: 0.35 },
-      { kind: 'pad', cut: 1200 },
-      { kind: 'arp', pat: '0.1.2.1.0.1.2.1.', inst: 'pluck', gain: 0.4 },
-      { kind: 'mel', inst: 'flute', gain: 0.45, on: '.xxx', notes:
-        'B5:4 D6:4 G5:8 | A5:4 F#5:4 D5:8 | G5:4 B5:4 E6:6 D6:2 | C6:8 G5:8 | ' +
-        'B5:4 D6:4 G6:6 F#6:2 | F#6:8 D6:8 | E6:4 C6:4 G5:4 E5:4 | F#5:8 A5:8' },
-      { kind: 'mel', inst: 'bell', gain: 0.3, on: 'x.x.', notes: 'D6:16 | .:16 | B5:16 | .:16 | D6:16 | .:16 | C6:16 | .:16' },
+      { kind: 'bass', pat: 'r.rrr.rrr.rrr.or', len: 0.9 },
+      { kind: 'drum', inst: 'kick', pat: 'x...x...x...x.x.', gain: 0.85 },
+      { kind: 'drum', inst: 'snare', pat: rep(BB, 3) + '....X...X.x.XXXX', gain: 0.6 },
+      { kind: 'drum', inst: 'hat', pat: H8, gain: 0.35 },
+      CRASH,
+      { kind: 'pad', cut: 1500 },
+      { kind: 'arp', pat: '0121012101210121', inst: 'pluck', gain: 0.3 },
+      { kind: 'stab', pat: 'X..X..X...X.X...', gain: 0.5, on: 'x..x' },
+      // the call: a low horn line first, then the full melody
+      { kind: 'mel', inst: 'brass', gain: 0.55, oct: -12, on: 'x...', notes:
+        'F#5:8 A5:8 | E5:8 C#5:8 | D5:8 F#5:8 | B4:8 D5:8 | F#5:8 A5:8 | E5:8 A5:8 | D5:8 G5:8 | E5:8 C#5:8' },
+      { kind: 'mel', inst: 'brass', gain: 0.8, on: '.xxx', notes:
+        'A4:2 D5:2 F#5:4 A5:6 F#5:2 | E5:4 A5:4 C#6:6 B5:2 | B5:4 F#5:2 D5:2 B4:4 D5:4 | G5:6 F#5:2 E5:4 D5:4 | ' +
+        'D5:2 F#5:2 A5:4 D6:6 C#6:2 | C#6:4 B5:2 A5:2 E5:4 A5:4 | B5:4 A5:2 G5:2 D6:4 B5:4 | A5:4 C#6:4 E6:8' },
+      { kind: 'mel', inst: 'saw', gain: 0.4, oct: -12, on: '..x.', notes:
+        'A4:2 D5:2 F#5:4 A5:6 F#5:2 | E5:4 A5:4 C#6:6 B5:2 | B5:4 F#5:2 D5:2 B4:4 D5:4 | G5:6 F#5:2 E5:4 D5:4 | ' +
+        'D5:2 F#5:2 A5:4 D6:6 C#6:2 | C#6:4 B5:2 A5:2 E5:4 A5:4 | B5:4 A5:2 G5:2 D6:4 B5:4 | A5:4 C#6:4 E6:8' },
     ],
+    // the Ulmen battery: faster, timpani and toms under the brass
+    boss: { bpm: 150, add: [{ kind: 'drum', inst: 'timp', pat: 'X.......X...x...', gain: 0.9 },
+      { kind: 'drum', inst: 'tom', pat: '............xxx.', gain: 0.6 }, { kind: 'drum', inst: 'kick', pat: '..x.......x.....', gain: 0.7 }] },
   },
   // Aurora: the end of the northern campaign. Driving and cold, a long line
   // over a pulsing bass, the glass figure from the Bureau's labs under it.

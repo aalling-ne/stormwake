@@ -98,7 +98,7 @@ The five acts:
 | 24 | **Lighthouse** (built) | The fleet sails into Skarnfjord to land troops behind the Nordmark line. Laser batteries on the cliffs telegraph beams at the ships and at Tinker. Boss: the *Lighthouse*, a laser tower on a rock in the narrows: its beam turns like a lighthouse's, and mirror buoys throw it back at you. It sinks both troopships before you can reach it: a win in the air and a strategic defeat. | Laser batteries; protect warships; a rotating beam. |
 | 25 | **Hive** (built) | Back in Republic territory: drone carriers strike the Kessel rail yard that feeds the northern army. Defend the yard. Gyrfalcon makes passes in his Vossberg jet; both commands order their pilots not to engage, and he promises a rematch and a new toy. Boss: the *Hive*, a drone carrier. | Drone swarms; defend fixed friendly structures. |
 | 26 | **Shieldwall** (built) | Back north: shield domes cover the fortress line at the head of Skarnfjord. Kill each dome's generator to open it. Boss: the *Aegis*, a shield core inside three turning shield rings. | Shield domes that stop rounds; rotating barriers. |
-| 27 | **Prototype** (built) | An easy one: the Ulmen power station that feeds the test site. Mission complete, the victory music plays, and Gyrfalcon cuts in at full speed in the Aurora Mk1. The Mk1 isn't finished: at about a third of its health it overheats and he takes it home. | Second full duel: energy weapons, thrust vectoring. |
+| 27 | **Prototype** (built) | A lighter one: the Ulmen power station that feeds the test site, ending in a short fight with the lance-and-flak battery that shields the main substation. Mission complete, the victory music plays, and Gyrfalcon cuts in at full speed in the Aurora Mk1. The Mk1 isn't finished: at about a third of its health it overheats and he takes it home. | Second full duel: energy weapons, thrust vectoring. |
 | 28 | **Aurora** (built) | The test site on the Tann peninsula: the labs and prototype hangars, then the relays that feed the test ring (each one cut is charge the boss won't have). On the apron Gyrfalcon lifts off in the Mk1 and leaves north with it. Boss: *Aurora*, a laser platform that circles you on a ring of rail; at two thirds its counterweight lights and a bar of light links the two across the ring. | A boss that circles you. End of Act IV. |
 
 **Act IV story: two fronts.** The Directorate falls back into the Nordmark, the fjord country
@@ -645,6 +645,14 @@ fighters making a run, boats, or marked missiles that you shoot down.
      pulse kit 4 of 4 and tracker kit 3 of 4. Aurora lost the arc's and missiles' damage, so its
      hull came down from 6300 to 5400: the pulse kit then won 6 of 6 (95–108 s; 5 of 6 in about
      94 s before), the tracker kit 1 of 6 (2 of 6 before).
+   - **Prototype played straight (Dec 2026):** the briefing and radio no longer wink at the twist
+     ("a quiet day", "home for supper"). The substation is now guarded by the *Ulmen battery*,
+     a small boss fight: two lance towers and four flak guns (520 armor in all) that power a shield
+     over it; the substation can't be hurt until the last gun is down. New heroic D-major theme,
+     with a faster battery version. Simulated pilots (Act IV kits, Normal) spend 11–27 s on the
+     battery and lose 0–53 armor there, about 22 on average (lances most of it); full sorties won
+     by medium and strong pilots. Tune with `PT.LANCE_HP`, `PT.FLAK_HP` and the lance `every` in
+     `PT_BATTERY` placement (`js/prototype.js`).
    - **Tinker holds fire on bosses (Dec 2026):** she no longer shoots, fires her pod at or lines up on
      a boss before its fight begins, nor at Gyrfalcon on his flybys. Seekers (yours and hers) and
      the tracking guns also no longer lock onto a flying boss (the Furies, the Wraith) before its
