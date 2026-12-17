@@ -1134,6 +1134,12 @@ const SCENES = {
       { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Northlight. Bring down the coast radar chain."]] },
     ],
   },
+  lighthouse: {
+    mission: 'lighthouse', title: 'Lighthouse',
+    shots: [
+      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Lighthouse. Cover the fleet up Skarnfjord."]] },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

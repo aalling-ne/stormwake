@@ -172,9 +172,9 @@ function updateTiBattery(o, dt) {
     o.layT -= dt;
     if (o.layT <= 0) {
       const t = pickStrikeTarget(o.sx, o.sy, { kinds: ['escort'] });
-      if (t && t.tag === 'column' && !t.halted) {
+      if (t && (t.tag === 'column' || t.tag === 'fleet') && !t.halted) {
         o.laid = addStrike('shell', o, t, { dmg: STRIKE_HALF, shots: 2, gap: 2.0, dur: 3.8 }); o.laidOn = t;
-        if (!G.flags.tiBat) { G.flags.tiBat = true; G.say('holm', "Battery on the shore is ranging on us! Kestrel, silence it!", 'chatter'); }
+        if (!G.flags.tiBat) { G.flags.tiBat = true; if (t.tag === 'column') G.say('holm', "Battery on the shore is ranging on us! Kestrel, silence it!", 'chatter'); else G.say('brask', "Shore battery ranging on us, Kestrel! Silence it!", 'chatter'); }
       }
       o.layT = rand(6.0, 7.5) / G.diff;
     }

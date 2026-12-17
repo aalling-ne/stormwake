@@ -634,6 +634,30 @@ const MISSIONS = {
       ],
     },
   },
+  lighthouse: {
+    id: 'lighthouse', name: 'Operation Lighthouse', banner: 'OPERATION LIGHTHOUSE', sub: 'Up Skarnfjord',
+    diff: 1, end: LTH.BOSS, zones: LIGHTHOUSE_ZONES, objectives: LIGHTHOUSE_OBJECTIVES,
+    generate: generateLighthouse, place: placeLighthouse, script: lighthouseScript,
+    init: lighthouseInit, update: lighthouseUpdate, jumped: lighthouseJumped, startBoss: lighthouseStartBoss, bar: lighthouseBar,
+    drawUnder: lighthouseDrawUnder, drawAir: lighthouseDrawAir,
+    lostLines: { escort: [['brask', "We've lost a destroyer! Kestrel, keep them off the rest of us!"], ['tinker', "There goes another ship, Lead!"], ['brask', "She's going down. Kestrel, we need you on those guns!"]] },
+    win: { who: 'brask', text: "The light's out. The narrows are open, Kestrel, and we've nobody left to put ashore. Task force, recover survivors.", sub: 'The narrows are open. The landing is off.' },
+    debrief: {
+      lost: ['bram', "Brask's people pulled you out of the fjord, Lead. The fleet's turned for home, and the Lighthouse is still burning on its rock."],
+      all: ['varga', "You put the light out and kept every destroyer afloat, Kestrel. It wasn't enough. The landing is off, and the western group reached the old Kessel line last night."],
+      some: ['varga', "The Lighthouse is down, and Brask brought most of his destroyers home. It wasn't enough. The landing is off, and the western group reached the old Kessel line last night."],
+    },
+    hub: {
+      act: 'Act IV', tab: 'Lighthouse',
+      where: 'Skarnfjord · 0610 hours · Overcast, sea mist',
+      story: "With Northlight blind, Commander Brask's task force sails up Skarnfjord to land the 4th Marines at Skarnvik, behind the Nordmark line. Three destroyers lead two troopships up a fjord barely a mile wide. Shore batteries and torpedo boats will go for the destroyers. Kill a torpedo boat before its marker closes.",
+      objectives: [
+        'Keep the destroyers afloat',
+        'Silence the shore batteries and cliff lasers',
+        'Sink the torpedo boats',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and

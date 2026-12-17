@@ -19,6 +19,7 @@ const CAST = {
   marrick: { name: 'Capt. Joss Marrick', role: '9th Field Engineers', color: '#d79a5a', bg: ['#5c4330', '#1b1d1a'], voice: 200 },
   dustoff: { name: 'WO Ansel Pike', role: 'Pilot · Dustoff One, 4th Air Rescue', color: '#d3cbb4', bg: ['#2c444c', '#131c22'], voice: 360 },
   sand:    { name: 'Dr. Mirela Sand', role: 'Directorate weapons engineer', color: '#b9a8d0', bg: ['#3a3446', '#0e0f0d'], voice: 470 },
+  brask:   { name: 'Cdr. Teo Brask', role: 'Skarnfjord task force · RNS Halvard', color: '#8fb8c9', bg: ['#2c3a4c', '#0e0f0d'], voice: 230 },
 };
 
 // ---------------------------------------------------------------------------
@@ -541,6 +542,38 @@ const PORTRAIT_ART = {
     g.fillStyle = hair;
     g.beginPath(); g.moveTo(21.5, 29); g.quadraticCurveTo(21, 17, 32, 16.5); g.quadraticCurveTo(43, 17, 42.5, 29); g.quadraticCurveTo(40, 21, 32, 20.5); g.quadraticCurveTo(25, 21, 21.5, 29); g.fill();
     g.fillStyle = '#d8ccaa'; g.fillRect(27, 17.5, 6, 1);
+  },
+
+  // Commander Brask: a navy officer's peaked cap with a white top, a dark
+  // reefer jacket with gold buttons, a short grey beard, weathered. Calm.
+  brask(g, o) {
+    const skin = '#c49a76', shade = '#94704f';
+    PA.body(g, '#262c38', 28, 18);
+    // shirt, tie and lapels
+    g.fillStyle = '#ebe2c8'; g.beginPath(); g.moveTo(27, 46); g.lineTo(32, 58); g.lineTo(37, 46); g.closePath(); g.fill();
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.moveTo(31, 48); g.lineTo(32, 58); g.lineTo(33, 48); g.closePath(); g.fill();
+    g.fillStyle = '#323a48'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 5, 46); g.lineTo(32 + s * 3, 60); g.lineTo(32 + s * 12, 52); g.closePath(); g.fill(); }
+    // buttons and a ribbon bar
+    g.fillStyle = '#c79a2e'; for (const y of [54, 60]) { g.fillRect(24, y, 1.6, 1.6); g.fillRect(38.4, y, 1.6, 1.6); }
+    g.fillStyle = '#8e2b26'; g.fillRect(19.5, 51, 5, 1.4); g.fillStyle = '#5d8aa0'; g.fillRect(19.5, 52.4, 5, 1.4);
+    PA.neck(g, skin, shade, 27, 10);
+    g.fillStyle = '#ebe2c8'; g.fillRect(27, 43, 10, 3);
+    PA.head(g, skin, shade, 11, 12.8);
+    g.strokeStyle = shade; g.lineWidth = 0.5;
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 7.5, 29); g.lineTo(32 + s * 9.5, 30.5); g.stroke(); }
+    PA.eyes(g, o, { tilt: 0.04, brow: '#88867b', browH: 1.4, lid: shade, iris: '#38545a', y: 30.5 });
+    PA.nose(g, shade, 30.5, 1.2);
+    // a short grey beard and moustache
+    g.fillStyle = '#a09c8d';
+    g.beginPath(); g.moveTo(22, 32); g.quadraticCurveTo(22, 43, 32, 44.5); g.quadraticCurveTo(42, 43, 42, 32); g.quadraticCurveTo(39, 40, 32, 40.5); g.quadraticCurveTo(25, 40, 22, 32); g.fill();
+    g.beginPath(); g.moveTo(27, 37.6); g.quadraticCurveTo(32, 35.6, 37, 37.6); g.quadraticCurveTo(32, 37.2, 27, 37.6); g.fill();
+    PA.mouth(g, o, { y: 38.9, w: 4, lip: '#5a2116' });
+    // the peaked cap
+    g.fillStyle = '#d3cbb4'; g.beginPath(); g.ellipse(32, 18.5, 15, 5.5, 0, 0, TAU); g.fill();
+    g.fillStyle = '#1b1d1a'; g.fillRect(20, 18.5, 24, 4.5);
+    g.fillStyle = '#c79a2e'; g.beginPath(); g.ellipse(32, 20.6, 2.4, 2, 0, 0, TAU); g.fill();
+    g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(32, 23.4, 11.5, 2.4, 0, 0, Math.PI); g.fill();
+    g.fillStyle = '#c79a2e'; g.fillRect(25, 22.8, 14, 0.8);
   },
 
   // anonymous Directorate voice: gas mask

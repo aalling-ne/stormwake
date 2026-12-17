@@ -482,4 +482,26 @@ const TRACKS = {
     // the Wraith: the beat comes in, toms and a low saw
     boss: { bpm: 120, add: [CRASH, { kind: 'drum', inst: 'snare', pat: BB, gain: 0.7 }, { kind: 'drum', inst: 'tom', pat: '..........x.x.x.', gain: 0.6 }, { kind: 'stab', pat: 'X.....X.....X...', inst: 'saw', gain: 0.35 }] },
   },
+  // Lighthouse: a fleet going up a grey fjord. Low brass over a rolling timp
+  // and a bell like a buoy's; the minor key never quite resolves
+  lighthouse: {
+    bpm: 108, prog: 'Dm Bb F C Dm Bb Gm A', echo: 0.32,
+    parts: [
+      { kind: 'bass', pat: 'r...r.r.r...r.r.', len: 1.2 },
+      { kind: 'drum', inst: 'kick', pat: 'x.......x.......', gain: 0.8 },
+      { kind: 'drum', inst: 'timp', pat: 'x.....x.x.......', gain: 0.55 },
+      { kind: 'drum', inst: 'rim', pat: '....x.......x...', gain: 0.45 },
+      { kind: 'drum', inst: 'shaker', pat: H8, gain: 0.3 },
+      { kind: 'mel', inst: 'bell', gain: 0.3, on: 'x.x.', notes: 'A5:16 | .:16 | A5:16 | .:16 | A5:16 | .:16 | D6:16 | .:16' },
+      { kind: 'pad', wave: 'choir', cut: 800 },
+      { kind: 'arp', pat: '0.2.1.2.0.2.3.2.', inst: 'pluck', gain: 0.4 },
+      { kind: 'mel', inst: 'brass', gain: 0.45, on: '.xxx', notes:
+        'D5:6 E5:2 F5:4 A5:4 | F5:8 D5:8 | C5:4 F5:4 A5:6 G5:2 | E5:12 C5:4 | ' +
+        'D5:6 F5:2 A5:4 D6:4 | Bb5:8 F5:8 | G5:4 Bb5:4 D6:4 Bb5:4 | C#6:8 A5:8' },
+      { kind: 'mel', inst: 'flute', gain: 0.35, on: '..x.', notes:
+        'A5:16 | F5:16 | A5:16 | G5:16 | F5:16 | D5:16 | G5:16 | E5:16' },
+    ],
+    // the Lighthouse: snare and toms, a slow hammering stab
+    boss: { bpm: 126, add: [CRASH, { kind: 'drum', inst: 'snare', pat: BB, gain: 0.7 }, { kind: 'drum', inst: 'tom', pat: '........x.x.xx..', gain: 0.6 }, { kind: 'stab', pat: 'X.......X...X...', inst: 'brass', gain: 0.4 }] },
+  },
 };
