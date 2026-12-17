@@ -617,6 +617,25 @@ fighters making a run, boats, or marked missiles that you shoot down.
      wired up). They now carry the heavy tank's gun: two 8-damage shells every 3.6–4.6 s. In
      test runs they fire 40–44 shells over Black Archive and 7–14 over Thin Ice, Shieldwall and
      Aurora. Bot losses in those runs still came at the bosses.
+   - **Hive made more intense (Dec 2026), for hand testing:**
+     - Gyrfalcon's first two passes are attack runs (missiles, two flak shells, gun bursts, a bomb
+       stick, a fan), each warned like his tracked passes. The second comes after his command
+       orders him off, his last (the salute) after it tells him off for it. The call-off
+       conversation runs on cue (`hvRadioSeq`): each line after the last has played, then the pass.
+     - Drone carriers let their flock go 2.6 s after their marker goes up (was 4.2), and fly in faster.
+     - Diving drones' threat lines are drawn like strike lines (marching, shadowed, with a reticle on
+       the target) everywhere drones appear.
+     - The yard hold adds fighters throughout (crosses, swarms, U-turns, Sabres, kites), and its two
+       paratroop transports each drop six teams (was two), lower on the screen. Saboteurs: 18, 12 needed.
+     - The Hive's bays never close; its flocks swing out wide on their side before diving. Four
+       ground-targeting pods (two under the chin, two on pylons, none in another part's column) aim
+       them at the yard: each pod destroyed sends more of every flock at you, and with none left all
+       of it ("autonomous mode"). Launches every 12–14.5 s a bay, 4 drones (5 below half); its harass
+       flocks leave after 7–9 s. Knobs: `HV` at the top of `js/hive.js`.
+     - Boss-only runs from full armor, strong pilot, upgraded kits: the pulse kit won every time
+       (medium pilot too, 16–89 armor left); the tracker kit won 4 of 10, the losses mostly with the
+       Hive at 10–27%. The tracker's slow fire struggles with the drone swarms. Full sorties with
+       the tracker kit: 2 of 3 won.
    - **Tinker holds fire on bosses (Dec 2026):** she no longer shoots, fires her pod at or lines up on
      a boss before its fight begins, nor at Gyrfalcon on his flybys. Seekers (yours and hers) and
      the tracking guns also no longer lock onto a flying boss (the Furies, the Wraith) before its

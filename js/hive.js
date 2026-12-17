@@ -9,21 +9,24 @@
 // along miles of sidings. Drone carriers fly in and release a flock on one
 // of them (shoot the carrier down before it gets there); saboteurs creep up
 // and plant charges (kill them before the marker closes); bombers and
-// lancers come too. Gyrfalcon makes passes in his Vossberg jet: both
-// commands order their pilots not to engage, and he promises a rematch, with
-// something new to show off.
+// lancers come too. Gyrfalcon makes passes in his Vossberg jet, shooting at
+// you, until his command orders him off; his last pass is a salute, and he
+// promises a rematch, with something new to show off.
 // The main yard: the camera stops over the hump and the roundhouse, and you
 // hold it against everything they send. Then the Hive comes over it.
-// Boss: the Hive, a drone carrier airship. Four bays launch flocks, at the
-// yard or at you; two flank guns; the control core on its spine takes full
-// damage, its armored envelope very little. Below half it comes lower and
-// launches faster.
+// Boss: the Hive, a drone carrier airship. Four bays launch flocks that swing
+// out wide; four ground-targeting pods aim them at the yard, and every pod you
+// burn sends more of them after you instead (all of them, once the last is
+// gone). Two flank guns; the control core on its spine takes full damage, its
+// armored envelope very little. Below half it comes lower and launches faster.
 // ---------------------------------------------------------------------------
 
 const HV = {
   YARD0: 2300, GYR: 4750, YARD2: 7300, HOLD: 9800,
-  SAP_PLANT: 5.0, HOLD_T: 52,
-  HULL: 3900, BAY: 330, GUN: 270, Y: 290,
+  SAP_PLANT: 5.0, HOLD_T: 52, PARA: 6,
+  HULL: 3900, POD: 330, GUN: 270, Y: 290,
+  DROVER_T: 2.6,
+  LAUNCH: [12, 14.5],  // seconds between one bay's launches (four bays, in turn)     // seconds from a carrier's marker going up to its flock going
 };
 HV.GEN_END = HV.HOLD + 1500;
 const HV_STOPS = [[-1e9, [88, 84, 66]], [HV.YARD0 - 300, [82, 79, 66]], [HV.HOLD - 200, [78, 76, 66]], [1e9, [78, 76, 66]]];
@@ -146,9 +149,12 @@ function drawHvChutes(ctx, G) {
 // the plane that drops them: shoot it down first and nobody lands
 function hvParadrop(G, side) {
   if (G.state !== 'play') return;
-  const L = side < 0, y0 = rand(130, 190);
+  // (low enough that the canopies come down in view, clear of the radio panel)
+  const L = side < 0, y0 = rand(210, 280);
   const xs = L ? [-80, W + 120] : [W + 80, -120];
-  const e = spawnAir('hvraven', t => [lerp(xs[0], xs[1], t / 6), y0 + 30 * Math.sin(t)], { drops: 2, dropAt: [rand(0.3, 0.42), rand(0.55, 0.68)] });
+  // a stick of teams, one after another across the yard
+  const dropAt = Array.from({ length: HV.PARA }, (_, k) => 0.2 + k * 0.58 / (HV.PARA - 1) + rand(-0.025, 0.025));
+  const e = spawnAir('hvraven', t => [lerp(xs[0], xs[1], t / 6), y0 + 30 * Math.sin(t)], { drops: HV.PARA, dropAt });
   e.ai = hvDropAI; e.rot = L ? Math.PI / 2 : -Math.PI / 2;
   if (!G.flags.hvDrop) { G.flags.hvDrop = true; G.later(1.2, () => G.say('tinker', "Transport crossing low, Lead! Paratroopers! Get it before it's over the yard!", 'chatter')); }
 }
@@ -163,7 +169,7 @@ function hvDropAI(e, dt) {
   e.rot = headingOf(nx - e.x, ny - e.y);
   e.x = nx; e.y = ny;
   const u = e.t / 6;
-  while (e.drops > 0 && u >= e.dropAt[2 - e.drops]) {
+  while (e.drops > 0 && u >= e.dropAt[e.dropAt.length - e.drops]) {
     e.drops--;
     if (G.state === 'play' && e.x > 40 && e.x < W - 40) hvChute(G, e.x, G.rcam + H - e.y);
     else G.objectiveHit('sappers');
@@ -195,7 +201,7 @@ function spawnDrover(w = {}) {
   const x0 = clamp(t.sx + (w.off ?? rand(-110, 110)), 70, W - 70);
   const e = spawnAir('drover', () => [x0, -60], { ai: droverAI, tgt: t, vx: 0, vy: 80, rot: Math.PI, tag: 'drovers', drop: w.drop || null, side: x0 < 300 ? -1 : 1, off: x0 - t.sx });
   e.x = x0; e.y = -60;
-  e.strike = addStrike('carry', e, t, { dmg: STRIKE_KILL, dur: 4.2 / G.diff, timed: true });
+  e.strike = addStrike('carry', e, t, { dmg: STRIKE_KILL, dur: HV.DROVER_T / G.diff, timed: true });
   if (!G.flags.hvDrover) { G.flags.hvDrover = true; G.later(1.0, () => G.say('varga', "Drone carrier, Kestrel! It'll let its flock go over that building. Bring it down before it gets there!", 'chatter')); }
 }
 WAVE_TYPES.drover = (w, at) => (w.n ? Array.from({ length: w.n }) : [0]).forEach((_, i) => at(i * (w.gap || 1.6), () => spawnDrover(i ? Object.assign({}, w, { drop: null }) : w)));
@@ -210,7 +216,7 @@ function droverAI(e, dt) {
       const [tx, ty] = friendXY(e.tgt);
       e.off = approach(e.off, 0, 30, dt);
       const hx = clamp(tx + e.off, 70, W - 70), hy = Math.max(110, ty - 190);
-      const dx = hx - e.x, dy = hy - e.y, l = Math.hypot(dx, dy), sp = Math.min(190, l * 1.6 + G.scroll);
+      const dx = hx - e.x, dy = hy - e.y, l = Math.hypot(dx, dy), sp = Math.min(260, l * 2.2 + G.scroll);
       if (l > 1) { e.x += dx / l * sp * dt; e.y += dy / l * sp * dt; }
       e.rot = turnToward(e.rot, Math.PI, 2 * dt);
       if (e.strike.t >= e.strike.dur) {
@@ -229,15 +235,20 @@ function droverAI(e, dt) {
   if (e.y > -20) e.entered = true;
 }
 
-// a flock let go at (x, y): 'dive' on a building of ours, or 'harass' you
-function hvFlock(x, y, n, mode, target) {
-  const flock = { mode, target: target || null, t: 0, life: rand(9, 12) };
+// a flock let go at (x, y): 'dive' on a building of ours, or 'harass' you.
+// swing (-1 or 1): out sideways first, round in a wide arc, then in
+function hvFlock(x, y, n, mode, target, swing, life) {
+  const flock = { mode, target: target || null, t: 0, life: life || rand(9, 12) };
   for (let i = 0; i < n; i++) {
     const a = rand(0, TAU), sp = rand(60, 140);
     const e = spawnAir('mite', () => [x, y], {
       ai: miteAI, flock, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp + 40, rot: Math.PI, orb: rand(0, TAU), orbR: rand(130, 200), fireT: rand(1.5, 4), drop: null, dmg: 20,
     });
     e.x = x + rand(-12, 12); e.y = y + rand(-10, 10);
+    if (swing) {
+      e.vx = swing * rand(170, 250); e.vy = rand(-70, 10); e.rot = headingOf(e.vx, e.vy);
+      e.swing = { x: clamp(x + swing * rand(170, 240), 24, W - 24), y: clamp(y - rand(30, 110), 40, H - 220), t: rand(1.0, 1.4) };
+    }
   }
 }
 
@@ -299,18 +310,22 @@ function hiveScript() {
   wave(4150, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [170, 430] });
   wave(4450, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
 
-  // Gyrfalcon, on his way to the front: nobody is to engage
+  // Gyrfalcon, on his way to the front: he takes a shot at you, and his own
+  // command calls him off
+  // (from here the passes and the radio run on cue, each line after the
+  // last: his second pass comes once he's been told to go, his last once
+  // he's been told off for it)
   fn(HV.GYR, G => hvGyrPass(G, 0));
-  brief(HV.GYR + 60, 'varga', "Kestrel, do not engage him. Repeat, do not engage. If this yard goes, the northern army goes hungry. The yard comes first.");
-  chat(HV.GYR + 330, 'enemy', 'Falcon One, Nordheim. Your wing is waiting at the Kessel line. You will not engage the Republic pilot.');
-  chat(HV.GYR + 560, 'ace', "Nordheim, it's Kestrel. Two minutes, that's all I need—");
-  chat(HV.GYR + 760, 'enemy', 'Negative. The Kessel line, Falcon One. Now.');
-  fn(HV.GYR + 900, G => hvGyrPass(G, 1));
+  brief(HV.GYR + 480, 'varga', "Kestrel, do not chase him. Dodge him and stay on the yard. If this yard goes, the northern army goes hungry.");
+  fn(HV.GYR + 490, G => hvRadioSeq(G, [
+    ['enemy', 'Falcon One, Nordheim. Your wing is waiting at the Kessel line. You will not engage the Republic pilot.'],
+    ['ace', "Nordheim, it's Kestrel. Two minutes, that's all I need—"],
+    ['enemy', 'Negative. The Kessel line, Falcon One. Now.'],
+  ], () => hvGyrPass(G, 1)));
   wave(5300, { type: 'drover' });
   dive(5800);
   wave(6000, { type: 'drover' });
-  fn(6050, G => hvGyrPass(G, 2));
-  wave(6250, { type: 'drover' });
+  wave(6300, { type: 'drover' });
   wave(6450, { type: 'sabre', xs: [150, 300, 450] });
   wave(6800, { type: 'strike', kind: 'bomber', minY: 200, maxY: 520 });
   wave(7000, { type: 'kite', xs: [160, 440] });
@@ -333,36 +348,83 @@ function hiveScript() {
 const HIVE_OBJECTIVES = [
   { id: 'yard', label: 'Hold the Kessel yard', bonus: 500, protect: true, total: 17, need: 11, hud: 'YARD' },
   { id: 'drovers', label: 'Shoot down the drone carriers', bonus: 400, total: 14, need: 10 },
-  { id: 'sappers', label: 'Stop the saboteurs', bonus: 350, total: 10, need: 7 },
+  { id: 'sappers', label: 'Stop the saboteurs', bonus: 350, total: 18, need: 12 },
 ];
 const HIVE_ZONES = [
   [0, 'South of Kessel'], [HV.YARD0, 'The Kessel yard'], [HV.YARD2, 'The inner sidings'], [HV.HOLD - 200, 'The hump yard'],
 ];
 
 // ---------------------------------------------------------------------------
-// Gyrfalcon: three passes, in his Vossberg jet. Untouchable: nobody's
-// allowed to start this today.
+// Gyrfalcon: three passes, in his Vossberg jet, untouchable. The first two
+// are attack runs, warned like his tracked passes (the second after he's been
+// ordered off); the last, from behind, is a salute.
 // ---------------------------------------------------------------------------
 const HV_GYR_PATHS = [
-  { P0: [-80, 120], P1: [300, 330], P2: [W + 80, 60], dur: 2.0 },
-  { P0: [W + 80, 260], P1: [300, 180], P2: [-80, 300], dur: 2.2 },
+  { P0: [-80, 120], P1: [300, 330], P2: [W + 80, 60], dur: 2.0, side: 'left',
+    shots: [[0.16, 'missiles'], [0.28, 'flak'], [0.4, 'burst'], [0.52, 'stick'], [0.64, 'fan'], [0.76, 'missiles']] },
+  { P0: [W + 80, 260], P1: [300, 180], P2: [-80, 300], dur: 2.2, side: 'right',
+    shots: [[0.18, 'missiles'], [0.27, 'flak'], [0.36, 'burst'], [0.45, 'stick'], [0.54, 'fan'], [0.63, 'flak'], [0.73, 'missiles'], [0.84, 'burst']] },
   // the last: up from behind you, slow, alongside, a waggle, then away north
   { P0: [170, H + 80], P1: [230, 420], P2: [360, -80], dur: 4.2, waggle: true },
 ];
+const HV_GYR_WARN = 1.6;
 function hvGyrPass(G, i) {
   if (G.state !== 'play') return;
   if (!G.flags.hvGyrTheme) { G.flags.hvGyrTheme = true; Sfx.music('gyrfalcon', { bar: true }); }
   const P = HV_GYR_PATHS[i];
+  if (P.shots) { G.aceWarn = { P, side: P.side, t: 0, dur: HV_GYR_WARN, hvPass: i }; Sfx.warn(); }
+  else hvGyrLaunch(G, i);
+}
+function hvGyrLaunch(G, i) {
+  const P = HV_GYR_PATHS[i];
   spawnAir('ace', bezPath(P.P0, P.P1, P.P2, P.dur), {
-    ai: hvGyrAI, draw: aceDraw, dur: P.dur, shots: [], si: 0, first: false, trailT: 0, flareCD: 0, burst: 0, burstT: 0,
+    ai: hvGyrAI, draw: aceDraw, dur: P.dur, shots: [], si: 0, hvShots: P.shots || [], hsi: 0, first: false, trailT: 0, flareCD: 0, burst: 0, burstT: 0,
     rot: headingOf(P.P1[0] - P.P0[0], P.P1[1] - P.P0[1]), bank: 0, vx: 0, vy: 0, invuln: true, waggle: P.waggle, pass: i,
+    // after the second, his command tells him off, he goes, and he comes back past once more
+    onExit: i === 1 ? () => hvRadioSeq(G, [
+      ['enemy', 'Falcon One! That was a direct order!'],
+      ['ace', "Only saying goodbye, Nordheim. I'm on my way."],
+    ], () => hvGyrPass(G, 2), 0.8) : null,
   });
   Sfx.flyby();
-  if (i === 0) G.later(0.9, () => G.say('tinker', "Lead! That was Gyrfalcon! Right over the yard!", 'chatter'));
+  if (i === 0) G.later(1.4, () => G.say('tinker', "That was Gyrfalcon, Lead! He's shooting at us!", 'chatter'));
   if (i === 2) G.later(1.8, () => G.say('ace', "Kestrel. They keep us both on short leashes, don't they? Next time there won't be one. And I'll have something new to show you.", 'chatter'));
+}
+// Lines said one after another, each once the radio's free and the last has
+// played (so nothing else crowds them out), then `then`.
+function hvRadioSeq(G, lines, then, delay = 0) {
+  let i = 0, cur = null;
+  const live = () => G.state === 'play' && !G.flags.bossAt && !G.hvHoldOn;
+  const step = () => {
+    if (!live()) return;
+    const R = G.radio;
+    const busy = G.briefActive() || R.queue.length > 0 || (cur && R.cur === cur);
+    if (busy) { G.later(0.25, step); return; }
+    if (i >= lines.length) { if (then) G.later(0.8, () => { if (live()) then(); }); return; }
+    const [who, text] = lines[i++];
+    G.say(who, text, 'chatter');
+    cur = R.queue[R.queue.length - 1];
+    G.later(0.25, step);
+  };
+  G.later(delay, step);
+}
+// his attack runs: the Vossberg kit (seekers, two flak shells, gun bursts,
+// a stick of bombs, a fan)
+function hvGyrFire(e, kind) {
+  const p = Game.player;
+  if (kind === 'flak') {
+    flakShell(e.x, e.y, p.x, p.y, 300, 10);
+    flakShell(e.x, e.y, clamp(p.x + p.vx * 0.6, 40, W - 40), clamp(p.y + p.vy * 0.6, 100, H - 60), 300, 10);
+  } else if (kind === 'burst') { e.burst = 5; e.burstT = 0; }
+  else aceFire(e, kind);
 }
 function hvGyrAI(e, dt) {
   aceFlybyAI(e, dt);
+  const G = Game, p = G.player, u = e.t / e.dur;
+  while (!e.dead && e.hsi < e.hvShots.length && u >= e.hvShots[e.hsi][0]) {
+    const kind = e.hvShots[e.hsi++][1];
+    if (G.state === 'play' && p.alive && e.x > 20 && e.x < W - 20 && e.y > 30 && e.y < H - 30) hvGyrFire(e, kind);
+  }
   if (e.waggle) e.bank = Math.sin(e.t * 9) * 0.7 * Math.sin(clamp(e.t / e.dur, 0, 1) * Math.PI);
   if (e.dead && e.pass === 2) {
     const G = Game;
@@ -391,19 +453,29 @@ function hvHold(G) {
 }
 function hvHoldWaves(G) {
   const at = (t, f) => G.later(t, () => { if (G.state === 'play' && G.hvHoldOn) f(); });
+  // (the yard's attackers, with fighters coming for you the whole time)
+  at(3, () => runWave({ type: 'cross', left: true, n: 6 }));
   at(5, () => runWave({ type: 'drover', n: 2, gap: 1.8 }));
-  at(9, () => hvFlock(rand(150, 450), -30, 8, 'harass'));
+  at(8, () => hvFlock(rand(150, 450), -30, 8, 'harass'));
+  at(10, () => runWave({ type: 'sabre', xs: [150, 450] }));
   at(13, () => hvParadrop(G, -1));
   at(16, () => G.say('bram', "Lead, that roundhouse has half my spare parts in it. Just so you know.", 'chatter'));
   at(17, () => strikeWave({ kind: 'bomber', minY: 200, maxY: 560 }));
+  at(19, () => runWave({ type: 'swarm', n: 10, x: 300 }));
   at(21, () => runWave({ type: 'drover' }));
-  at(25, () => runWave({ type: 'kite', xs: [180, 420] }));
+  at(24, () => runWave({ type: 'kite', xs: [180, 420] }));
+  at(26, () => runWave({ type: 'uturn', left: true, n: 6 }));
   at(28, () => { const t = pickStrikeTarget(W / 2, 0, { kinds: ['ground'] }); if (t) hvFlock(clamp(t.sx + rand(-80, 80), 60, W - 60), -30, 7, 'dive', t); });
+  at(30, () => hvFlock(rand(150, 450), -30, 8, 'harass'));
   at(31, () => hvParadrop(G, 1));
-  at(33, () => runWave({ type: 'sabre', xs: [160, 440] }));
+  at(33, () => runWave({ type: 'sabre', xs: [150, 300, 450] }));
+  at(36, () => runWave({ type: 'cross', left: false, n: 6 }));
   at(37, () => runWave({ type: 'drover', n: 2, gap: 2.0 }));
+  at(40, () => runWave({ type: 'kite', xs: [150, 450] }));
   at(41, () => runWave({ type: 'hover', xs: [180, 420], drop: 'repair' }));
+  at(43, () => runWave({ type: 'swarm', n: 10, x: 200 }));
   at(44, () => strikeWave({ kind: 'lancer', at: ['ground'], xs: [170, 430] }));
+  at(46, () => runWave({ type: 'uturn', left: false, n: 6 }));
   at(48, () => runWave({ type: 'transport', x: 440, drop: 'ammoMain' }));
   // then a breath, and the Hive
   const end = () => {
@@ -421,19 +493,24 @@ function hvHoldWaves(G) {
 // ---------------------------------------------------------------------------
 const HV_BAYS = [[-46, -82], [46, -82], [-48, 64], [48, 64]];
 const HV_GUNS = [[-64, -8], [64, -8]];
+// the ground-targeting pods: two under its chin, two out on pylons (none of
+// them sits in the column under another part, so your rounds reach each)
+const HV_PODS = [[-36, 122], [36, 122], [-94, 34, true], [94, 34, true]];
 
 function spawnHive(G) {
   const part = (hp, ox, oy, extra) => Object.assign({ hp, max: hp, ox, oy, alive: true, flash: 0, muzzle: 0 }, extra);
   G.boss = {
     impl: HIVE, x: W / 2, y: -330, t: 0, state: 'enter', hp: HV.HULL, maxHp: HV.HULL, flash: 0,
-    bays: HV_BAYS.map(([ox, oy], i) => part(HV.BAY, ox, oy, { i, launchT: 3 + i * 2.6, door: 0, next: i % 2 ? 'harass' : 'dive' })),
+    // (the bays are armored hatches: they never close)
+    bays: HV_BAYS.map(([ox, oy], i) => ({ i, ox, oy, launchT: 3 + i * 2.6, door: 0, side: ox < 0 ? -1 : 1 })),
+    pods: HV_PODS.map(([ox, oy, pylon], i) => part(HV.POD, ox, oy, { i, pylon: !!pylon })),
     guns: HV_GUNS.map(([ox, oy]) => part(HV.GUN, ox, oy, { rot: Math.PI, fireT: rand(1.5, 2.5), k: 0 })),
     // (it flies high: you pass under it, and your rounds go up into it)
     sway: 0, coreT: 5, coreOpen: 0, ph2: false, noBump: true, dyingT: 0, y0: HV.Y,
   };
   Sfx.flyby();
 }
-const hvParts = b => [...b.bays, ...b.guns];
+const hvParts = b => [...b.pods, ...b.guns];
 
 const HIVE = {
   update(b, dt) {
@@ -465,7 +542,7 @@ const HIVE = {
       }
     }
     if (b.hp < b.maxHp * 0.5 && b.state !== 'dying' && chance(dt * 10)) smokePuff(b.x + rand(-40, 40), b.y + rand(-100, 100), rand(8, 13), { layer: 'high', vy: -40, alpha: 0.5 });
-    for (const q of b.bays) if (!q.alive && chance(dt * 6)) smokePuff(b.x + q.ox, b.y + q.oy, rand(6, 10), { layer: 'high', vy: -40, alpha: 0.5 });
+    for (const q of b.pods) if (!q.alive && chance(dt * 6)) smokePuff(b.x + q.ox, b.y + q.oy, rand(6, 10), { layer: 'high', vy: -40, alpha: 0.5 });
   },
 
   // It flies high, and your rounds climb up into it from below: a round
@@ -517,13 +594,29 @@ const HIVE = {
     if (b.flash > 0) drawSpr(ctx, SPR.hvHive, b.x, b.y, 0, 1, 0.14, 1, 'white');
     for (const q of b.bays) {
       const x = b.x + q.ox, y = b.y + q.oy;
-      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.ellipse(x, y, 11, 13, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#5a2116'; ctx.fillRect(x - 3, y - 3, 6, 6); continue; }
       drawSpr(ctx, SPR.hvBay, x, y, 0);
       // the doors slide apart as it launches
       const o = q.door * 7;
       for (const s of [-1, 1]) drawSpr(ctx, SPR.hvBayDoor, x + s * (5 + o), y, 0, 1, 1, s);
       if (q.door > 0.3) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q.door; ctx.drawImage(SPR.glowO.img, x - 9, y - 9, 18, 18); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-      if (q.flash > 0) drawSpr(ctx, SPR.hvBay, x, y, 0, 1, 0.7, 1, 'white');
+    }
+    // the targeting pods: a red eye in each, sweeping the ground
+    for (const q of b.pods) {
+      const x = b.x + q.ox, y = b.y + q.oy, s = Math.sign(q.ox);
+      if (q.pylon) {
+        // the pylon out from the envelope (a stub once the pod's gone)
+        const x0 = b.x + s * 58, x1 = q.alive ? x - s * 7 : b.x + s * 72;
+        ctx.fillStyle = '#0e0f0d'; ctx.fillRect(Math.min(x0, x1), y - 4, Math.abs(x1 - x0), 8);
+        ctx.fillStyle = '#4a4942'; ctx.fillRect(Math.min(x0, x1), y - 2, Math.abs(x1 - x0), 3);
+      }
+      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.arc(x, y, q.pylon ? 6 : 9, 0, TAU); ctx.fill(); ctx.fillStyle = '#5a2116'; ctx.fillRect(x - 2, y - 2, 4, 4); continue; }
+      drawSpr(ctx, SPR.hvPod, x, y, 0);
+      if (q.flash > 0) drawSpr(ctx, SPR.hvPod, x, y, 0, 1, 0.7, 1, 'white');
+      const ex = x + Math.sin(b.t * 2.6 + q.i * 1.7) * 3, ey = y + 6;
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8 + 0.2 * Math.sin(b.t * 9 + q.i);
+      ctx.drawImage(SPR.glowR.img, ex - 9, ey - 9, 18, 18);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = PC.redHi; ctx.fillRect(ex - 2, ey - 2, 4, 4);
     }
     for (const q of b.guns) {
       const x = b.x + q.ox, y = b.y + q.oy;
@@ -549,21 +642,24 @@ const HIVE = {
 
 function hvAttacks(b, dt) {
   const G = Game, p = G.player, diff = G.diff * (b.ph2 ? 1.25 : 1);
-  // the bays: each launches in turn, now at the yard, now at you
+  // the bays: each launches in turn, the flock swinging out wide on its side
+  // first. The pods aim them at the yard; with every pod gone, more of each
+  // flock comes for you instead, and with none left, all of it.
+  const pods = b.pods.filter(q => q.alive).length;
   for (const q of b.bays) {
-    if (!q.alive) continue;
     q.launchT -= dt;
     if (q.launchT < 0.8) q.door = Math.min(1, q.door + dt * 2.5);
     else q.door = Math.max(0, q.door - dt * 1.5);
     if (q.launchT <= 0) {
-      const x = b.x + q.ox, y = b.y + q.oy + 10;
-      const t = q.next === 'dive' ? pickStrikeTarget(x, y, { kinds: ['ground'], minY: b.y + 120, maxY: H - 60 }) : null;
-      if (t) hvFlock(x, y, b.ph2 ? 7 : 6, 'dive', t);
-      else hvFlock(x, y, b.ph2 ? 6 : 5, 'harass');
-      q.next = q.next === 'dive' ? 'harass' : 'dive';
-      q.launchT = rand(9, 11.5) / diff;
+      const x = b.x + q.ox, y = b.y + q.oy + 10, n = b.ph2 ? 5 : 4;
+      const t = pods ? pickStrikeTarget(x, y, { kinds: ['ground'], minY: b.y + 120, maxY: H - 60 }) : null;
+      const nDive = t ? Math.round(n * pods / 4 * 0.85) : 0;
+      // (its bays never close, so its flocks give up and leave sooner than a carrier's)
+      if (nDive) hvFlock(x, y, nDive, 'dive', t, q.side);
+      if (n > nDive) hvFlock(x, y, n - nDive, 'harass', null, q.side, rand(7, 9));
+      q.launchT = rand(HV.LAUNCH[0], HV.LAUNCH[1]) / diff;
       Sfx.launch();
-      if (!G.flags.hvBay) { G.flags.hvBay = true; G.later(0.8, () => G.say('sand', "Those bays are its hangars, Kestrel. Close them and it has nothing left to launch.", 'chatter')); }
+      if (!G.flags.hvBay) { G.flags.hvBay = true; G.later(0.8, () => G.say('sand', "See the pods slung under it, Kestrel? Ground-targeting sensors. They aim the drones at the yard. Burn them, and the drones hunt the only target left: you.", 'chatter')); }
     }
   }
   // the flank guns
@@ -607,11 +703,11 @@ function hvPartHit(b, q, dmg) {
   explosion(x, y, 30);
   G.reward(x, y, 1200, 180);
   HIVE.damage(b, 60);
-  if (b.bays.includes(q)) {
-    // the brood inside gets out
-    hvFlock(x, y, 3, 'harass');
-    if (b.bays.every(e => !e.alive)) G.say('varga', "Every bay's closed, Kestrel! Now finish it!", 'chatter');
-    else if (!G.flags.hvBayDown) { G.flags.hvBayDown = true; G.say('tinker', "One bay down! The drones inside came out swinging, though.", 'chatter'); }
+  if (b.pods.includes(q)) {
+    if (b.pods.every(e => !e.alive)) {
+      G.say('tinker', "That's the last pod! The drones have gone autonomous, Lead. Every one it launches is coming for you now!", 'chatter');
+      G.later(2.6, () => { if (G.boss === b && b.state === 'fight') G.say('varga', "The yard's off their scopes, Kestrel. Now it's you or that ship. Finish it.", 'chatter'); });
+    } else if (!G.flags.hvPodDown) { G.flags.hvPodDown = true; G.say('tinker', "Pod's down! Fewer of them going for the yard, Lead. More of them coming for us.", 'chatter'); }
   }
 }
 
@@ -640,6 +736,12 @@ function hiveUpdate(G, dt) {
   act4Update(G, dt);
   updateHvChutes(G, dt);
   if (G.hvHoldOn) G.hvHoldOn.t += dt;
+  // Gyrfalcon's warning runs out, and in he comes
+  const w = G.aceWarn;
+  if (w && w.hvPass !== undefined) {
+    w.t += dt;
+    if (w.t >= w.dur) { G.aceWarn = null; if (G.state === 'play' && !G.flags.bossAt) hvGyrLaunch(G, w.hvPass); }
+  }
 }
 
 function hiveJumped(G, d) {
@@ -653,7 +755,7 @@ function hiveStartBoss(G) {
   spawnHive(G);
   G.showBanner('WARNING', 'The Hive', 3.5, PC.redHi);
   G.later(1.0, () => G.say('tinker', "Lead... look up. That's not a plane. That's a ship.", 'brief'));
-  G.later(2.0, () => G.say('sand', "The Hive, Kestrel: a carrier for the drones. Its armored envelope will shrug off your rounds. Go for the bays, the guns, and the control core on its spine.", 'brief'));
+  G.later(2.0, () => G.say('sand', "The Hive, Kestrel: a carrier for the drones. Its armored envelope will shrug off your rounds. Go for its targeting pods, the guns, and the control core on its spine.", 'brief'));
   loopWaves(G, [
     { type: 'sabre', xs: [160, 440] }, { type: 'transport', x: 160, drop: 'ammoSpecial' }, { type: 'hover', xs: [170, 430], drop: 'repair' },
     { type: 'kite', xs: [200, 400] }, { type: 'transport', x: 440, drop: 'ammoMain' }, { type: 'cross', left: true, n: 5 },
@@ -666,7 +768,7 @@ function hiveBar(G) {
   const parts = hvParts(b);
   const hp = Math.max(0, b.hp) + parts.reduce((s, q) => s + (q.alive ? Math.max(0, q.hp) : 0), 0);
   const max = HV.HULL + parts.reduce((s, q) => s + q.max, 0);
-  return ['THE HIVE', hp / max, `BAYS ${b.bays.filter(q => q.alive).length}/4`];
+  return ['THE HIVE', hp / max, `PODS ${b.pods.filter(q => q.alive).length}/4`];
 }
 
 function hiveDrawGround(ctx, G) {
@@ -779,6 +881,12 @@ function drawHvBayDoorSpr(g) {
   g.beginPath(); g.rect(-4.5, -11, 9, 22); fillStroke(g, linGrad(g, -4.5, 0, 4.5, 0, ['#5c5d55', '#383a35']), '#0e0f0d', 0.6);
   g.fillStyle = '#c2577a'; g.fillRect(-1, -2, 2, 4);
 }
+function drawHvPodSpr(g) {
+  // a ground-targeting pod: a teardrop gondola, its sensor ball looking down
+  g.beginPath(); g.ellipse(0, -2, 9, 12, 0, 0, TAU); fillStroke(g, linGrad(g, -9, 0, 9, 0, ['#2b2c26', '#5c5d55', '#2b2c26']), '#0e0f0d', 1);
+  g.fillStyle = EN_RED; g.fillRect(-8, -8, 16, 2);
+  g.beginPath(); g.arc(0, 6, 6, 0, TAU); fillStroke(g, '#1b1d1a', '#0e0f0d', 0.8);
+}
 function drawHvCoreSpr(g) {
   g.beginPath(); g.arc(0, 0, 20, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 1.2);
   for (let k = 0; k < 6; k++) {
@@ -801,5 +909,6 @@ function buildHiveSprites() {
   SPR.hvHive = P(150, 322, drawHvHiveSpr);
   SPR.hvBay = P(30, 34, drawHvBaySpr);
   SPR.hvBayDoor = P(12, 26, drawHvBayDoorSpr);
+  SPR.hvPod = P(24, 30, drawHvPodSpr);
   SPR.hvCore = P(44, 44, drawHvCoreSpr);
 }

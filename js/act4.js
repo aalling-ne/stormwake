@@ -270,7 +270,13 @@ function miteAI(e, dt) {
   let tx, ty, sp = 200;
   const f = F.mode === 'dive' && F.target && friendAlive(F.target) ? F.target : null;
   if (F.mode === 'dive' && !f) F.mode = 'harass';
-  if (f) {
+  if (e.swing) {
+    // launched wide (the Hive's flocks): out to the side and round first
+    e.swing.t -= dt;
+    if (e.swing.t <= 0 || dist2(e.x, e.y, e.swing.x, e.swing.y) < 40 * 40) e.swing = null;
+  }
+  if (e.swing) { tx = e.swing.x; ty = e.swing.y; sp = 250; }
+  else if (f) {
     [tx, ty] = friendXY(f); sp = 230;
     if (dist2(e.x, e.y, tx, ty) < 18 * 18) {
       e.dead = true; explosion(e.x, e.y, 20, { ground: !f.escort });
@@ -306,17 +312,30 @@ function miteAI(e, dt) {
     if (e.fireT <= 0) { e.fireT = rand(2.6, 4.2) / G.diff; eShot(e.x, e.y + 6, aimFrom(e.x, e.y), 240, SPR.bPink, 4, 4); }
   }
 }
-// a diving mite: a thin line to whatever it's going for
+// a diving mite: marching dashes to whatever it's going for, drawn like a
+// strike's (at pixel resolution, shadowed), and a reticle on the target
 function drawMiteLines(ctx, G) {
-  ctx.fillStyle = PC.redHi;
-  for (const e of G.air) {
-    if (e.kind !== 'mite' || e.dead || e.flock.mode !== 'dive' || !friendAlive(e.flock.target)) continue;
-    const [tx, ty] = friendXY(e.flock.target), d = Math.hypot(tx - e.x, ty - e.y);
-    if (d > 420) continue;
-    ctx.globalAlpha = 0.5;
-    for (let u = 14; u < d - 10; u += 16) ctx.fillRect(e.x + (tx - e.x) * u / d - 1, e.y + (ty - e.y) * u / d - 1, 2, 2);
+  const divers = G.air.filter(e => e.kind === 'mite' && !e.dead && e.flock.mode === 'dive' && friendAlive(e.flock.target));
+  if (!divers.length) return;
+  ctx.setTransform(1, 0, 0, 1, Render.ox, Render.oy);
+  const crawl = Math.floor(G.t * 14) % 4, blink = Math.floor(G.t * 6) % 2 === 0;
+  const marked = new Set();
+  for (const e of divers) {
+    const f = e.flock.target, [fx, fy] = friendXY(f);
+    const x0 = Math.round(e.x * PX), y0 = Math.round(e.y * PX), x1 = Math.round(fx * PX), y1 = Math.round(fy * PX);
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len >= 8) {
+      const ux = (x1 - x0) / len, uy = (y1 - y0) / len;
+      for (let t = 5 + crawl; t < len - 4; t += 4) {
+        const x = Math.round(x0 + ux * t), y = Math.round(y0 + uy * t);
+        ctx.fillStyle = PC.ink; ctx.fillRect(x + 1, y + 1, 1, 1);
+        ctx.fillStyle = PC.redHi; ctx.fillRect(x, y, 1, 1);
+        if (t % 8 < 4) ctx.fillRect(x + Math.round(ux), y + Math.round(uy), 1, 1);
+      }
+    }
+    if (!marked.has(f)) { marked.add(f); reticle(ctx, x1, y1, f.escort ? 20 : 12, blink ? PC.redHi : PC.red, null); }
   }
-  ctx.globalAlpha = 1;
+  ctx.setTransform(PX, 0, 0, PX, Render.ox, Render.oy);
 }
 
 // ============================== KITE =======================================
