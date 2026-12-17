@@ -602,7 +602,8 @@ function fireRail(p, g) {
 // chase it. `ground`: a ground target. `missile`: an enemy missile.
 function buildAimList() {
   const G = Game, L = [];
-  for (const e of G.air) if (!e.dead && e.y > -10 && e.y < H && e.x > -10 && e.x < W + 10) L.push({ ref: e, x: e.x, y: e.y, seek: true });
+  // (stealth aircraft only once something shows them: your sweep, a hit, their own fire)
+  for (const e of G.air) if (!e.dead && e.y > -10 && e.y < H && e.x > -10 && e.x < W + 10 && !(e.def.stealth && !(e.reveal > 0.3))) L.push({ ref: e, x: e.x, y: e.y, seek: true });
   const b = G.bossOn ? G.boss : null;   // (nothing to lock on to before the fight begins)
   if (b && b.impl) b.impl.aims(b, L);
   else if (b && b.state !== 'dying' && b.y > -60) {

@@ -461,4 +461,25 @@ const TRACKS = {
     // the Narwhal: heavier, timpani under it and the ping coming faster
     boss: { bpm: 132, add: [CRASH, { kind: 'drum', inst: 'timp', pat: 'x.....x...x.....', gain: 0.7 }, { kind: 'drum', inst: 'sonar', pat: 'x' + rep('.', 15), gain: 0.6 }, { kind: 'stab', pat: 'X.......X.......', inst: 'brass', gain: 0.4 }] },
   },
+  // ---- 23 · Northlight: night under the aurora. B minor, hushed: a choir,
+  // glass, a plucked line, the beat held back.
+  northlight: {
+    bpm: 100, prog: 'Bm G D A Bm G Em F#', echo: 0.38,
+    parts: [
+      { kind: 'bass', pat: 'r.......r...r...', len: 1.6 },
+      { kind: 'drum', inst: 'kick', pat: 'x.........x.....', gain: 0.8 },
+      { kind: 'drum', inst: 'rim', pat: '....x.......x..x', gain: 0.5 },
+      { kind: 'drum', inst: 'shaker', pat: H8, gain: 0.4 },
+      { kind: 'drum', inst: 'wind', pat: 'x' + rep('.', 63), gain: 0.6 },
+      { kind: 'pad', wave: 'choir', cut: 900 },
+      { kind: 'arp', pat: '0..1..2..1..0.3.', inst: 'glass', gain: 0.5 },
+      { kind: 'mel', inst: 'pluck', gain: 0.5, on: '.xxx', notes:
+        'F#5:6 E5:2 D5:4 B4:4 | D5:8 B4:4 G5:4 | F#5:4 A5:4 F#5:4 D5:4 | E5:12 C#5:4 | ' +
+        'B5:6 A5:2 F#5:4 D5:4 | G5:6 F#5:2 D5:4 B4:4 | E5:4 G5:4 B5:4 G5:4 | A#5:8 F#5:8' },
+      { kind: 'mel', inst: 'flute', gain: 0.4, on: '..x.', notes:
+        'B5:16 | G5:16 | A5:16 | E5:16 | D6:16 | B5:16 | G5:16 | F#5:16' },
+    ],
+    // the Wraith: the beat comes in, toms and a low saw
+    boss: { bpm: 120, add: [CRASH, { kind: 'drum', inst: 'snare', pat: BB, gain: 0.7 }, { kind: 'drum', inst: 'tom', pat: '..........x.x.x.', gain: 0.6 }, { kind: 'stab', pat: 'X.....X.....X...', inst: 'saw', gain: 0.35 }] },
+  },
 };

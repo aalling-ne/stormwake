@@ -1128,6 +1128,12 @@ const SCENES = {
       { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Thin Ice. Get the 2nd Armored across Lake Vessa."]] },
     ],
   },
+  northlight: {
+    mission: 'northlight', title: 'Northlight',
+    shots: [
+      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Northlight. Bring down the coast radar chain."]] },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

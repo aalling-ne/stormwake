@@ -431,6 +431,8 @@ const Game = {
     drawPlayerShadow(ctx, this.player);
     // at night the ground goes dark except where something lights it
     if (this.mission.night) drawNight(ctx, this);
+    // (light in the sky over the dark ground: Northlight's aurora and radar beams)
+    if (this.mission.drawSky) this.mission.drawSky(ctx, this);
     // impact rings are a warning, so they sit above the darkness
     drawMarks(ctx);
     if (this.boss) drawBoss(ctx, this.boss);

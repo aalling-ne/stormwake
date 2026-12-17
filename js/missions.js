@@ -611,6 +611,29 @@ const MISSIONS = {
       ],
     },
   },
+  northlight: {
+    id: 'northlight', name: 'Operation Northlight', banner: 'OPERATION NORTHLIGHT', sub: 'The radar chain',
+    diff: 1, end: NL.BOSS, zones: NORTHLIGHT_ZONES, objectives: NORTHLIGHT_OBJECTIVES, night: true, nightAlpha: 0.7,
+    generate: generateNorthlight, place: placeNorthlight, script: northlightScript,
+    init: northlightInit, update: northlightUpdate, startBoss: northlightStartBoss, bar: northlightBar,
+    drawSky: northlightDrawSky, drawAir: northlightDrawAir,
+    win: { who: 'varga', text: "The Wraith is down and Northlight is dark from end to end. Good work, Kestrel. The fleet sails at dawn.", sub: 'The coast is blind. Return to base.' },
+    debrief: {
+      lost: ['bram', "A trawler fished you out of the sea off the cape, Lead. Northlight's still watching. We go again tomorrow night."],
+      all: ['varga', "Every station on the chain is dark, Kestrel, and their night fighters with it. Commander Brask's fleet sails at dawn, and nobody on that coast will see it coming."],
+      some: ['varga', "Northlight is down, near enough. A station or two may still be listening, but the fleet sails at dawn either way."],
+    },
+    hub: {
+      act: 'Act IV', tab: 'Northlight',
+      where: 'The Nordmark coast · 0130 hours · Clear, aurora',
+      story: "The Northlight radar chain watches the whole Nordmark coast. While it stands, Commander Brask's fleet can't sail into Skarnfjord unseen. Each station sweeps a beam across the sky and cues the SAMs around it, and their night fighters are built to hide from radar. Bring the chain down tonight.",
+      objectives: [
+        'Bring down the Northlight chain',
+        'Shoot down 14 night fighters',
+        'Knock out the radar-laid SAMs',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and
