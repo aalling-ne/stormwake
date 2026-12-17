@@ -68,17 +68,17 @@ const WEAPONS = {
       rate: 0.06, dmg: 4.6, heat: 1.58, cool: 18, barrels: [0], beam: true,
     },
     rail: {
-      name: 'Rail cannon', short: 'RAIL', tag: 'Punches through everything', tier: 4,
+      name: 'Rail cannon', short: 'RAIL', tag: 'Punches through everything', tier: 5,
       desc: 'An electromagnetic cannon. Each slug arrives the instant it fires and goes straight through everything in its path, aircraft, missiles and ground targets alike, all the way up the screen. Slow to cycle and hot.',
       quip: "Came off a test range in a crate marked 'do not open'. I opened it. Keep it fed and keep it cool.",
       rate: 0.28, dmg: 24, heat: 6, cool: 13, barrels: [0], rail: true,
     },
     tracker: {
       name: 'Tracking railgun', short: 'TRACKER', tag: 'Swings onto targets, hits instantly', tier: 4,
-      desc: "A railgun in a fast turret under the nose. Its targeting laser shows where it points: it swings onto the nearest target up to 40° either side, quickly but not instantly, and each slug strikes the first thing on that line the moment it fires. Slow to cycle and hits very hard. Overheats after about 15 seconds of nonstop fire.",
+      desc: "A railgun in a fast turret under the nose. Its targeting laser shows where it points: it swings onto the nearest target up to 15° either side, quickly but not instantly, and each slug strikes the first thing on that line the moment it fires. Slow to cycle and hits very hard. Overheats after about 15 seconds of nonstop fire.",
       quip: "Rail off a test rig, turret off a gunship, and a laser so you can see what she's thinking. Hold the trigger and let her pick.",
       shopQuip: "Tracker's mounted. Watch the laser: wherever it settles, the next slug goes.",
-      rate: 0.4, dmg: 25, heat: 7.5, cool: 12, barrels: [0], trk: true, track: 40 * DEG, slew: 3.0,
+      rate: 0.4, dmg: 25, heat: 7.5, cool: 12, barrels: [0], trk: true, track: 15 * DEG, slew: 3.0,
     },
   },
   main: {
@@ -1239,6 +1239,7 @@ function bossEngage() {
 // Damage every ground target within r of (x, y): full in the inner half,
 // a bit less toward the edge. bossDmg (optional) caps it on boss parts.
 function blastGround(x, y, r, dmg, bossDmg) {
+  if (Game.mission.onBlast) Game.mission.onBlast(Game, x, y, r);   // (Thin Ice: the ice breaks first, so tanks over it go through)
   for (const o of Game.ground) {
     if (o.dead || !o.active || o.sinking !== undefined || o.sy < -60 || o.sy > H + 60) continue;
     if (deckArmored(o)) continue;   // armoured deck
@@ -1253,7 +1254,6 @@ function blastGround(x, y, r, dmg, bossDmg) {
     damageGround(o, k);
   }
   if (Game.mission.airBurst) blastAir(x, y, r, dmg, bossDmg);
-  if (Game.mission.onBlast) Game.mission.onBlast(Game, x, y, r);   // (Thin Ice: bombs crack the ice)
 }
 
 // Above the clouds there's no ground to hit: on a mission marked airBurst,
@@ -1329,8 +1329,9 @@ function updateRocket(m, dt, targets) {
     m.x += Math.sin(m.rot) * step; m.y -= Math.cos(m.rot) * step; m.dist += step;
     for (const o of targets) {
       if (!hitGround(o, m.x, m.y)) continue;
-      if (o.armored) { Sfx.ping(); o.flash = 0.03; } else damageGround(o, d.dmg);
+      // (the burst first: on Thin Ice it opens the hole the target falls into)
       groundBurst(m.x, m.y, d);
+      if (o.armored) { Sfx.ping(); o.flash = 0.03; } else damageGround(o, d.dmg);
       Game.stats.hits++;
       return true;
     }
@@ -1462,6 +1463,8 @@ function napalmSplash(x, y, d, def) {
     const dd = lerp(d0, d1, (k + 0.5) / seg);
     if (!onWater(x, dd)) Terrain.decal(x, dd, def.wid + def.len / seg, decalScorch(def.wid, def.len / seg / 2 + 6));
   }
+  // (Thin Ice: the fuel burns straight through, along the strip)
+  if (G.mission.onBlast) for (let k = 0; k < 4; k++) G.mission.onBlast(G, x, groundY(lerp(d0, d1, (k + 0.5) / 4)), def.wid * 1.6);
 }
 
 function updateFires(dt) {

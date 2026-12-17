@@ -1167,7 +1167,7 @@ const SCENES = {
       {
         type: 'talk', who: 'bram', set: 'shop',
         lines: [
-          ['bram', "Dr. Sand's been in my shop every night since Vossberg, drawing on anything that holds still. A pulse laser, a rail cannon, a railgun that aims itself, things I can't pronounce."],
+          ['bram', "Dr. Sand's been in my shop every night since Vossberg, drawing on anything that holds still. A pulse laser, a railgun that aims itself, things I can't pronounce."],
           ['bram', "We've built what we can. It's all in the shop, Lead, if you've the credits."],
         ],
       },
@@ -1237,7 +1237,7 @@ const SCENES = {
       },
       {
         type: 'talk', who: 'tinker', set: 'scope',
-        lines: [['tinker', "Their armor's coming out onto the ice to meet us, Lead. Drop a bomb next to one and the lake does the rest."]],
+        lines: [['tinker', "Their armor's coming out onto the ice to meet us, Lead. Guns won't crack it, so bring bombs or rockets. Hit one of their packs and the lake takes the lot."]],
       },
       {
         type: 'talk', who: 'varga', set: 'ops', front: 'north1', pins: [[122, -22], [150, -40], [116, -57]],

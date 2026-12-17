@@ -93,7 +93,7 @@ The five acts:
 | # | Mission | What happens | New things |
 | --- | --- | --- | --- |
 | 21 | **Black Archive** (built) | Cover Dr. Sand's convoy up the valley into the Bureau's Black Archive before the prototypes inside are destroyed. Mid-mission, Harrow relays news from the south: Gyrfalcon. Boss: the *Furies*, three Aurora drone interceptors that take turns diving on the convoy. | Warded (shielded) vehicles and shield projectors; a three-body air boss. A lost Sand truck fails the mission. |
-| 22 | **Thin Ice** (built) | The 2nd Armored crosses frozen Lake Vessa. Shore batteries crack the ice ahead of it; your bombs crack it under theirs. Boss: the *Narwhal*, an under-ice boat that breaks up through the ice to fire, then dives. | Breakable ice; a boss you can only hit while it's surfaced. |
+| 22 | **Thin Ice** (built) | The 2nd Armored crosses frozen Lake Vessa. Shore batteries crack the ice ahead of it; your bombs, rockets and napalm break it under theirs (guns don't), and a pack goes under together. Boss: the *Narwhal*, an under-ice boat that breaks up through the ice to fire, then dives. | Breakable ice; a boss you can only hit while it's surfaced. |
 | 23 | **Northlight** (built) | Night under the aurora, over the Northlight radar chain that watches the coast. Its stations sweep the sky: get caught in a sweep and the SAMs fire. Stealth fighters show only when your own radar sweeps them, when they fire or when they're hit. Boss: the *Wraith*, a stealth flying wing. | Enemy radar sweeps, stealth fighters, an air boss you mostly can't see. |
 | 24 | **Lighthouse** (built) | The fleet sails into Skarnfjord to land troops behind the Nordmark line. Laser batteries on the cliffs telegraph beams at the ships and at Tinker. Boss: the *Lighthouse*, a laser tower on a rock in the narrows: its beam turns like a lighthouse's, and mirror buoys throw it back at you. It sinks both troopships before you can reach it: a win in the air and a strategic defeat. | Laser batteries; protect warships; a rotating beam. |
 | 25 | **Hive** (built) | Back in Republic territory: drone carriers strike the Kessel rail yard that feeds the northern army. Defend the yard. Gyrfalcon makes passes in his Vossberg jet; both commands order their pilots not to engage, and he promises a rematch and a new toy. Boss: the *Hive*, a drone carrier. | Drone swarms; defend fixed friendly structures. |
@@ -237,8 +237,8 @@ game now. Every act from II on brings new stock.
 | I | Double gun ¢1,500, heavy gun ¢3,500, auto-gun ¢6,500 | Scatter rockets ¢4,000, heatseekers ¢4,500 | Rocket pods ¢4,500, unguided bombs ¢5,500 | Flares ¢5,000, fire suppression ¢6,000 | ¢41,000 |
 | II | | Flak cannon ¢9,000, micro-missiles ¢12,000 | JDAM ¢10,000, MOAB ¢15,000 | | ¢46,000 |
 | III | Smart gun ¢23,000, rotary cannon ¢24,000 | Volley missiles ¢25,000 | Napalm ¢22,000 | ECM pod ¢26,000 | ¢120,000 |
-| IV | Pulse laser ¢34,000, tracking railgun ¢36,000, rail cannon ¢38,000 | Arc projector ¢42,000 | Hammerfall ¢40,000 | | ¢190,000 |
-| V | | Hunter drones ¢60,000 | EMP burst ¢55,000 | Point-defence laser ¢45,000 | ¢160,000 |
+| IV | Pulse laser ¢34,000, tracking railgun ¢36,000 | Arc projector ¢42,000 | Hammerfall ¢40,000 | | ¢152,000 |
+| V | Rail cannon ¢50,000 | Hunter drones ¢60,000 | EMP burst ¢55,000 | Point-defence laser ¢45,000 | ¢210,000 |
 
 Act III items (built):
 
@@ -253,10 +253,37 @@ hits the first thing in line instantly for 4.6 damage, about 16 pulses a second 
 a second), and overheats in about 12 seconds. A pilot who bought it before keeps it.
 
 The **tracking railgun** (Act IV, ¢36,000) is built: 25 damage, 2.5 slugs a second, overheating
-in about 15 seconds. A turret under the nose swings onto the nearest target up to 40° either side
+in about 15 seconds. A turret under the nose swings onto the nearest target up to 15° either side
 at 3 rad/s, keeping the target it's already on, and a blue targeting laser shows where it points.
 Each slug hits the first thing on that line instantly and stops there, unlike the rail cannon,
-which goes through everything but only fires straight ahead.
+which goes through everything but only fires straight ahead. Its arc is now 15° either side, and
+the **rail cannon** moved to Act V (¢50,000).
+
+**Gun measurements.** These are boss kill times relative to the rotary cannon, so higher is
+faster. The pilot was the strong test pilot on Normal, using guns only and unable to die. The
+runs covered the 12 missions from Eyrie to Aurora, the 2–3 runs per mission averaged, and the
+ratios combined as a geometric mean. Eyrie is left out because Gyrfalcon dodges anything with
+travel time: there, instant-hit guns kill him 2.8–3.8× faster than the rotary cannon.
+
+| Gun | Base | Both upgrades |
+| --- | --- | --- |
+| Double gun | 0.73 | |
+| Heavy gun | 0.77 | |
+| Rotary cannon | 1.00 | 1.00 |
+| Smart gun | 1.04 | 1.28 |
+| Pulse laser | 1.29 | 2.07 |
+| Tracking railgun (15°) | 1.34 | 1.57 |
+| Rail cannon | 1.61 | 2.22 |
+
+- **Heat sets the pace.** In a long fight every gun is held back by heat, so it averages
+  damage × barrels × cooling ÷ heat per shot. The hangar's "Firepower" line shows burst instead:
+  pulse 77 against rotary 74 on paper, but 52 against 46 sustained, and the pulse laser also
+  never misses.
+- **Upgrades that add only burst:** the rotary's *Linked belts* (more rounds, same heat each)
+  and *Pre-spun* gain nothing sustained (1.00). The pulse laser's *Coolant loop* (−30% heat)
+  is worth +43% sustained.
+- **Fast servos at 15°:** measured 1.35 against 1.34 without, so no difference. At the old 40°
+  arc the tracker measured 1.42.
 
 ### Weapon upgrades (built)
 
@@ -285,7 +312,7 @@ Built as in the tables below, except:
 | Auto-gun (¢6,500) | Wide gimbal: tracks 25° either side instead of 15°, ¢3,000 | Radar lead: aims ahead of moving targets, ¢4,500 |
 | Pulse laser (¢34,000, Act IV) | Focusing lens: +25% damage, ¢13,600 | Coolant loop: 30% less heat, ¢11,900 |
 | Rotary cannon (¢24,000) | Pre-spun: spin-up 1.0 s → 0.4 s, ¢9,600 | Linked belts: +20% rate of fire, ¢16,800 |
-| Rail cannon (¢38,000) | Capacitor bank: fires 25% faster, ¢15,000 | Overcharge: +35% damage, ¢26,000 |
+| Rail cannon (¢50,000, Act V) | Capacitor bank: fires 25% faster, ¢15,000 | Overcharge: +35% damage, ¢26,000 |
 | Smart gun (¢23,000) | Sharper seekers: rounds turn a third tighter, 32° cone, ¢9,200 | Shaped charges: +25% damage, ¢13,800 |
 | Tracking railgun (¢36,000) | Fast servos: turret swings 70% faster, ¢12,600 | Penetrator slugs: each slug goes on into a second target, ¢21,600 |
 

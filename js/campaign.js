@@ -81,11 +81,11 @@ const SHOP = [
   // Act IV
   { id: 'pulse', price: 34000, act: 4 },
   { id: 'tracker', price: 36000, act: 4 },
-  { id: 'rail', price: 38000, act: 4 },
   { id: 'hammer', price: 40000, act: 4 },
   { id: 'arc', price: 42000, act: 4 },
   // Act V
   { id: 'pdl', price: 45000, act: 5, system: true },
+  { id: 'rail', price: 50000, act: 5 },
   { id: 'emp', price: 55000, act: 5 },
   { id: 'drones', price: 60000, act: 5 },
 ];

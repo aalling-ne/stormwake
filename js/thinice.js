@@ -5,8 +5,10 @@
 // it to come at the Nordmark line from behind, with Holm's tanks leading.
 //
 // The ice: shore batteries lay shells on the column (two put a tank through
-// the ice); your bombs crack it under their armor coming the other way, and
-// anything over a hole goes through, however thick its plate. In a lull
+// the ice); your bombs, rockets and napalm break it under their armor coming
+// the other way (guns don't), and anything over a hole goes through, however
+// thick its plate. A tank going through takes the ice round it with it, so a
+// bunched pack goes down together, and tanks drive into open water ahead. In a lull
 // mid-lake Varga passes on the news from the south: Greywater has fallen.
 // Boss: the Narwhal, an under-ice boat out of the Vessa yards. Its shadow
 // moves under the ice; it breaks up through it to fire, then dives. It can
@@ -93,8 +95,16 @@ function decalIceCrack(r, seed = Math.random() * 1e9) {
   };
 }
 
+const TI_CHAIN = 40;   // the ice a tank takes with it as it goes through
+
+// is ground unit o over the hole h?
+const tiOver = (o, h) => {
+  const r = (o.def.r || 14) * 0.4, nx = (o.x - h.x) / (h.rx + r), nd = (o.d - h.d) / (h.ry + r);
+  return nx * nx + nd * nd < 1;
+};
+
 // Break the ice at (x, d): rx/ry its size. Anything of theirs over it goes
-// through. (quiet: no spray, for a wreck settling into its own hole)
+// through. (quiet: no spray, for one of ours settling into its own hole)
 function tiHole(x, d, rx, ry = rx, quiet = false) {
   const G = Game, I = G.tiIce;
   if (!I) return;
@@ -109,9 +119,22 @@ function tiHole(x, d, rx, ry = rx, quiet = false) {
   }
   for (const o of G.ground) {
     if (o.dead || !o.active || o.sinking !== undefined || o.deck || isBossPart(o) || o.def.rect || !tiOnIce(o)) continue;
-    const r = (o.def.r || 14) * 0.4, nx = (o.x - x) / (rx + r), nd = (o.d - d) / (ry + r);
-    if (nx * nx + nd * nd < 1) tiSink(o);
+    if (tiOver(o, { x, d, rx, ry })) tiSink(o);
   }
+}
+
+// a hole where we don't mind one: kept clear of the column (only cracks if
+// it's right there) and off the Narwhal
+function tiBreak(G, x, d, hr) {
+  const C = G.tiCol;
+  if (C) {
+    let near = Infinity;
+    for (const e of C.list) if (!e.dead) near = Math.min(near, Math.hypot(e.x - x, e.d - d));
+    if (near - 30 < Math.min(hr, 30)) { Terrain.decal(x, d, hr + 10, decalIceCrack(hr)); return; }
+    hr = Math.min(hr, near - 30);
+  }
+  if (G.narwhal && G.narwhal.ns !== 'wait' && G.narwhal.ns !== 'wreck' && Math.hypot(G.narwhal.x - x, G.narwhal.d - d) < hr + 40) return;
+  tiHole(x, d, hr);
 }
 
 // through the ice: it counts as a kill, and as one for the ice
@@ -125,20 +148,21 @@ function tiSink(o) {
   scorePop(o.sx, o.sy - 22, 'THROUGH THE ICE', PC.blueHi);
   for (let k = 0; k < 6; k++) FX.add({ kind: 'smoke', spr: SPR.steam, x: o.sx + rand(-10, 10), y: o.sy + rand(-10, 10), vy: -rand(10, 30), size: rand(5, 9), grow: 10, life: rand(0.8, 1.4), alpha: 0.55, ground: true, layer: 'low' });
   if (!G.flags.tiSunk) { G.flags.tiSunk = true; G.later(0.6, () => G.say('tinker', "Ha! Straight through! Do that again, Lead!", 'chatter')); }
+  // it takes the ice round it down too: the next tank over goes after it
+  const x = o.x, d = o.d;
+  G.later(0.2, () => { if (G.tiIce) tiBreak(G, x, d, TI_CHAIN); });
 }
 
-// your bombs, rockets and the like: a hole the size of the blast, unless
-// something of ours is right there (then just cracks)
+// your bombs, rockets, napalm and the like: a hole a little over half the
+// blast, never smaller than a tank and its neighbours, unless something of
+// ours is right there (then just cracks). It opens before the blast lands,
+// so a tank over it goes through rather than blowing up.
 function thinIceBlast(G, x, y, r) {
   const I = G.tiIce;
   if (!I) return;
   const d = G.rcam + H - y;
   if (!G.map.inLake(x, d, -6)) return;
-  const hr = clamp(r * 0.55, 14, 110);
-  const C = G.tiCol;
-  if (C && C.list.some(e => !e.dead && Math.hypot(e.x - x, e.d - d) < hr + 22)) { Terrain.decal(x, d, hr + 10, decalIceCrack(hr)); return; }
-  if (G.narwhal && G.narwhal.ns !== 'wait' && G.narwhal.ns !== 'wreck' && Math.hypot(G.narwhal.x - x, G.narwhal.d - d) < hr + 40) return;
-  tiHole(x, d, hr);
+  tiBreak(G, x, d, clamp(r * 0.55, 34, 110));
 }
 
 // ---------------------------------------------------------------------------
@@ -147,6 +171,9 @@ function thinIceBlast(G, x, y, r) {
 function tiDrive(o, dt) {
   if (o.sy > -30 && !o.stopped) {
     o.d -= (o.vd || 20) * dt; o.sy = groundY(o.d);
+    // straight into open water
+    const I = Game.tiIce;
+    if (I && I.holes.some(h => tiOver(o, h))) { tiSink(o); return false; }
     o.rot = turnToward(o.rot, Math.PI, 2 * dt);
     if (chance(dt * 5)) FX.add({ kind: 'smoke', x: o.sx - dirX(o.rot) * 16, y: o.sy - dirY(o.rot) * 16, size: 3, grow: 10, life: 0.8, alpha: 0.25, ground: true, layer: 'ground' });
   }
@@ -273,7 +300,7 @@ function thinIceScript() {
   fn(TI.COLUMN, G => tiSpawnColumn(G));
   wave(1150, { type: 'cross', left: true, n: 5 });
   wave(1500, { type: 'hover', xs: [170, 430], drop: 'repair' });
-  chat(1700, 'tinker', "Lead, if their tanks come out on the ice to meet the column, put a bomb in front of them. They'll swim.");
+  brief(1700, 'tinker', "Lead, if their tanks come out on the ice, guns won't crack it. A bomb or rockets will. Hit one of their packs and the whole lot goes under, and any that drive into the hole follow."); 
   wave(1950, { type: 'sabre', xs: [180, 420] });
   wave(2500, { type: 'uturn', left: false, n: 6 });
   wave(2900, { type: 'strike', kind: 'lancer', at: ['escort'], xs: [170, 430] });
@@ -325,7 +352,7 @@ function thinIceScript() {
 const THINICE_OBJECTIVES = [
   { id: 'column', label: 'Get the 2nd Armored across', bonus: 500, protect: true, total: 6, need: 4, hud: 'COLUMN' },
   { id: 'batteries', label: 'Silence the shore batteries', bonus: 400, frac: 0.7 },
-  { id: 'sunk', label: 'Send 8 of their tanks through the ice', bonus: 350, total: 8, need: 8 },
+  { id: 'sunk', label: 'Bomb 8 of their tanks through the ice', bonus: 350, total: 8, need: 8 },
 ];
 const THINICE_ZONES = [
   [0, 'The south shore'], [TI.ICE, 'Lake Vessa'], [TI.ISLES, 'The Vessa islands'], [TI.NARROWS, 'The narrows'], [TI.BOSS - 100, 'The north basin'],
@@ -752,11 +779,11 @@ function thinIceUpdate(G, dt) {
       I.sinkers.push({ spr: SPR[e.spr], x: e.x, d: e.d, rot: e.rot, t0: G.t });
     }
   }
-  // their wrecks on the ice settle into holes of their own
+  // their wrecks crack the ice they lie on (only blasts open it)
   for (const o of G.ground) {
     if (!o.dead || o.iceDone || o.iceSunk || o.gone || o.def.rect || isBossPart(o) || o.kind === 'lance') continue;
     o.iceDone = true;
-    if (tiOnIce(o)) tiHole(o.x, o.d, (o.def.r || 14) * 0.9, (o.def.r || 14) * 0.9, true);
+    if (tiOnIce(o)) Terrain.decal(o.x, o.d, (o.def.r || 14) * 2 + 10, decalIceCrack((o.def.r || 14) * 1.8));
   }
   // the island lances: about half their burns go for the column
   for (const o of G.ground) {
@@ -769,7 +796,8 @@ function thinIceUpdate(G, dt) {
   // the first of their armor on the ice
   if (!G.flags.tiPack && G.ground.some(o => o.def.update === tiDrive && !o.dead && o.sy > 60 && o.sy < 300)) {
     G.flags.tiPack = true;
-    G.say('tinker', "Tanks on the ice, coming for the column! Crack it under them, Lead!", 'chatter');
+    G.say('tinker', "Tanks on the ice, coming for the column! Bomb the middle of the pack, Lead!", 'chatter');
+    G.showNotice('THIN ICE', 'Bombs and rockets break it. Tanks over a hole go under', PC.blueHi);
   }
   const o = G.narwhal;
   if (o && !o.dead && (o.ns === 'breach' || (o.ns === 'up' && o.rise < 1))) G.hazards.push({ x: o.sx, y: o.sy, r: 90 });
