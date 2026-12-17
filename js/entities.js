@@ -756,6 +756,7 @@ function fireGround(o, dt, aim) {
         launchMissile(bx, by, o.trot);
       }
       break;
+    case 'wtank':   // the warded tank carries the heavy tank's gun
     case 'htank':
       // two heavy shells in quick succession
       if (o.burst > 0) {

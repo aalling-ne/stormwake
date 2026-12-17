@@ -86,7 +86,7 @@ function drawWard(ctx, o) {
 
 Object.assign(GROUND_TYPES, {
   // a heavy tank with its own ward
-  wtank: { spr: 'htank', turret: 'htankTurret', hp: 100, r: 17, score: 900, credits: 260, size: 26, sh: 3, turn: 1.4, wreck: 20, ward: 50, draw: drawWtankMast },
+  wtank: { spr: 'htank', turret: 'htankTurret', hp: 100, r: 17, score: 900, credits: 260, size: 26, sh: 3, turn: 1.4, wreck: 20, ml: 26, ward: 50, draw: drawWtankMast },
   // the projector: wards whatever of theirs is near it (it has none itself)
   aegis: { spr: 'aegisTruck', hp: 50, r: 14, score: 800, credits: 220, size: 22, sh: 3, wreck: 16, update: updateAegis, draw: drawAegis },
 });

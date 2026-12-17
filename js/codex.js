@@ -65,7 +65,7 @@ const CODEX_UNITS = [
     attacks: [['Cannon', 'Aimed shell, 9, while it drives in'], ['Gun laying', '2 marked shells, 50 each, at the rescue helicopter (at our units)']],
     note: 'Drives out of the woods to a firing point around Dustoff One, then shells it.' },
   { kind: 'wtank', also: [], group: 'armor', name: 'Palisade', des: 'KP-9', role: 'Warded heavy tank', hp: 100,
-    attacks: [],
+    attacks: [['Heavy cannon', '2 aimed shells in quick succession, 8 each']],
     note: 'Carries its own ward (50) that soaks up damage first and recharges after a few seconds left alone.' },
 
   // ============================== ARTILLERY ==============================

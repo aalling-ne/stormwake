@@ -613,6 +613,10 @@ fighters making a run, boats, or marked missiles that you shoot down.
      clockwise from pointing up the fjord (it used to swing back and forth mostly over the top of
      the screen). That makes it sweep your side more often. Boss runs from full armor, strong
      pilot: fully upgraded Act IV kits won 8 of 8; the same weapons without upgrades won 7 of 15.
+   - **Warded tanks now fire (Dec 2026):** they used to track you without ever shooting (no gun was
+     wired up). They now carry the heavy tank's gun: two 8-damage shells every 3.6–4.6 s. In
+     test runs they fire 40–44 shells over Black Archive and 7–14 over Thin Ice, Shieldwall and
+     Aurora. Bot losses in those runs still came at the bosses.
    - **Intelligence screen (built):** the enemy forces on file, from the hub. `CODEX_UNITS` in
      `js/codex.js` lists every regular enemy type (no bosses or boss parts) with its name,
      designation, HP and attacks; new regular enemies need an entry there, or they won't be
