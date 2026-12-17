@@ -708,8 +708,11 @@ function lighthouseDown(o) {
 // the rock, the tower's long shadow and the tower, under everything else
 function drawLighthouse(ctx, G) {
   const o = G.lhTower;
-  if (!o || o.sy < -260 || o.sy > H + 200) return;
-  const x = o.sx, y = o.sy;
+  if (!o) return;
+  // placed from the ground, not o.sy: once the wreck is dead nothing updates
+  // that, and the stump would ride up the screen as you fly on
+  const x = o.x, y = groundY(o.d);
+  if (y < -260 || y > H + 200) return;
   drawSpr(ctx, SPR.lhRock, x, y + 6, 0);
   if (o.fell) {
     drawSpr(ctx, SPR.lhStump, x, y, 0);

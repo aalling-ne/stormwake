@@ -228,6 +228,7 @@ const Game = {
   // ------------------------------------------------------------------ update
   update(dt) {
     if (this.state === 'paused' || this.state === 'idle') return;
+    this.dt = dt;   // this frame's step, for effects that spawn every frame
     this.t += dt;
     // the boss fight begins: a flying boss once it's in position, an ace once
     // he's done dropping in, a ground boss when its mission says so

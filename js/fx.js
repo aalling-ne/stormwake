@@ -12,8 +12,13 @@ const FX = {
 
   clear() { this.list.length = 0; },
 
+  // Ground-layer dressing (wakes, dust, steam) may only fill part of the
+  // list, so there's always room left for explosions and hits.
+  GROUND_SHARE: 0.65,
+
   add(p) {
     if (this.list.length >= this.MAX) return null;
+    if (p.layer === 'ground' && this.list.length >= this.MAX * this.GROUND_SHARE) return null;
     p.max = p.life;
     p.vx = p.vx || 0; p.vy = p.vy || 0;
     p.grow = p.grow || 0; p.drag = p.drag || 0;

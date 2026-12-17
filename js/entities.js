@@ -829,13 +829,16 @@ function fireGround(o, dt, aim) {
   }
 }
 
+// (as many a second at any frame rate: at 144 Hz a per-frame wake would fill
+// the effects list and leave no room for explosions)
 function wake(o, len, k) {
-  if (!chance(k * 0.7)) return;
+  // (fewer, fatter puffs than it once had: a fleet's wakes stay inside the ground budget)
+  if (!chance(k * 0.45 * (Game.dt || 1 / 60) * 60)) return;
   const bx = o.sx + dirX(o.rot) * len * 0.92, by = o.sy + dirY(o.rot) * len * 0.92;
   for (const s of [-1, 1]) {
-    FX.add({ kind: 'smoke', spr: SPR.steam, x: bx, y: by, vx: s * rand(18, 30) * k + rand(-4, 4), vy: 10, size: 3 * k + 2, grow: 7 * k, life: 2.6, alpha: 0.5, ground: true, layer: 'ground' });
+    FX.add({ kind: 'smoke', spr: SPR.steam, x: bx, y: by, vx: s * rand(18, 30) * k + rand(-4, 4), vy: 10, size: 3.6 * k + 2.4, grow: 8 * k, life: 2.6, alpha: 0.5, ground: true, layer: 'ground' });
   }
-  FX.add({ kind: 'smoke', spr: SPR.steam, x: o.sx - dirX(o.rot) * len + rand(-4, 4) * k, y: o.sy - dirY(o.rot) * len, vx: rand(-8, 8) * k, size: 3 * k + 2, grow: 5 * k + 2, life: 2.6, alpha: 0.3, ground: true, layer: 'ground' });
+  FX.add({ kind: 'smoke', spr: SPR.steam, x: o.sx - dirX(o.rot) * len + rand(-4, 4) * k, y: o.sy - dirY(o.rot) * len, vx: rand(-8, 8) * k, size: 3.6 * k + 2.4, grow: 6 * k + 2, life: 2.6, alpha: 0.3, ground: true, layer: 'ground' });
 }
 
 function updateSinking(o, dt) {
