@@ -376,7 +376,7 @@ function drawStrikeMarks(ctx) {
   for (const s of G.strikes) {
     if (!friendAlive(s.target)) continue;
     const [fx, fy] = friendXY(s.target), x = Math.round(fx * PX), y = Math.round(fy * PX);
-    const frac = s.kind === 'shell' || s.kind === 'torp' ? clamp(1 - s.t / s.dur, 0, 1) : null;
+    const frac = s.kind === 'shell' || s.kind === 'torp' || s.timed ? clamp(1 - s.t / s.dur, 0, 1) : null;
     const r = s.target.escort ? 20 : 12;
     reticle(ctx, x, y, r, blink || (frac !== null && frac < 0.35) ? PC.redHi : PC.red, frac);
     for (const src of s.group || [s.src]) {

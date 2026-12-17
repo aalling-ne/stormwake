@@ -1,0 +1,805 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Operation Hive (Act IV, mission 25): back in Republic territory after
+// Skarnfjord. The Bureau's drone carriers have been gutting the rail yards
+// behind the front, and the Kessel yard feeds the whole northern army.
+// Defend it.
+//
+// The yard: engine sheds, fuel tanks, ammunition trains and signal towers
+// along miles of sidings. Drone carriers fly in and release a flock on one
+// of them (shoot the carrier down before it gets there); saboteurs creep up
+// and plant charges (kill them before the marker closes); bombers and
+// lancers come too. Gyrfalcon makes passes in his Vossberg jet: both
+// commands order their pilots not to engage, and he promises a rematch, with
+// something new to show off.
+// The main yard: the camera stops over the hump and the roundhouse, and you
+// hold it against everything they send. Then the Hive comes over it.
+// Boss: the Hive, a drone carrier airship. Four bays launch flocks, at the
+// yard or at you; two flank guns; the control core on its spine takes full
+// damage, its armored envelope very little. Below half it comes lower and
+// launches faster.
+// ---------------------------------------------------------------------------
+
+const HV = {
+  YARD0: 2300, GYR: 4750, YARD2: 7300, HOLD: 9800,
+  SAP_PLANT: 5.0, HOLD_T: 52,
+  HULL: 2600, BAY: 220, GUN: 180, Y: 290,
+};
+HV.GEN_END = HV.HOLD + 1500;
+const HV_STOPS = [[-1e9, [88, 84, 66]], [HV.YARD0 - 300, [82, 79, 66]], [HV.HOLD - 200, [78, 76, 66]], [1e9, [78, 76, 66]]];
+// siding lots: [d0, d1, x0, x1]
+const HV_YARDS = [
+  [2300, 3200, 30, 262], [2500, 3300, 338, 570], [3500, 4400, 338, 570], [3700, 4500, 30, 262],
+  [5000, 5900, 30, 262], [5200, 6000, 338, 570], [6200, 7100, 338, 570], [6400, 7200, 30, 262],
+  [7400, 8300, 30, 262], [7400, 8400, 338, 570], [8600, 9500, 30, 262], [8600, 9500, 338, 570],
+  [HV.HOLD + 40, HV.HOLD + 900, 20, 580],
+];
+
+function generateHive(seed) {
+  const m = act3Map(seed, {
+    salt: 0x41fe2025, stops: HV_STOPS, end: HV.GEN_END,
+    noRoad: true,
+    rail: { x: 300, amp: 0, from: -200, to: HV.HOLD + 900 },
+    lots: HV_YARDS.map(([a, b, x0, x1]) => [a, b, x0, x1, 'g']),
+    fields: [[-200, HV.YARD0 - 200]],
+    craters: [[HV.YARD0, HV.HOLD, 30]],
+    trees: { step: 64, skip: [[HV.YARD0 - 100, HV.GEN_END, 0.85]] },
+  });
+  m.yards = HV_YARDS;
+  m.paintExtra = paintHiveExtra;
+  return m;
+}
+
+// the sidings: tracks up every lot; in the main yard, the hump's fan of
+// tracks and the roundhouse's turntable
+function paintHiveExtra(g, c) {
+  const { m, d0, d1, near } = c;
+  for (const [a, b, x0, x1] of m.yards) {
+    if (b < d0 - 20 || a > d1 + 20) continue;
+    for (let x = x0 + 26; x < x1 - 12; x += 46) {
+      if (Math.abs(x - 300) < 30) continue;   // the main line runs through
+      g.fillStyle = '#5c574e'; g.fillRect(x - 8, -b + 10, 16, b - a - 20);
+      g.fillStyle = '#3b2d21'; for (let d = a + 14; d < b - 10; d += 6) if (near(d, 4)) g.fillRect(x - 6, -d, 12, 3);
+      g.fillStyle = '#88867b'; g.fillRect(x - 5, -b + 10, 1.6, b - a - 20); g.fillRect(x + 3.4, -b + 10, 1.6, b - a - 20);
+    }
+  }
+  // the turntable in front of the roundhouse
+  const td = HV.HOLD + 330;
+  if (near(td, 40)) {
+    g.beginPath(); g.arc(300, -td, 34, 0, TAU); g.fillStyle = '#3b3a34'; g.fill();
+    g.strokeStyle = '#88867b'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#5c574e'; g.fillRect(296, -td - 34, 8, 68);
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// The yard: what you defend (friendlies: only marked attacks hurt them)
+// ---------------------------------------------------------------------------
+Object.assign(FRIEND_TYPES, {
+  yfuel:  { spr: 'hvFuel', hp: 100, r: 22, size: 30 },
+  yshed:  { spr: 'hvShed', hp: 100, r: 26, size: 30, wreck: 26 },
+  yammo:  { spr: 'hvAmmo', hp: 100, r: 22, size: 26, wreck: 24 },
+  ytower: { spr: 'hvTower', hp: 100, r: 15, size: 22 },
+  yround: { spr: 'hvRound', hp: 100, r: 38, size: 40, wreck: 40 },
+});
+
+// ---------------------------------------------------------------------------
+// Saboteurs: a team on foot. They make for the nearest building of ours and
+// plant a charge; the marker counts it down. Kill them first.
+// ---------------------------------------------------------------------------
+GROUND_TYPES.hsap = { spr: 'hvSappers', hp: 10, r: 11, score: 400, credits: 90, size: 16, update: updateSappers };
+
+function updateSappers(o, dt) {
+  const G = Game;
+  o.tx = o.sx; o.ty = o.sy;
+  if (o.sy < 50 || o.sy > H - 60 || G.state !== 'play') return false;
+  let f = o.goal;
+  if (!friendAlive(f)) {
+    f = o.goal = null;
+    let bd = 320 * 320;
+    for (const q of G.friends) {
+      if (!friendAlive(q) || !q.active) continue;
+      const dd = dist2(q.x, q.d, o.x, o.d);
+      if (dd < bd) { bd = dd; f = o.goal = q; }
+    }
+    if (!f) return false;
+  }
+  const dx = f.x - o.x, dd = f.d - o.d, l = Math.hypot(dx, dd);
+  if (!o.strike) {
+    if (l > f.def.r + 12) { o.x += dx / l * 26 * dt; o.d += dd / l * 26 * dt; o.rot = headingOf(dx, -dd); }
+    else {
+      o.strike = addStrike('plant', o, f, { dmg: STRIKE_KILL, dur: HV.SAP_PLANT / G.diff, timed: true });
+      if (!G.flags.hvSap) { G.flags.hvSap = true; G.later(0.3, () => G.say('tinker', "Saboteurs in the yard, Lead! They're planting charges! Get them before the timer runs out!", 'chatter')); }
+    }
+  } else if (!o.strike.done && o.strike.t >= o.strike.dur) {
+    o.strike.done = true;
+    const [x, y] = friendXY(f);
+    explosion(x, y, 40, { ground: true });
+    hurtFriend(f, STRIKE_KILL);
+    killGround(o, true);
+  }
+  return false;
+}
+
+// a team dropped in by parachute: the canopy comes down, and they're on the ground
+function hvChute(G, x, d) {
+  G.hvChutes.push({ x, d, t: 0 });
+}
+function updateHvChutes(G, dt) {
+  for (const c of G.hvChutes) {
+    c.t += dt;
+    if (c.t >= 1.8 && !c.down) {
+      c.down = true;
+      G.ground.push(makeGround('hsap', c.x, c.d, { tag: 'sappers', active: true }));
+    }
+  }
+  if (G.hvChutes.some(c => c.down)) G.hvChutes = G.hvChutes.filter(c => !c.down);
+}
+function drawHvChutes(ctx, G) {
+  for (const c of G.hvChutes) {
+    const k = c.t / 1.8, y = groundY(c.d) - 70 * (1 - k), s = 1.25 - 0.45 * k;
+    drawSpr(ctx, SPR.hvChute, c.x, y, Math.sin(c.t * 3) * 0.15, s);
+  }
+}
+
+// the plane that drops them: shoot it down first and nobody lands
+function hvParadrop(G, side) {
+  if (G.state !== 'play') return;
+  const L = side < 0, y0 = rand(130, 190);
+  const xs = L ? [-80, W + 120] : [W + 80, -120];
+  const e = spawnAir('hvraven', t => [lerp(xs[0], xs[1], t / 6), y0 + 30 * Math.sin(t)], { drops: 2, dropAt: [rand(0.3, 0.42), rand(0.55, 0.68)] });
+  e.ai = hvDropAI; e.rot = L ? Math.PI / 2 : -Math.PI / 2;
+  if (!G.flags.hvDrop) { G.flags.hvDrop = true; G.later(1.2, () => G.say('tinker', "Transport crossing low, Lead! Paratroopers! Get it before it's over the yard!", 'chatter')); }
+}
+// shot down before it dropped: those teams never land
+AIR_TYPES.hvraven = Object.assign({}, AIR_TYPES.raven, {
+  hp: 80, faceDown: false, noDrop: true,
+  onKill: e => { for (let k = 0; k < e.drops; k++) Game.objectiveHit('sappers'); },
+});
+function hvDropAI(e, dt) {
+  const G = Game;
+  const [nx, ny] = e.path(e.t);
+  e.rot = headingOf(nx - e.x, ny - e.y);
+  e.x = nx; e.y = ny;
+  const u = e.t / 6;
+  while (e.drops > 0 && u >= e.dropAt[2 - e.drops]) {
+    e.drops--;
+    if (G.state === 'play' && e.x > 40 && e.x < W - 40) hvChute(G, e.x, G.rcam + H - e.y);
+    else G.objectiveHit('sappers');
+  }
+  if (e.t > 6.2) e.dead = true;
+}
+
+// ---------------------------------------------------------------------------
+// Drone carriers: fat, slow planes with a flock in the hold. Each one marks a
+// building, flies in over it and lets the flock go; shot down first, the
+// drones go down with it.
+// ---------------------------------------------------------------------------
+AIR_TYPES.drover = {
+  spr: 'hvDrover', hp: 110, r: 26, score: 1500, credits: 280, size: 44, noFire: true, big: true, noGlow: true,
+  hull: [[0, -30], [8, -20], [12, 0], [44, 8], [44, 14], [12, 16], [10, 26], [0, 28]],
+};
+
+function spawnDrover(w = {}) {
+  const G = Game;
+  // (while the yard scrolls by, only buildings high enough to still be in
+  // view when the marker closes)
+  const t = w.target || pickStrikeTarget(W / 2, 0, { kinds: ['ground'], minY: 160, maxY: G.scroll > 10 ? 430 : H - 110 });
+  if (!t) {
+    // (it waits for the next building to come into reach)
+    if ((w.tries || 0) < 25) G.later(0.4, () => { if (G.state === 'play') spawnDrover(Object.assign({}, w, { tries: (w.tries || 0) + 1 })); });
+    else G.objectiveHit('drovers');   // nothing left in reach for it: it never comes
+    return;
+  }
+  const x0 = clamp(t.sx + (w.off ?? rand(-110, 110)), 70, W - 70);
+  const e = spawnAir('drover', () => [x0, -60], { ai: droverAI, tgt: t, vx: 0, vy: 80, rot: Math.PI, tag: 'drovers', drop: w.drop || null, side: x0 < 300 ? -1 : 1, off: x0 - t.sx });
+  e.x = x0; e.y = -60;
+  e.strike = addStrike('carry', e, t, { dmg: STRIKE_KILL, dur: 4.2 / G.diff, timed: true });
+  if (!G.flags.hvDrover) { G.flags.hvDrover = true; G.later(1.0, () => G.say('varga', "Drone carrier, Kestrel! It'll let its flock go over that building. Bring it down before it gets there!", 'chatter')); }
+}
+WAVE_TYPES.drover = (w, at) => (w.n ? Array.from({ length: w.n }) : [0]).forEach((_, i) => at(i * (w.gap || 1.6), () => spawnDrover(i ? Object.assign({}, w, { drop: null }) : w)));
+
+function droverAI(e, dt) {
+  const G = Game;
+  if (!e.released) {
+    if (!friendAlive(e.tgt)) { e.released = true; if (e.strike) e.strike.done = true; }
+    else {
+      // in over its building (keeping station as the ground moves), then
+      // the flock goes when the marker closes
+      const [tx, ty] = friendXY(e.tgt);
+      e.off = approach(e.off, 0, 30, dt);
+      const hx = clamp(tx + e.off, 70, W - 70), hy = Math.max(110, ty - 190);
+      const dx = hx - e.x, dy = hy - e.y, l = Math.hypot(dx, dy), sp = Math.min(190, l * 1.6 + G.scroll);
+      if (l > 1) { e.x += dx / l * sp * dt; e.y += dy / l * sp * dt; }
+      e.rot = turnToward(e.rot, Math.PI, 2 * dt);
+      if (e.strike.t >= e.strike.dur) {
+        e.released = true; e.strike.done = true;
+        hvFlock(e.x, e.y + 24, 6, 'dive', e.tgt);
+        Sfx.launch();
+      }
+    }
+  } else {
+    // away to its side, climbing back out
+    e.vx = approach(e.vx, e.side * 160, 120, dt); e.vy = approach(e.vy, -40, 80, dt);
+    e.x += e.vx * dt; e.y += e.vy * dt;
+    e.rot = turnToward(e.rot, headingOf(e.vx, e.vy), 2.5 * dt);
+    if (e.x < -90 || e.x > W + 90 || e.y < -90) e.dead = true;
+  }
+  if (e.y > -20) e.entered = true;
+}
+
+// a flock let go at (x, y): 'dive' on a building of ours, or 'harass' you
+function hvFlock(x, y, n, mode, target) {
+  const flock = { mode, target: target || null, t: 0, life: rand(9, 12) };
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, TAU), sp = rand(60, 140);
+    const e = spawnAir('mite', () => [x, y], {
+      ai: miteAI, flock, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp + 40, rot: Math.PI, orb: rand(0, TAU), orbR: rand(130, 200), fireT: rand(1.5, 4), drop: null, dmg: 20,
+    });
+    e.x = x + rand(-12, 12); e.y = y + rand(-10, 10);
+  }
+}
+
+// ---------------------------------------------------------------------------
+function placeHive(m, seed) {
+  const R = makeRng(seed ^ 0x41fe77);
+  const { list, add, reserve, place, finish } = groundPlacer(m);
+  const yard = (kind, x, d) => { const f = makeFriend(kind, x, d, { tag: 'yard' }); list.push(f); reserve(x, d, f.def.r + 8); return f; };
+  const sap = (x, d) => add('hsap', x, d, { tag: 'sappers' });
+
+  // --- the outer sidings
+  yard('yammo', 96, 2650); yard('ytower', 430, 2560); yard('yfuel', 200, 3000);
+  sap(140, 2900);
+  yard('yammo', 470, 3850); yard('yshed', 150, 4150);
+  sap(420, 3700);
+  // --- the middle yard (Gyrfalcon passes over it)
+  yard('yfuel', 100, 5350); yard('yammo', 470, 5600); yard('ytower', 220, 5850);
+  sap(360, 5500);
+  yard('yshed', 450, 6550); yard('yammo', 120, 6800);
+  sap(250, 6700);
+  // --- the inner sidings
+  yard('yfuel', 470, 7750); yard('yammo', 120, 8000);
+  sap(380, 7900);
+  yard('yshed', 150, 8900);
+  sap(330, 9000);
+  // --- the main yard, where you hold
+  yard('yround', 300, HV.HOLD + 400);
+  yard('yfuel', 96, HV.HOLD + 290);
+  yard('yammo', 504, HV.HOLD + 310);
+  yard('ytower', 200, HV.HOLD + 170);
+  return finish();
+}
+
+// ---------------------------------------------------------------------------
+function hiveScript() {
+  const S = [];
+  const brief = (d, who, text) => S.push({ d, say: [who, text, 'brief'] });
+  const chat = (d, who, text) => S.push({ d, say: [who, text, 'chatter'] });
+  const wave = (d, w) => S.push({ d, wave: w });
+  const fn = (d, f) => S.push({ d, fn: f });
+  const dive = (d, n = 6) => fn(d, G => { const t = pickStrikeTarget(W / 2, 0, { kinds: ['ground'], minY: 220, maxY: H - 110 }); if (t) hvFlock(clamp(t.sx + rand(-80, 80), 60, W - 60), -30, n, 'dive', t); });
+
+  S.push({ d: 0, banner: true });
+  brief(30, 'varga', "Kestrel, Varga. Welcome home. The Bureau's drone carriers have been gutting our rail yards behind the front, and the Kessel yard feeds the whole northern army. Command wants it held.");
+  brief(40, 'tinker', "Our own side of the line for once. Feels strange, Lead.");
+  wave(900, { type: 'cross', left: true, n: 5 });
+  wave(1300, { type: 'swarm', n: 8, x: 300 });
+  wave(1700, { type: 'sabre', xs: [180, 420] });
+  wave(2100, { type: 'uturn', left: false, n: 6 });
+  // the outer sidings
+  wave(2450, { type: 'drover' });
+  chat(2650, 'enemy', 'Nordheim to all carriers: the Kessel yard. Burn it.');
+  wave(2900, { type: 'kite', xs: [200, 400] });
+  dive(3150);
+  wave(3350, { type: 'strike', kind: 'bomber', minY: 200, maxY: 520 });
+  wave(3300, { type: 'drover' });
+  wave(3600, { type: 'drover' });
+  wave(3750, { type: 'hover', xs: [170, 430], drop: 'repair' });
+  wave(4150, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [170, 430] });
+  wave(4450, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
+
+  // Gyrfalcon, on his way to the front: nobody is to engage
+  fn(HV.GYR, G => hvGyrPass(G, 0));
+  brief(HV.GYR + 60, 'varga', "Kestrel, do not engage him. Repeat, do not engage. If this yard goes, the northern army goes hungry. The yard comes first.");
+  chat(HV.GYR + 330, 'enemy', 'Falcon One, Nordheim. Your wing is waiting at the Kessel line. You will not engage the Republic pilot.');
+  chat(HV.GYR + 560, 'ace', "Nordheim, it's Kestrel. Two minutes, that's all I need—");
+  chat(HV.GYR + 760, 'enemy', 'Negative. The Kessel line, Falcon One. Now.');
+  fn(HV.GYR + 900, G => hvGyrPass(G, 1));
+  wave(5300, { type: 'drover' });
+  dive(5800);
+  wave(6000, { type: 'drover' });
+  fn(6050, G => hvGyrPass(G, 2));
+  wave(6250, { type: 'drover' });
+  wave(6450, { type: 'sabre', xs: [150, 300, 450] });
+  wave(6800, { type: 'strike', kind: 'bomber', minY: 200, maxY: 520 });
+  wave(7000, { type: 'kite', xs: [160, 440] });
+
+  // the inner sidings
+  wave(7200, { type: 'drover' });
+  wave(7450, { type: 'drover' });
+  wave(7550, { type: 'hover', xs: [180, 420], drop: 'repair' });
+  dive(7900, 7);
+  wave(8100, { type: 'transport', x: 440, drop: 'credits', escorts: true });
+  wave(8350, { type: 'drover' });
+  wave(8450, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [170, 430] });
+  wave(8650, { type: 'cross', left: false, n: 6 });
+  wave(9000, { type: 'swarm', n: 8, x: 200 });
+  chat(9250, 'enemy', 'Nordheim to all carriers: the hump yard and the roundhouse. Everything you have.');
+  fn(HV.HOLD, G => hvHold(G));
+  return S.sort((a, b) => a.d - b.d);
+}
+
+const HIVE_OBJECTIVES = [
+  { id: 'yard', label: 'Hold the Kessel yard', bonus: 500, protect: true, total: 17, need: 11, hud: 'YARD' },
+  { id: 'drovers', label: 'Shoot down the drone carriers', bonus: 400, total: 14, need: 10 },
+  { id: 'sappers', label: 'Stop the saboteurs', bonus: 350, total: 10, need: 7 },
+];
+const HIVE_ZONES = [
+  [0, 'South of Kessel'], [HV.YARD0, 'The Kessel yard'], [HV.YARD2, 'The inner sidings'], [HV.HOLD - 200, 'The hump yard'],
+];
+
+// ---------------------------------------------------------------------------
+// Gyrfalcon: three passes, in his Vossberg jet. Untouchable: nobody's
+// allowed to start this today.
+// ---------------------------------------------------------------------------
+const HV_GYR_PATHS = [
+  { P0: [-80, 120], P1: [300, 330], P2: [W + 80, 60], dur: 2.0 },
+  { P0: [W + 80, 260], P1: [300, 180], P2: [-80, 300], dur: 2.2 },
+  // the last: up from behind you, slow, alongside, a waggle, then away north
+  { P0: [170, H + 80], P1: [230, 420], P2: [360, -80], dur: 4.2, waggle: true },
+];
+function hvGyrPass(G, i) {
+  if (G.state !== 'play') return;
+  if (!G.flags.hvGyrTheme) { G.flags.hvGyrTheme = true; Sfx.music('gyrfalcon', { bar: true }); }
+  const P = HV_GYR_PATHS[i];
+  spawnAir('ace', bezPath(P.P0, P.P1, P.P2, P.dur), {
+    ai: hvGyrAI, draw: aceDraw, dur: P.dur, shots: [], si: 0, first: false, trailT: 0, flareCD: 0, burst: 0, burstT: 0,
+    rot: headingOf(P.P1[0] - P.P0[0], P.P1[1] - P.P0[1]), bank: 0, vx: 0, vy: 0, invuln: true, waggle: P.waggle, pass: i,
+  });
+  Sfx.flyby();
+  if (i === 0) G.later(0.9, () => G.say('tinker', "Lead! That was Gyrfalcon! Right over the yard!", 'chatter'));
+  if (i === 2) G.later(1.8, () => G.say('ace', "Kestrel. They keep us both on short leashes, don't they? Next time there won't be one. And I'll have something new to show you.", 'chatter'));
+}
+function hvGyrAI(e, dt) {
+  aceFlybyAI(e, dt);
+  if (e.waggle) e.bank = Math.sin(e.t * 9) * 0.7 * Math.sin(clamp(e.t / e.dur, 0, 1) * Math.PI);
+  if (e.dead && e.pass === 2) {
+    const G = Game;
+    G.later(0.6, () => G.say('tinker', "Something new. Wonderful.", 'chatter'));
+    G.later(2.5, () => { if (G.state === 'play' && !G.flags.bossAt) Sfx.music('hive', { bar: true }); });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The hold: the camera stops over the main yard, and they come at it
+// ---------------------------------------------------------------------------
+function hvHold(G) {
+  if (G.hvHoldOn || G.flags.bossAt) return;
+  G.hvHoldOn = { t: 0 };
+  G.targetScroll = 0;
+  G.showBanner('HOLD THE YARD', 'Everything goes through the hump', 3.2, PC.yellow);
+  G.say('varga', "That's the hump yard, Kestrel. Every train for the northern army goes through it. They're coming at it from every side. Hold here.", 'brief');
+  // (the attack starts once Varga has finished)
+  const go = () => {
+    if (G.state !== 'play' || !G.hvHoldOn) return;
+    if (G.briefActive()) { G.later(0.3, go); return; }
+    G.hvHoldOn.t = 0;
+    hvHoldWaves(G);
+  };
+  G.later(0.5, go);
+}
+function hvHoldWaves(G) {
+  const at = (t, f) => G.later(t, () => { if (G.state === 'play' && G.hvHoldOn) f(); });
+  at(5, () => runWave({ type: 'drover', n: 2, gap: 1.8 }));
+  at(9, () => hvFlock(rand(150, 450), -30, 8, 'harass'));
+  at(13, () => hvParadrop(G, -1));
+  at(16, () => G.say('bram', "Lead, that roundhouse has half my spare parts in it. Just so you know.", 'chatter'));
+  at(17, () => strikeWave({ kind: 'bomber', minY: 200, maxY: 560 }));
+  at(21, () => runWave({ type: 'drover' }));
+  at(25, () => runWave({ type: 'kite', xs: [180, 420] }));
+  at(28, () => { const t = pickStrikeTarget(W / 2, 0, { kinds: ['ground'] }); if (t) hvFlock(clamp(t.sx + rand(-80, 80), 60, W - 60), -30, 7, 'dive', t); });
+  at(31, () => hvParadrop(G, 1));
+  at(33, () => runWave({ type: 'sabre', xs: [160, 440] }));
+  at(37, () => runWave({ type: 'drover', n: 2, gap: 2.0 }));
+  at(41, () => runWave({ type: 'hover', xs: [180, 420], drop: 'repair' }));
+  at(44, () => strikeWave({ kind: 'lancer', at: ['ground'], xs: [170, 430] }));
+  at(48, () => runWave({ type: 'transport', x: 440, drop: 'ammoMain' }));
+  // then a breath, and the Hive
+  const end = () => {
+    if (G.state !== 'play' || !G.hvHoldOn) return;
+    const busy = G.air.some(a => !a.dead && a.kind !== 'hauler' && a.y > -20) && G.hvHoldOn.t < HV.HOLD_T + 12;
+    if (busy) { G.later(0.5, end); return; }
+    G.say('enemy', 'Nordheim to Hive. Their fighters are committed over the yard. Come in and finish it.', 'chatter');
+    G.later(3.0, () => { if (G.state === 'play') { G.hvHoldOn = null; G.startBoss(); } });
+  };
+  G.later(HV.HOLD_T, end);
+}
+
+// ---------------------------------------------------------------------------
+// The Hive
+// ---------------------------------------------------------------------------
+const HV_BAYS = [[-46, -82], [46, -82], [-48, 64], [48, 64]];
+const HV_GUNS = [[-64, -8], [64, -8]];
+
+function spawnHive(G) {
+  const part = (hp, ox, oy, extra) => Object.assign({ hp, max: hp, ox, oy, alive: true, flash: 0, muzzle: 0 }, extra);
+  G.boss = {
+    impl: HIVE, x: W / 2, y: -330, t: 0, state: 'enter', hp: HV.HULL, maxHp: HV.HULL, flash: 0,
+    bays: HV_BAYS.map(([ox, oy], i) => part(HV.BAY, ox, oy, { i, launchT: 3 + i * 2.6, door: 0, next: i % 2 ? 'harass' : 'dive' })),
+    guns: HV_GUNS.map(([ox, oy]) => part(HV.GUN, ox, oy, { rot: Math.PI, fireT: rand(1.5, 2.5), k: 0 })),
+    // (it flies high: you pass under it, and your rounds go up into it)
+    sway: 0, coreT: 5, coreOpen: 0, ph2: false, noBump: true, dyingT: 0, y0: HV.Y,
+  };
+  Sfx.flyby();
+}
+const hvParts = b => [...b.bays, ...b.guns];
+
+const HIVE = {
+  update(b, dt) {
+    const G = Game, p = G.player;
+    b.t += dt; b.flash -= dt;
+    for (const q of hvParts(b)) { q.flash -= dt; q.muzzle -= dt; }
+    if (b.state === 'enter') {
+      const u = clamp(b.t / 6, 0, 1);
+      b.y = lerp(-330, b.y0, easeOutCubic(u));
+      if (u >= 1) { b.state = 'fight'; b.t = 0; }
+    } else if (b.state === 'fight') {
+      b.sway += dt * (b.ph2 ? 0.32 : 0.24);
+      b.y0 = approach(b.y0, b.ph2 ? HV.Y + 36 : HV.Y, 20, dt);
+      b.x = W / 2 + 92 * Math.sin(b.sway);
+      b.y = b.y0 + 12 * Math.sin(b.t * 0.6);
+      if (p.alive && G.state === 'play') hvAttacks(b, dt);
+    } else if (b.state === 'dying') {
+      b.dyingT -= dt;
+      b.y += 22 * dt;
+      if (chance(dt * 16)) explosion(b.x + rand(-60, 60), b.y + rand(-150, 150), rand(18, 36));
+      if (chance(dt * 10)) smokePuff(b.x + rand(-60, 60), b.y + rand(-140, 140), rand(10, 18), { layer: 'high', vy: -30, alpha: 0.6 });
+      if (b.dyingT <= 0) {
+        for (let k = 0; k < 8; k++) explosion(b.x + rand(-60, 60), b.y + rand(-140, 140), rand(36, 60));
+        explosion(b.x, b.y, 140);
+        G.whiteout = 0.6; G.shake(24);
+        G.boss = null;
+        G.onBossKilled();
+        return;
+      }
+    }
+    if (b.hp < b.maxHp * 0.5 && b.state !== 'dying' && chance(dt * 10)) smokePuff(b.x + rand(-40, 40), b.y + rand(-100, 100), rand(8, 13), { layer: 'high', vy: -40, alpha: 0.5 });
+    for (const q of b.bays) if (!q.alive && chance(dt * 6)) smokePuff(b.x + q.ox, b.y + q.oy, rand(6, 10), { layer: 'high', vy: -40, alpha: 0.5 });
+  },
+
+  // It flies high, and your rounds climb up into it from below: a round
+  // anywhere in the column under a bay, a gun or the core (and below its
+  // mount) hits the lowest of them, not the envelope in front. Only rounds
+  // with nothing above them glance off the armored envelope.
+  hit(b, x, y, dmg) {
+    if (b.state !== 'fight' && b.state !== 'enter') return false;
+    const dx = x - b.x, dy = y - b.y;
+    if ((dx * dx) / (62 * 62) + (dy * dy) / (152 * 152) >= 1 && !hvParts(b).some(q => q.alive && (dx - q.ox) ** 2 + (dy - q.oy) ** 2 < 15 * 15)) return false;
+    let best = null, by = -1e9;
+    for (const q of hvParts(b)) {
+      if (q.alive && Math.abs(dx - q.ox) < 15 && dy > q.oy - 16 && q.oy > by) { best = q; by = q.oy; }
+    }
+    const coreIn = Math.abs(dx) < 24 && dy > -10 - 26;
+    if (coreIn && -10 > by) best = null;
+    if (best) { hvPartHit(b, best, dmg); return true; }
+    // (shut, the core's iris turns most of it; venting, it's wide open)
+    if (coreIn) { this.damage(b, dmg * (b.coreOpen > 0 ? 1.5 : 0.35)); if (b.coreOpen <= 0) Sfx.ping(); return true; }
+    this.damage(b, dmg * 0.2); Sfx.ping();
+    return true;
+  },
+
+  blast(b, x, y, r, dmg) {
+    if (b.state !== 'fight') return;
+    for (const q of hvParts(b)) if (q.alive && Math.hypot(x - b.x - q.ox, y - b.y - q.oy) < r + 14) hvPartHit(b, q, dmg);
+    if (Math.hypot(x - b.x, y - b.y + 10) < r + 24) this.damage(b, dmg * (b.coreOpen > 0 ? 1.5 : 0.35));
+    else if (Math.abs(x - b.x) < 60 + r && Math.abs(y - b.y) < 150 + r) this.damage(b, dmg * 0.2);
+  },
+
+  damage(b, dmg) {
+    if (b.state !== 'fight' && b.state !== 'enter') return;
+    b.hp -= dmg; b.flash = 0.04;
+    if (!b.ph2 && b.hp < b.maxHp * 0.5) {
+      b.ph2 = true;
+      Game.say('enemy', 'Hive, cells four through nine are breached! ...Bring her down to the deck. Empty every bay.', 'chatter');
+      Game.later(1.8, () => Game.say('tinker', "It's coming down at us, Lead! And it's launching faster!", 'chatter'));
+      hvFlock(b.x, b.y + 40, 6, 'harass');
+    }
+    if (b.hp <= 0) hvDown(b);
+  },
+
+  shadow(ctx, b) {
+    drawSpr(ctx, SPR.hvHive, b.x + 60, b.y + 96, 0, 0.92, 0.3, 1, 'shadow');
+  },
+
+  draw(ctx, b) {
+    drawSpr(ctx, SPR.hvHive, b.x, b.y, 0);
+    if (b.flash > 0) drawSpr(ctx, SPR.hvHive, b.x, b.y, 0, 1, 0.14, 1, 'white');
+    for (const q of b.bays) {
+      const x = b.x + q.ox, y = b.y + q.oy;
+      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.ellipse(x, y, 11, 13, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#5a2116'; ctx.fillRect(x - 3, y - 3, 6, 6); continue; }
+      drawSpr(ctx, SPR.hvBay, x, y, 0);
+      // the doors slide apart as it launches
+      const o = q.door * 7;
+      for (const s of [-1, 1]) drawSpr(ctx, SPR.hvBayDoor, x + s * (5 + o), y, 0, 1, 1, s);
+      if (q.door > 0.3) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q.door; ctx.drawImage(SPR.glowO.img, x - 9, y - 9, 18, 18); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+      if (q.flash > 0) drawSpr(ctx, SPR.hvBay, x, y, 0, 1, 0.7, 1, 'white');
+    }
+    for (const q of b.guns) {
+      const x = b.x + q.ox, y = b.y + q.oy;
+      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fill(); continue; }
+      drawSpr(ctx, SPR.nwGun, x, y, q.rot, 0.8);
+      if (q.flash > 0) drawSpr(ctx, SPR.nwGun, x, y, q.rot, 0.8, 0.7, 1, 'white');
+      if (q.muzzle > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(SPR.glowY.img, x + dirX(q.rot) * 16 - 8, y + dirY(q.rot) * 16 - 8, 16, 16); ctx.globalCompositeOperation = 'source-over'; }
+    }
+    // the core: its iris opens to vent, glowing
+    const cx = b.x, cy = b.y - 10, k = b.coreOpen > 0 ? 1 : 0.35 + 0.2 * Math.sin(b.t * 4);
+    drawSpr(ctx, SPR.hvCore, cx, cy, b.t * 0.4);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = k; ctx.drawImage(SPR.glowO.img, cx - 18, cy - 18, 36, 36);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  },
+
+  aims(b, L) {
+    if (b.state !== 'fight' && b.state !== 'enter') return;
+    for (const q of hvParts(b)) if (q.alive) L.push({ ref: q, x: b.x + q.ox, y: b.y + q.oy, seek: true });
+    L.push({ ref: b, x: b.x, y: b.y - 10, seek: true });
+  },
+};
+
+function hvAttacks(b, dt) {
+  const G = Game, p = G.player, diff = G.diff * (b.ph2 ? 1.25 : 1);
+  // the bays: each launches in turn, now at the yard, now at you
+  for (const q of b.bays) {
+    if (!q.alive) continue;
+    q.launchT -= dt;
+    if (q.launchT < 0.8) q.door = Math.min(1, q.door + dt * 2.5);
+    else q.door = Math.max(0, q.door - dt * 1.5);
+    if (q.launchT <= 0) {
+      const x = b.x + q.ox, y = b.y + q.oy + 10;
+      const t = q.next === 'dive' ? pickStrikeTarget(x, y, { kinds: ['ground'], minY: b.y + 120, maxY: H - 60 }) : null;
+      if (t) hvFlock(x, y, b.ph2 ? 6 : 5, 'dive', t);
+      else hvFlock(x, y, b.ph2 ? 5 : 4, 'harass');
+      q.next = q.next === 'dive' ? 'harass' : 'dive';
+      q.launchT = rand(12, 15) / diff;
+      Sfx.launch();
+      if (!G.flags.hvBay) { G.flags.hvBay = true; G.later(0.8, () => G.say('sand', "Those bays are its hangars, Kestrel. Close them and it has nothing left to launch.", 'chatter')); }
+    }
+  }
+  // the flank guns
+  for (const q of b.guns) {
+    if (!q.alive) continue;
+    const x = b.x + q.ox, y = b.y + q.oy, aim = headingOf(p.x - x, p.y - y);
+    q.rot = turnToward(q.rot, aim, 2.2 * dt);
+    q.fireT -= dt;
+    if (q.fireT <= 0 && Math.abs(angleDiff(q.rot, aim)) < 0.35) {
+      q.k++; q.fireT = rand(1.8, 2.3) / diff; q.muzzle = 0.12;
+      const mx = x + dirX(q.rot) * 16, my = y + dirY(q.rot) * 16;
+      if (q.k % 4 === 0) flakShell(mx, my, p.x, p.y, 250, 9);
+      else for (const s of [-1, 1]) eShot(mx + Math.cos(q.rot) * 4 * s, my + Math.sin(q.rot) * 4 * s, q.rot, 240, SPR.bRed, 7, 5);
+      Sfx.cannon();
+    }
+  }
+  // the core vents: a slow three-armed spiral
+  b.coreOpen -= dt;
+  b.coreT -= dt;
+  if (b.coreT <= 0) {
+    b.coreT = rand(6.5, 8) / diff; b.coreOpen = 2.4; b.spin = rand(0, TAU); b.spinN = 0;
+    if (!G.flags.hvCore) { G.flags.hvCore = true; G.later(0.4, () => G.say('tinker', "The core on its back opens when it vents! Hit it then, Lead!", 'chatter')); }
+  }
+  if (b.coreOpen > 0) {
+    b.spinT = (b.spinT || 0) - dt;
+    if (b.spinT <= 0 && b.spinN < 12) {
+      b.spinT = 0.16; b.spinN++;
+      const arms = b.ph2 ? 4 : 3;
+      for (let k = 0; k < arms; k++) eShot(b.x, b.y - 10, b.spin + (k / arms) * TAU, 135, SPR.bViolet, 6, 5);
+      b.spin += 0.22;
+    }
+  }
+}
+
+function hvPartHit(b, q, dmg) {
+  const G = Game;
+  q.hp -= dmg; q.flash = 0.05;
+  if (q.hp > 0) return;
+  q.alive = false;
+  const x = b.x + q.ox, y = b.y + q.oy;
+  explosion(x, y, 30);
+  G.reward(x, y, 1200, 180);
+  HIVE.damage(b, 60);
+  if (b.bays.includes(q)) {
+    // the brood inside gets out
+    hvFlock(x, y, 3, 'harass');
+    if (b.bays.every(e => !e.alive)) G.say('varga', "Every bay's closed, Kestrel! Now finish it!", 'chatter');
+    else if (!G.flags.hvBayDown) { G.flags.hvBayDown = true; G.say('tinker', "One bay down! The drones inside came out swinging, though.", 'chatter'); }
+  }
+}
+
+function hvDown(b) {
+  const G = Game;
+  if (b.state === 'dying') return;
+  b.state = 'dying'; b.dyingT = 3.2; b.hp = 0; b.noBump = true;
+  G.eBullets.length = 0;
+  for (const e of G.air) if (e.kind === 'mite' && !e.dead) { e.dead = true; explosion(e.x, e.y, 12); }
+  G.reward(b.x, b.y, 24000, 3400);
+  G.objectiveHit('boss');
+  G.stats.airKills++;
+  G.say('enemy', 'Hive is going down! Gas cells are— all hands, abandon—', 'chatter');
+}
+
+// ---------------------------------------------------------------------------
+// Mission hooks
+// ---------------------------------------------------------------------------
+function hiveInit(G) {
+  G.hvChutes = []; G.hvHoldOn = null; G.ace = null;
+  act4Init(G);
+  wingInit(G);
+}
+
+function hiveUpdate(G, dt) {
+  act4Update(G, dt);
+  updateHvChutes(G, dt);
+  if (G.hvHoldOn) G.hvHoldOn.t += dt;
+}
+
+function hiveJumped(G, d) {
+  G.hvHoldOn = null; G.hvChutes = [];
+  // past the hold: straight to the Hive
+  if (d > HV.HOLD + 50) { G.targetScroll = 0; G.later(0.5, () => { if (G.state === 'play' && !G.flags.bossAt) G.startBoss(); }); }
+}
+
+function hiveStartBoss(G) {
+  G.targetScroll = 0;
+  spawnHive(G);
+  G.showBanner('WARNING', 'The Hive', 3.5, PC.redHi);
+  G.later(1.0, () => G.say('tinker', "Lead... look up. That's not a plane. That's a ship.", 'brief'));
+  G.later(2.0, () => G.say('sand', "The Hive, Kestrel: a carrier for the drones. Its armored envelope will shrug off your rounds. Go for the bays, the guns, and the control core on its spine.", 'brief'));
+  loopWaves(G, [
+    { type: 'sabre', xs: [160, 440] }, { type: 'transport', x: 160, drop: 'ammoSpecial' }, { type: 'hover', xs: [170, 430], drop: 'repair' },
+    { type: 'kite', xs: [200, 400] }, { type: 'transport', x: 440, drop: 'ammoMain' }, { type: 'cross', left: true, n: 5 },
+  ], 13, () => G.boss && G.boss.impl === HIVE && G.boss.state !== 'dying', 18);
+}
+
+function hiveBar(G) {
+  const b = G.boss;
+  if (!b || b.impl !== HIVE || b.state === 'dying') return null;
+  const parts = hvParts(b);
+  const hp = Math.max(0, b.hp) + parts.reduce((s, q) => s + (q.alive ? Math.max(0, q.hp) : 0), 0);
+  const max = HV.HULL + parts.reduce((s, q) => s + q.max, 0);
+  return ['THE HIVE', hp / max, `BAYS ${b.bays.filter(q => q.alive).length}/4`];
+}
+
+function hiveDrawGround(ctx, G) {
+  drawHvChutes(ctx, G);
+}
+function hiveDrawAir(ctx, G) {
+  act4DrawAir(ctx, G);
+}
+
+// --- art ----------------------------------------------------------------------
+function drawHvFuelSpr(g) {
+  // two fuel tanks on a concrete pad, a catwalk between them
+  g.fillStyle = '#5c5d55'; g.fillRect(-26, -16, 52, 32);
+  for (const x of [-12, 12]) {
+    g.beginPath(); g.arc(x, 0, 12, 0, TAU); fillStroke(g, linGrad(g, x - 12, -12, x + 12, 12, ['#b5b6ae', '#717068']), '#0e0f0d', 1);
+    g.strokeStyle = 'rgba(14,15,13,0.4)'; g.lineWidth = 0.8; g.beginPath(); g.arc(x, 0, 8, 0, TAU); g.stroke();
+    g.fillStyle = REP.id; g.fillRect(x - 3, -1, 6, 2);
+  }
+  g.fillStyle = '#383a35'; g.fillRect(-2, -2, 4, 4);
+}
+function drawHvShedSpr(g) {
+  // an engine shed: a long roof over three tracks, smoke vents along the ridge
+  g.beginPath(); g.rect(-23, -34, 46, 68); fillStroke(g, linGrad(g, -23, 0, 23, 0, ['#4a3b2c', '#6b5640', '#4a3b2c']), '#0e0f0d', 1);
+  g.fillStyle = 'rgba(14,15,13,0.3)'; for (let y = -30; y < 34; y += 6) g.fillRect(-23, y, 46, 1);
+  g.fillStyle = '#2b2c26'; for (const y of [-22, -6, 10, 26]) g.fillRect(-4, y - 3, 8, 6);
+  g.fillStyle = '#1b1d1a'; for (const x of [-15, 0, 15]) g.fillRect(x - 5, 32, 10, 3);
+  g.fillStyle = REP.id; g.fillRect(-23, -36, 46, 2);
+}
+function drawHvAmmoSpr(g) {
+  // three boxcars of shells on a siding, yellow ammunition stripes
+  for (const y of [-30, 0, 30]) {
+    g.beginPath(); g.roundRect(-8, y - 13, 16, 26, 2); fillStroke(g, linGrad(g, -8, 0, 8, 0, [REP.hull, REP.mid, REP.hull]), '#0e0f0d', 0.8);
+    g.fillStyle = REP.id; g.fillRect(-8, y - 2, 16, 2.4);
+    g.fillStyle = '#88867b'; g.fillRect(-1, y - 14, 2, 2);
+  }
+}
+function drawHvTowerSpr(g) {
+  // a water tower: the tank on four legs, seen from above
+  for (const [x, y] of [[-10, -10], [10, -10], [-10, 10], [10, 10]]) { g.fillStyle = '#383a35'; g.fillRect(x - 1.5, y - 1.5, 3, 3); }
+  g.beginPath(); g.arc(0, 0, 11, 0, TAU); fillStroke(g, linGrad(g, -11, -11, 11, 11, ['#88867b', '#4a4942']), '#0e0f0d', 1);
+  g.beginPath(); g.arc(0, 0, 4, 0, TAU); fillStroke(g, '#5c5d55', '#0e0f0d', 0.6);
+  g.fillStyle = REP.id; g.fillRect(-2, 6, 4, 2);
+}
+function drawHvRoundSpr(g) {
+  // the roundhouse: a half ring of stalls facing the turntable (south)
+  g.save();
+  g.beginPath(); g.arc(0, 30, 56, Math.PI, TAU); g.arc(0, 30, 26, TAU, Math.PI, true); g.closePath();
+  fillStroke(g, linGrad(g, 0, -26, 0, 30, ['#6b5640', '#4a3b2c']), '#0e0f0d', 1.2);
+  g.strokeStyle = 'rgba(14,15,13,0.5)'; g.lineWidth = 1;
+  for (let k = 0; k <= 10; k++) { const a = Math.PI + (k / 10) * Math.PI; g.beginPath(); g.moveTo(Math.cos(a) * 26, 30 + Math.sin(a) * 26); g.lineTo(Math.cos(a) * 56, 30 + Math.sin(a) * 56); g.stroke(); }
+  g.fillStyle = '#2b2c26'; for (let k = 0; k < 10; k++) { const a = Math.PI + ((k + 0.5) / 10) * Math.PI; g.fillRect(Math.cos(a) * 41 - 2, 30 + Math.sin(a) * 41 - 2, 4, 4); }
+  g.fillStyle = REP.id; g.fillRect(-20, -24, 40, 2);
+  g.restore();
+}
+function drawHvSappersSpr(g) {
+  // three men on foot in field grey, one carrying the charge
+  for (const [x, y] of [[0, -5], [-5, 4], [5, 4]]) {
+    g.beginPath(); g.arc(x, y, 2.6, 0, TAU); fillStroke(g, '#5c5d55', '#0e0f0d', 0.6);
+    g.fillStyle = '#383a35'; g.beginPath(); g.arc(x, y - 0.6, 1.5, 0, TAU); g.fill();
+    g.fillStyle = EN_RED; g.fillRect(x - 2.6, y + 0.4, 1.4, 1.2);
+  }
+  g.fillStyle = '#a3421f'; g.fillRect(-1.6, -9.5, 3.2, 3);
+}
+function drawHvChuteSpr(g) {
+  g.beginPath(); g.ellipse(0, -6, 12, 7, 0, Math.PI, TAU); fillStroke(g, '#a09c8d', '#383a35', 0.8);
+  g.strokeStyle = '#383a35'; g.lineWidth = 0.5;
+  for (const x of [-11, -4, 4, 11]) { g.beginPath(); g.moveTo(x, -6); g.lineTo(0, 7); g.stroke(); }
+  g.beginPath(); g.arc(0, 8, 2.4, 0, TAU); fillStroke(g, '#5c5d55', '#0e0f0d', 0.6);
+}
+function drawHvDroverSpr(g) {
+  // a fat-bodied carrier, high wing, the drone hatch under the belly (red)
+  const metal = linGrad(g, 0, -10, 0, 20, ['#5d5c55', '#2b2c26']);
+  both(s => { polyS(g, [[10, -2], [44, 6], [44, 13], [10, 12]], s); fillStroke(g, metal, '#0e0f0d', 0.9); polyS(g, [[38, 6], [44, 6], [44, 13], [38, 12.6]], s); g.fillStyle = EN_RED; g.fill(); });
+  both(s => { g.beginPath(); g.ellipse(s * 24, 3, 4, 7, 0, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 0.6); });
+  symPath(g, [[0, -30], [8, -22], [12, -4], [12, 18], [8, 26], [0, 28]]);
+  fillStroke(g, linGrad(g, -12, 0, 12, 0, ['#383a35', '#717068', '#383a35']), '#0e0f0d', 1);
+  g.beginPath(); g.roundRect(-6, -2, 12, 18, 3); fillStroke(g, '#2b2c26', '#0e0f0d', 0.7);
+  g.fillStyle = '#c2577a'; for (const y of [2, 8, 14]) g.fillRect(-3, y, 6, 2);
+  canopy(g, 0, -20, 3, 4, ['#8fb8c9', '#2c444c']);
+  both(s => { polyS(g, [[4, 22], [14, 30], [4, 30]], s); fillStroke(g, '#383a35', '#0e0f0d', 0.6); });
+}
+function drawHvHiveSpr(g) {
+  // the Hive from above: a long rigid airship, nose down the screen, its
+  // envelope in armored panels, red bands, fins at the tail (top)
+  symPath(g, [[0, -158], [22, -148], [44, -118], [58, -70], [62, -10], [60, 50], [52, 100], [36, 136], [16, 154], [0, 158]]);
+  fillStroke(g, linGrad(g, -62, 0, 62, 0, ['#232521', '#4a4942', '#717068', '#4a4942', '#232521']), '#0e0f0d', 1.4);
+  // armored panels
+  g.strokeStyle = 'rgba(14,15,13,0.45)'; g.lineWidth = 1;
+  for (let y = -130; y < 150; y += 22) { const w = 60 * Math.sqrt(Math.max(0, 1 - (y / 160) ** 2)); g.beginPath(); g.moveTo(-w, y); g.lineTo(w, y); g.stroke(); }
+  for (const x of [-34, 0, 34]) { g.beginPath(); g.moveTo(x, -140 + Math.abs(x) * 0.8); g.lineTo(x, 140 - Math.abs(x) * 0.8); g.stroke(); }
+  // the spine walkway and its honeycomb plating round the core
+  g.fillStyle = '#383a35'; g.fillRect(-5, -150, 10, 290);
+  g.fillStyle = 'rgba(194,87,122,0.25)';
+  for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU; g.beginPath(); g.arc(Math.cos(a) * 30, -10 + Math.sin(a) * 30, 8, 0, TAU); g.fill(); }
+  // red bands
+  g.fillStyle = EN_RED; for (const y of [-112, 118]) { const w = 60 * Math.sqrt(Math.max(0, 1 - (y / 160) ** 2)); g.fillRect(-w, y, w * 2, 4); }
+  // tail fins (up the screen) and engine pods
+  both(s => {
+    polyS(g, [[30, -128], [66, -150], [62, -138], [36, -112]], s); fillStroke(g, '#383a35', '#0e0f0d', 0.9);
+    g.beginPath(); g.ellipse(s * 66, 26, 8, 16, 0, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 0.9);
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.ellipse(s * 66, 26, 6, 3, 0, 0, TAU); g.fill();
+  });
+}
+function drawHvBaySpr(g) {
+  g.beginPath(); g.roundRect(-13, -15, 26, 30, 4); fillStroke(g, '#2b2c26', '#0e0f0d', 1);
+  g.fillStyle = '#1b1d1a'; g.fillRect(-9, -11, 18, 22);
+  g.fillStyle = EN_RED; g.fillRect(-13, 13, 26, 2);
+}
+function drawHvBayDoorSpr(g) {
+  g.beginPath(); g.rect(-4.5, -11, 9, 22); fillStroke(g, linGrad(g, -4.5, 0, 4.5, 0, ['#5c5d55', '#383a35']), '#0e0f0d', 0.6);
+  g.fillStyle = '#c2577a'; g.fillRect(-1, -2, 2, 4);
+}
+function drawHvCoreSpr(g) {
+  g.beginPath(); g.arc(0, 0, 20, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 1.2);
+  for (let k = 0; k < 6; k++) {
+    g.save(); g.rotate((k / 6) * TAU);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(-7, -17); g.lineTo(7, -17); g.closePath(); fillStroke(g, '#5c5d55', '#0e0f0d', 0.6);
+    g.restore();
+  }
+  g.beginPath(); g.arc(0, 0, 6, 0, TAU); fillStroke(g, '#c2577a', '#0e0f0d', 0.8);
+}
+function buildHiveSprites() {
+  const P = (w, h, fn) => new PSprite(w, h, fn);
+  SPR.hvFuel = P(56, 36, drawHvFuelSpr);
+  SPR.hvShed = P(50, 76, drawHvShedSpr);
+  SPR.hvAmmo = P(20, 92, drawHvAmmoSpr);
+  SPR.hvTower = P(28, 28, drawHvTowerSpr);
+  SPR.hvRound = P(120, 100, drawHvRoundSpr);
+  SPR.hvSappers = P(16, 22, drawHvSappersSpr);
+  SPR.hvChute = P(28, 24, drawHvChuteSpr);
+  SPR.hvDrover = P(92, 62, drawHvDroverSpr);
+  SPR.hvHive = P(150, 322, drawHvHiveSpr);
+  SPR.hvBay = P(30, 34, drawHvBaySpr);
+  SPR.hvBayDoor = P(12, 26, drawHvBayDoorSpr);
+  SPR.hvCore = P(44, 44, drawHvCoreSpr);
+}

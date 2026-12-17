@@ -658,6 +658,30 @@ const MISSIONS = {
       ],
     },
   },
+  hive: {
+    id: 'hive', name: 'Operation Hive', banner: 'OPERATION HIVE', sub: 'The Kessel yard',
+    diff: 1, end: HV.HOLD, zones: HIVE_ZONES, objectives: HIVE_OBJECTIVES,
+    generate: generateHive, place: placeHive, script: hiveScript,
+    init: hiveInit, update: hiveUpdate, jumped: hiveJumped, startBoss: hiveStartBoss, bar: hiveBar,
+    drawGround: hiveDrawGround, drawAir: hiveDrawAir,
+    lostLines: { ground: [['varga', "We've lost part of the yard, Kestrel. Keep them off the rest of it."], ['bram', "There goes another one. That's months of supply, Lead!"], ['tinker', "They got through to the yard, Lead!"]] },
+    win: { who: 'varga', text: "The Hive is down and the yard is still standing. Good work, Kestrel. The trains will run north tonight.", sub: 'The Kessel yard holds.' },
+    debrief: {
+      lost: ['bram', "They pulled you out of the sidings, Lead. The yard's still burning. We'll get you back up there."],
+      all: ['varga', "Every shed and tank in that yard is still standing, Kestrel. The northern army eats tonight. And now we know what's been carrying their drones."],
+      some: ['varga', "The yard took damage, but the hump and the roundhouse came through. The trains will run. And now we know what's been carrying their drones."],
+    },
+    hub: {
+      act: 'Act IV', tab: 'Hive',
+      where: 'The Kessel yard · 1340 hours · Clear, haze',
+      story: "Back on our side of the line. The Bureau's drone carriers have been gutting the Republic's rail yards behind the front, and the Kessel yard feeds the whole northern army. Hold it. Shoot down the drone carriers before they release their flocks, and kill saboteurs before their charges go off.",
+      objectives: [
+        'Hold the Kessel yard',
+        'Shoot down the drone carriers',
+        'Stop the saboteurs',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and

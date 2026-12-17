@@ -504,4 +504,26 @@ const TRACKS = {
     // the Lighthouse: snare and toms, a slow hammering stab
     boss: { bpm: 126, add: [CRASH, { kind: 'drum', inst: 'snare', pat: BB, gain: 0.7 }, { kind: 'drum', inst: 'tom', pat: '........x.x.xx..', gain: 0.6 }, { kind: 'stab', pat: 'X.......X...X...', inst: 'brass', gain: 0.4 }] },
   },
+  // Hive: home ground, a rail yard under attack. Clanking iron, a steady
+  // marching pulse, a determined saw line over it.
+  hive: {
+    bpm: 122, prog: 'Em C G D Em C Am B', echo: 0.2,
+    parts: [
+      { kind: 'bass', pat: 'r.r.r.rrr.r.r.ro', len: 0.8 },
+      { kind: 'drum', inst: 'kick', pat: 'x...x...x...x...', gain: 0.85 },
+      { kind: 'drum', inst: 'snare', pat: BB, gain: 0.6 },
+      { kind: 'drum', inst: 'clank', pat: '..x...x...x..xx.', gain: 0.45 },
+      { kind: 'drum', inst: 'hat', pat: H8, gain: 0.5 },
+      { kind: 'pad', cut: 1100 },
+      { kind: 'arp', pat: '0.1.2.1.0.1.2.3.', inst: 'pluck', gain: 0.35 },
+      { kind: 'mel', inst: 'saw', gain: 0.5, on: '.xxx', notes:
+        'E5:4 G5:4 B5:6 A5:2 | G5:8 E5:8 | D5:4 G5:4 B5:4 D6:4 | A5:12 F#5:4 | ' +
+        'E5:4 G5:4 B5:4 E6:4 | C6:8 G5:8 | A5:4 C6:4 E6:6 D6:2 | D#6:8 B5:8' },
+      { kind: 'mel', inst: 'brass', gain: 0.4, oct: -12, on: '..x.', notes:
+        'B4:16 | G4:16 | B4:16 | A4:16 | B4:16 | G4:16 | A4:16 | F#4:16' },
+    ],
+    // the Hive: a choir and glass over the march, toms rolling under it
+    boss: { bpm: 132, add: [CRASH, { kind: 'pad', wave: 'choir', cut: 900 }, { kind: 'drum', inst: 'tom', pat: '....x.x.....xxx.', gain: 0.6 },
+      { kind: 'mel', inst: 'glass', gain: 0.3, on: 'x.x.', notes: 'E6:16 | .:16 | G6:16 | .:16 | E6:16 | .:16 | F#6:16 | .:16' }] },
+  },
 };

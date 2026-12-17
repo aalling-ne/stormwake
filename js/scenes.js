@@ -1140,6 +1140,12 @@ const SCENES = {
       { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Lighthouse. Cover the fleet up Skarnfjord."]] },
     ],
   },
+  hive: {
+    mission: 'hive', title: 'Hive',
+    shots: [
+      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Hive. Hold the Kessel yard."]] },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------
