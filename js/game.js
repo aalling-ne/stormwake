@@ -39,6 +39,7 @@ const Game = {
     this.aimList = [];
     this.pBullets = []; this.eBullets = []; this.air = []; this.pickups = [];
     this.pMissiles = []; this.bombs = []; this.beams = []; this.pOrd = []; this.zaps = []; this.fires = []; this.marks = [];
+    this.orbs = []; this.scythes = []; this.airStrikes = [];
     this.empT = 0; this.empFlash = 0;
     this.player = makePlayer(this.loadout);
     this.smokers = []; this.timers = []; this.heldWaves = [];
@@ -270,8 +271,8 @@ const Game = {
     if (this.boss) updateBoss(this.boss, dt);
     updatePlayerBullets(dt);
     // missiles and bombs do half damage to bosses (weapons.js, onBoss)
-    viaRack('main', () => updatePlayerMissiles(dt));
-    viaRack('special', () => { updateOrdnance(dt); updateBombs(dt); updateFires(dt); });
+    viaRack('main', () => { updatePlayerMissiles(dt); updateOrbs(dt); });
+    viaRack('special', () => { updateOrdnance(dt); updateBombs(dt); updateFires(dt); updateScythes(dt); updateAirStrikes(dt); });
     updateBeams(dt);
     updateEnemyBullets(dt);
     updateMarks(dt);
@@ -372,6 +373,7 @@ const Game = {
       if (hit) {
         hitSpark(bl.x, bl.y);
         if (!bl.wing) { Sfx.hit(); this.stats.hits++; }
+        if (bl.burst) { airburstAt(bl.x, bl.y, bl, hit); P[i] = P[P.length - 1]; P.pop(); continue; }
         // an AP shell carries on through its first target (armor stops it)
         if (bl.pierce > 0 && !hit.armored) { bl.pierce--; (bl.skip || (bl.skip = new Set())).add(hit); continue; }
         P[i] = P[P.length - 1]; P.pop();
@@ -425,6 +427,7 @@ const Game = {
     for (const o of this.ground) if (o.active) drawGround(ctx, o);
     if (this.mission.drawGround) this.mission.drawGround(ctx, this);
     drawFires(ctx);
+    drawScythes(ctx);
     FX.draw(ctx, 'low');
     drawPickups(ctx);
     drawBombs(ctx);
@@ -433,6 +436,7 @@ const Game = {
     if (this.boss) drawBossShadow(ctx, this.boss);
     drawWingShadow(ctx);
     drawPlayerShadow(ctx, this.player);
+    drawAirStrikeShadows(ctx);
     // at night the ground goes dark except where something lights it
     if (this.mission.night) drawNight(ctx, this);
     // (light in the sky over the dark ground: Northlight's aurora and radar beams)
@@ -446,11 +450,13 @@ const Game = {
     drawPlayerBullets(ctx);
     drawOrdnance(ctx);
     drawPlayerMissiles(ctx);
+    drawOrbs(ctx);
     drawBeams(ctx);
     drawWing(ctx);
     drawDrones(ctx);
     drawPlayer(ctx, this.player);
     drawEnemyBullets(ctx);
+    drawAirStrikes(ctx);
     FX.draw(ctx, 'high');
     drawAimMarks(ctx);
     drawStrikeMarks(ctx);

@@ -237,8 +237,29 @@ game now. Every act from II on brings new stock.
 | I | Double gun ¢1,500, heavy gun ¢3,500, auto-gun ¢6,500 | Scatter rockets ¢4,000, heatseekers ¢4,500 | Rocket pods ¢4,500, unguided bombs ¢5,500 | Flares ¢5,000, fire suppression ¢6,000 | ¢41,000 |
 | II | | Flak cannon ¢9,000, micro-missiles ¢12,000 | JDAM ¢10,000, MOAB ¢15,000 | | ¢46,000 |
 | III | Smart gun ¢23,000, rotary cannon ¢24,000 | Volley missiles ¢25,000 | Napalm ¢22,000 | ECM pod ¢26,000 | ¢120,000 |
-| IV | Pulse laser ¢34,000, tracking railgun ¢36,000 | Arc projector ¢42,000 | Hammerfall ¢40,000 | | ¢152,000 |
-| V | Rail cannon ¢50,000 | Hunter drones ¢60,000 | EMP burst ¢55,000 | Point-defence laser ¢45,000 | ¢210,000 |
+| IV | Pulse laser ¢34,000, tracking railgun ¢36,000 | Splitter missiles ¢38,000, arc projector ¢42,000 | Scythe beam ¢39,000, Hammerfall ¢40,000 | | ¢229,000 |
+| V | Rail cannon ¢50,000, airburst cannon ¢52,000 | Plasma projector ¢58,000, hunter drones ¢60,000 | EMP burst ¢55,000, air strike ¢56,000 | Point-defence laser ¢45,000 | ¢376,000 |
+
+Energy against not, by act (Dec 2026): Act IV has the pulse laser, tracking railgun, arc
+projector and scythe beam (energy) and the splitter missiles and Hammerfall (not); Act V has the
+rail cannon, plasma projector and EMP (energy) and the airburst cannon, hunter drones and air
+strike (not). The energy main and special weapons recharge (arc, plasma, scythe).
+
+Late-war weapons added Dec 2026, measured with the strong test pilot on Normal, fully upgraded
+kits, in Act IV missions:
+- **Airburst cannon (Act V gun):** boss kills about as fast as the upgraded pulse laser (Aurora
+  67–89 s against 64–76, Hive 65–69 against 61–65), faster on the Aegis (79–90 against 89–102).
+  Shells burst early on escorts and missiles near a boss, so its first version (11 damage) was
+  25–40% slower on bosses; 14 damage and a burst that reaches boss parts fixed that.
+- **Splitter missiles (Act IV main):** with a weak gun (to see the main weapon on its own) it
+  kills about as many aircraft as the volley missiles and fewer than the arc projector, which
+  recharges. Its seekers kill a 44-armor kite each. The first version's seekers flew off the
+  top once their target died; they now turn round for targets behind them.
+- **Plasma projector (Act V main):** with a weak gun, second only to the arc projector, and it
+  won Hive and Northlight where the drones, splitters and volley missiles lost.
+- **Scythe beam (Act IV special):** 8 ground kills a Black Archive sortie against Hammerfall's 10.
+- **Air strike (Act V special):** clears every ground target on screen. Its first boss damage
+  (12 a bomb) cut the Aegis fight by a quarter; now 5 a bomb.
 
 Act III items (built):
 
@@ -319,6 +340,7 @@ Built as in the tables below, except:
 | Rail cannon (¢50,000, Act V) | Capacitor bank: fires 25% faster, ¢15,000 | Overcharge: +35% damage, ¢26,000 |
 | Smart gun (¢23,000) | Sharper seekers: rounds turn a third tighter, 32° cone, ¢9,200 | Shaped charges: +25% damage, ¢13,800 |
 | Tracking railgun (¢36,000) | Secondary capacitor: double taps, +10% fire rate, ¢12,600 (replaced Fast servos, which did nothing at 15°) | Penetrator slugs: each slug goes on into a second target, ¢21,600 |
+| Airburst cannon (¢52,000, Act V) | Fragmentation sleeves: bursts reach 40% farther, ¢18,000 | Heavy charges: +25% damage, ¢30,000 |
 
 **Main weapons**
 
@@ -331,6 +353,8 @@ Built as in the tables below, except:
 | Micro-missiles (¢12,000) | Deep magazine: 42 → 56, ¢4,800 | Triple pods: three at a time, ¢7,200 |
 | Arc projector (¢42,000) | Extra jumps: up to 6, ¢16,800 | Fast capacitors: a charge every 2 s instead of 3, ¢25,200 |
 | Hunter drones (¢60,000) | Endurance: 16 s → 24 s, ¢24,000 | Third drone, ¢42,000 |
+| Splitter missiles (¢38,000, Act IV) | Six-way heads: six seekers instead of five, ¢16,000 | Dense warheads: +25% damage, ¢19,000 |
+| Plasma projector (¢58,000, Act V) | Fourth cell: 4 charges, ¢24,000 | Dense plasma: 30% bigger and hotter, ¢32,000 |
 
 **Special weapons**
 
@@ -344,6 +368,8 @@ Built as in the tables below, except:
 | Napalm (¢22,000) | Sticky gel: burns 6 s instead of 4, ¢8,800 | Extra canisters, ¢13,200 |
 | Hammerfall (¢40,000) | Bigger canisters: 12 bomblets instead of 8, ¢20,000 | Fifth canister, ¢28,000 |
 | EMP burst (¢55,000) | Long pulse: guns silenced 6 s instead of 3.5, ¢22,000 | Fourth burst, ¢38,500 |
+| Scythe beam (¢39,000, Act IV) | Return stroke: sweeps back along the line, ¢20,000 | Charge coupler: a charge every 5 s instead of 7, ¢15,000 |
+| Air strike (¢56,000, Act V) | Standing order: 3 calls, ¢32,000 | Heavy payload: +30% damage and radius, ¢22,000 |
 
 **Systems**
 
@@ -656,6 +682,10 @@ fighters making a run, boats, or marked missiles that you shoot down.
      pilot (pulse kit) lost 6 of 6 (two at 4–5% left); the old fight won 1–3 of 4 for the same
      pilot. Full sorties: strong won 1 of 3, arriving with 81–132 armor. First things to ease:
      `AUR.DIS[0]` (phase-one discharges), then `AUR.SURGE.EVERY`, then the fences' `ARC.DMG`.
+     **Eased after the hand test:** hull 3000; the guns (`AUR.GUN_EVERY`), discharges and surges
+     come half as often. The lance and the bar are unchanged. Boss-only from full armor: strong
+     pulse kit 3 of 3 (19–90 armor left, 75–94 s), medium pulse kit 2 of 2, strong tracker kit
+     2 of 2 (9 and 36 left, about 2 minutes).
    - **Prototype played straight (Dec 2026):** the briefing and radio no longer wink at the twist
      ("a quiet day", "home for supper"). The substation is now guarded by the *Ulmen battery*,
      a small boss fight: two lance towers and four flak guns (520 armor in all) that power a shield

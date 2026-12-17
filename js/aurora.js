@@ -25,14 +25,15 @@ const AU = { BOSS: 10400, PAD: 6440 };
 AU.RING_D = AU.BOSS + 405;     // the ring's centre sits at about y 475 once the ground stops
 AU.GEN_END = AU.BOSS + 1700;
 const AUR = {
-  R: 250, HULL: 5400, GUN: 380, CTR: 850,   // (hull 6300 until missiles stopped hitting it: it is a ground target)
+  R: 250, HULL: 3000, GUN: 380, CTR: 850,   // (hull 6300, then 5400: eased Dec 2026 with the small attacks halved)
   P2: 0.66, P3: 0.33,
   W: [0.34, 0.46, 0.6],         // how fast it runs round the ring, by phase (rad/s)
   LANCE: { AIM: 1.25, LOCK: 0.32, FIRE: 1.8, HW: 9, TURN: 1.0, DMG: 10, EVERY: [2.8, 3.6, 2.2] },
   BAR: { CHARGE: 1.6, LIVE: 5.0, OFF: 2.8, HW: 7, DMG: 10 },
   NODES: 12, NODE_R: 280,       // the discharge nodes round the outside of the rail
-  DIS: [5.5, 3.4, 2.0], DIS_N: [3, 5, 7],   // the discharges: how often, and from how many nodes, by phase
-  SURGE: { EVERY: [0, 9, 6], W: 1.1, SPAN: 0.34, DMG: 16 },   // surges along the rail, from the second phase
+  DIS: [11, 6.8, 4.0], DIS_N: [3, 5, 7],    // the discharges: how often, and from how many nodes, by phase
+  SURGE: { EVERY: [0, 18, 12], W: 1.1, SPAN: 0.34, DMG: 16 },  // surges along the rail, from the second phase
+  GUN_EVERY: [2.7, 3.4],        // the carriage guns' rate (flak every 4th round)
   RELAY: 0.02,                  // charge lost per relay cut
 };
 
@@ -643,7 +644,7 @@ function auAttacks(b, dt) {
     q.rot = turnToward(q.rot, aim, 2.2 * dt);
     q.fireT -= dt;
     if (q.fireT <= 0 && Math.abs(angleDiff(q.rot, aim)) < 0.35) {
-      q.k++; q.fireT = rand(1.35, 1.7) / diff; q.muzzle = 0.12;
+      q.k++; q.fireT = rand(AUR.GUN_EVERY[0], AUR.GUN_EVERY[1]) / diff; q.muzzle = 0.12;
       const mx = gx + dirX(q.rot) * 16, my = gy + dirY(q.rot) * 16;
       if (q.k % 4 === 0) flakShell(mx, my, p.x, p.y, 250, 9);
       else for (const s of [-1, 1]) eShot(mx + Math.cos(q.rot) * 4 * s, my + Math.sin(q.rot) * 4 * s, q.rot, 240, SPR.bRed, 7, 5);
@@ -1041,7 +1042,8 @@ function auroraStartBoss(G) {
   G.targetScroll = 0;
   spawnAurora(G);
   G.showBanner('WARNING', 'Aurora Mk0', 3.5, PC.redHi);
-  G.later(0.3, () => G.say('sand', "That's the Aurora Mk0. It runs the whole ring, so it can fire from any side. Save your missiles: it's on rails, not in the air.", 'brief'));
+  G.later(0.3, () => G.say('sand', "That's the Aurora Mk0. It runs the whole ring, so it can fire from any side.", 'brief'));
+  
   G.engageWhen(() => G.boss && G.boss.impl === AURORA && G.boss.state === 'fight');
   loopWaves(G, [
     { type: 'sabre', xs: [160, 440] }, { type: 'swarm', n: 6, x: 300 }, { type: 'hover', xs: [170, 430], drop: 'repair' },

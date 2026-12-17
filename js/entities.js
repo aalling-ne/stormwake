@@ -355,6 +355,11 @@ function updatePlayerBullets(dt) {
     const b = L[i];
     if (b.seek) steerSmartRound(b, dt);
     b.x += b.vx * dt; b.y += b.vy * dt;
+    // an airburst shell going past something close enough bursts there
+    if (b.burst && airburstFuse(b)) {
+      if (airburstAt(b.x, b.y, b, null)) Game.stats.hits++;
+      L[i] = L[L.length - 1]; L.pop(); continue;
+    }
     if (b.y < -30 || b.x < -20 || b.x > W + 20) { L[i] = L[L.length - 1]; L.pop(); }
   }
 }

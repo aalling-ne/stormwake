@@ -135,6 +135,67 @@ function vEmpPod(g, x, y) {
   g.fillStyle = '#ebe2c8'; g.fillRect(x - 0.6, y - 5.4, 1.2, 1.2);
 }
 
+// the splitter's carrier: a fat body with a petalled nose
+function vSplitter(g, x, y, s = 1) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  both(k => { polyS(g, [[k * 2.6, 6], [k * 5.6, 11], [k * 5.6, 12.5], [k * 2, 11.5]]); fillStroke(g, '#5c5d55', '#1b1d1a', 0.4); });
+  g.beginPath(); g.roundRect(-2.8, -11, 5.6, 23, 2.6); fillStroke(g, linGrad(g, -2.8, 0, 2.8, 0, ['#88867b', '#d3cbb4', '#88867b']), '#383a35', 0.5);
+  g.strokeStyle = '#5c5d55'; g.lineWidth = 0.5;
+  for (const dx of [-1.2, 0, 1.2]) { g.beginPath(); g.moveTo(dx, -10.6); g.lineTo(dx * 1.3, -5.5); g.stroke(); }
+  g.fillStyle = '#e3c24e'; g.fillRect(-2.8, -4.6, 5.6, 1.3);
+  g.fillStyle = '#383a35'; g.fillRect(-2.8, 5, 5.6, 1);
+  g.restore();
+}
+// the plasma projector's containment pods
+function vPlasmaPod(g, x, y) {
+  g.beginPath(); g.roundRect(x - 3.2, y - 7.5, 6.4, 15, 2.8); fillStroke(g, '#383a35', '#1b1d1a', 0.5);
+  g.beginPath(); g.ellipse(x, y - 2.5, 2, 3.6, 0, 0, TAU); fillStroke(g, '#9a7aa6', '#2c2030', 0.4);
+  g.fillStyle = '#ebe2c8'; g.fillRect(x - 0.6, y - 4, 1.2, 1.6);
+  g.fillStyle = '#c2577a'; for (const dy of [3, 5]) g.fillRect(x - 3.2, y + dy, 6.4, 0.9);
+}
+// the scythe's emitter: a long lens bar under the belly
+function vScytheEmitter(g, x, y) {
+  g.beginPath(); g.roundRect(x - 2.6, y - 9, 5.2, 18, 1.6); fillStroke(g, '#383a35', '#1b1d1a', 0.5);
+  g.beginPath(); g.roundRect(x - 1.4, y - 7.5, 2.8, 11, 1.2); fillStroke(g, '#e08236', '#5a2116', 0.4);
+  g.fillStyle = '#fff6d6'; g.fillRect(x - 0.5, y - 7, 1, 9);
+  g.fillStyle = '#5c5d55'; g.fillRect(x - 2.6, y + 5, 5.2, 1.2);
+}
+// the air strike's beacon: a slim pod with a whip aerial and a red strobe
+function vBeaconPod(g, x, y) {
+  g.beginPath(); g.roundRect(x - 1.8, y - 7, 3.6, 14, 1.6); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
+  g.fillStyle = '#b8483a'; g.fillRect(x - 1.1, y - 6.6, 2.2, 2);
+  g.strokeStyle = '#1b1d1a'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x + 1.2, y + 2); g.lineTo(x + 4.5, y + 9); g.stroke();
+  g.fillStyle = '#d9b13c'; g.fillRect(x - 1.8, y + 1.5, 3.6, 1);
+}
+// A Republic heavy bomber, nose up: four podded jets on a long straight wing.
+function drawRBomberSpr(g) {
+  const metal = linGrad(g, -50, 0, 50, 0, ['#4f5442', '#7b8063', '#4f5442']);
+  // wings and tailplane
+  both(s => {
+    polyS(g, [[4, -6], [50, 2], [50, 7], [4, 9]], s); fillStroke(g, metal, '#1b1d1a', 0.7);
+    polyS(g, [[3, 26], [18, 30], [18, 33], [3, 33]], s); fillStroke(g, metal, '#1b1d1a', 0.6);
+  });
+  // engine pods hung ahead of the wing
+  both(s => {
+    for (const ex of [13, 27]) {
+      g.beginPath(); g.roundRect(s * ex - 2.8, -12, 5.6, 17, 2.4); fillStroke(g, '#5c5d55', '#1b1d1a', 0.6);
+      g.fillStyle = '#1b1d1a'; g.fillRect(s * ex - 2, -12, 4, 2);
+      g.fillStyle = '#383a35'; g.fillRect(s * ex - 2.4, 3, 4.8, 1.4);
+    }
+  });
+  // fuselage
+  g.beginPath(); g.roundRect(-4.6, -32, 9.2, 66, 4.4); fillStroke(g, linGrad(g, -4.6, 0, 4.6, 0, ['#4f5442', '#8c935a', '#4f5442']), '#1b1d1a', 0.7);
+  g.beginPath(); g.ellipse(0, -28, 3, 4.4, 0, 0, TAU); fillStroke(g, '#8fb8c9', '#2c444c', 0.5);
+  g.fillStyle = '#ebe2c8'; g.fillRect(-1, -30, 1.4, 2.4);
+  polyS(g, [[0, 24], [1.6, 26], [1.6, 35], [-1.6, 35], [-1.6, 26]]); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
+  // roundels and a pale band
+  both(s => {
+    g.beginPath(); g.arc(38 * s, 3.5, 3.4, 0, TAU); fillStroke(g, '#2c3f4a', '#111', 0.5);
+    g.beginPath(); g.arc(38 * s, 3.5, 1.5, 0, TAU); g.fillStyle = '#d9b13c'; g.fill();
+  });
+  g.fillStyle = '#c4aa74'; g.fillRect(-4.6, 14, 9.2, 2);
+}
+
 function drawGunMount(g, id) {
   const barrel = (x, y0, y1, w) => { g.fillStyle = '#1b1d1a'; g.fillRect(x - w / 2, y1, w, y0 - y1); };
   switch (id) {
@@ -175,6 +236,13 @@ function drawGunMount(g, id) {
       g.fillStyle = '#8fb8c9'; g.fillRect(-0.5, -16, 1, 1.6);
       g.restore();
       break;
+    case 'burst':
+      // a big-bore barrel with a fuse-setter ring and a muzzle brake
+      barrel(0, -28, -40, 2.4);
+      g.fillStyle = '#c79a2e'; g.fillRect(-2.2, -33, 4.4, 1.4);
+      g.fillStyle = '#383a35'; g.fillRect(-2.8, -42, 5.6, 2.4);
+      g.beginPath(); g.roundRect(2, -31, 2.6, 4, 0.8); fillStroke(g, '#5c5d55', '#1b1d1a', 0.4);
+      break;
     case 'rail':
       // twin rails along the nose with coil bands
       both(s => { g.fillStyle = '#383a35'; g.fillRect(1.6 * s - 0.7, -44, 1.4, 22); });
@@ -197,6 +265,8 @@ const MAIN_STORES = {
     both(s => { g.fillStyle = '#383a35'; g.fillRect(19.5 * s - 1, 6, 2, 10); });
     if (n) both(s => vDrone(g, 19.5 * s, 11, 0.62));
   },
+  split: (g, n) => { if (n >= 1) vSplitter(g, 19.5, 11, 0.78); if (n >= 2) vSplitter(g, -19.5, 11, 0.78); },
+  plasma: g => both(s => vPlasmaPod(g, 19.5 * s, 10)),
 };
 // n: special stores still aboard (0-2)
 const SPECIAL_STORES = {
@@ -208,6 +278,8 @@ const SPECIAL_STORES = {
   hammer: g => vCanister(g, 0, 7, 0.85),
   napalm: (g, n) => { if (n >= 1) vNapalmCan(g, 11.5, 6, 0.8); if (n >= 2) vNapalmCan(g, -11.5, 6, 0.8); },
   emp: g => vEmpPod(g, 0, 8),
+  scythe: g => vScytheEmitter(g, 0, 8),
+  strike: g => vBeaconPod(g, 0, 8),
 };
 
 // st: how many stores are still on the jet ({ main: 0..2, special: 0..2 }),
@@ -233,7 +305,7 @@ function playerSprite(p) {
   if (!l) return SPR.player;
   const m = p.main, md = m.def, s = p.special;
   const mainN = md.stores === 'each' ? Math.min(2, m.ammo) : md.kind === 'drones' ? (m.drones || m.ammo <= 0 ? 0 : 2) : m.ammo > 0 ? 2 : 0;
-  const specN = s.def.stores === 'each' || s.def.kind === 'napalm' || s.def.kind === 'bomb' && !s.def.moab ? Math.min(2, s.ammo) : s.ammo > 0 ? 2 : 0;
+  const specN = s.def.recharge ? 2 : s.def.stores === 'each' || s.def.kind === 'napalm' || s.def.kind === 'bomb' && !s.def.moab ? Math.min(2, s.ammo) : s.ammo > 0 ? 2 : 0;
   const key = `${l.gun}|${l.main}|${l.special}|${mainN}|${specN}|${!!l.flares}|${!!l.pdl}|${!!l.ecm}`;
   let spr = LOADED_SPR.get(key);
   if (!spr) { spr = new PSprite(60, 82, g => drawShrikeLoaded(g, l, { main: mainN, special: specN })); LOADED_SPR.set(key, spr); }
@@ -277,6 +349,16 @@ function buildWeaponSprites() {
     both(s => { polyS(g, [[s * 1.4, 4], [s * 3.6, 8], [s * 1.4, 8]]); g.fillStyle = '#5c5d55'; g.fill(); });
   });
   SPR.napalmCan = P(14, 26, g => vNapalmCan(g, 0, 0, 1.1));
+  SPR.glowV = glowSprite('154,122,166');
+  SPR.burstShell = P(8, 18, g => {
+    g.fillStyle = '#a3421f'; g.fillRect(-2.5, -8, 5, 16);
+    g.fillStyle = '#e08236'; g.fillRect(-2.5, -8, 5, 11);
+    g.fillStyle = '#efb055'; g.fillRect(-2.5, -8, 5, 6);
+    g.fillStyle = '#b8483a'; g.fillRect(-2.5, -1.5, 5, 1.4);
+    g.fillStyle = '#fff6d6'; g.fillRect(-1.5, -8, 3, 3);
+  }, { dither: 0 });
+  SPR.pSplit = P(14, 30, g => vSplitter(g, 0, 0, 1.15));
+  SPR.rBomber = P(108, 74, drawRBomberSpr);
 }
 
 // ---- hangar art --------------------------------------------------------------
@@ -353,6 +435,54 @@ const WEAPON_ICONS = {
     g.fillStyle = '#ebe2c8'; g.fillRect(-1, -18, 2, 34);
     g.fillStyle = '#383a35'; g.fillRect(-6, 8, 2, 9); g.fillRect(4, 8, 2, 9);
     g.fillStyle = '#5d8aa0'; for (const y of [10, 14]) g.fillRect(-6, y, 12, 1.5);
+  },
+  burst: g => {
+    // a shell bursting beside a target it never touched
+    g.beginPath(); g.arc(10, -12, 5, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
+    g.fillStyle = '#1b1d1a'; g.fillRect(-9, 5, 5, 12); g.fillStyle = '#c79a2e'; g.fillRect(-9, 8, 5, 1.6);
+    g.strokeStyle = '#efb055'; g.lineWidth = 1.4; g.setLineDash([2, 2.5]);
+    g.beginPath(); g.moveTo(-6.5, 3); g.lineTo(-1, -9); g.stroke(); g.setLineDash([]);
+    burstIcon(g, -1, -9, 4.5);
+    g.fillStyle = '#efb055';
+    for (let k = 0; k < 8; k++) { const a = k * TAU / 8; g.fillRect(-1 + Math.cos(a) * 10 - 1, -9 + Math.sin(a) * 10 - 1, 2, 2); }
+  },
+  split: g => {
+    // a carrier breaking into five seekers
+    g.strokeStyle = '#a09c8d'; g.lineWidth = 1.2; g.setLineDash([2, 2]);
+    const fan = [[-14, -12], [-7, -16], [0, -18], [7, -16], [14, -12]];
+    for (const [x, y] of fan) { g.beginPath(); g.moveTo(0, 2); g.lineTo(x, y + 4); g.stroke(); }
+    g.setLineDash([]);
+    fan.forEach(([x, y], i) => { g.save(); g.translate(x, y); g.rotate((i - 2) * 0.35); vSeeker(g, 0, 0, 9, 2.2); g.restore(); });
+    g.save(); g.translate(0, 9); g.scale(1.1, 0.75); vSplitter(g, 0, 0, 1); g.restore();
+    g.fillStyle = '#fff6d6'; g.fillRect(-1.5, 0, 3, 3);
+  },
+  plasma: g => {
+    // an orb in its field, swallowing shots
+    g.fillStyle = '#9a7aa6'; g.beginPath(); g.arc(0, -2, 12, 0, TAU); g.fill();
+    g.fillStyle = '#c2577a'; g.beginPath(); g.arc(0, -2, 8, 0, TAU); g.fill();
+    g.fillStyle = '#ebe2c8'; g.beginPath(); g.arc(0, -2, 5, 0, TAU); g.fill();
+    g.fillStyle = '#fff6d6'; g.beginPath(); g.arc(-1, -3, 2.4, 0, TAU); g.fill();
+    g.strokeStyle = '#ebe2c8'; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(0, -2, 15, 7, 0.4, 0.3, 2.6); g.stroke();
+    g.beginPath(); g.ellipse(0, -2, 15, 7, 0.4, 3.4, 5.6); g.stroke();
+    g.fillStyle = '#c2577a'; for (const [x, y] of [[-14, -15], [13, -16], [15, 9]]) g.fillRect(x - 1.5, y - 1.5, 3, 3);
+    g.beginPath(); g.roundRect(-4, 12, 8, 6, 2); fillStroke(g, '#383a35', '#1b1d1a', 1);
+  },
+  scythe: g => {
+    // the beam from the belly, and the cut across the ground ahead
+    for (const [x, y] of [[-12, -8], [-2, -8], [9, -8]]) { g.fillStyle = '#5c5d55'; g.fillRect(x - 3, y - 4, 6, 6); }
+    g.strokeStyle = '#e08236'; g.lineWidth = 4; g.beginPath(); g.moveTo(-17, -6); g.lineTo(9, -6); g.stroke();
+    g.strokeStyle = '#fff6d6'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-6, -6); g.lineTo(9, -6); g.stroke();
+    g.strokeStyle = '#efb055'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(0, 12); g.lineTo(9, -6); g.stroke();
+    g.strokeStyle = '#fff6d6'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 12); g.lineTo(9, -6); g.stroke();
+    burstIcon(g, 9, -6, 2.6);
+    g.save(); g.translate(0, 14); g.rotate(Math.PI / 2); g.scale(0.9, 0.9); vScytheEmitter(g, 0, 0); g.restore();
+  },
+  strike: g => {
+    // a flight of bombers and the carpet under it
+    for (const [x, y] of [[-11, 4], [0, 9], [11, 4]]) { burstIcon(g, x, y + 8, 2.4); }
+    for (const [x, y] of [[-11, -10], [0, -14], [11, -10]]) { g.save(); g.translate(x, y); g.scale(0.2, 0.2); drawRBomberSpr(g); g.restore(); }
+    g.fillStyle = '#383a35'; for (const [x, y] of [[-11, -1], [0, -4], [11, -1], [-11, 4], [11, 4]]) g.fillRect(x - 1, y - 2, 2, 4);
   },
   dumbfire: g => {
     for (const [x, y] of [[-6, 2], [6, -3]]) {

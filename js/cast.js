@@ -36,6 +36,12 @@ const CAST = {
 const CALLOUT_CHANCE = 1 / 3;
 const CALLOUTS = {
   // Bram
+  // Harrow Control, when you call the air strike
+  strike: { who: 'control', lines: [
+    "Harrow to Kestrel One: bomber wing has your mark. They're rolling in behind you now.",
+    "Bomber wing acknowledges, Kestrel. Four heavies, full racks, coming up behind you.",
+    "Strike's inbound on your mark, Kestrel. Keep your nose clear of the box.",
+  ] },
   ammo: { who: 'bram', lines: [
     "Ha! Their crates fit our racks. Tinker will swear it fell off a truck.",
     "Free ammunition, courtesy of the Directorate. Don't tell the quartermaster.",

@@ -80,6 +80,14 @@ const WEAPONS = {
       shopQuip: "Tracker's mounted. Watch the laser: wherever it settles, the next slug goes.",
       rate: 0.4, dmg: 25, heat: 7.5, cool: 12, barrels: [0], trk: true, track: 15 * DEG, slew: 3.0,
     },
+    // heat: overheats after about 14s of nonstop fire
+    burst: {
+      name: 'Airburst cannon', short: 'AIRBURST', tag: 'Shells burst beside their targets', tier: 5,
+      desc: "A big-bore cannon firing programmable shells. Each one bursts the moment it passes close to an aircraft or a missile, or when it hits something, and the burst catches everything around it, in the air and on the ground. A near miss still counts, and a tight pack takes the hit all at once. Slower shells than the light guns. Overheats after about 14 seconds of nonstop fire.",
+      quip: "Every shell's got a fuse that can count. It doesn't need to hit them. Close is plenty.",
+      shopQuip: "Airburst rounds are in the bins. Spray near them, not at them. Close is enough.",
+      rate: 0.12, dmg: 14, speed: 880, heat: 2.42, cool: 13, barrels: [0], airburst: { fuse: 20, r: 30 },
+    },
   },
   main: {
     dumbfire: {
@@ -136,12 +144,33 @@ const WEAPONS = {
       ammo: 5, recharge: 3, refire: 0.35, dmg: 40, chainDmg: 30, chains: 4, reach: 430, cone: 45 * DEG, jump: 170,
       empty: 'CHARGING',
     },
+    // a carrier that flies straight, then breaks into `subs` smart seekers
+    // (each `dmg`) once aircraft come within `splitAt` of its nose, or after `splitT`
+    split: {
+      kind: 'split', name: 'Splitter missiles', short: 'SPLITTER', tag: 'Each one breaks into five seekers', tier: 4, stores: 'each', spr: 'pSplit',
+      desc: "A heavy carrier missile that flies straight ahead. As soon as aircraft come within reach of its nose, or once it has flown a short way, it breaks open into five small seekers that fan out and share their targets, so a whole formation gets one each, and each one's blast catches anything close by. Sixteen carriers. Aircraft only.",
+      quip: "One goes out, five come down on them. Point it at the crowd, not the straggler.",
+      shopQuip: "Splitters are on the rails. Point at the pack and let the little ones sort out who gets what.",
+      ammo: 16, refire: 0.45, subs: 5, dmg: 45, splash: 30, splashDmg: 14, blast: 14, splitAt: 240, splitT: 1.0,
+      speed0: 200, accel: 1400, maxSpeed: 620, ignite: 0.06, drift: 12, driftRate: 7,
+      sub: { speed0: 300, accel: 1600, maxSpeed: 700, turn: 6, cone: Math.PI, range: 600 },   // (they'll turn round for a target behind them)
+    },
     drones: {
       kind: 'drones', name: 'Hunter drones', short: 'DRONES', tag: 'Two gun drones fly with you', tier: 5,
       desc: 'Launches a pair of small gun drones that fly off your wingtips for 16 seconds. They pick their own targets, aircraft and incoming missiles first, and shoot them down. Three launches a sortie.',
       quip: "They fly themselves. Better than some pilots I've patched up. Bring them home if you can.",
       ammo: 3, refire: 1, life: 16, rate: 0.1, dmg: 2.4, cone: 40 * DEG, range: 520,
       empty: 'NO DRONES',
+    },
+    // a slow orb: `hitDmg` to each aircraft it touches, `dps` while it's inside,
+    // enemy shots it touches are swallowed, `burstDmg` in `burstR` at the end
+    plasma: {
+      kind: 'plasma', name: 'Plasma projector', short: 'PLASMA', tag: 'A slow orb that burns through them', tier: 5,
+      desc: "Throws a ball of plasma straight ahead. It drifts up the screen slowly, burning every aircraft it passes through and swallowing every enemy shell and missile it touches, then bursts at the end of its run. Holds three charges and makes a new one every 3.5 seconds. Aircraft only: it passes over the ground.",
+      quip: "Dr. Sand calls it a confined plasmoid. I call it the sun on a string. Don't fly into your own.",
+      shopQuip: "Projector's wired. Throw one ahead of you and hide behind it if you have to.",
+      ammo: 3, recharge: 3.5, refire: 0.5, speed: 230, r: 24, life: 2.6, hitDmg: 40, dps: 340, burstR: 80, burstDmg: 70,
+      empty: 'CHARGING',
     },
   },
   special: {
@@ -190,11 +219,31 @@ const WEAPONS = {
       quip: "Eight little brains in one can. Drop it near a mess of targets and let them argue it out.",
       ammo: 4, cooldown: 1.2, ahead: 220, fall: 0.6, subs: 8, reach: 280, dmg: 60, bossDmg: 30, radius: 22, blast: 18,
     },
+    // a cutting beam swept across the whole width of the ground `ahead` of the
+    // jet in `sweep` seconds: `dmg` to everything on the line, once each
+    scythe: {
+      kind: 'scythe', name: 'Scythe beam', short: 'SCYTHE', tag: 'Sweeps a beam across the ground ahead', tier: 4,
+      desc: "A belly emitter from the Aurora files. Each press sweeps a cutting beam across the whole width of the ground ahead of you, from one side to the other, burning everything on the line. Holds three charges and makes a new one every 7 seconds. Ground targets only; bosses and their guns take reduced damage.",
+      quip: "Dr. Sand says it's their lance turned on its side and pointed at the dirt. Works for me.",
+      shopQuip: "Scythe's wired in under the belly. One press and the whole row ahead of you goes.",
+      ammo: 3, recharge: 7, cooldown: 0.7, ahead: 230, sweep: 0.45, wid: 16, dmg: 110, bossDmg: 45,
+      empty: 'CHARGING',
+    },
     emp: {
       kind: 'emp', name: 'EMP burst', short: 'EMP', tag: 'Fries every shot on screen', tier: 5,
       desc: 'A pulse that shorts out everything on screen. Every enemy shell and missile in the air fizzles, and for 3.5 seconds nothing they fire gets anywhere. Every enemy on screen, air and ground, takes a jolt of damage as well. Three a sortie.',
       quip: "Panic button. Press it when the sky's more bullets than air.",
       ammo: 3, cooldown: 3, dmg: 30, bossDmg: 80, stun: 3.5, empty: 'NO EMP',
+    },
+    // `planes` bombers in line abreast sweep up the screen `delay` seconds after
+    // the call, each dropping a bomb every `step` (radius, dmg, bossDmg each)
+    strike: {
+      kind: 'strike', name: 'Air strike', short: 'AIRSTRIKE', tag: 'Calls in a bomber flight', tier: 5,
+      desc: "A radio call to the Republic's heavy bomber wing. A couple of seconds after you call, four bombers sweep up the screen behind you in line abreast and carpet the ground across its whole width. Two calls a sortie. Ground targets only; bosses and their guns take only a fraction of it.",
+      quip: "Cost me a case of brandy and a favour at the bomber wing. Call it in and keep your head down.",
+      shopQuip: "The bomber wing has your callsign. Call it and they'll come, twice a sortie.",
+      ammo: 2, cooldown: 6, delay: 1.6, planes: 4, speed: 520, step: 64, radius: 62, dmg: 120, bossDmg: 5, blast: 34,
+      empty: 'NO STRIKES',
     },
   },
 };
@@ -251,11 +300,12 @@ function weaponStats(slot, w) {
     return [
       ['Damage per hit', w.dmg / 24, w.dmg.toFixed(1) + (n > 1 ? ` x${n}` : '')],
       ['Rate of fire', rps / 30, `${rps < 10 ? +rps.toFixed(1) : Math.round(rps)} rounds/s` + (w.spin ? ' once spun up' : '')],
-      ['Firepower', dps / 90, `${Math.round(dps)} per second` + (w.rail ? ', every target in line' : w.trk && w.pierce ? ', two targets in line' : '')],
+      ['Firepower', dps / 90, `${Math.round(dps)} per second` + (w.rail ? ', every target in line' : w.trk && w.pierce ? ', two targets in line' : w.airburst ? ', and everything near it' : '')],
       ['Heat', net / 16, net <= 0.2 ? 'Never overheats' : `Overheats after ${Math.round(100 / net)}s of nonstop fire`],
       w.spin ? ['Spin-up', 1 - w.spin, `${w.spin}s to full speed`]
         : w.homing ? ['Guidance', w.seekTurn / 3.6, w.seekTurn > 3 ? 'Rounds curve hard onto targets' : 'Rounds curve onto targets, wide turns']
         : w.trk ? ['Tracking', w.slew / 6, `Swings up to ${Math.round(w.track / DEG)}° either side; instant hit${w.dtap ? '; double taps' : ''}`]
+        : w.airburst ? ['Burst', w.airburst.r / 45, `Bursts within ${Math.round(w.airburst.fuse)} of a target, ${Math.round(w.airburst.r * 2)} across`]
         : ['Shell speed', w.beam || w.rail ? 1 : w.speed / 1000, w.rail ? 'Instant, goes through targets' : w.beam ? 'Instant' : w.speed >= 900 ? 'Fast' : 'Slower'],
     ];
   }
@@ -285,6 +335,18 @@ function weaponStats(slot, w) {
         ['Locks', w.locks / 6, `Paints up to ${w.locks} at a time`],
         ['Guidance', 1, 'Locked before launch, very agile'],
       ].concat(w.shrapnel ? [['Shrapnel', w.shrapDmg / 30, `${w.shrapDmg} to aircraft in a wide area`]] : []);
+      case 'split': return [
+        ['Warheads', (w.subs * w.dmg) / 210, `${w.subs} seekers x ${Math.round(w.dmg)}`],
+        ['Ammo', w.ammo / 64, `${w.ammo} carriers`],
+        ['Speed', w.maxSpeed / 1000, 'Medium; the seekers are agile'],
+        ['Guidance', 1, 'Splits near aircraft; seekers share targets'],
+      ];
+      case 'plasma': return [
+        ['Burn', w.dps / 400, `${w.hitDmg} on contact, then ${Math.round(w.dps)} a second inside it`],
+        ['Burst', w.burstDmg / 70, `${w.burstDmg} at the end of its run`],
+        ['Charges', w.ammo / 6, `${w.ammo}, one more every ${w.recharge}s`],
+        ['Shield', 1, 'Swallows enemy shots it touches'],
+      ];
       case 'drones': return [
         ['Firepower', ((w.count || 2) * w.dmg / w.rate) / 90, `${Math.round((w.count || 2) * w.dmg / w.rate)} per second, ${w.count === 3 ? 'three drones' : 'both drones'}`],
         ['Ammo', w.ammo / 6, `${w.ammo} launches of ${w.life}s`],
@@ -324,6 +386,18 @@ function weaponStats(slot, w) {
       ['Ammo', w.ammo / 10, `${w.ammo} canisters`],
       ['Guidance', 0, 'None: lands ahead of you'],
     ];
+    case 'scythe': return [
+      ['Damage', w.dmg / 250, `${w.dmg} to everything on the line` + (w.twice ? ', twice' : '')],
+      ['Reach', 1, 'The full width of the screen'],
+      ['Charges', w.ammo / 6, `${w.ammo}, one more every ${w.recharge}s`],
+      ['Guidance', 0, 'None: a line across the ground ahead'],
+    ];
+    case 'strike': return [
+      ['Damage', w.dmg / 250, `${Math.round(w.dmg)} a bomb, about ${w.planes * 11} bombs`],
+      ['Coverage', 1, 'The whole screen'],
+      ['Ammo', w.ammo / 10, `${w.ammo} calls`],
+      ['Delay', 0.4, `Arrives ${w.delay}s after the call`],
+    ];
     case 'emp': return [
       ['Damage', w.dmg / 120, `${w.dmg} to everything on screen`],
       ['Shield', w.stun / 5, `Enemy fire fizzles for ${w.stun}s`],
@@ -346,7 +420,7 @@ function armPlayer(p, l) {
   p.heat = 0; p.overheat = false; p.coolT = 9; p.gunAng = 0; p.gunWant = 0; p.tap = false; p.autoTarget = null; p.autoMem = null; p.steamT = 0; p.spin = 0;
   const m = weaponDef('main', l.main, l), s = weaponDef('special', l.special, l);
   p.main = { def: m, ammo: m.ammo, cd: 0, side: 1, clicked: false, rc: 0, drones: null, locks: [], paintT: 0, held: 0 };
-  p.special = { def: s, ammo: s.ammo, cd: 0, side: 1 };
+  p.special = { def: s, ammo: s.ammo, cd: 0, side: 1, rc: 0 };
   p.sys = {};
   for (const id of Object.keys(SYSTEMS)) if (l[id]) p.sys[id] = systemDef(id, l);
   p.flares = l.flares ? { n: p.sys.flares.count, max: p.sys.flares.count, cd: 0, t: 0 } : null;
@@ -415,9 +489,13 @@ function updateWeapons(p, dt) {
     }
   } else m.clicked = false;
 
-  // special weapon: one drop per press
+  // special weapon: one drop per press (the scythe recharges like the arc)
   const s = p.special;
   s.cd -= dt;
+  if (s.def.recharge && s.ammo < s.def.ammo) {
+    s.rc += dt;
+    if (s.rc >= s.def.recharge) { s.rc = 0; s.ammo++; }
+  } else s.rc = 0;
   if (Input.takeSpecial()) {
     if (s.ammo <= 0) { Sfx.empty(); scorePop(p.x, p.y - 44, s.def.empty || 'NO BOMBS', PC.ash); }
     else if (s.cd <= 0) { s.ammo--; s.cd = s.def.cooldown; viaRack('special', () => dropSpecial(p, s)); }
@@ -552,8 +630,9 @@ function fireGun(p) {
       const ox = g.spread ? ox0 + rand(-1.5, 1.5) : ox0;
       // converged mounts: the barrels toe in so both streams meet ahead
       const a = a0 + (g.converge ? -ox / g.converge : 0) + (g.spread ? rand(-g.spread, g.spread) : 0);
-      const b = { x: p.x + ox, y: p.y - 34, vx: Math.sin(a) * g.speed, vy: -Math.cos(a) * g.speed, rot: a, dmg: g.dmg, spr: g.shell ? SPR.shell : g.homing ? SPR.smartRound : SPR.tracer, pierce: g.pierce || 0 };
+      const b = { x: p.x + ox, y: p.y - 34, vx: Math.sin(a) * g.speed, vy: -Math.cos(a) * g.speed, rot: a, dmg: g.dmg, spr: g.shell ? SPR.shell : g.homing ? SPR.smartRound : g.airburst ? SPR.burstShell : SPR.tracer, pierce: g.pierce || 0 };
       if (g.homing) Object.assign(b, { age: 0, spd: g.speed, lock: null, seek: { delay: g.seekDelay, turn: g.seekTurn, cone: g.seekCone, max: g.seekMax } });
+      if (g.airburst) b.burst = g.airburst;
       G.pBullets.push(b);
     }
     G.stats.shots += g.barrels.length;
@@ -567,6 +646,49 @@ function fireGun(p) {
     scorePop(p.x, p.y - 48, 'OVERHEAT', PC.redHi);
     callout('heat');
   }
+}
+
+// ---- airburst shells ----
+// The fuse: a shell bursts the moment it passes close to an aircraft or a
+// missile (a direct hit bursts it too: Game.collide).
+function airburstFuse(b) {
+  const f = b.burst.fuse;
+  for (const e of Game.air) {
+    if (e.dead || e.y < -10 || (e.def.stealth && !(e.reveal > 0.3))) continue;
+    if (e.def.bossAir && (!Game.bossOn || e.invuln)) continue;
+    const q = e.def.r * 0.6 + f;
+    if (dist2(b.x, b.y, e.x, e.y) < q * q) return true;
+  }
+  for (const m of Game.eBullets) if (m.missile && !m.dead && dist2(b.x, b.y, m.x, m.y) < (f + 6) * (f + 6)) return true;
+  return false;
+}
+// The burst: the shell's damage to everything within r, in the air and on the
+// ground, except what it hit directly (`skip`), which already took the shell.
+// A boss with parts (impl.blast) takes it on whatever parts are in reach.
+function airburstAt(x, y, b, skip) {
+  const G = Game, r = b.burst.r, dmg = b.dmg;
+  let any = false;
+  for (const e of G.air) {
+    if (e.dead || e === skip || e.y < -30) continue;
+    if (dist2(x, y, e.x, e.y) < (r + e.def.r * 0.6) ** 2) { damageAir(e, dmg); any = true; }
+  }
+  for (const m of G.eBullets) if (m.missile && !m.dead && m !== skip && dist2(x, y, m.x, m.y) < r * r) { killEnemyMissile(m); any = true; }
+  for (const o of G.ground) {
+    if (o === skip || o.dead || !o.active || o.sinking !== undefined || o.armored || deckArmored(o) || o.sy < -30 || o.sy > H + 30) continue;
+    const dd = o.def.rect ? Math.hypot(Math.max(0, Math.abs(x - o.sx) - o.def.rect[0]), Math.max(0, Math.abs(y - o.sy) - o.def.rect[1]))
+      : Math.max(0, Math.hypot(x - o.sx, y - o.sy) - o.def.r);
+    if (dd < r) { damageGround(o, dmg); any = true; }
+  }
+  const bo = G.boss;
+  if (bo && bo !== skip && G.bossOn && bo.impl && bo.impl.blast) bo.impl.blast(bo, x, y, r, dmg);
+  FX.add({ kind: 'glow', spr: SPR.glowW, x, y, size: 10, grow: 34, life: 0.09, alpha: 0.95, layer: 'high' });
+  FX.add({ kind: 'ring', x, y, size: 4, grow: r * 3.2, life: 0.16, alpha: 0.6, layer: 'high', color: PC.amber });
+  for (let k = 0; k < 5; k++) {
+    const a = rand(0, TAU), sp = rand(160, 320);
+    FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 5, life: rand(0.12, 0.24), size: 1.3, color: k % 2 ? PC.amber : PC.hot, layer: 'high' });
+  }
+  if (chance(0.5)) FX.add({ kind: 'smoke', x: x + rand(-4, 4), y: y + rand(-4, 4), vx: rand(-10, 10), vy: rand(-10, 10), size: rand(5, 8), grow: 12, life: rand(0.4, 0.7), alpha: 0.5, layer: 'high' });
+  return any;
 }
 
 // The laser hits whatever is first in line above the nose, the moment it fires.
@@ -740,6 +862,14 @@ function fireMain(p, m) {
       if (!m.drones) { deployDrones(p, d); m.ammo--; }
       m.cd = d.refire;
       break;
+    case 'split':
+      launchSplitter(p, d, m.side);
+      m.side = -m.side; m.ammo--; m.cd = d.refire;
+      break;
+    case 'plasma':
+      launchOrb(p, d);
+      m.ammo--; m.cd = d.refire;
+      break;
   }
 }
 
@@ -887,7 +1017,7 @@ function updatePlayerMissiles(dt) {
   const L = Game.pMissiles, list = Game.aimList;
   for (let i = L.length - 1; i >= 0; i--) {
     const m = L[i];
-    const gone = m.kind === 'flak' ? updateFlakShell(m, dt) : updateMissile(m, dt, list);
+    const gone = m.kind === 'flak' ? updateFlakShell(m, dt) : m.kind === 'split' ? updateSplitter(m, dt, list) : updateMissile(m, dt, list);
     if (gone) { L[i] = L[L.length - 1]; L.pop(); }
   }
 }
@@ -954,6 +1084,151 @@ function shrapnelBurst(x, y, d, done) {
   for (let k = 0; k < 14; k++) {
     const a = rand(0, TAU), sp = rand(380, 560);
     FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 2.5, life: rand(0.2, 0.32), size: 1.3, color: k % 3 ? PC.bone : PC.amber, layer: 'high' });
+  }
+}
+
+// ---- splitter missiles ----
+
+function launchSplitter(p, d, side) {
+  Game.pMissiles.push({ def: d, kind: 'split', x: p.x + side * 19, y: p.y + 6, rot: 0, speed: d.speed0, drift: side * d.drift * d.driftRate, t: 0, smokeT: 0, lock: null });
+  Sfx.launch();
+}
+
+// Straight ahead until aircraft come within reach of its nose (or it touches
+// one, or it has flown long enough), then it breaks open.
+function updateSplitter(m, dt, list) {
+  const d = m.def;
+  m.t += dt;
+  if (m.t > d.ignite) m.speed = Math.min(d.maxSpeed, m.speed + d.accel * dt);
+  m.drift *= Math.exp(-d.driftRate * dt);
+  m.x += m.drift * dt; m.y -= m.speed * dt;
+  m.smokeT -= dt;
+  if (m.t > d.ignite && m.smokeT <= 0) {
+    m.smokeT = 0.022;
+    FX.add({ kind: 'smoke', spr: SPR.steam, x: m.x, y: m.y + 15, vx: rand(-6, 6), size: 3.4, grow: 13, life: 0.5, alpha: 0.45, layer: 'low' });
+  }
+  let go = m.t > d.splitT;
+  for (const t of list) {
+    if (go) break;
+    if (!t.seek) continue;
+    const dx = t.x - m.x, dy = t.y - m.y;
+    if (dy > 12) continue;   // (already behind it)
+    if (dx * dx + dy * dy < d.splitAt * d.splitAt && Math.abs(headingOf(dx, dy)) < 1.0) go = true;
+  }
+  for (const e of Game.air) { if (go) break; if (!e.dead && airHit(e, m.x, m.y, 4)) go = true; }
+  if (go) { splitCarrier(m); return true; }
+  return m.y < -50 || m.x < -50 || m.x > W + 50;
+}
+
+// Five small seekers fan out, each picking a target the ones before it
+// aren't already going to kill.
+function splitCarrier(m) {
+  const d = m.def;
+  const S = d.subDef || (d.subDef = Object.assign({ kind: 'missile', spr: 'pMicro', dmg: d.dmg, splash: d.splash, splashDmg: d.splashDmg, blast: d.blast, ignite: 0.02, seek: true, smart: true, drift: 0, driftRate: 6 }, d.sub));
+  for (let i = 0; i < d.subs; i++) {
+    const a = d.subs > 1 ? lerp(-0.9, 0.9, i / (d.subs - 1)) : 0;
+    const s = { def: S, kind: 'msl', x: m.x, y: m.y, rot: a, speed: S.speed0, drift: 0, t: 0, smokeT: 0, lock: null, lx: 0, ly: 0 };
+    const t = smartAcquire(s, Game.aimList);
+    if (t) { s.lock = t.ref; s.lx = t.x; s.ly = t.y; }
+    Game.pMissiles.push(s);
+  }
+  FX.add({ kind: 'glow', spr: SPR.glowW, x: m.x, y: m.y, size: 12, grow: 40, life: 0.12, alpha: 0.9, layer: 'high' });
+  FX.add({ kind: 'ring', x: m.x, y: m.y, size: 6, grow: 120, life: 0.2, alpha: 0.5, layer: 'high', color: PC.bone });
+  for (let k = 0; k < 6; k++) {
+    const a = rand(0, TAU), sp = rand(80, 200);
+    FX.add({ kind: 'smoke', spr: SPR.steam, x: m.x, y: m.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 4, size: 3, grow: 10, life: 0.4, alpha: 0.5, layer: 'low' });
+  }
+  Sfx.launch();
+}
+
+// ---- plasma projector ----
+
+function launchOrb(p, d) {
+  Game.orbs.push({ def: d, x: p.x, y: p.y - 44, t: 0, tick: 0, hit: new Set(), spin: rand(0, TAU) });
+  FX.add({ kind: 'glow', spr: SPR.glowV, x: p.x, y: p.y - 40, size: 20, grow: 50, life: 0.15, alpha: 0.9, layer: 'high' });
+  Sfx.zap();
+}
+
+// It drifts up the screen, swells to full size as it leaves the emitter,
+// swallows enemy shots it touches and burns every aircraft inside it.
+const orbR = o => o.def.r * Math.min(1, 0.45 + o.t * 3);
+function updateOrbs(dt) {
+  const G = Game, L = G.orbs;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const o = L[i], d = o.def;
+    o.t += dt; o.spin += dt * 5;
+    o.y -= d.speed * dt;
+    const R = orbR(o);
+    for (const b of G.eBullets) {
+      if (b.dead || dist2(b.x, b.y, o.x, o.y) >= (R + (b.r || 3)) ** 2) continue;
+      if (b.missile) killEnemyMissile(b);
+      else { b.dead = true; FX.add({ kind: 'glow', spr: SPR.glowV, x: b.x, y: b.y, size: 6, grow: 12, life: 0.15, alpha: 0.9, layer: 'high' }); }
+    }
+    o.tick -= dt;
+    if (o.tick <= 0) {
+      o.tick += 0.1;
+      for (const e of G.air) {
+        if (e.dead || e.y < -30 || dist2(e.x, e.y, o.x, o.y) >= (R + e.def.r * 0.7) ** 2) continue;
+        if (!o.hit.has(e)) { o.hit.add(e); damageAir(e, d.hitDmg); }
+        damageAir(e, d.dps * 0.1);
+        for (let k = 0; k < 2; k++) FX.add({ kind: 'spark', x: e.x + rand(-6, 6), y: e.y + rand(-6, 6), vx: rand(-120, 120), vy: rand(-120, 120), drag: 5, life: rand(0.15, 0.3), size: 1.4, color: k ? PC.pink : PC.violet, layer: 'high' });
+      }
+      const b = airBoss();
+      if (b) hitBoss(b, o.x, o.y, d.dps * 0.1);
+    }
+    if (chance(dt * 30)) {
+      const a = rand(0, TAU);
+      FX.add({ kind: 'spark', x: o.x + Math.cos(a) * R, y: o.y + Math.sin(a) * R, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40 + 60, drag: 3, life: rand(0.2, 0.4), size: 1.3, color: chance(0.5) ? PC.violet : PC.pink, layer: 'high' });
+    }
+    if (o.t >= d.life || o.y < 24) { orbBurst(o); L[i] = L[L.length - 1]; L.pop(); }
+  }
+}
+
+function orbBurst(o) {
+  const G = Game, d = o.def, R = d.burstR, x = o.x, y = o.y;
+  for (const e of G.air) {
+    if (e.dead || e.y < -30) continue;
+    if (dist2(x, y, e.x, e.y) < (R + e.def.r * 0.6) ** 2) damageAir(e, d.burstDmg);
+  }
+  for (const b of G.eBullets) {
+    if (b.dead || dist2(b.x, b.y, x, y) >= R * R) continue;
+    if (b.missile) killEnemyMissile(b); else b.dead = true;
+  }
+  const b = airBoss();
+  if (b && b.impl && b.impl.blast) onBoss(d.burstDmg, k => b.impl.blast(b, x, y, R * 0.5, k));
+  else if (b) hitBoss(b, x, y, d.burstDmg);
+  FX.add({ kind: 'glow', spr: SPR.glowV, x, y, size: 40, grow: R * 3, life: 0.3, alpha: 0.95, layer: 'high' });
+  FX.add({ kind: 'glow', spr: SPR.glowW, x, y, size: 20, grow: 60, life: 0.14, alpha: 0.9, layer: 'high' });
+  FX.add({ kind: 'ring', x, y, size: 10, grow: R * 2.6, life: 0.3, alpha: 0.7, layer: 'high', color: PC.violet });
+  for (let k = 0; k < 12; k++) {
+    const a = rand(0, TAU), sp = rand(150, 320);
+    FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 4, life: rand(0.2, 0.4), size: 1.5, color: k % 3 ? PC.violet : PC.hot, layer: 'high' });
+  }
+  Sfx.flak();
+}
+
+function drawOrbs(ctx) {
+  for (const o of Game.orbs) {
+    const R = orbR(o), fl = 0.92 + 0.08 * Math.sin(Game.t * 40 + o.spin);
+    // a soft halo, then the plasma itself in solid layers (a glow alone washes
+    // out to grey on the palette), then a white-hot heart
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.5; ctx.drawImage(SPR.glowV.img, o.x - R * 2.1 * fl, o.y - R * 2.1 * fl, R * 4.2 * fl, R * 4.2 * fl);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.6; ctx.fillStyle = PC.violet;
+    ctx.beginPath(); ctx.arc(o.x, o.y, R * fl, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.9; ctx.fillStyle = PC.pink;
+    ctx.beginPath(); ctx.arc(o.x, o.y, R * 0.66 * fl, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = PC.white;
+    ctx.beginPath(); ctx.arc(o.x, o.y, R * 0.36, 0, TAU); ctx.fill();
+    ctx.fillStyle = PC.hot;
+    ctx.beginPath(); ctx.arc(o.x - R * 0.06, o.y - R * 0.08, R * 0.2, 0, TAU); ctx.fill();
+    // the containment field: arcs of light turning round it
+    for (let k = 0; k < 3; k++) {
+      const a0 = o.spin * (k === 1 ? -1.3 : 1) + k * 2.1;
+      ctx.strokeStyle = k === 2 ? PC.hot : k ? PC.pink : PC.violet; ctx.lineWidth = k === 2 ? 1.2 : 2.2;
+      ctx.beginPath(); ctx.ellipse(o.x, o.y, R * (1.15 - k * 0.08), R * (0.75 + k * 0.12), a0 * 0.25, a0, a0 + 1.9); ctx.stroke();
+    }
   }
 }
 
@@ -1139,6 +1414,20 @@ function dropSpecial(p, s) {
     case 'napalm':
       Game.bombs.push(Object.assign(makeBomb(p.x, p.y + 10, p.x, p.y - def.ahead, def), { spin: rand(-9, 9) }));
       Sfx.bombDrop();
+      return;
+    case 'scythe': {
+      // each press sweeps the other way from the last
+      s.side = -s.side;
+      const x = s.side > 0 ? -12 : W + 12;
+      Game.scythes.push({ def, d: worldD(p.y - def.ahead), dir: s.side, x, x0: x, nx: x + s.side * 20, t: 0, done: new Set(), twice: !!def.twice, back: false });
+      Sfx.beamOn();
+      return;
+    }
+    case 'strike':
+      Game.airStrikes.push({ def, t: 0, planes: null });
+      scorePop(p.x, p.y - 52, 'STRIKE INBOUND', PC.amber);
+      Sfx.radio();
+      callout('strike', 0.3);
       return;
   }
   // a stick of bomblets
@@ -1444,6 +1733,157 @@ function groundBurst(x, y, d) {
   else Terrain.decal(x, wd, 14, decalCrater(d.radius > 30 ? 14 : 8));
   if (d.kind === 'rockets') blastGround(x, y, d.splash, d.splashDmg);
   else blastGround(x, y, d.radius, d.dmg, d.bossDmg);
+}
+
+// ---- scythe beam: a cut across the ground ahead ----
+
+function updateScythes(dt) {
+  const G = Game, L = G.scythes;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const c = L[i], d = c.def;
+    c.t += dt;
+    if (c.t <= d.sweep + dt) {
+      const xa = c.x, u = clamp(c.t / d.sweep, 0, 1);
+      c.x = c.dir > 0 ? lerp(-12, W + 12, u) : lerp(W + 12, -12, u);
+      scytheCut(c, xa, c.x);
+    }
+    if (c.t >= d.sweep && c.twice && !c.back) {
+      // the return stroke: back along the same line
+      Object.assign(c, { back: true, t: 0, dir: -c.dir, x0: c.x, nx: c.x - c.dir * 20, done: new Set() });
+      continue;
+    }
+    if (c.t >= d.sweep + 0.6) { L[i] = L[L.length - 1]; L.pop(); }
+  }
+}
+
+// Everything on the line between xa and xb takes the cut (once a stroke).
+// Every 40 along it: a scorch mark, smoke, and (on a boss built on the
+// ground) a blast's worth; above the clouds it cuts aircraft instead; on
+// Thin Ice the ice melts along it, before anything on it burns.
+function scytheCut(c, xa, xb) {
+  const G = Game, d = c.def, y = groundY(c.d), lo = Math.min(xa, xb), hi = Math.max(xa, xb);
+  // (the ice melts first, so a tank on the line goes through rather than burning)
+  if (G.mission.onBlast) for (let x = Math.ceil(lo / 40) * 40; x <= hi; x += 40) G.mission.onBlast(G, x, y, 26);
+  for (const o of G.ground) {
+    if (o.dead || !o.active || o.sinking !== undefined || c.done.has(o) || deckArmored(o)) continue;
+    const hx = o.def.rect ? o.def.rect[0] : o.def.r, hy = o.def.rect ? o.def.rect[1] : o.def.r;
+    if (Math.abs(o.sy - y) > hy + d.wid || o.sx + hx < lo || o.sx - hx > hi) continue;
+    c.done.add(o);
+    if (o.armored) { Sfx.ping(); o.flash = 0.03; continue; }
+    damageGround(o, isBossPart(o) ? d.bossDmg : d.dmg);
+    hitSpark(o.sx, o.sy, PC.amber);
+  }
+  if (G.mission.airBurst) {
+    for (const e of G.air) {
+      if (e.dead || c.done.has(e) || Math.abs(e.y - y) > e.def.r + d.wid || e.x + e.def.r < lo || e.x - e.def.r > hi) continue;
+      c.done.add(e); damageAir(e, d.dmg); hitSpark(e.x, e.y, PC.amber);
+    }
+  }
+  const gb = groundBoss();
+  while (c.dir > 0 ? c.nx <= xb : c.nx >= xb) {
+    const x = c.nx;
+    c.nx += c.dir * 40;
+    if (x < -6 || x > W + 6) continue;
+    if (gb && gb.impl.blast) onBoss(d.bossDmg, k => gb.impl.blast(gb, x, y, 22, k));
+    if (!G.mission.airBurst) {
+      if (!onWater(x, c.d)) Terrain.decal(x, c.d, 26, decalScorch(20, 7));
+      FX.add({ kind: 'smoke', x: x + rand(-6, 6), y: y + rand(-4, 4), vx: rand(-10, 10), vy: rand(-30, -10), size: rand(6, 9), grow: 16, life: rand(0.6, 1.0), alpha: 0.45, layer: 'low' });
+    }
+    FX.add({ kind: 'glow', spr: chance(0.5) ? SPR.glowO : SPR.glowY, x, y, size: 14, grow: 20, life: 0.3, alpha: 0.9, ground: !G.mission.airBurst, layer: 'low' });
+  }
+}
+
+// The beam from the jet's belly to where it's cutting, and the cut itself:
+// a white-hot line behind it that cools to orange and fades.
+function drawScythes(ctx) {
+  const G = Game, p = G.player;
+  ctx.globalCompositeOperation = 'lighter';
+  for (const c of G.scythes) {
+    const d = c.def, y = groundY(c.d);
+    // the cut: hot where the beam is, cooling behind it (time since the beam passed)
+    const n = 14;
+    for (let k = 0; k < n; k++) {
+      const xa = lerp(c.x0, c.x, k / n), xb = lerp(c.x0, c.x, (k + 1) / n);
+      const passed = (1 - (k + 0.5) / n) * Math.min(c.t, d.sweep) + Math.max(0, c.t - d.sweep);
+      const f = clamp(1 - passed / 0.6, 0, 1);
+      if (f <= 0) continue;
+      ctx.globalAlpha = f * 0.8; ctx.strokeStyle = PC.orange; ctx.lineWidth = 7 * f + 2;
+      ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y); ctx.stroke();
+      ctx.globalAlpha = f; ctx.strokeStyle = f > 0.6 ? PC.hot : PC.amber; ctx.lineWidth = 2.5 * f + 0.5;
+      ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y); ctx.stroke();
+    }
+    // the beam itself, while it sweeps
+    if (c.t < d.sweep && p.alive && !p.departing) {
+      const bx = p.x, by = p.y + 2, fl = rand(0.85, 1.15);
+      ctx.globalAlpha = 0.55; ctx.strokeStyle = PC.orange; ctx.lineWidth = 7 * fl;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(c.x, y); ctx.stroke();
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = PC.amber; ctx.lineWidth = 3.5 * fl;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(c.x, y); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.strokeStyle = PC.hot; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(c.x, y); ctx.stroke();
+      ctx.drawImage(SPR.glowO.img, c.x - 22 * fl, y - 22 * fl, 44 * fl, 44 * fl);
+      ctx.drawImage(SPR.glowY.img, c.x - 10, y - 10, 20, 20);
+      ctx.drawImage(SPR.glowO.img, bx - 9, by - 9, 18, 18);
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// ---- air strike: a flight of Republic bombers carpets the screen ----
+
+function updateAirStrikes(dt) {
+  const G = Game, L = G.airStrikes;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const k = L[i], d = k.def;
+    k.t += dt;
+    if (!k.planes) {
+      if (k.t < d.delay) continue;
+      // line abreast across the screen, the middle pair a little ahead
+      k.planes = Array.from({ length: d.planes }, (_, j) => ({
+        x: (j + 0.5) * W / d.planes, y: H + 70 + Math.abs(j - (d.planes - 1) / 2) * 34, next: H - 30, ph: rand(0, TAU), trailT: 0,
+      }));
+      Sfx.flyby(); Sfx.woosh();
+      G.shake(4);
+    }
+    const B = d.bomb || (d.bomb = { kind: 'stick', spr: 'ironBomb', fall: 0.55, radius: d.radius, dmg: d.dmg, bossDmg: d.bossDmg, blast: d.blast });
+    let flying = false;
+    for (const q of k.planes) {
+      q.y -= d.speed * dt;
+      if (q.y > -110) flying = true;
+      while (q.y <= q.next && q.next > 24) {
+        G.bombs.push(makeBomb(q.x + rand(-8, 8), q.y + 4, q.x + rand(-14, 14), q.next - 36, B));
+        q.next -= d.step;
+      }
+      q.trailT -= dt;
+      if (q.trailT <= 0 && q.y < H + 40 && q.y > -60) {
+        q.trailT = 0.03;
+        for (const ex of [-27, -13, 13, 27]) FX.add({ kind: 'smoke', spr: SPR.steam, x: q.x + ex, y: q.y + 14, vx: rand(-4, 4), vy: 20, size: 2.4, grow: 9, life: 0.7, alpha: 0.35, layer: 'high' });
+      }
+    }
+    if (!flying) { L[i] = L[L.length - 1]; L.pop(); }
+  }
+}
+
+// High overhead: their shadows sweep the ground well off to one side.
+function drawAirStrikeShadows(ctx) {
+  for (const k of Game.airStrikes) {
+    if (!k.planes) continue;
+    for (const q of k.planes) drawSpr(ctx, SPR.rBomber, q.x + 46, q.y + 70, 0, 0.92, 0.26, 1, 'shadow');
+  }
+}
+function drawAirStrikes(ctx) {
+  for (const k of Game.airStrikes) {
+    if (!k.planes) continue;
+    for (const q of k.planes) {
+      if (q.y < -100 || q.y > H + 100) continue;
+      ctx.globalCompositeOperation = 'lighter';
+      const fl = rand(0.8, 1.2);
+      for (const ex of [-27, -13, 13, 27]) ctx.drawImage(SPR.glowO.img, q.x + ex - 5 * fl, q.y + 13 - 5 * fl, 10 * fl, 10 * fl);
+      ctx.globalCompositeOperation = 'source-over';
+      drawSpr(ctx, SPR.rBomber, q.x, q.y + Math.sin(Game.t * 2 + q.ph) * 1.5, 0);
+    }
+  }
 }
 
 // ---- EMP ----

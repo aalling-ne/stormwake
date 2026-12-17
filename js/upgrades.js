@@ -44,6 +44,8 @@ const UPGRADES = [
   // double taps: two slugs 0.08s apart, then a wait, for 10% more slugs a second
   { id: 'tracker_servo', item: 'tracker', name: 'Secondary capacitor', tag: 'Double taps: a second slug right behind the first, then a longer wait (+10% fire rate)', price: 12600, mod: w => { w.dtap = { gap: 0.08, period: (w.rate * 2) / 1.1 }; } },
   { id: 'tracker_pen', item: 'tracker', name: 'Penetrator slugs', tag: 'Each slug goes through its first target into the next', price: 21600, mod: w => { w.pierce = 1; } },
+  { id: 'burst_frag', item: 'burst', name: 'Fragmentation sleeves', tag: 'Each burst reaches 40% farther', price: 18000, mod: w => { w.airburst = Object.assign({}, w.airburst, { r: w.airburst.r * 1.4 }); } },
+  { id: 'burst_heavy', item: 'burst', name: 'Heavy charges', tag: '+25% damage per shell', price: 30000, mod: w => { w.dmg *= 1.25; } },
   // ---- main weapons
   { id: 'dumbfire_deep', item: 'dumbfire', name: 'Deep pods', tag: '24 missiles instead of 18', price: 1200, mod: w => { w.ammo += 6; } },
   { id: 'dumbfire_he', item: 'dumbfire', name: 'HE warheads', tag: 'Twice the blast radius around each hit', price: 1800, mod: w => { w.splash *= 2; w.blast *= 1.3; } },
@@ -59,6 +61,10 @@ const UPGRADES = [
   { id: 'volley_shrapnel', item: 'volley', name: 'Shrapnel warheads', tag: 'Each blast also throws shrapnel: 15 damage to aircraft in a wide area around it', price: 10000, mod: w => { w.shrapnel = 110; w.shrapDmg = 15; } },
   { id: 'arc_jumps', item: 'arc', name: 'Extra jumps', tag: 'Jumps to up to 6 more targets instead of 4', price: 16800, mod: w => { w.chains = 6; } },
   { id: 'arc_caps', item: 'arc', name: 'Fast capacitors', tag: 'A new charge every 2s instead of 3s', price: 25200, mod: w => { w.recharge = 2; } },
+  { id: 'split_six', item: 'split', name: 'Six-way heads', tag: 'Each carrier breaks into six seekers instead of five', price: 16000, mod: w => { w.subs = 6; } },
+  { id: 'split_dense', item: 'split', name: 'Dense warheads', tag: '+25% damage per seeker', price: 19000, mod: w => { w.dmg *= 1.25; } },
+  { id: 'plasma_cell', item: 'plasma', name: 'Fourth cell', tag: 'Holds 4 charges instead of 3', price: 24000, mod: w => { w.ammo += 1; } },
+  { id: 'plasma_dense', item: 'plasma', name: 'Dense plasma', tag: 'The orb is 30% bigger and burns 30% hotter', price: 32000, mod: w => { w.r *= 1.3; w.dps *= 1.3; w.burstR *= 1.2; } },
   { id: 'drones_endure', item: 'drones', name: 'Endurance', tag: 'Drones stay out 24s instead of 16s', price: 24000, mod: w => { w.life = 24; } },
   { id: 'drones_third', item: 'drones', name: 'Third drone', tag: 'Launches three drones instead of two', price: 42000, mod: w => { w.count = 3; } },
   // ---- special weapons
@@ -76,6 +82,10 @@ const UPGRADES = [
   { id: 'moab_shock', item: 'moab', name: 'Shockwave', tag: 'The blast also wipes enemy shots out of the air', price: 6000, mod: w => { w.shock = true; } },
   { id: 'hammer_big', item: 'hammer', name: 'Bigger canisters', tag: '12 bomblets per canister instead of 8', price: 20000, mod: w => { w.subs = 12; } },
   { id: 'hammer_fifth', item: 'hammer', name: 'Fifth canister', tag: '5 canisters instead of 4', price: 28000, mod: w => { w.ammo += 1; } },
+  { id: 'scythe_back', item: 'scythe', name: 'Return stroke', tag: 'Sweeps back along the same line: two cuts a press', price: 20000, mod: w => { w.twice = true; } },
+  { id: 'scythe_coupler', item: 'scythe', name: 'Charge coupler', tag: 'A new charge every 5s instead of 7s', price: 15000, mod: w => { w.recharge = 5; } },
+  { id: 'strike_third', item: 'strike', name: 'Standing order', tag: '3 calls a sortie instead of 2', price: 32000, mod: w => { w.ammo += 1; } },
+  { id: 'strike_heavy', item: 'strike', name: 'Heavy payload', tag: '+30% damage and blast radius per bomb', price: 22000, mod: w => { w.dmg *= 1.3; w.radius *= 1.3; w.blast *= 1.15; } },
   { id: 'emp_long', item: 'emp', name: 'Long pulse', tag: 'Enemy fire fizzles for 6s instead of 3.5s', price: 22000, mod: w => { w.stun = 6; } },
   { id: 'emp_fourth', item: 'emp', name: 'Fourth burst', tag: '4 bursts instead of 3', price: 38500, mod: w => { w.ammo += 1; } },
   // ---- systems
