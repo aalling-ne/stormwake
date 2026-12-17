@@ -23,7 +23,7 @@
 const HV = {
   YARD0: 2300, GYR: 4750, YARD2: 7300, HOLD: 9800,
   SAP_PLANT: 5.0, HOLD_T: 52,
-  HULL: 2600, BAY: 220, GUN: 180, Y: 290,
+  HULL: 3900, BAY: 330, GUN: 270, Y: 290,
 };
 HV.GEN_END = HV.HOLD + 1500;
 const HV_STOPS = [[-1e9, [88, 84, 66]], [HV.YARD0 - 300, [82, 79, 66]], [HV.HOLD - 200, [78, 76, 66]], [1e9, [78, 76, 66]]];
@@ -558,10 +558,10 @@ function hvAttacks(b, dt) {
     if (q.launchT <= 0) {
       const x = b.x + q.ox, y = b.y + q.oy + 10;
       const t = q.next === 'dive' ? pickStrikeTarget(x, y, { kinds: ['ground'], minY: b.y + 120, maxY: H - 60 }) : null;
-      if (t) hvFlock(x, y, b.ph2 ? 6 : 5, 'dive', t);
-      else hvFlock(x, y, b.ph2 ? 5 : 4, 'harass');
+      if (t) hvFlock(x, y, b.ph2 ? 7 : 6, 'dive', t);
+      else hvFlock(x, y, b.ph2 ? 6 : 5, 'harass');
       q.next = q.next === 'dive' ? 'harass' : 'dive';
-      q.launchT = rand(12, 15) / diff;
+      q.launchT = rand(9, 11.5) / diff;
       Sfx.launch();
       if (!G.flags.hvBay) { G.flags.hvBay = true; G.later(0.8, () => G.say('sand', "Those bays are its hangars, Kestrel. Close them and it has nothing left to launch.", 'chatter')); }
     }
@@ -573,7 +573,7 @@ function hvAttacks(b, dt) {
     q.rot = turnToward(q.rot, aim, 2.2 * dt);
     q.fireT -= dt;
     if (q.fireT <= 0 && Math.abs(angleDiff(q.rot, aim)) < 0.35) {
-      q.k++; q.fireT = rand(1.8, 2.3) / diff; q.muzzle = 0.12;
+      q.k++; q.fireT = rand(1.35, 1.7) / diff; q.muzzle = 0.12;
       const mx = x + dirX(q.rot) * 16, my = y + dirY(q.rot) * 16;
       if (q.k % 4 === 0) flakShell(mx, my, p.x, p.y, 250, 9);
       else for (const s of [-1, 1]) eShot(mx + Math.cos(q.rot) * 4 * s, my + Math.sin(q.rot) * 4 * s, q.rot, 240, SPR.bRed, 7, 5);
@@ -584,14 +584,14 @@ function hvAttacks(b, dt) {
   b.coreOpen -= dt;
   b.coreT -= dt;
   if (b.coreT <= 0) {
-    b.coreT = rand(6.5, 8) / diff; b.coreOpen = 2.4; b.spin = rand(0, TAU); b.spinN = 0;
+    b.coreT = rand(5, 6.2) / diff; b.coreOpen = 2.4; b.spin = rand(0, TAU); b.spinN = 0;
     if (!G.flags.hvCore) { G.flags.hvCore = true; G.later(0.4, () => G.say('tinker', "The core on its back opens when it vents! Hit it then, Lead!", 'chatter')); }
   }
   if (b.coreOpen > 0) {
     b.spinT = (b.spinT || 0) - dt;
-    if (b.spinT <= 0 && b.spinN < 12) {
-      b.spinT = 0.16; b.spinN++;
-      const arms = b.ph2 ? 4 : 3;
+    if (b.spinT <= 0 && b.spinN < 14) {
+      b.spinT = 0.15; b.spinN++;
+      const arms = b.ph2 ? 5 : 4;
       for (let k = 0; k < arms; k++) eShot(b.x, b.y - 10, b.spin + (k / arms) * TAU, 135, SPR.bViolet, 6, 5);
       b.spin += 0.22;
     }

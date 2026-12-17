@@ -245,8 +245,9 @@ const Loadout = {
 // Numbers for the hangar's stat bars: [label, 0..1, text]
 function weaponStats(slot, w) {
   if (slot === 'gun') {
-    const n = w.barrels.length, rps = n / w.rate, dps = (w.dmg * n) / w.rate;
-    const net = (w.heat / w.rate) - w.cool;
+    const rate = w.dtap ? w.dtap.period / 2 : w.rate;   // (double taps: the average)
+    const n = w.barrels.length, rps = n / rate, dps = (w.dmg * n) / rate;
+    const net = (w.heat / rate) - w.cool;
     return [
       ['Damage per hit', w.dmg / 24, w.dmg.toFixed(1) + (n > 1 ? ` x${n}` : '')],
       ['Rate of fire', rps / 30, `${rps < 10 ? +rps.toFixed(1) : Math.round(rps)} rounds/s` + (w.spin ? ' once spun up' : '')],
@@ -254,7 +255,7 @@ function weaponStats(slot, w) {
       ['Heat', net / 16, net <= 0.2 ? 'Never overheats' : `Overheats after ${Math.round(100 / net)}s of nonstop fire`],
       w.spin ? ['Spin-up', 1 - w.spin, `${w.spin}s to full speed`]
         : w.homing ? ['Guidance', w.seekTurn / 3.6, w.seekTurn > 3 ? 'Rounds curve hard onto targets' : 'Rounds curve onto targets, wide turns']
-        : w.trk ? ['Tracking', w.slew / 6, `Swings up to ${Math.round(w.track / DEG)}° either side; instant hit${w.snap ? '; reloads on a kill' : ''}`]
+        : w.trk ? ['Tracking', w.slew / 6, `Swings up to ${Math.round(w.track / DEG)}° either side; instant hit${w.dtap ? '; double taps' : ''}`]
         : ['Shell speed', w.beam || w.rail ? 1 : w.speed / 1000, w.rail ? 'Instant, goes through targets' : w.beam ? 'Instant' : w.speed >= 900 ? 'Fast' : 'Slower'],
     ];
   }
@@ -342,7 +343,7 @@ function weaponStats(slot, w) {
 function armPlayer(p, l) {
   p.loadout = l;
   p.gun = weaponDef('gun', l.gun, l);
-  p.heat = 0; p.overheat = false; p.coolT = 9; p.gunAng = 0; p.gunWant = 0; p.snap = 0; p.autoTarget = null; p.autoMem = null; p.steamT = 0; p.spin = 0;
+  p.heat = 0; p.overheat = false; p.coolT = 9; p.gunAng = 0; p.gunWant = 0; p.tap = false; p.autoTarget = null; p.autoMem = null; p.steamT = 0; p.spin = 0;
   const m = weaponDef('main', l.main, l), s = weaponDef('special', l.special, l);
   p.main = { def: m, ammo: m.ammo, cd: 0, side: 1, clicked: false, rc: 0, drones: null, locks: [], paintT: 0, held: 0 };
   p.special = { def: s, ammo: s.ammo, cd: 0, side: 1 };
@@ -369,21 +370,21 @@ function updateWeapons(p, dt) {
     p.spin = clamp(p.spin + (want ? dt / g.spin : -dt / 0.7), 0, 1);
     rate = 1 / lerp(1 / g.rate0, 1 / g.rate, p.spin);
   }
-  // the railgun's auto-loader: a kill chambers a slug off the spent charge
-  // for 1.5s. With the trigger held it goes the moment the turret settles on
-  // a new target (never sooner than 0.08s after the last slug), ahead of a
-  // normal slug due the same frame, and adds no heat.
-  if (p.snap > 0) {
-    const t = p.autoTarget, r = t && t.ref;
-    p.snap -= dt;
-    if (p.overheat || !g.snap) p.snap = 0;
-    else if (Input.firing() && r && !r.dead && r.sinking === undefined && Math.abs(p.gunAng - p.gunWant) < 0.035 && p.fireCD < rate - 0.08) {
-      p.snap = 0; fireGun(p, true); p.fireCD = rate;
-    }
-  }
+  // the railgun's secondary capacitor: slugs in pairs, the second right behind
+  // the first, then the rest of the pair's cycle. Letting go between the two
+  // gives up the second and still waits out the cycle.
+  const T = g.dtap;
   if (Input.firing() && !p.overheat) {
-    if (p.fireCD <= 0) { fireGun(p); p.fireCD = Math.max(0, p.fireCD + rate); }
-  } else if (p.fireCD < 0) p.fireCD = 0;
+    if (p.fireCD <= 0) {
+      fireGun(p);
+      const next = !T ? rate : p.tap ? T.period - T.gap : T.gap;
+      if (T) p.tap = !p.tap;
+      p.fireCD = Math.max(0, p.fireCD + next);
+    }
+  } else {
+    if (p.tap) { p.tap = false; p.fireCD += T.period - T.gap; }
+    if (p.fireCD < 0) p.fireCD = 0;
+  }
   const boost = p.overheat ? 2.2 : p.coolT > 0.3 ? 1.8 : 1;
   p.heat = Math.max(0, p.heat - g.cool * boost * dt);
   if (p.overheat) {
@@ -539,8 +540,7 @@ function killEnemyMissile(m, pay = true) {
 
 // ============================== GUNS =======================================
 
-// (free: the railgun's auto-loaded slug, which adds no heat)
-function fireGun(p, free = false) {
+function fireGun(p) {
   const g = p.gun, G = Game;
   if (g.beam) firePulse(p, g);
   else if (g.rail) fireRail(p, g);
@@ -560,9 +560,7 @@ function fireGun(p, free = false) {
     if (g.shell) Sfx.heavy(); else Sfx.gun();
   }
   p.muzzle = g.shell || g.rail || g.trk ? 0.07 : 0.04;
-  p.coolT = 0;
-  if (free) return;
-  p.heat += g.heat;
+  p.heat += g.heat; p.coolT = 0;
   if (p.heat >= 100) {
     p.heat = 100; p.overheat = true; p.steamT = 0;
     Sfx.overheat();
@@ -695,7 +693,6 @@ function fireTracker(p, g) {
     const hit = G.shotHit(x, y, g.dmg, targets, skip);
     if (!hit) continue;
     any = true; hitSpark(x, y, PC.blueHi); hitSpark(x, y, PC.hot);
-    if (g.snap && (hit.dead || hit.sinking !== undefined)) p.snap = 1.5;   // a kill: the auto-loader chambers the next
     if (n > 0 && !hit.armored) { n--; skip.add(hit); continue; }
     break;
   }

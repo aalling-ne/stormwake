@@ -16,7 +16,7 @@
 const NL = {
   CHAIN0: 2300, NEWS: 6700, CHAIN1: 7700, CAPE: 10600,
   BOSS: 13400,
-  RADAR_HP: 150, WRAITH_HP: 2300,
+  RADAR_HP: 150, WRAITH_HP: 3400,
   SWEEP: 2.2, SWEEP_R: 560,             // your radar: one turn every 2.2 s, out to 560
   BEAM_R: 560, BEAM_W: 0.045,           // their radars: reach and half-width of the beam
   BEAM_ARC: 1.1, BEAM_SPEED: 0.85,      // ...the arc either side of straight down, and how fast it sweeps it
@@ -383,7 +383,7 @@ const NORTHLIGHT_ZONES = [
 // The Wraith: a stealth flying wing
 // ---------------------------------------------------------------------------
 const WR = {
-  FAN: 15, SALVO: 8, AIM: 1.1, LOCK: 0.3, FIRE: 0.7, HW: 11, PASS: 340,
+  FAN: 19, SALVO: 10, AIM: 1.1, LOCK: 0.3, FIRE: 0.7, HW: 11, PASS: 340,
   JAM: 0.5,            // at this much health left it jams your radar
   MARK: [6.5, 8.0],    // Tinker marks it this often while it does
 };
@@ -527,12 +527,12 @@ function wraithAttack(e, ph2) {
   const seq = ['fan', 'aim', 'salvo', 'fan', 'climb', 'aim'];
   e.ws = seq[e.k % seq.length];
   if (e.ws === 'aim') e.la = aimFrom(e.x, e.y);
-  // from half strength it calls night fighters in now and then
-  if (ph2 && e.k % 3 === 0) runWave({ type: 'ghost', xs: [150, 450], shots: 3 });
+  // night fighters come in now and then, more often from half strength
+  if (e.k % (ph2 ? 2 : 4) === 0) runWave({ type: 'ghost', xs: [150, 450], shots: 3 });
 }
 function wraithDone(e, ph2) {
   e.ws = 'prowl'; e.wt = 0; wraithPick(e);
-  e.atkT = (ph2 ? rand(0.8, 1.2) : rand(1.2, 1.7)) / Game.diff;
+  e.atkT = (ph2 ? rand(0.6, 0.9) : rand(0.9, 1.25)) / Game.diff;
 }
 function wraithDamage(e, dmg) { nlReveal(e, 0.95); }
 

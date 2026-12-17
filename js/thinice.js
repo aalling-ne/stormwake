@@ -19,7 +19,7 @@ const TI = {
   COLUMN: 600, ICE: 1500, BATT0: 2200, NEWS: 6350, ISLES: 7700, NARROWS: 10700,
   BOSS: 14200,
   TANK_HP: 100, TRUCK_HP: 70,
-  NW_HP: 1300, GUN_HP: 220, VLS_HP: 200,
+  NW_HP: 2000, GUN_HP: 330, VLS_HP: 300,
 };
 TI.HOLD = TI.BOSS + 350;        // where the column's lead halts for the fight (screen y ≈ 540)
 TI.BASIN = TI.BOSS + 560;       // the Narwhal's basin (screen y ≈ 320)
@@ -494,10 +494,12 @@ function tiColumnFire(G, dt) {
 // The Narwhal
 // ---------------------------------------------------------------------------
 const NW = {
-  MOVE: [2.0, 2.8], MOVE2: [1.5, 2.0],   // seconds under the ice between surfacings (less under 50%)
+  MOVE: [1.5, 2.1], MOVE2: [1.1, 1.5],   // seconds under the ice between surfacings (less under 50%)
   BREACH: 1.2, UP: 7.0, UP2: 6.2, DIVE: 1.0, SPEED: 170,
-  RING: 16, RING2: 22,                     // ice shards thrown out as it breaks through
-  SALVO: 4, SALVO2: 5,                     // missiles from its hatches, once (twice under 50%) per surfacing
+  RING: 20, RING2: 28,                     // ice shards thrown out as it breaks through
+  SALVO: 6, SALVO2: 7,                     // missiles from its hatches, once (twice under 50%) per surfacing
+  TORP: [2.0, 2.6], TORP2: [1.4, 1.8],     // under the ice: torpedoes up through it, this often...
+  TORP_N: 2, TORP_N2: 3,                   // ...this many at a time, on marked rings round you
 };
 Object.assign(GROUND_TYPES, {
   narwhal: { spr: null, hp: TI.NW_HP, rect: [24, 100], score: 22000, credits: 3200, size: 90, update: updateNarwhal, onKill: narwhalDown },
@@ -545,6 +547,7 @@ function updateNarwhal(o, dt) {
     G.say('enemy', 'Narwhal, flooding aft! ...We stay in the fight. Surface, surface!', 'chatter');
     G.later(1.4, () => G.say('holm', "It's hurt, Kestrel! It's coming up faster now. Keep on it!", 'chatter'));
   }
+  if (o.ns === 'under' || o.ns === 'breach') nwTorpedoes(o, dt, ph2);
   if (o.ns === 'under') {
     const dx = o.gx - o.x, dd = o.gd - o.d, l = Math.hypot(dx, dd), sp = Math.min(NW.SPEED, l * 2.2);
     if (l > 1) { o.x += (dx / l) * sp * dt; o.d += (dd / l) * sp * dt; o.srot = turnToward(o.srot, headingOf(dx, -dd), 2.4 * dt); }
@@ -572,6 +575,31 @@ function updateNarwhal(o, dt) {
   }
   o.sx = o.x; o.sy = groundY(o.d);
   return false;
+}
+
+// Under the ice it fires torpedoes straight up through it: rings marked on
+// and around you, then the ice bursts there, throwing shards and leaving a hole.
+function nwTorpedoes(o, dt, ph2) {
+  const G = Game, p = G.player;
+  o.torpT = (o.torpT === undefined ? 1.2 : o.torpT) - dt;
+  if (o.torpT > 0 || !p.alive || G.state !== 'play') return;
+  o.torpT = rand(...(ph2 ? NW.TORP2 : NW.TORP)) / G.diff;
+  const n = ph2 ? NW.TORP_N2 : NW.TORP_N, a0 = rand(0, TAU);
+  for (let k = 0; k < n; k++) {
+    // the first on you, the rest round you
+    const a = a0 + (k / Math.max(1, n - 1)) * TAU, r = k ? rand(70, 110) : rand(0, 18);
+    const x = clamp(p.x + Math.cos(a) * r, 40, W - 40), y = clamp(p.y + Math.sin(a) * r * 0.8, 120, H - 40);
+    G.later(k * 0.15, () => {
+      if (G.state !== 'play' || o.ns === 'wreck') return;
+      addMark(x, y, { r: 34, dur: 1.3, dmg: 14, onLand: mk => {
+        const sy = groundY(mk.d), b0 = rand(0, TAU);
+        for (let j = 0; j < 8; j++) eShot(mk.x, sy, b0 + (j / 8) * TAU, 150, SPR.bViolet, 6, 5);
+        if (G.map.inLake(mk.x, mk.d, -6)) tiBreak(G, mk.x, mk.d, 28);
+      } });
+    });
+  }
+  Sfx.launch();
+  if (!G.flags.nwTorp) { G.flags.nwTorp = true; G.later(0.5, () => G.say('holm', "It's firing up through the ice, Kestrel! Get out of those rings!", 'chatter')); }
 }
 
 // up through the ice: a hole its own shape, shards thrown out all round
@@ -635,7 +663,7 @@ function updateNwGun(q, dt) {
   q.fireT -= dt;
   if (q.fireT <= 0 && Math.abs(angleDiff(q.trot, aimFrom(q.sx, q.sy))) < 0.35) {
     q.k = (q.k || 0) + 1;
-    q.fireT = rand(1.3, 1.6) / (G.diff * (h.ph2 ? 1.2 : 1)); q.muzzle = 0.12;
+    q.fireT = rand(1.0, 1.2) / (G.diff * (h.ph2 ? 1.2 : 1)); q.muzzle = 0.12;
     const mx = q.sx + dirX(q.trot) * 18, my = q.sy + dirY(q.trot) * 18;
     if (q.k % 3 === 0) flakShell(mx, my, p.x, p.y, 250, 9);
     else for (const s of [-1, 1]) eShot(mx + Math.cos(q.trot) * 4 * s, my + Math.sin(q.trot) * 4 * s, q.trot, 240, SPR.bRed, 7, 5);

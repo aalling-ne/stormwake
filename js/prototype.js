@@ -13,15 +13,15 @@
 // and he takes it home.
 // ---------------------------------------------------------------------------
 
-const PT = { FINAL: 8300, HP: 2000, BREAK: 0.35 };
+const PT = { FINAL: 8300, HP: 3000, BREAK: 0.35 };
 PT.SUB_D = PT.FINAL + 520;        // the substation sits at about y 360 once the ground stops
 PT.GEN_END = PT.FINAL + 4200;
 const MK1 = {
-  RATE: 1.1, RATE2: 0.9,
+  RATE: 0.85, RATE2: 0.68,
   LEAD: 0.55,      // how much of your sideways drift its gun lens leads
   LANCE: { AIM: 1.1, LOCK: 0.3, FIRE: 0.5, HW: 7, TURN: 0.75, DMG: 8 },
   SWEEP: { WIND: 0.75, FIRE: 1.1, SPAN: 0.85, HW: 6, DMG: 8 },
-  ORB: { SPEED: 170, SPLIT: 0.9, N: 6 },
+  ORB: { SPEED: 170, SPLIT: 0.9, N: 8 },
 };
 const MK1_PATTERN = ['burst', 'lance', 'plasma', 'missiles', 'vector', 'sweep', 'burst', 'plasma', 'lance', 'missiles', 'vector', 'sweep'];
 

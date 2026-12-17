@@ -19,7 +19,7 @@
 const LTH = {
   FLEET: 260, NEWS: 6300, CLIFFS: 7300, NARROWS: 10500, CHARGE: 12520, BOSS: 14400,
   DD_HP: 150, TROOP_HP: 200,
-  TOWER_HP: 2150, GUN_HP: 240, BUOY_HP: 160,
+  TOWER_HP: 3200, GUN_HP: 340, BUOY_HP: 230,
 };
 LTH.ROCK = LTH.BOSS + 640;          // the Lighthouse's rock (screen y ≈ 240 once stopped)
 LTH.GEN_END = LTH.BOSS + 1900;
@@ -28,8 +28,8 @@ const LAMP = {
   SPIN: 0.5, SPIN2: 0.62,                        // radians a second
   REV: [6, 10],                                  // seconds between reversals
   LEN: 900, HW: 11, CUE: 0.45,                   // the guide line flickers this long before it lights
-  PULSE: 4.4, PULSE2: 3.2, RING: 20, RING2: 26,
-  THROW_AIM: 0.65, THROW_LOCK: 0.2, THROW_FIRE: 0.32, THROW_CD: 2.6,
+  PULSE: 3.4, PULSE2: 2.5, RING: 24, RING2: 32,
+  THROW_AIM: 0.65, THROW_LOCK: 0.2, THROW_FIRE: 0.32, THROW_CD: 2.0,
 };
 const LH_STOPS = [[-1e9, [88, 92, 92]], [LTH.CLIFFS, [84, 88, 90]], [LTH.NARROWS, [82, 86, 90]], [1e9, [80, 84, 88]]];
 const LH_LAKES = [
@@ -671,7 +671,7 @@ function updateLhGun(q, dt) {
   q.fireT -= dt;
   if (q.fireT <= 0 && Math.abs(angleDiff(q.trot, aimFrom(q.sx, q.sy))) < 0.35) {
     q.k = (q.k || 0) + 1;
-    q.fireT = rand(1.4, 1.7) / (G.diff * (h.ph2 ? 1.2 : 1)); q.muzzle = 0.12;
+    q.fireT = rand(1.05, 1.3) / (G.diff * (h.ph2 ? 1.2 : 1)); q.muzzle = 0.12;
     const mx = q.sx + dirX(q.trot) * 18, my = q.sy + dirY(q.trot) * 18;
     if (q.k % 3 === 0) flakShell(mx, my, p.x, p.y, 250, 9);
     else for (const s of [-1, 1]) eShot(mx + Math.cos(q.trot) * 4 * s, my + Math.sin(q.trot) * 4 * s, q.trot, 240, SPR.bRed, 7, 5);

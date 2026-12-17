@@ -20,12 +20,12 @@ const AU = { BOSS: 10400, PAD: 6440 };
 AU.RING_D = AU.BOSS + 430;     // the ring's centre sits at about y 450 once the ground stops
 AU.GEN_END = AU.BOSS + 1700;
 const AUR = {
-  R: 250, HULL: 4200, GUN: 240, CTR: 520,
+  R: 250, HULL: 6300, GUN: 360, CTR: 780,
   P2: 0.66, P3: 0.3,
   W: [0.34, 0.46, 0.6],         // how fast it runs round the ring, by phase (rad/s)
-  LANCE: { AIM: 1.3, LOCK: 0.35, FIRE: 1.8, HW: 9, TURN: 0.95, DMG: 10, EVERY: [3.6, 5.0, 3.0] },
-  BAR: { CHARGE: 1.6, LIVE: 5.0, OFF: 3.4, HW: 7, DMG: 10 },
-  DIS: [0, 4.4, 2.6], DIS_N: [0, 4, 6],   // the ring's discharges: how often, and from how many points
+  LANCE: { AIM: 1.3, LOCK: 0.35, FIRE: 1.8, HW: 9, TURN: 0.95, DMG: 10, EVERY: [2.8, 3.9, 2.3] },
+  BAR: { CHARGE: 1.6, LIVE: 5.0, OFF: 2.8, HW: 7, DMG: 10 },
+  DIS: [0, 3.6, 2.1], DIS_N: [0, 5, 7],   // the ring's discharges: how often, and from how many points
   RELAY: 0.02,                  // charge lost per relay cut
 };
 
@@ -422,7 +422,7 @@ function auAttacks(b, dt) {
     q.rot = turnToward(q.rot, aim, 2.2 * dt);
     q.fireT -= dt;
     if (q.fireT <= 0 && Math.abs(angleDiff(q.rot, aim)) < 0.35) {
-      q.k++; q.fireT = rand(1.7, 2.2) / diff; q.muzzle = 0.12;
+      q.k++; q.fireT = rand(1.3, 1.65) / diff; q.muzzle = 0.12;
       const mx = gx + dirX(q.rot) * 16, my = gy + dirY(q.rot) * 16;
       if (q.k % 4 === 0) flakShell(mx, my, p.x, p.y, 250, 9);
       else for (const s of [-1, 1]) eShot(mx + Math.cos(q.rot) * 4 * s, my + Math.sin(q.rot) * 4 * s, q.rot, 240, SPR.bRed, 7, 5);

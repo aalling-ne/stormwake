@@ -649,7 +649,6 @@ function bastionSortie(o) {
   const G = Game, d = o.d - 50;
   o.sorties++;
   let lead = o.sorties % 2 ? (o.sorties % 4 === 1 ? 'mcarrier' : 'scarrier') : 'truck';
-  if (lead !== 'truck' && !bossCrateOk(lead === 'mcarrier' ? 'ammoMain' : 'ammoSpecial')) lead = 'truck';
   const kinds = [lead, 'tank', o.sorties % 3 === 0 ? 'htank' : 'tank'];
   kinds.forEach((k, i) => G.later(i * 1.2, () => {
     if (o.dead || G.state !== 'play') return;

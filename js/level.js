@@ -116,21 +116,10 @@ function runWave(w) {
     case 'transport':
       // armored supply hauler: slow, unarmed, drops its cargo when shot down
       // (blue stripes: missiles; orange: bombs; gold: their payroll)
-      if (!bossCrateOk(w.drop)) break;
       spawnAir('hauler', Paths.haul(w.x, 56, w.drift || 0), { drop: w.drop === 'credits' ? 'payroll' : w.drop, tag: 'supply', spr: w.drop === 'ammoSpecial' ? 'haulerS' : w.drop === 'ammoMain' ? 'haulerM' : 'haulerC' });
       if (w.escorts) for (const s of [-1, 1]) at(1.6, () => spawnAir('dart', Paths.sine(clamp(w.x + s * 130, 80, 520), 40, 1.4, 130, s > 0 ? 0 : Math.PI)));
       break;
   }
-}
-
-// A boss fight brings at most one ammo crate of each kind, by air or road.
-// True if a source carrying `kind` may appear now (and counts it).
-function bossCrateOk(kind) {
-  const f = Game.flags;
-  if (f.bossAt === undefined || !/^ammo/.test(kind || '')) return true;
-  const used = f.bossCrates || (f.bossCrates = {});
-  if (used[kind]) return false;
-  return (used[kind] = true);
 }
 
 // ---------------------------------------------------------------------------

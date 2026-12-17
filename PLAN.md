@@ -283,11 +283,11 @@ travel time: there, instant-hit guns kill him 2.8–3.8× faster than the rotary
   and *Pre-spun* gain nothing sustained (1.00). The pulse laser's *Coolant loop* (−30% heat)
   is worth +43% sustained.
 - **Fast servos at 15°:** measured 1.35 against 1.34 without, so no difference. At the old 40°
-  arc the tracker measured 1.42. It was replaced by the **Auto-loader**: a kill chambers a
-  heat-free slug for 1.5 seconds, fired the moment the turret settles on the next target. Measured
-  against the base tracker, it gave about 140 free slugs a sortie, 10% more kills and bosses down
-  15–19% faster. Penetrator slugs, for comparison, gave 6% more kills and bosses 12% faster. A
-  loader whose slug cost heat measured no gain, because heat caps the railgun's output anyway.
+  arc the tracker measured 1.42. It was replaced first by an **Auto-loader** (a heat-free slug
+  after each kill). That measured 10% more kills and bosses 15–19% faster, but in play it erased
+  the railgun's real weakness, its slow fire against swarms of weak enemies. It was replaced in
+  turn by the **Secondary capacitor**: double taps, a second slug 0.08 s behind the first and
+  then the rest of a 0.73 s cycle, for 10% more slugs a second (same heat per slug).
 
 ### Weapon upgrades (built)
 
@@ -318,7 +318,7 @@ Built as in the tables below, except:
 | Rotary cannon (¢24,000) | Pre-spun: spin-up 1.0 s → 0.4 s, ¢9,600 | Linked belts: +20% rate of fire, ¢16,800 |
 | Rail cannon (¢50,000, Act V) | Capacitor bank: fires 25% faster, ¢15,000 | Overcharge: +35% damage, ¢26,000 |
 | Smart gun (¢23,000) | Sharper seekers: rounds turn a third tighter, 32° cone, ¢9,200 | Shaped charges: +25% damage, ¢13,800 |
-| Tracking railgun (¢36,000) | Auto-loader: after a kill, a free slug (no heat) the moment it settles on the next target, ¢12,600 (replaced Fast servos, which did nothing at 15°) | Penetrator slugs: each slug goes on into a second target, ¢21,600 |
+| Tracking railgun (¢36,000) | Secondary capacitor: double taps, +10% fire rate, ¢12,600 (replaced Fast servos, which did nothing at 15°) | Penetrator slugs: each slug goes on into a second target, ¢21,600 |
 
 **Main weapons**
 
@@ -404,7 +404,7 @@ take nearly two campaigns' pay, which leaves room for a New Game+ later.
 
 - **Sources:** supply transports (drop a crate when shot down; some missions fly them as
   non-objective traffic), munitions carriers in road convoys, and parked haulers on airstrips.
-  A blue **M** crate refills the main weapon, an orange **B** crate the special weapon, by a quarter
+  A blue **M** crate refills the main weapon, an orange **B** crate the special weapon, by a third
   of the rack (rounded up). Gold-striped transports and parked haulers carry a payroll crate (500 credits) instead.
 - **The ammo pass (Dec 2026, after playtesting):** ammo was too plentiful to need conserving, and
   Act I, with no crates at all, felt right. Crates went from a third to a quarter of the rack, most
@@ -432,7 +432,12 @@ take nearly two campaigns' pay, which leaves room for a New Game+ later.
   | Undercroft | 1S (1M 2S) | 1M 1S |
   | Vossberg Falls | 2M 1S (4M 3S) | 1M 1S |
 
-  New missions should stay at or below this.
+  New missions should stay at or below this before the boss.
+- **Partly reverted (Dec 2026, after more playtesting):** crates are back to a third of the rack,
+  and the one-of-each cap on boss fights is gone, so each boss's supply transports fly on their
+  own cycle again (the "Boss fight" column above is out of date). In Acts II–III that's a missile
+  crate within about 20–45 s, a bomb crate about 30 s later, then a pair every 55–90 s; Eyrie
+  sends one every 18 s. The cuts before the boss stay.
 - **Hand test after the ammo pass.** The simulated pilots fire everything the moment they can, so
   they now arrive at long boss fights with empty racks. Strong pilot, Normal, real damage:
   Breakthrough (Act II kit) won 1 of 4, losing at the Warden; Vossberg Falls and Undercroft (Act
@@ -585,5 +590,18 @@ fighters making a run, boats, or marked missiles that you shoot down.
      `MK1` at the top of `js/prototype.js`.
    - **Aurora's ring**: Act IV kits win (16–100 armor left, about 84 s); with Act III kits the
      strong and weak pilots often lose at the boss. Knobs: `AUR` at the top of `js/aurora.js`.
-6. **Next:** Act V.
+   - **Toughened after playtesting Thin Ice (Dec 2026).** With upgraded Act IV kits every boss
+     from Thin Ice on went down in 30–90 s, mostly for little damage, so each got about +50%
+     health (parts included) and fires roughly a third more often, with bigger salvos and rings.
+     The Narwhal also fires torpedoes up through the ice while it's under: marked rings on and
+     round you that burst into shards and break the ice. Boss-only runs from full armor,
+     upgraded kits (tracker + volley + Hammerfall, or pulse + arc + Hammerfall), strong and
+     medium pilots: fights now take 40–140 s.
+     - **Aurora with the tracker kit:** lost 4 of 6.
+     - **Hive with the tracker kit:** lost 2 of 6.
+     - **Lighthouse:** lost 1 of 12.
+     - **Everything else:** won, the pulse kit always, often with 10–60 armor left.
+
+     Bosses from here on start at this level, to be eased after hand testing if it's too much.
+6. **Next:** Act V. New bosses start tough: high health and plenty of attacks.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

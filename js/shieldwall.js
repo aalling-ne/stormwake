@@ -19,7 +19,7 @@ const SW = { NEWS: 5700, BOSS: 12400 };
 SW.CORE_D = SW.BOSS + 565;   // the core sits at about y 320 once the ground stops
 SW.GEN_END = SW.BOSS + 1500;
 const AEG = {
-  CORE: 1050, NODE: 50, GUN: 200,
+  CORE: 1600, NODE: 75, GUN: 300,
   R: [150, 108, 68], SPIN: [0.32, -0.5, 0.75], GAP: [0.5, 0.48, 0.45],
   BOLT: 135, BAND: 10,
 };
@@ -462,7 +462,7 @@ function aegAttacks(b, dt) {
   if (up > 0) {
     b.volT -= dt;
     if (b.volT <= 0) {
-      const n = [7, 7, 12, 18][up], every = [0, 0.55, 0.5, 0.42][up];
+      const n = [8, 8, 14, 21][up], every = [0, 0.46, 0.42, 0.35][up];
       b.volT = every / diff;
       const a0 = rand(0, TAU);
       for (let k = 0; k < n; k++) {
@@ -475,14 +475,14 @@ function aegAttacks(b, dt) {
     // every ring down: it overloads, a four-armed spiral and aimed bursts
     b.spiralT -= dt;
     if (b.spiralT <= 0) {
-      b.spiralT = 0.17 / diff; b.spin += 0.19;
+      b.spiralT = 0.14 / diff; b.spin += 0.19;
       for (let k = 0; k < 4; k++) eShot(b.x, b.y, b.spin + k * TAU / 4, 125, SPR.swBolt, 7, 5);
     }
     b.burstT -= dt;
     if (b.burstT <= 0) {
-      b.burstT = 2.4 / diff;
+      b.burstT = 1.8 / diff;
       const aim = headingOf(p.x - b.x, p.y - b.y);
-      for (let k = -2; k <= 2; k++) eShot(b.x, b.y, aim + k * 0.12, 200, SPR.swBolt, 8, 5);
+      for (let k = -3; k <= 3; k++) eShot(b.x, b.y, aim + k * 0.11, 200, SPR.swBolt, 8, 5);
       Sfx.zap();
     }
   }
@@ -493,7 +493,7 @@ function aegAttacks(b, dt) {
     q.rot = turnToward(q.rot, aim, 2.2 * dt);
     q.fireT -= dt;
     if (q.fireT <= 0 && Math.abs(angleDiff(q.rot, aim)) < 0.35) {
-      q.k++; q.fireT = rand(2.4, 3.0) / diff; q.muzzle = 0.12;
+      q.k++; q.fireT = rand(1.8, 2.25) / diff; q.muzzle = 0.12;
       const mx = x + dirX(q.rot) * 18, my = y + dirY(q.rot) * 18;
       if (q.k % 4 === 0) flakShell(mx, my, p.x, p.y, 250, 9);
       else for (const s of [-1, 1]) eShot(mx + Math.cos(q.rot) * 4 * s, my + Math.sin(q.rot) * 4 * s, q.rot, 240, SPR.bRed, 7, 5);
