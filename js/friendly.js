@@ -455,7 +455,8 @@ function updateEscorts(dt) {
 function drawEscortShadows(ctx) {
   for (const e of Game.escorts) if (!e.dead) {
     const lift = e.lift ?? 1;   // a helicopter on the ground sits on its shadow
-    drawSpr(ctx, e.spr ? SPR[e.spr] : SPR.rtransport, e.x + 4 + 22 * lift, e.y + 6 + 34 * lift, e.rot, 0.82 + 0.16 * (1 - lift), 0.28, 1, 'shadow');
+    const sc = (e.drawS ?? 1) * (0.82 + 0.18 * (1 - lift));
+    drawSpr(ctx, e.spr ? SPR[e.spr] : SPR.rtransport, e.x + 4 + 22 * lift, e.y + 6 + 34 * lift, e.rot, sc, 0.28, 1, 'shadow');
   }
 }
 function drawEscorts(ctx) {

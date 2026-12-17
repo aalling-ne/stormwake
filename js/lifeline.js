@@ -210,12 +210,12 @@ function updateDustoff(e, dt) {
   e.sx = e.x; e.sy = e.y;
   if (e.hp < e.max * 0.55) {
     e.smokeT -= dt;
-    if (e.smokeT <= 0) { e.smokeT = e.hp < e.max * 0.3 ? 0.05 : 0.11; smokePuff(e.x + rand(-6, 6), e.y + 8, rand(5, 9), { ground: false, layer: 'low', vy: 70, alpha: 0.5 }); }
+    if (e.smokeT <= 0) { e.smokeT = e.hp < e.max * 0.3 ? 0.05 : 0.11; smokePuff(e.x + rand(-4, 4), e.y + 5, rand(4, 7), { ground: false, layer: 'low', vy: 70, alpha: 0.5 }); }
   }
 }
 
 function lfDownwash(e) {
-  const a = rand(0, TAU), r = rand(30, 46);
+  const a = rand(0, TAU), r = rand(18, 30);
   FX.add({ kind: 'smoke', x: e.x + Math.cos(a) * r, y: e.y + Math.sin(a) * r * 0.8, vx: Math.cos(a) * 50, vy: Math.sin(a) * 40, size: 5, grow: 14, life: 0.8, alpha: 0.3, ground: true, layer: 'ground' });
 }
 
@@ -418,7 +418,7 @@ function lifelineDrawGround(ctx, G) {
   const M = G.lfMedics, h = G.heli;
   if (!M || !h || h.mode === 'away') return;
   const [wx, wd] = LF.WRECK, wy = groundY(wd);
-  const door = [h.x - 20, h.y + 4], site = [wx + 40, wy + 34];
+  const door = [h.x - 12, h.y + 3], site = [wx + 40, wy + 34];
   const out = clamp((M.t - 2) / 9, 0, 1), back = clamp((M.t - (LF.HOLD - 12)) / 10, 0, 1);
   if (back >= 1) return;
   const u = back > 0 ? 1 - back : out, x = lerp(door[0], site[0], u), y = lerp(door[1], site[1], u);
@@ -445,7 +445,7 @@ function lifelineDrawGround(ctx, G) {
 // rescue colours: pale grey with yellow bands and red crosses, to be seen
 const HELI = { dark: '#5c5d55', mid: '#a09c8d', light: '#d3cbb4', band: '#e3c24e' };
 function drawRHeli(g) {
-  g.scale(1.3, 1.3);
+  g.scale(0.78, 0.78);   // (about the length of a Shrike in the air)
   // tail boom, fin and tail rotor housing (nose up)
   g.beginPath(); g.roundRect(-3.2, 8, 6.4, 44, 3); fillStroke(g, HELI.mid, '#0e0f0d', 1);
   g.beginPath(); g.roundRect(-11, 46, 22, 5, 2); fillStroke(g, HELI.dark, '#0e0f0d', 0.8);
@@ -489,28 +489,29 @@ function drawLfChute(g) {
   g.fillStyle = '#c75b26'; g.fillRect(-16, -1, 32, 2);
 }
 function buildLifelineSprites() {
-  SPR.rheli = new PSprite(52, 144, drawRHeli);
+  SPR.rheli = new PSprite(32, 88, drawRHeli);
   SPR.lfWreck = new PSprite(80, 80, drawLfWreck);
   SPR.lfChute = new PSprite(40, 32, drawLfChute);
 }
 
 function drawDustoff(ctx, e) {
-  const s = 0.9 + 0.1 * e.lift;   // (it looks a touch smaller on the ground)
+  // (smaller on the ground, further from the eye: its shadow uses this too)
+  const s = e.drawS = 0.8 + 0.2 * e.lift;
   drawSpr(ctx, SPR.rheli, e.x, e.y, e.rot, s);
   if (e.flash > 0) drawSpr(ctx, SPR.rheli, e.x, e.y, e.rot, s, 0.7, 1, 'white');
   // the main rotor: a blur disc when it's turning fast, blades when it idles
-  const R = 46 * s, cx = e.x + Math.sin(e.rot) * 8, cy = e.y - Math.cos(e.rot) * 8;
+  const R = 28 * s, cx = e.x + Math.sin(e.rot) * 5 * s, cy = e.y - Math.cos(e.rot) * 5 * s;
   ctx.globalAlpha = 0.16 * e.spin; ctx.fillStyle = '#383a35';
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
-  ctx.globalAlpha = 0.95 - 0.45 * e.spin; ctx.strokeStyle = '#0e0f0d'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.globalAlpha = 0.95 - 0.45 * e.spin; ctx.strokeStyle = '#0e0f0d'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
   ctx.beginPath();
   for (let k = 0; k < 4; k++) { const a = e.rotor + k * Math.PI / 2; ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); }
   ctx.stroke();
-  ctx.globalAlpha = 1; ctx.fillStyle = '#1b1d1a'; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1; ctx.fillStyle = '#1b1d1a'; ctx.beginPath(); ctx.arc(cx, cy, 2, 0, TAU); ctx.fill();
   // tail rotor
-  const tx = e.x - Math.sin(e.rot) * 62 * s, ty = e.y + Math.cos(e.rot) * 62 * s;
-  ctx.globalAlpha = 0.5; ctx.strokeStyle = '#0e0f0d'; ctx.lineWidth = 1.4;
-  const tl = 9 * Math.abs(Math.cos(e.rotor * 1.7)) + 1, c = Math.cos(e.rot), sn = Math.sin(e.rot);
+  const tx = e.x - Math.sin(e.rot) * 37 * s, ty = e.y + Math.cos(e.rot) * 37 * s;
+  ctx.globalAlpha = 0.5; ctx.strokeStyle = '#0e0f0d'; ctx.lineWidth = 1.2;
+  const tl = (6 * Math.abs(Math.cos(e.rotor * 1.7)) + 1) * s, c = Math.cos(e.rot), sn = Math.sin(e.rot);
   ctx.beginPath(); ctx.moveTo(tx - c * tl, ty - sn * tl); ctx.lineTo(tx + c * tl, ty + sn * tl); ctx.stroke();
   ctx.globalAlpha = 1; ctx.lineCap = 'butt';
 }
