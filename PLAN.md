@@ -92,34 +92,40 @@ The five acts:
 
 | # | Mission | What happens | New things |
 | --- | --- | --- | --- |
-| 21 | Black Archive | Cover Dr. Sand's convoy up the valley into the Bureau's Black Archive before the prototypes inside are destroyed. Mid-mission, Harrow relays news from the south: Gyrfalcon. Boss: the *Furies*, three Aurora drone interceptors that take turns diving on the convoy. | Warded (shielded) vehicles and shield projectors; a three-body air boss. A lost Sand truck fails the mission. |
-| 22 | Thin Ice | The 2nd Armored crosses frozen Lake Vessa. Shore batteries crack the ice ahead of it; your bombs crack it under theirs. Boss: the *Narwhal*, an under-ice boat that breaks up through the ice to fire, then dives. | Breakable ice; a boss you can only hit while it's surfaced. |
-| 23 | Northlight | Night under the aurora, over the Northlight radar chain that watches the coast. Its stations sweep the sky: get caught in a sweep and the SAMs fire. Stealth fighters show only when your own radar sweeps them, when they fire or when they're hit. Boss: the *Wraith*, a stealth flying wing. | Enemy radar sweeps, stealth fighters, an air boss you mostly can't see. |
-| 24 | Lighthouse | The fleet sails into Skarnfjord to land troops behind the Nordmark line. Laser batteries on the cliffs telegraph beams at the ships and at Tinker. Boss: the *Lighthouse*, a laser tower on a rock in the narrows: its beam turns like a lighthouse's, and mirror buoys throw it back at you. It sinks both troopships before you can reach it: a win in the air and a strategic defeat. | Laser batteries; protect warships; a rotating beam. |
-| 25 | Hive | Back in Republic territory: drone carriers strike the Kessel rail yard that feeds the northern army. Defend the yard. Gyrfalcon makes passes in his Vossberg jet; both commands order their pilots not to engage, and he promises a rematch and a new toy. Boss: the *Hive*, a drone carrier. | Drone swarms; defend fixed friendly structures. |
-| 26 | Shieldwall | Back north: shield domes cover the fortress line at the head of Skarnfjord. Kill each dome's generator to open it. Boss: the *Aegis*, a shield core inside three turning shield rings. | Shield domes that stop rounds; rotating barriers. |
-| 27 | Prototype | An easy one: the Ulmen power station that feeds the test site. Mission complete, the victory music plays, and Gyrfalcon cuts in at full speed in the Aurora Mk1. | Second full duel: energy weapons, thrust vectoring. |
-| 28 | Aurora | The test site on the Tann peninsula. Boss: *Aurora*, a laser platform that circles the test range on a ring of rail. | A boss that circles you. End of Act IV. |
+| 21 | **Black Archive** (built) | Cover Dr. Sand's convoy up the valley into the Bureau's Black Archive before the prototypes inside are destroyed. Mid-mission, Harrow relays news from the south: Gyrfalcon. Boss: the *Furies*, three Aurora drone interceptors that take turns diving on the convoy. | Warded (shielded) vehicles and shield projectors; a three-body air boss. A lost Sand truck fails the mission. |
+| 22 | **Thin Ice** (built) | The 2nd Armored crosses frozen Lake Vessa. Shore batteries crack the ice ahead of it; your bombs crack it under theirs. Boss: the *Narwhal*, an under-ice boat that breaks up through the ice to fire, then dives. | Breakable ice; a boss you can only hit while it's surfaced. |
+| 23 | **Northlight** (built) | Night under the aurora, over the Northlight radar chain that watches the coast. Its stations sweep the sky: get caught in a sweep and the SAMs fire. Stealth fighters show only when your own radar sweeps them, when they fire or when they're hit. Boss: the *Wraith*, a stealth flying wing. | Enemy radar sweeps, stealth fighters, an air boss you mostly can't see. |
+| 24 | **Lighthouse** (built) | The fleet sails into Skarnfjord to land troops behind the Nordmark line. Laser batteries on the cliffs telegraph beams at the ships and at Tinker. Boss: the *Lighthouse*, a laser tower on a rock in the narrows: its beam turns like a lighthouse's, and mirror buoys throw it back at you. It sinks both troopships before you can reach it: a win in the air and a strategic defeat. | Laser batteries; protect warships; a rotating beam. |
+| 25 | **Hive** (built) | Back in Republic territory: drone carriers strike the Kessel rail yard that feeds the northern army. Defend the yard. Gyrfalcon makes passes in his Vossberg jet; both commands order their pilots not to engage, and he promises a rematch and a new toy. Boss: the *Hive*, a drone carrier. | Drone swarms; defend fixed friendly structures. |
+| 26 | **Shieldwall** (built) | Back north: shield domes cover the fortress line at the head of Skarnfjord. Kill each dome's generator to open it. Boss: the *Aegis*, a shield core inside three turning shield rings. | Shield domes that stop rounds; rotating barriers. |
+| 27 | **Prototype** (built) | An easy one: the Ulmen power station that feeds the test site. Mission complete, the victory music plays, and Gyrfalcon cuts in at full speed in the Aurora Mk1. The Mk1 isn't finished: at about a third of its health it overheats and he takes it home. | Second full duel: energy weapons, thrust vectoring. |
+| 28 | **Aurora** (built) | The test site on the Tann peninsula: the labs and prototype hangars, then the relays that feed the test ring (each one cut is charge the boss won't have). On the apron Gyrfalcon lifts off in the Mk1 and leaves north with it. Boss: *Aurora*, a laser platform that circles you on a ring of rail; at two thirds its counterweight lights and a bar of light links the two across the ring. | A boss that circles you. End of Act IV. |
 
 **Act IV story: two fronts.** The Directorate falls back into the Nordmark, the fjord country
 north of Vossberg, where the Bureau builds Aurora. Kestrel goes after Aurora at the source. At
 the same time the Bureau opens a second front in the south-west: its western group strikes south
 out of the Ashfield salient, led by Gyrfalcon's new wing flying Aurora weapons. The news reaches
-Kestrel during Black Archive: Greywater is under attack, and a Republic squadron has been wiped
-out by one pilot. Greywater falls again. Command wants Kestrel sent south; Sand argues that what
-Gyrfalcon flies is built in the north, and Command decides Kestrel is worth more at the source.
-Lighthouse is the low point: Kestrel wins the fight but the fleet loses its troopships and the
-landing is called off, while the western push reaches the old Kessel line. Kestrel is pulled
-back south for Hive. From Shieldwall on, Kestrel hits Aurora itself; with the test site gone at
-the end of the act, Gyrfalcon's wing has nothing left to fly, and the second front stalls.
+Kestrel during Black Archive: Greywater is under attack, and Petrel squadron has been wiped
+out by one pilot. In the vault Sand finds half the crates addressed to Falcon Wing, southern
+front. Command wants Kestrel sent south; Varga refuses: shoot Gyrfalcon down and the Bureau hands
+his weapons to the next pilot, burn Tann and nobody gets them. Greywater falls (Thin Ice), the
+Ashfield bridges are hit (Northlight), and the western group turns north out of Greywater
+(Lighthouse). Lighthouse is the low point: Kestrel wins the fight but the Lighthouse sinks both
+troopships, six hundred marines, and the landing is called off, while the western push reaches
+the old Kessel line. Command gets its way and Kestrel goes south for Hive. From Shieldwall on,
+Kestrel hits Aurora itself (the Kessel line holds; Gyrfalcon's wing is pulled north for the Mk1);
+with the test site gone at the end of the act, Gyrfalcon's wing has nothing left to fly, and the
+second front stalls.
 
-New faces: Cdr. Teo Brask commands the fleet in Lighthouse (portrait, and a ship's-bridge scene
-setting). Tinker flies again from Black Archive, in a jet Bram rebuilt with captured parts.
-Dr. Sand appears in scenes from now on, in a new Archive workshop setting, beside a sceptical Bram.
+New faces: Cdr. Teo Brask commands the fleet in Northlight and Lighthouse (portrait, and the
+bridge of the RNS Halvard as a scene setting). Tinker flies again from Black Archive. Dr. Sand
+appears in scenes from now on, in her concrete workroom (crates stencilled for Tann, a
+chalkboard of ring diagrams, a ward emitter on the bench).
 
-Places in the Nordmark (the war map grows north to y = -60): the Black Archive, Lake Vessa, the
-Northlight chain on the coast, Skarnfjord and its narrows, the Ulmen power station, and the Aurora
-test site on the Tann peninsula.
+Places in the Nordmark (the war map grows north to y = -64, under snow, with Lake Vessa frozen):
+the Black Archive, Lake Vessa, Nordheim, the Northlight chain on the coast, Skarnfjord with its
+narrows, Skarnvik and the Skarn line at its head, the Ulmen power station, and the Aurora test
+site on the Tann peninsula.
 
 **Act V: Stormwake** (the push on Hohenwacht)
 
@@ -137,7 +143,9 @@ test site on the Tann peninsula.
 In today's build the campaign runs **Saltline → Holloway → Undertow → Greywater → Anvil →
 Switchback → Lantern → Long Guns → Highwater → Thunderhead → Tripwire → Breakthrough →
 Crucible → Smokestack → Eyrie → Lockstep → Iron Tide → Lifeline → Undercroft → Vossberg
-Falls**, numbered 1–20. Acts I, II and III are complete (Crucible's scene closes Act II). Campaign progress is saved as the list of missions won, so a mission added
+Falls → Black Archive → Thin Ice → Northlight → Lighthouse → Hive → Shieldwall → Prototype →
+Aurora**, numbered 1–28. Acts I–IV are complete (Crucible's scene closes Act II, Black Archive's
+closes Act III). Campaign progress is saved as the list of missions won, so a mission added
 in the middle of the order (as Lantern was) becomes the next one for a pilot who has already
 flown past that point.
 
@@ -437,7 +445,12 @@ fighters making a run, boats, or marked missiles that you shoot down.
   - the beachhead squeezed back onto the cape (after mission 4);
   - the beachhead gone and the war back on the Kessel line (Act II);
   - the line broken and the fight at Vossberg (Act III);
-  - and later states for the north (Acts IV and V), which will need the map extended past Vossberg.
+  - Act IV (built): the map runs north into the Nordmark. Five states, `north0`–`north4`: the
+    Nordmark line from Skarnfjord to Lake Vessa with the western group's ground along the coast;
+    the Archive taken; the 2nd Armored across the lake and Greywater fallen; the western group on
+    the old Kessel line; the Skarn line broken and the road to Ulmen open. Views: `north` (the
+    whole north), `grauwald`, `nordmark` and `fjord`;
+  - and Act V's states, for the push on Hohenwacht.
 - Map shots can zoom into a region, draw arrows, mark targets, and trace the mission route.
 
 ## Order of work
@@ -527,5 +540,19 @@ fighters making a run, boats, or marked missiles that you shoot down.
      shore, gunboats circling, flak rafts, and a battery on each island. The simulated pilot wins in about
      4 minutes, up from about 3. A fixed head gate now holds the canal above the summit lock, and
      the canal runs on to the end of the map.
-5. **Next:** Acts IV and V. The scene that closes Act III belongs before Act IV's first mission.
+5. **Done:** Act IV: missions 21–28 with their scenes (Black Archive's opens the act). The
+   Act IV kit (pulse laser, rail cannon, tracking railgun, arc projector, Hammerfall) and
+   shared enemies (warded armor and ward projectors, lances, mites, kites) live in `js/act4.js`
+   and the mission files. Act IV is tuned so an Act IV kit wins comfortably and a strong pilot
+   with an Act III kit wins most of the time. Missions for hand testing:
+   - **Hive's boss**: Act IV kits win comfortably; with Act III kits the strong test pilot wins
+     about half.
+   - **Lighthouse**: Act III kits often lose destroyers in the fjord (the mission still wins).
+   - **Prototype's Mk1**: with the tracking railgun the test pilot sits back and dodges
+     everything, and wins untouched; the railgun is the anti-ace weapon. With Act III kits the
+     medium pilot wins about half, the strong one every time (4–36 armor left). Knobs: `PT` and
+     `MK1` at the top of `js/prototype.js`.
+   - **Aurora's ring**: Act IV kits win (16–100 armor left, about 84 s); with Act III kits the
+     strong and weak pilots often lose at the boss. Knobs: `AUR` at the top of `js/aurora.js`.
+6. **Next:** Act V.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.
