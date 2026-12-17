@@ -548,4 +548,21 @@ const TRACKS = {
     boss: { bpm: 128, add: [CRASH, { kind: 'pad', wave: 'choir', cut: 1000 }, { kind: 'drum', inst: 'tom', pat: '........x.x.xxx.', gain: 0.6 },
       { kind: 'stab', pat: 'X.....X.....X...', inst: 'brass', gain: 0.35 }] },
   },
+  // Prototype: a quiet day for once. Light, steady, almost cheerful: a
+  // humming station going dark one hall at a time.
+  prototype: {
+    bpm: 118, prog: 'G D Em C G D C D', echo: 0.24,
+    parts: [
+      { kind: 'bass', pat: 'r...r.r.r...r.r.', len: 1.0 },
+      { kind: 'drum', inst: 'kick', pat: 'x.......x.......', gain: 0.75 },
+      { kind: 'drum', inst: 'rim', pat: '....x.......x...', gain: 0.5 },
+      { kind: 'drum', inst: 'shaker', pat: H8, gain: 0.35 },
+      { kind: 'pad', cut: 1200 },
+      { kind: 'arp', pat: '0.1.2.1.0.1.2.1.', inst: 'pluck', gain: 0.4 },
+      { kind: 'mel', inst: 'flute', gain: 0.45, on: '.xxx', notes:
+        'B5:4 D6:4 G5:8 | A5:4 F#5:4 D5:8 | G5:4 B5:4 E6:6 D6:2 | C6:8 G5:8 | ' +
+        'B5:4 D6:4 G6:6 F#6:2 | F#6:8 D6:8 | E6:4 C6:4 G5:4 E5:4 | F#5:8 A5:8' },
+      { kind: 'mel', inst: 'bell', gain: 0.3, on: 'x.x.', notes: 'D6:16 | .:16 | B5:16 | .:16 | D6:16 | .:16 | C6:16 | .:16' },
+    ],
+  },
 };

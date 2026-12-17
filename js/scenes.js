@@ -1152,6 +1152,12 @@ const SCENES = {
       { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Shieldwall. Break the Skarn fortress line."]] },
     ],
   },
+  prototype: {
+    mission: 'prototype', title: 'Prototype',
+    shots: [
+      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Prototype. Shut down the Ulmen power station."]] },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

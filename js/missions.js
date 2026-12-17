@@ -704,6 +704,30 @@ const MISSIONS = {
       ],
     },
   },
+  prototype: {
+    id: 'prototype', name: 'Operation Prototype', banner: 'OPERATION PROTOTYPE', sub: 'The Ulmen power station',
+    diff: 1, end: PT.FINAL, zones: PROTOTYPE_ZONES, objectives: PROTOTYPE_OBJECTIVES,
+    generate: generatePrototype, place: placePrototype, script: prototypeScript,
+    init: prototypeInit, update: prototypeUpdate, jumped: prototypeJumped, startBoss: prototypeStartBoss, bar: prototypeBar,
+    drawGround: prototypeDrawGround, drawAir: prototypeDrawAir,
+    bossMusic: 'gyrfalconBoss',
+    win: { who: 'varga', text: "He's breaking off. You just met the Mk1 and walked away from it, Kestrel. Ulmen is dark. Now come home.", sub: 'Ulmen is dark. Return to base.' },
+    debrief: {
+      lost: ['bram', "We pulled you out of the snow at Ulmen, Lead. Whatever he was flying, it isn't a Shrike. We'll get you back up there."],
+      all: ['varga', "Ulmen is dark, and the Mk1 limped home. Sand says it's months from ready. We'll have to make sure it never gets them."],
+      some: ['varga', "Ulmen is dark, and the Mk1 limped home. Sand says it's months from ready. We'll have to make sure it never gets them."],
+    },
+    hub: {
+      act: 'Act IV', tab: 'Prototype',
+      where: 'Ulmen · 1500 hours · Clear, cold',
+      story: "The Ulmen power station feeds the Aurora test site on the Tann peninsula. Knock out its cooling towers and turbine halls, cut the pylon lines running north, and destroy the main substation. It's lightly defended. It should be a quiet day.",
+      objectives: [
+        'Knock out the cooling towers and turbine halls',
+        'Cut the lines north',
+        'Destroy the main substation',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and
