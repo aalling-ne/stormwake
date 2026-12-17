@@ -20,7 +20,7 @@ const App = {
   buildLongGunsSprites();
     buildHighwaterSprites();
     buildThunderheadSprites(); buildTripwireSprites(); buildBreakthroughSprites();
-    buildAct3Sprites(); buildSmokestackSprites(); buildEyrieSprites(); buildLockstepSprites(); buildIronTideSprites(); buildLifelineSprites(); buildUndercroftSprites(); buildVossbergSprites(); buildAct4Sprites(); buildArchiveSprites();
+    buildAct3Sprites(); buildSmokestackSprites(); buildEyrieSprites(); buildLockstepSprites(); buildIronTideSprites(); buildLifelineSprites(); buildUndercroftSprites(); buildVossbergSprites(); buildAct4Sprites(); buildArchiveSprites(); buildThinIceSprites();
     buildPortraits();
     this.canvas = $('game-canvas');
     this.ctx = this.canvas.getContext('2d');

@@ -1114,6 +1114,20 @@ const SCENES = {
       },
     ],
   },
+
+  // ==== Act IV: Northlight ====
+  blackarchive: {
+    mission: 'blackarchive', title: 'Black Archive',
+    shots: [
+      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Black Archive. Cover Holm's convoy to the vault."]] },
+    ],
+  },
+  thinice: {
+    mission: 'thinice', title: 'Thin Ice',
+    shots: [
+      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Thin Ice. Get the 2nd Armored across Lake Vessa."]] },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

@@ -273,21 +273,46 @@ function paintAct3(g, c) {
     }
   }
 
-  // lakes: a muddy shore, dark water with ripples, islands
-  for (const L of m.lakes) {
-    if (!near(L.d, L.ry * 1.15 + 30)) continue;
-    lakePath(g, L, 14); g.fillStyle = S.snow ? '#7d8682' : '#4a4733'; g.fill();
-    lakePath(g, L, 6); g.fillStyle = S.snow ? '#6a726e' : '#3b3a2b'; g.fill();
-    lakePath(g, L, 0); g.fillStyle = S.ice ? '#8fa8b0' : '#22353e'; g.fill();
-    g.save(); lakePath(g, L, -4); g.clip();
-    lakePath(g, L, -4); g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,0.18)'; g.stroke();   // a darker band under the bank
+  // lakes: a muddy shore, dark water with ripples (or ice), islands. Each
+  // layer goes down for every lake before the next, so lakes that overlap
+  // read as one body of water.
+  const nearLakes = m.lakes.filter(L => near(L.d, L.ry * 1.15 + 30));
+  for (const L of nearLakes) { lakePath(g, L, 14); g.fillStyle = S.snow ? '#7d8682' : '#4a4733'; g.fill(); }
+  for (const L of nearLakes) { lakePath(g, L, 6); g.fillStyle = S.snow ? '#6a726e' : '#3b3a2b'; g.fill(); }
+  // (a darker band under the bank: the water's edge, then the water inset
+  // over it, so the band only shows where the shore really is)
+  const wcol = S.ice ? '#8fa8b0' : '#22353e';
+  for (const L of nearLakes) { lakePath(g, L, 0); g.fillStyle = wcol; g.fill(); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fill(); }
+  for (const L of nearLakes) { lakePath(g, L, -8); g.fillStyle = wcol; g.fill(); }
+  if (nearLakes.length) {
+    g.save(); g.beginPath();
+    for (const L of nearLakes) for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * TAU, kk = lakeWob(L, a), x = L.x + Math.cos(a) * (L.rx - 4) * kk, y = -(L.d + Math.sin(a) * (L.ry - 4) * kk);
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+    g.clip('nonzero');
     const r = makeRng(hashSeed(m.seed, k, 57));
-    g.strokeStyle = 'rgba(123,149,140,0.28)'; g.lineWidth = 2;
-    for (let i = 0; i < 40; i++) {
-      const x = r.range(X0, X1), y = -r.range(d0 - 20, d1 + 20), len = r.range(8, 22);
-      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y - 3, x + len, y); g.stroke();
+    if (S.ice) {
+      // ice: clear dark patches, wind-blown snow, and cracks
+      for (let i = 0; i < 10; i++) { g.fillStyle = 'rgba(52,80,92,0.22)'; g.beginPath(); g.ellipse(r.range(X0, X1), -r.range(d0 - 40, d1 + 40), r.range(20, 60), r.range(8, 22), r.range(-0.4, 0.4), 0, TAU); g.fill(); }
+      for (let i = 0; i < 16; i++) { g.fillStyle = 'rgba(235,233,224,0.32)'; g.beginPath(); g.ellipse(r.range(X0, X1), -r.range(d0 - 40, d1 + 40), r.range(14, 46), r.range(3, 7), r.range(-0.3, 0.3), 0, TAU); g.fill(); }
+      g.strokeStyle = 'rgba(46,70,80,0.4)'; g.lineWidth = 1.2;
+      for (let i = 0; i < 7; i++) {
+        let x = r.range(X0, X1), y = -r.range(d0 - 20, d1 + 20), a = r.range(0, TAU);
+        g.beginPath(); g.moveTo(x, y);
+        for (let s = 0; s < 6; s++) { a += r.range(-0.7, 0.7); x += Math.cos(a) * r.range(8, 20); y += Math.sin(a) * r.range(8, 20); g.lineTo(x, y); }
+        g.stroke();
+      }
+    } else {
+      g.strokeStyle = 'rgba(123,149,140,0.28)'; g.lineWidth = 2;
+      for (let i = 0; i < 40; i++) {
+        const x = r.range(X0, X1), y = -r.range(d0 - 20, d1 + 20), len = r.range(8, 22);
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y - 3, x + len, y); g.stroke();
+      }
     }
     g.restore();
+  }
+  for (const L of nearLakes) {
     for (const I of L.isl) {
       lakePath(g, I, 8); g.fillStyle = '#4a4733'; g.fill();
       lakePath(g, I, 0); g.fillStyle = S.snow ? '#c9cbc4' : '#5a5e40'; g.fill();

@@ -587,6 +587,30 @@ const MISSIONS = {
       ],
     },
   },
+  thinice: {
+    id: 'thinice', name: 'Operation Thin Ice', banner: 'OPERATION THIN ICE', sub: 'Across Lake Vessa',
+    diff: 1, end: TI.BOSS, zones: THINICE_ZONES, objectives: THINICE_OBJECTIVES,
+    generate: generateThinIce, place: placeThinIce, script: thinIceScript,
+    init: thinIceInit, update: thinIceUpdate, jumped: thinIceJumped, startBoss: thinIceStartBoss, bar: thinIceBar,
+    drawUnder: thinIceDrawUnder, drawAir: thinIceDrawAir, onBlast: thinIceBlast,
+    lostLines: { escort: [['holm', "We've lost a tank through the ice! Kestrel, keep them off us!"], ['tinker', "One of the trucks went through, Lead!"], ['holm', "Another one gone under. Cover the rest of us!"]] },
+    win: { who: 'holm', text: "It's gone under for good. Column, move out! Kestrel, the 2nd Armored is across Lake Vessa.", sub: 'The column is across. Return to base.' },
+    debrief: {
+      lost: ['bram', "They found your chute on the ice, Lead, and the column turned back for the south shore. We'll try the lake again while it's still frozen."],
+      all: ['varga', "The whole 2nd Armored came across, Kestrel, every tank of Holm's lead company with it. The Nordmark line has armor behind it this morning, and it's ours."],
+      some: ['varga', "The 2nd Armored is across Lake Vessa. Holm left tanks under the ice to get there, but the Nordmark line has our armor behind it now."],
+    },
+    hub: {
+      act: 'Act IV', tab: 'Thin Ice',
+      where: 'Lake Vessa · 0640 hours · Clear and very cold',
+      story: "Lake Vessa froze a metre thick this winter, and the Directorate never mined it. The 2nd Armored is crossing to come at the Nordmark line from behind, with Holm's tanks in the lead. Shore batteries on both banks can put a tank through the ice with two shells. Your bombs can do the same to their armor out on the lake.",
+      objectives: [
+        'Get the 2nd Armored across',
+        'Silence the shore batteries',
+        'Send 8 of their tanks through the ice',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and

@@ -1252,6 +1252,7 @@ function blastGround(x, y, r, dmg, bossDmg) {
     damageGround(o, k);
   }
   if (Game.mission.airBurst) blastAir(x, y, r, dmg, bossDmg);
+  if (Game.mission.onBlast) Game.mission.onBlast(Game, x, y, r);   // (Thin Ice: bombs crack the ice)
 }
 
 // Above the clouds there's no ground to hit: on a mission marked airBurst,

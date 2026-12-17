@@ -438,4 +438,27 @@ const TRACKS = {
     // the Furies: faster, the arp doubled, a stab on the one
     boss: { bpm: 144, add: [CRASH, { kind: 'stab', pat: 'X.......X..X....', inst: 'saw', gain: 0.45 }, { kind: 'drum', inst: 'hat', pat: H16, gain: 0.5 }] },
   },
+  // ---- 22 · Thin Ice: across the frozen lake. C minor, cold glass and wind,
+  // a sonar ping under it all.
+  thinice: {
+    bpm: 116, prog: 'Cm Ab Eb Bb Cm Ab Fm G', echo: 0.32,
+    parts: [
+      { kind: 'bass', pat: 'r...r.r.r...r.o.', len: 1.2 },
+      { kind: 'drum', inst: 'kick', pat: 'x.......x.x.....' },
+      { kind: 'drum', inst: 'snare', pat: BB, gain: 0.7 },
+      { kind: 'drum', inst: 'shaker', pat: H8, gain: 0.6 },
+      { kind: 'drum', inst: 'sonar', pat: 'x' + rep('.', 31), gain: 0.7 },
+      { kind: 'drum', inst: 'wind', pat: 'x' + rep('.', 63), gain: 0.7 },
+      { kind: 'pad', wave: 'choir', cut: 1100 },
+      { kind: 'arp', pat: '0.1.2.3.2.1.0.1.', inst: 'glass', gain: 0.55 },
+      { kind: 'mel', inst: 'flute', gain: 0.6, on: '.xx.', notes:
+        'G5:6 F5:2 Eb5:4 C5:4 | C5:8 Eb5:4 Ab5:4 | G5:4 Bb5:4 G5:4 Eb5:4 | F5:12 D5:4 | ' +
+        'C6:6 Bb5:2 G5:4 Eb5:4 | Ab5:6 G5:2 Eb5:4 C5:4 | F5:4 Ab5:4 C6:4 Ab5:4 | B5:8 G5:8' },
+      { kind: 'mel', inst: 'bell', gain: 0.3, on: '...x', notes:
+        'G5:6 F5:2 Eb5:4 C5:4 | C5:8 Eb5:4 Ab5:4 | G5:4 Bb5:4 G5:4 Eb5:4 | F5:12 D5:4 | ' +
+        'C6:6 Bb5:2 G5:4 Eb5:4 | Ab5:6 G5:2 Eb5:4 C5:4 | F5:4 Ab5:4 C6:4 Ab5:4 | B5:8 G5:8' },
+    ],
+    // the Narwhal: heavier, timpani under it and the ping coming faster
+    boss: { bpm: 132, add: [CRASH, { kind: 'drum', inst: 'timp', pat: 'x.....x...x.....', gain: 0.7 }, { kind: 'drum', inst: 'sonar', pat: 'x' + rep('.', 15), gain: 0.6 }, { kind: 'stab', pat: 'X.......X.......', inst: 'brass', gain: 0.4 }] },
+  },
 };
