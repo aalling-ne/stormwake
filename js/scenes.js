@@ -1158,6 +1158,12 @@ const SCENES = {
       { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Prototype. Shut down the Ulmen power station."]] },
     ],
   },
+  aurora: {
+    mission: 'aurora', title: 'Aurora',
+    shots: [
+      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Aurora. Destroy the test site on the Tann peninsula."]] },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

@@ -728,6 +728,29 @@ const MISSIONS = {
       ],
     },
   },
+  aurora: {
+    id: 'aurora', name: 'Operation Aurora', banner: 'OPERATION AURORA', sub: 'The Tann test site',
+    diff: 1, end: AU.BOSS, zones: AURORA_ZONES, objectives: AURORA_OBJECTIVES,
+    generate: generateAurora, place: placeAurora, script: auroraScript,
+    init: auroraInit, update: auroraUpdate, jumped: auroraJumped, startBoss: auroraStartBoss, bar: auroraBar,
+    drawUnder: auroraDrawUnder, drawGround: auroraDrawGround, drawAir: auroraDrawAir,
+    win: { who: 'varga', text: "Aurora's gone, Kestrel, and Tann with it. Whatever the Bureau builds next, it won't be built here. Come home.", sub: 'The Tann test site is destroyed.' },
+    debrief: {
+      lost: ['bram', "We got you off the peninsula, Lead. The ring's still turning out there. We go back when you're ready."],
+      all: ['varga', "The test site is rubble, the labs with it, and the ring cut to pieces. Aurora is finished in the north. Sand says there's nothing left there to build another Mk1."],
+      some: ['varga', "Aurora is down and the ring with it, even with some of the labs still standing. The test site's finished. Sand says there's nothing left there to build another Mk1."],
+    },
+    hub: {
+      act: 'Act IV', tab: 'Aurora',
+      where: 'The Tann peninsula · 0700 hours · Clear, bitter cold',
+      story: "Everything the Aurora programme built came off the Tann peninsula: the lances, the wards, the Mk1. With Ulmen dark, the test site is open. Destroy the labs and the prototype hangars, cut the relays that feed the test ring, and destroy what runs on it.",
+      objectives: [
+        'Destroy the Aurora labs and hangars',
+        "Cut the ring's power relays",
+        'Destroy Aurora',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and

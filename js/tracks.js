@@ -565,4 +565,25 @@ const TRACKS = {
       { kind: 'mel', inst: 'bell', gain: 0.3, on: 'x.x.', notes: 'D6:16 | .:16 | B5:16 | .:16 | D6:16 | .:16 | C6:16 | .:16' },
     ],
   },
+  // Aurora: the end of the northern campaign. Driving and cold, a long line
+  // over a pulsing bass, the glass figure from the Bureau's labs under it.
+  aurora: {
+    bpm: 126, prog: 'Bm G D A Bm G Em F#', echo: 0.26,
+    parts: [
+      { kind: 'bass', pat: 'r.r.r..rr.r.r..r', len: 0.9 },
+      { kind: 'drum', inst: 'kick', pat: 'x...x...x...x.x.', gain: 0.85 },
+      { kind: 'drum', inst: 'snare', pat: BB, gain: 0.55 },
+      { kind: 'drum', inst: 'hat', pat: H8, gain: 0.35 },
+      { kind: 'pad', cut: 1100 },
+      { kind: 'arp', pat: '0.1.2.3.4.3.2.1.', inst: 'glass', gain: 0.26 },
+      { kind: 'mel', inst: 'lead', gain: 0.44, on: '.xxx', notes:
+        'F#5:6 D5:2 B4:8 | G5:4 F#5:4 D5:8 | A5:6 F#5:2 D5:4 E5:4 | E5:8 C#5:8 | ' +
+        'F#5:4 B5:4 A5:6 F#5:2 | G5:8 D5:8 | E5:4 G5:4 B5:6 A5:2 | A#5:8 F#5:8' },
+      { kind: 'mel', inst: 'brass', gain: 0.36, oct: -12, on: '..x.', notes:
+        'B4:16 | G4:16 | D4:16 | A4:16 | B4:16 | G4:16 | E4:16 | F#4:16' },
+    ],
+    // Aurora itself: choir and timpani, brass hits, everything at once
+    boss: { bpm: 140, add: [CRASH, { kind: 'pad', wave: 'choir', cut: 1100 }, { kind: 'drum', inst: 'timp', pat: 'X.......x...x...' },
+      { kind: 'stab', pat: 'X.....X.....X.X.', inst: 'brass', gain: 0.4 }, { kind: 'drum', inst: 'tom', pat: '............xxx.', gain: 0.6 }] },
+  },
 };

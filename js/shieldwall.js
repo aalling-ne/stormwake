@@ -325,7 +325,7 @@ const AEGIS = {
       for (const n of r.nodes) n.flash -= dt;
     }
     for (const q of b.guns) { q.flash -= dt; q.muzzle -= dt; }
-    b.glow = approach(b.glow, b.state === 'fight' ? 1 : b.state === 'arming' ? 0.6 : 0.25, dt);
+    b.glow = approach(b.glow, b.state === 'fight' ? 1 : b.state === 'arming' ? 0.6 : 0.25, 2, dt);
     if (b.state === 'enter') {
       if (G.scroll < 1) { b.state = 'arming'; b.armT = 0; }
     } else if (b.state === 'arming') {
