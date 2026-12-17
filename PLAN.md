@@ -617,6 +617,10 @@ fighters making a run, boats, or marked missiles that you shoot down.
      wired up). They now carry the heavy tank's gun: two 8-damage shells every 3.6–4.6 s. In
      test runs they fire 40–44 shells over Black Archive and 7–14 over Thin Ice, Shieldwall and
      Aurora. Bot losses in those runs still came at the bosses.
+   - **Tinker holds fire on bosses (Dec 2026):** she no longer shoots, fires her pod at or lines up on
+     a boss before its fight begins, nor at Gyrfalcon on his flybys. Seekers (yours and hers) and
+     the tracking guns also no longer lock onto a flying boss (the Furies, the Wraith) before its
+     fight, matching the ground bosses.
    - **Intelligence screen (built):** the enemy forces on file, from the hub. `CODEX_UNITS` in
      `js/codex.js` lists every regular enemy type (no bosses or boss parts) with its name,
      designation, HP and attacks; new regular enemies need an entry there, or they won't be

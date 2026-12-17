@@ -616,7 +616,12 @@ function fireRail(p, g) {
 function buildAimList() {
   const G = Game, L = [];
   // (stealth aircraft only once something shows them: your sweep, a hit, their own fire)
-  for (const e of G.air) if (!e.dead && e.y > -10 && e.y < H && e.x > -10 && e.x < W + 10 && !(e.def.stealth && !(e.reveal > 0.3))) L.push({ ref: e, x: e.x, y: e.y, seek: true });
+  // (and a flying boss only once its fight has begun: until then nothing hurts it)
+  for (const e of G.air) {
+    if (e.dead || e.y <= -10 || e.y >= H || e.x <= -10 || e.x >= W + 10 || (e.def.stealth && !(e.reveal > 0.3))) continue;
+    if (e.def.bossAir && (!G.bossOn || e.invuln)) continue;
+    L.push({ ref: e, x: e.x, y: e.y, seek: true });
+  }
   const b = G.bossOn ? G.boss : null;   // (nothing to lock on to before the fight begins)
   if (b && b.impl) b.impl.aims(b, L);
   else if (b && b.state !== 'dying' && b.y > -60) {
@@ -753,7 +758,7 @@ function launchPlayerMissile(p, def, side) {
 function launchMicro(p, def, side) {
   const m = {
     def, kind: 'msl', x: p.x + side * 19, y: p.y + 6, rot: side * 0.3, speed: def.speed0, drift: side * def.drift * def.driftRate,
-    t: 0, smokeT: 0, lock: null, lx: 0, ly: 0,
+    t: 0, smokeT: 0, lock: null, lx: 0, ly: 0, wingM: !!p.wingman,
   };
   const t = smartAcquire(m, Game.aimList);
   if (t) { m.lock = t.ref; m.lx = t.x; m.ly = t.y; }
@@ -864,6 +869,7 @@ function smartAcquire(m, list, ground = false) {
   let best = null, bs = Infinity, spare = null, ss = Infinity;
   for (const t of list) {
     if (ground ? !t.ground || t.ref.armored : !t.seek) continue;
+    if (m.wingM && wingHold(t.ref)) continue;   // Tinker's pod leaves a boss alone until its fight
     const dx = t.x - m.x, dy = t.y - m.y, dist = Math.hypot(dx, dy);
     if (dist > d.range) continue;
     const off = Math.abs(angleDiff(m.rot, headingOf(dx, dy)));

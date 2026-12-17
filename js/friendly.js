@@ -569,13 +569,22 @@ function wingLineup(w, lo, hi, dt) {
     const lead = ground ? 0 : clamp(w.luVx * Math.max(0, w.y - 32 - y) / 980, -40, 40);
     return clamp(x + lead, lo, hi);
   }
-  if (G.boss && G.boss.state === 'fight' && G.boss.y < w.y - 60) return clamp(G.boss.x, lo, hi);
+  if (G.bossOn && G.boss && G.boss.state === 'fight' && G.boss.y < w.y - 60) return clamp(G.boss.x, lo, hi);
   return null;
 }
 const onGround = o => o.sx !== undefined && o.sy !== undefined;
+// A boss, or a piece of one, before its fight begins (Gyrfalcon's flybys
+// included): it can't be hurt yet, so she doesn't waste rounds on it.
+function wingHold(o) {
+  if (!o) return false;
+  if (onGround(o)) return bossGated(o);
+  const d = o.def;
+  return !!d && !!(d.bossAir || d.ace) && (!Game.bossOn || !!o.invuln);
+}
 // Is this something ahead of her that she can bring her guns onto?
 function wingCanLine(o, w, lo, hi) {
   if (!o || o.dead) return false;
+  if (wingHold(o)) return false;
   if (onGround(o)) {
     if (!o.active || o.sinking !== undefined) return false;
     return o.sy > 40 && o.sy < w.y - 70 && o.sx > lo - 14 && o.sx < hi + 14;
@@ -591,9 +600,9 @@ function wingGuns(w, dt) {
   w.fireCD -= dt;
   if (w.fireCD > 0 || G.state !== 'play') return;
   let ok = false;
-  for (const e of G.air) if (!e.dead && e.y > 20 && e.y < w.y - 40 && Math.abs(e.x - w.x) < airSpan(e.def) + 10) { ok = true; break; }
-  if (!ok && G.boss && G.boss.state === 'fight' && Math.abs(G.boss.x - w.x) < 140 && G.boss.y < w.y) ok = true;
-  if (!ok) for (const o of G.ground) if (o.active && !o.dead && o.sinking === undefined && o.sy > 40 && o.sy < w.y - 60 && Math.abs(o.sx - w.x) < 20) { ok = true; break; }
+  for (const e of G.air) if (!e.dead && !wingHold(e) && e.y > 20 && e.y < w.y - 40 && Math.abs(e.x - w.x) < airSpan(e.def) + 10) { ok = true; break; }
+  if (!ok && G.bossOn && G.boss && G.boss.state === 'fight' && Math.abs(G.boss.x - w.x) < 140 && G.boss.y < w.y) ok = true;
+  if (!ok) for (const o of G.ground) if (o.active && !o.dead && o.sinking === undefined && !wingHold(o) && o.sy > 40 && o.sy < w.y - 60 && Math.abs(o.sx - w.x) < 20) { ok = true; break; }
   if (!ok) return;
   w.fireCD = 0.11;
   G.pBullets.push({ x: w.x, y: w.y - 32, vx: 0, vy: -980, rot: 0, dmg: 1.8, spr: SPR.tracer, wing: true });
@@ -610,7 +619,7 @@ function wingMissiles(w, dt) {
   w.mslCD -= dt;
   if (w.mslCD > 0 || G.state !== 'play') return;
   const def = WEAPONS.main.micro;
-  if (!smartAcquire({ def, x: w.x, y: w.y, rot: 0 }, G.aimList)) { w.mslCD = 0.5; return; }
+  if (!smartAcquire({ def, x: w.x, y: w.y, rot: 0, wingM: true }, G.aimList)) { w.mslCD = 0.5; return; }
   for (const s of [-1, 1]) launchMicro(w, def, s);
   Sfx.launch();
   w.mslCD = WING_MICRO_EVERY;
