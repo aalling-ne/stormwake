@@ -6,12 +6,14 @@
 //
 // The city: flak towers in the parks, guns in the ruins, armor in the
 // streets. Gyrfalcon is back, in a new jet: Tinker tracks his passes on the
-// scope, until his own command recalls him north mid-fight.
-// Then a voice on the Republic channel: Dr. Mirela Sand, a Directorate
-// weapons engineer, wants to come over with the Aurora files. Her staff car
-// runs north up the Kaiserallee for the paratroopers' roadblock at the
-// bridge; everything left in the city tries to stop it. Lose her and the
-// mission is lost.
+// scope, until his own command recalls him north mid-fight. He argues, makes
+// one more pass, and goes when Nordheim tells him the Bureau wants him.
+// Varga remarks on it in a quiet stretch; more city. Then a faint voice on
+// the Republic channel: Dr. Mirela Sand, a Directorate weapons engineer,
+// wants to come over with the Aurora files, and asks for protection. Her
+// staff car runs north up the Kaiserallee for the paratroopers' roadblock at
+// the bridge; everything left in the city tries to stop it. Lose her and the
+// mission is lost. Once she's safe, Varga sends you on to the citadel.
 // Boss: the Citadel, the flak complex on the hill. Its radar directs box
 // barrages (rings of marked shells with a gap to find); its keep is armored
 // until both radars are down; four corner towers throw flak.
@@ -20,11 +22,16 @@
 const VF = {
   PARK0: 1900, PARK1: 2700,
   GYR0: 3300, GYR1: 5700,
-  SAND: 6000, BRIDGE: 10950,
-  BOSS: 12000, GEN_END: 15800,
-  CITADEL: 12650,                  // the keep (screen y ≈ 230 once the scroll stops)
+  NEU: 7700,                       // the Neustadt: more city between Gyrfalcon and Sand's call
+  CALL: 9700,                      // Sand's call
+  SAND: 12250, BRIDGE: 17200,
+  BOSS: 18750, GEN_END: 22550,
+  CITADEL: 19400,                  // the keep (screen y ≈ 230 once the scroll stops)
   CAR_HP: 350,
 };
+// Sand's lines that must be over before her car pulls out (it shows as she describes it)
+const VF_ASK = "Republic command? They know I'm gone. I can't get out of the city on my own. Please, I need protection.";
+const VF_WHERE = "Where are you, Doctor?";
 const VF_STOPS = [[-1e9, [84, 82, 70]], [VF.GYR0, [80, 78, 68]], [VF.BRIDGE, [78, 80, 64]], [1e9, [74, 78, 60]]];
 
 function generateVossberg(seed) {
@@ -33,8 +40,8 @@ function generateVossberg(seed) {
     road: { x: 300, amp: 22, to: VF.CITADEL - 140 },
     rivers: [{ d: VF.BRIDGE - 60, hw: 44 }],
     houses: [[500, VF.BRIDGE - 160]], ruin: true,
-    streets: [1300, 2950, 4400, 5900, 7300, 8700, 10100],
-    lots: [[VF.PARK0, VF.PARK1, 40, 250], [VF.PARK0 + 200, VF.PARK1 + 300, 360, 570], [7900, 8400, 30, 230], [VF.CITADEL - 260, VF.CITADEL + 300, 30, 570, 'g']],
+    streets: [1300, 2950, 4400, 5900, 7300, 8700, 10100, 11500, 13550, 14950, 16350],
+    lots: [[VF.PARK0, VF.PARK1, 40, 250], [VF.PARK0 + 200, VF.PARK1 + 300, 360, 570], [10300, 10900, 340, 570], [14150, 14650, 30, 230], [VF.CITADEL - 260, VF.CITADEL + 300, 30, 570, 'g']],
     craters: [[400, VF.BRIDGE, 120], [VF.BRIDGE + 100, VF.CITADEL, 50]],
     trees: { step: 70, dense: 0.18, skip: [[500, VF.BRIDGE - 160, 0.8]] },
   });
@@ -94,8 +101,9 @@ function placeVossberg(m, seed) {
   const column = (d0, kinds, speed = 16) => kinds.forEach((k, i) => add(k, 0, d0 + i * 54, { road: true, dir: -1, speed, lane: i % 2 ? 6 : -6, tag: 'garrison' }));
   const block = (d, lane) => add('htank', m.roadX(d) + lane, d, { def: VF_BLOCK, rot: Math.PI, trot: Math.PI, tag: 'garrison' });
 
-  // (nothing that shoots on screen until the opening briefings are done: no
-  // guns below 2100; none from 6900 to 8100 while Sand makes her call)
+  // (nothing that shoots on screen while a briefing plays: no guns below
+  // 2100; none from 7300 to 8700 while Varga talks; none from 9700 to 14600
+  // while Sand makes her call)
   // --- the outer city
   guns([['aa', 120, 2120, { tag: 'garrison' }], ['flak', 470, 2100], ['sam', 90, 2350], ['htank', 200, 2500, { rot: Math.PI, tag: 'garrison' }]]);
   add('flakturm', 140, VF.PARK0 + 420, { tag: 'towers' }); reserve(140, VF.PARK0 + 420, 50);
@@ -106,17 +114,22 @@ function placeVossberg(m, seed) {
   guns([['flak', 90, 3900], ['aa', 500, 4050], ['sam', 130, 4400], ['htank', 470, 4600, { rot: Math.PI, tag: 'garrison' }], ['aa', 80, 4900],
     ['flak', 500, 5150], ['hailstorm', 120, 5400], ['aa', 470, 5650], ['flak', 100, 5850]]);
   column(4800, ['htank', 'tank', 'mcarrier', 'htank']);
+  // --- while Gyrfalcon argues with Nordheim (quiet: he's still about)
+  guns([['aa', 470, 6250], ['flak', 120, 6800]]);
+  // --- the Neustadt (a breather after Gyrfalcon: lighter)
+  guns([['flak', 100, 8880], ['aa', 480, 9100], ['ripsaw', 120, 9380], ['htank', 500, 9600, { rot: Math.PI, tag: 'garrison' }]]);
+  column(9000, ['tank', 'htank', 'scarrier']);
   // --- the Kaiserallee: Sand's run north
-  add('flakturm', 110, 9000, { tag: 'towers' }); reserve(110, 9000, 50);
-  guns([['aa', 480, 8380], ['flak', 90, 8500], ['sam', 500, 8650], ['aa', 470, 8850], ['ripsaw', 490, 9250],
-    ['aa', 110, 9550], ['flak', 480, 9750], ['sam', 100, 10000], ['aa', 490, 10300]]);
-  block(8450, 0); block(9700, 8); block(10600, 0);
+  add('flakturm', 110, 15250, { tag: 'towers' }); reserve(110, 15250, 50);
+  guns([['aa', 480, 14630], ['flak', 90, 14750], ['sam', 500, 14900], ['aa', 470, 15100], ['ripsaw', 490, 15500],
+    ['aa', 110, 15800], ['flak', 480, 16000], ['sam', 100, 16250], ['aa', 490, 16550]]);
+  block(14700, 0); block(15950, 8); block(16850, 0);
   // --- the paratroopers holding the bridge (cosmetic fire up the screen)
   const x0 = m.roadX(VF.BRIDGE + 60);
   for (const [dx, dd, kind] of [[-70, 60, 'para'], [70, 70, 'para'], [-150, 110, 'para'], [150, 100, 'para'], [-40, 150, 'rtank'], [40, 160, 'rtank']]) {
     list.push(makeFriend(kind, x0 + dx, VF.BRIDGE + dd, { tag: 'paras' }));
   }
-  guns([['aa', 470, VF.BRIDGE + 400], ['flak', 120, VF.BRIDGE + 520]]);
+  // (and quiet past the bridge while Dunmore, Sand and Varga talk)
 
   // --- the Citadel
   const keep = add('vfkeep', 300, VF.CITADEL, { tag: 'boss', deck: true, vstate: 'idle', ph2: false, curT: 3, fanT: 2, rktT: 5, pat: 0 });
@@ -157,36 +170,57 @@ function vossbergScript() {
   wave(4450, { type: 'hover', xs: [180, 420], drop: 'repair' });
   fn(5000, () => aceFlyby('BL', { back: 1 }));
   wave(5050, { type: 'cross', left: false, n: 5 });
-  chat(5500, 'enemy', 'Gyrfalcon, this is Nordheim. You are recalled north. Break off and return at once. Acknowledge.');
-  fn(5600, G => {
+  // the recall: he argues, and goes when he hears who wants him
+  chat(5400, 'enemy', 'Gyrfalcon, this is Nordheim. You are recalled north. Break off and return at once. Acknowledge.');
+  chat(5850, 'ace', "Negative, Nordheim! I nearly have him. Two more minutes and Kestrel is finished.");
+  chat(6300, 'enemy', 'Gyrfalcon, this order comes from the Bureau, not from me. You are needed north tonight, and I will not say why on an open channel. Return. Now.');
+  fn(6900, G => {
     G.ace.recalled = true; G.aceWarn = null;
-    G.say('ace', "Acknowledged, Nordheim. Kestrel... it seems we finish this another day.", 'chatter');
+    G.say('ace', "...Understood, Nordheim. Kestrel! It seems we finish this another day.", 'chatter');
     G.later(2.2, () => vfAceSalute(G));
     G.later(5.4, () => { if (G.state === 'play') Sfx.music('vossbergfalls', { bar: true }); });   // he's gone: the city's music again
   });
+  brief(7300, 'varga', "Recalled in the middle of a fight? Whatever Nordheim wants him for, it couldn't wait. I'll pass that up the line. Eyes on the city, Kestrel.");
 
-  // Dr. Sand (after a quiet stretch)
-  brief(5950, 'sand', "Republic forces, this is Dr. Mirela Sand, Directorate Weapons Bureau. I want to come over, and I'm bringing the Aurora files.");
-  brief(6150, 'sand', "Grey staff car, white cloth on the aerial, north up the Kaiserallee for your paratroopers. Please don't shoot me.");
-  brief(6350, 'varga', "Kestrel, cover that car. I want her alive.");
-  fn(6600, G => vfSpawnCar(G));
+  // the Neustadt
+  wave(8050, { type: 'cross', left: true, n: 6 });
+  wave(8300, { type: 'sabre', xs: [180, 420] });
+  wave(8550, { type: 'hover', xs: [170, 430], drop: 'repair' });
+  wave(8800, { type: 'lancer', xs: [170, 430] });
+  chat(8950, 'sand', "...hello? Is anyone on this channel? Can anybody hear me?");
+  wave(9050, { type: 'transport', x: 440, drop: 'ammoMain', escorts: true });
+  chat(9280, 'tinker', "Lead, there's someone on our channel. Not one of ours. Major, are you getting this?");
+
+  // Dr. Sand's call, in two quiet stretches with a scrap between
+  brief(VF.CALL, 'varga', "Unknown station, this is Republic command. We hear you. Identify yourself.");
+  brief(VF.CALL + 10, 'sand', "My name is Mirela Sand. Doctor Sand, Directorate Weapons Bureau. I want to come over to you, and I'm bringing the Aurora files.");
+  brief(VF.CALL + 20, 'tinker', "Aurora... Major, that's the name from the Undercroft intercepts.");
+  brief(VF.CALL + 30, 'varga', "Stay on this channel, Doctor. Kestrel, keep their heads down while we work this out.");
+  wave(11450, { type: 'cross', left: false, n: 5 });
+  wave(11600, { type: 'hover', xs: [180, 420], drop: 'repair' });
+  wave(11750, { type: 'uturn', left: true, n: 6 });
+  brief(12150, 'sand', VF_ASK);
+  brief(12160, 'varga', VF_WHERE);
+  brief(12170, 'sand', "A grey staff car, white cloth on the aerial. I'll come north up the Kaiserallee, to your paratroopers at the bridge. Please don't shoot me.");
+  brief(12180, 'varga', "Kestrel, cover that car. I want her alive.");
+  fn(12200, G => vfCarCue(G));
   // (one attack on the car every five seconds or so, never two at once)
-  wave(7300, { type: 'strike', kind: 'lancer', at: ['escort'], xs: [170, 430] });
-  wave(7550, { type: 'sabre', xs: [180, 420] });
-  chat(7900, 'enemy', 'All units, a staff car on the Kaiserallee is carrying a traitor. Destroy it. Destroy it!');
-  wave(8150, { type: 'strike', kind: 'run', plane: 'hornet' });
-  wave(8350, { type: 'hover', xs: [170, 430], drop: 'repair' });
-  fn(8550, G => vfBomberStrike(G));
-  wave(8800, { type: 'cross', left: true, n: 6 });
-  wave(9300, { type: 'strike', kind: 'lancer', at: ['escort'], xs: [160, 300, 440] });
-  chat(9450, 'sand', "They're shooting at me from everywhere! Is that you up there? Please, keep doing whatever you're doing!");
-  wave(9500, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
-  fn(9750, G => vfBomberStrike(G));
-  wave(10150, { type: 'sabre', xs: [150, 300, 450], missile: true });
-  wave(10450, { type: 'cross', left: false, n: 5 });
+  wave(13550, { type: 'strike', kind: 'lancer', at: ['escort'], xs: [170, 430] });
+  wave(13800, { type: 'sabre', xs: [180, 420] });
+  chat(14150, 'enemy', 'All units, a staff car on the Kaiserallee is carrying a traitor. Destroy it. Destroy it!');
+  wave(14400, { type: 'strike', kind: 'run', plane: 'hornet' });
+  wave(14600, { type: 'hover', xs: [170, 430], drop: 'repair' });
+  fn(14800, G => vfBomberStrike(G));
+  wave(15050, { type: 'cross', left: true, n: 6 });
+  wave(15550, { type: 'strike', kind: 'lancer', at: ['escort'], xs: [160, 300, 440] });
+  chat(15700, 'sand', "They're shooting at me from everywhere! Is that you up there? Please, keep doing whatever you're doing!");
+  wave(15750, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
+  fn(16000, G => vfBomberStrike(G));
+  wave(16100, { type: 'sabre', xs: [150, 300, 450], missile: true });
+  wave(16350, { type: 'transport', x: 440, drop: 'ammoMain', escorts: true });
 
   // the citadel
-  wave(11500, { type: 'hover', xs: [180, 420], drop: 'repair' });
+  wave(VF.BRIDGE + 900, { type: 'hover', xs: [180, 420], drop: 'repair' });
   S.push({ d: VF.BOSS, boss: true });
   return S.sort((a, b) => a.d - b.d);
 }
@@ -197,7 +231,7 @@ const VOSSBERG_OBJECTIVES = [
   { id: 'sand', label: 'Get Dr. Sand to the bridge', bonus: 600, total: 1, hidden: true },
 ];
 const VOSSBERG_ZONES = [
-  [0, 'Vossberg'], [VF.PARK0 - 200, 'The Stadtpark'], [VF.GYR0 - 100, 'The old town'], [VF.SAND + 300, 'The Kaiserallee'],
+  [0, 'Vossberg'], [VF.PARK0 - 200, 'The Stadtpark'], [VF.GYR0 - 100, 'The old town'], [VF.NEU, 'The Neustadt'], [VF.SAND + 300, 'The Kaiserallee'],
   [VF.BRIDGE - 200, 'The Hohenbrücke'], [VF.BOSS - 100, 'The Citadel'],
 ];
 
@@ -241,6 +275,13 @@ function vfSaluteAI(e, dt) {
 // ---------------------------------------------------------------------------
 // Dr. Sand's car
 // ---------------------------------------------------------------------------
+// it pulls out as she describes it: once her plea and Varga's question are over
+function vfCarCue(G) {
+  if (G.state !== 'play' || G.vfCar) return;
+  const R = G.radio, waiting = [R.cur, ...R.queue].some(m => m && (m.text === VF_ASK || m.text === VF_WHERE));
+  if (waiting) G.later(0.25, () => vfCarCue(G)); else vfSpawnCar(G);
+}
+
 function vfSpawnCar(G) {
   const d = G.rcam + H - 230, x = G.map.roadX(d);
   G.vfCar = {
@@ -251,7 +292,13 @@ function vfSpawnCar(G) {
   G.escorts.push(G.vfCar);
   const ob = G.objectives.find(q => q.id === 'sand');
   if (ob && ob.hidden) { ob.hidden = false; UI.updateObjectives(G); G.showNotice('NEW OBJECTIVE', ob.label, PC.yellow); }
-  G.later(1.0, () => G.say('tinker', "There she is, Lead, out of the side street on your left! The grey car with the white flag.", 'chatter'));
+  // (it pulls out while she's still talking: this follows Varga's order)
+  const spot = () => {
+    if (G.state !== 'play' || !friendAlive(G.vfCar)) return;
+    if (G.briefActive()) { G.later(0.25, spot); return; }
+    G.say('tinker', "There she is, Lead, out of the side street on your left! The grey car with the white flag.", 'chatter');
+  };
+  G.later(1.0, spot);
 }
 
 function updateVfCar(e, dt) {
@@ -290,8 +337,9 @@ function vfCarSafe(G, e) {
   e.leaving = true;   // (no longer a target)
   for (const s of G.strikes) if (s.target === e) s.done = true;
   G.objectiveHit('sand');
-  G.say('sefa', "Kestrel, Dunmore at the bridge. We've got her! One very nervous scientist and a briefcase she won't let go of.", 'chatter');
-  G.later(4.5, () => G.say('sand', "Thank you, whoever you are up there. Now... the citadel's radar directs every gun on that hill. Kill the radar and the keep is open.", 'chatter'));
+  G.say('sefa', "Kestrel, Dunmore at the bridge. We've got her! One very nervous scientist and a briefcase she won't let go of.", 'brief');
+  G.say('sand', "Thank you, whoever you are up there. Thank you. I didn't think I would get out of that city.", 'brief');
+  G.say('varga', "A Bureau engineer, walking in with the Aurora files. That's a gift I didn't expect today. Dunmore, get her to the rear. Kestrel, back to work: the citadel's still up, and Vossberg doesn't fall until it does.", 'brief');
 }
 
 // a Raven runs in on the car
@@ -304,9 +352,9 @@ function vfBomberStrike(G) {
 // The Citadel
 // ---------------------------------------------------------------------------
 Object.assign(GROUND_TYPES, {
-  vfkeep: { spr: null, hp: 1000, rect: [62, 54], score: 25000, credits: 3500, size: 100, update: updateVfKeep, draw: drawVfKeep, onKill: vfKeepDown },
-  vfradar: { spr: 'vfRadarBase', hp: 170, r: 20, score: 2000, credits: 260, size: 36, sh: 3, dish: true, update: updateVfRadar, onKill: vfRadarDown },
-  vftower: { spr: 'vfTower', turret: 'vfTowerGun', hp: 200, rect: [26, 26], score: 2500, credits: 300, size: 50, sh: 4, turn: 2.2, update: updateVfTower, fire: fireVfTower },
+  vfkeep: { spr: null, hp: 1150, rect: [62, 54], score: 25000, credits: 3500, size: 100, update: updateVfKeep, draw: drawVfKeep, onKill: vfKeepDown },
+  vfradar: { spr: 'vfRadarBase', hp: 200, r: 20, score: 2000, credits: 260, size: 36, sh: 3, dish: true, update: updateVfRadar, onKill: vfRadarDown },
+  vftower: { spr: 'vfTower', turret: 'vfTowerGun', hp: 230, rect: [26, 26], score: 2500, credits: 300, size: 50, sh: 4, turn: 2.2, update: updateVfTower, fire: fireVfTower },
 });
 for (const k of ['vfkeep', 'vfradar', 'vftower']) BOSS_PARTS.add(k);
 
@@ -332,7 +380,7 @@ function fireVfTower(o, dt, aim) {
   const p = Game.player;
   o.fireT -= dt;
   if (o.fireT > 0 || Math.abs(angleDiff(o.trot, aim)) > 0.3) return;
-  o.fireT = rand(2.4, 3.0) / Game.diff; o.muzzle = 0.15;
+  o.fireT = rand(2.3, 2.9) / Game.diff; o.muzzle = 0.15;
   flakShell(o.sx, o.sy, p.x, p.y, 280, 10);
   Game.later(0.3, () => { if (!o.dead && p.alive) flakShell(o.sx, o.sy, clamp(p.x + p.vx * 0.7, 40, W - 40), clamp(p.y + p.vy * 0.7, 120, H - 60), 280, 10); });
   Sfx.flak();
@@ -378,16 +426,16 @@ function updateVfKeep(o, dt) {
   }
   const blind = o.radars.every(q => q.dead);
   o.curT -= dt;
-  if (o.curT <= 0) { o.curT = (blind ? 7.0 : o.ph2 ? 4.6 : 5.4) / G.diff; vfBarrage(o); }
+  if (o.curT <= 0) { o.curT = (blind ? 6.8 : o.ph2 ? 4.4 : 5.2) / G.diff; vfBarrage(o); }
   if (!o.deck) {
     o.fanT -= dt;
-    if (o.fanT <= 0) { o.fanT = (o.ph2 ? 2.2 : 2.9) / G.diff; eFan(o.sx, o.sy + 50, aimFrom(o.sx, o.sy + 50), o.ph2 ? 7 : 5, 0.7, 195, SPR.bRed, 7); Sfx.eshot(); }
+    if (o.fanT <= 0) { o.fanT = (o.ph2 ? 2.1 : 2.7) / G.diff; eFan(o.sx, o.sy + 50, aimFrom(o.sx, o.sy + 50), o.ph2 ? 7 : 6, 0.72, 195, SPR.bRed, 7); Sfx.eshot(); }
   }
   if (o.ph2) {
     o.rktT -= dt;
     if (o.rktT <= 0) {
-      o.rktT = 5.5 / G.diff;
-      for (let k = 0; k < 6; k++) G.later(k * 0.15, () => { if (!o.dead && o.vstate === 'fight') launchMissile(o.sx + (k - 2.5) * 18, o.sy + 40, Math.PI + (k - 2.5) * 0.3, {}); });
+      o.rktT = 5.3 / G.diff;
+      for (let k = 0; k < 7; k++) G.later(k * 0.14, () => { if (!o.dead && o.vstate === 'fight') launchMissile(o.sx + (k - 3) * 16, o.sy + 40, Math.PI + (k - 3) * 0.26, {}); });
       Sfx.missile();
     }
     if (chance(dt * 5)) smokePuff(o.sx + rand(-50, 50), o.sy + rand(-40, 40), rand(10, 14), { alpha: 0.45 });
@@ -515,10 +563,11 @@ function vossbergUpdate(G, dt) {
 // debug jumps: put Sand's car on the avenue when jumping into her run
 function vossbergJumped(G, d) {
   G.aceWarn = null;
-  if (d > 3350 && d < 5600) aceTheme(G);
-  else { G.flags.gyrTheme = d >= 5600; Sfx.music('vossbergfalls', { bar: true }); }
+  if (d > 3350 && d < 6900) aceTheme(G);
+  else { G.flags.gyrTheme = d >= 6900; Sfx.music('vossbergfalls', { bar: true }); }
+  if (d >= 6900 && G.ace) G.ace.recalled = true;
   if (G.vfCar) { G.vfCar.dead = G.vfCar.gone = true; G.escorts = G.escorts.filter(e => e !== G.vfCar); G.vfCar = null; }
-  if (d > 6650 && d < VF.BRIDGE - 400) {
+  if (d > VF.SAND + 650 && d < VF.BRIDGE - 400) {
     vfSpawnCar(G);
     const c = G.vfCar;
     c.mode = 'drive'; c.d = G.rcam + H - 470; c.x = G.map.roadX(c.d) + 7; c.y = groundY(c.d);
@@ -532,7 +581,7 @@ function vossbergStartBoss(G) {
   G.vfKeep = o;
   G.showBanner('WARNING', 'The Citadel', 3.5, PC.redHi);
   Sfx.alarm();
-  G.later(1.2, () => G.say('tinker', "That's the citadel, Lead. The keep's armored, and its radar puts those barrages around you. Look for the gap in every one.", 'brief'));
+  G.later(1.2, () => G.say('tinker', "That's the citadel, Lead. The keep's armored, and those two radar dishes put the barrages around you. Look for the gap in every one, and knock the dishes out.", 'brief'));
   G.later(8.5, () => {
     if (o.dead) return;
     o.vstate = 'fight'; o.curT = 1.5;
@@ -543,7 +592,7 @@ function vossbergStartBoss(G) {
     { type: 'transport', x: 160, drop: 'ammoMain', escorts: true }, { type: 'sabre', xs: [150, 300, 450], missile: true },
     { type: 'uturn', left: true, n: 6 }, { type: 'hover', xs: [170, 300, 430], drop: 'repair' }, { type: 'vulture', xs: [300] },
     { type: 'transport', x: 440, drop: 'ammoSpecial', escorts: true },
-  ], 9, () => !o.dead && o.vstate !== 'wreck', 12);
+  ], 8, () => !o.dead && o.vstate !== 'wreck', 12);
 }
 
 function vossbergBar(G) {

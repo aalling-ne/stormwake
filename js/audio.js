@@ -632,6 +632,20 @@ const Sfx = (() => {
       for (let i = 0; i < 4; i++) noise(0.05, 'bandpass', 3200 + Math.random() * 1800, 1.5, 0.16, t + i * 0.035);
       tone('sawtooth', 110, 90, 0.2, 0.06, t);
     },
+    // the Argus's beam: a deep ignition, then a buzzing hum, a piece at a time, while it burns
+    beamOn() {
+      if (!live() || !ok('beamOn', 300)) return;
+      const t = ac.currentTime;
+      noise(0.4, 'bandpass', 2200, 0.8, 0.3, t, 500);
+      tone('sawtooth', 340, 55, 0.45, 0.1, t);
+      tone('sine', 130, 40, 0.55, 0.3, t);
+    },
+    beamHum() {
+      if (!live() || !ok('beamHum', 90)) return;
+      const t = ac.currentTime;
+      tone('sawtooth', 64, 60, 0.15, 0.06, t, sfxBus, 0.02);
+      noise(0.13, 'bandpass', 2400 + Math.random() * 900, 2, 0.05, t);
+    },
     // EMP: a deep thump and a whine that winds down
     emp() {
       if (!live()) return;

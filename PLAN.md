@@ -439,6 +439,25 @@ fighters making a run, boats, or marked missiles that you shoot down.
      Boss fight only, Act III kit: the medium test pilot wins 4 of 7, the strong one 3 of 3, in
      85–120 s; full missions, medium: 1 of 4, all losses deep in the fight. Knobs: `BH` and
      `BRAIL` at the top of the Behemoth section in `js/irontide.js`.
+   - **Needs hand testing: the Argus (Undercroft)**, reworked. The gun is now built onto a collar
+     that turns around the dome's iris. Its aim line appears wherever the gun points and creeps
+     toward you (0.24 rad/s, 2.3 s); then the beam burns continuously, swinging after you
+     (0.42 rad/s, 2.8 s; at half health 0.52 rad/s for 4.4 s), 14 armor per 0.2 s inside it, and it
+     turns all the way round. Vents are short (0.8 s, +0.5 s and a wider iris per wrecked pump);
+     pumps have 380 armor (were 150), the dome 640 (was 760). Boss fight only, Act III kit: medium
+     3 of 4, strong 1 of 4, weak 1 of 2, in 112–145 s (the Behemoth's fights run about 110 s). The
+     test pilot needed teaching to run ahead of a swinging beam and only cross it when cornered;
+     a person reads that at a glance. Knobs: `ARG` at the top of `js/undercroft.js`.
+   - **Needs hand testing: Vossberg Falls' middle and the Citadel.** Gyrfalcon now argues with
+     Nordheim before he goes; Varga comments in a quiet stretch; a lighter stretch of city (the
+     Neustadt); then Sand's call in two quiet stretches with an air fight and a repair drop between,
+     her car pulling out as she describes it. The mission is about 87 s longer to the bridge. The
+     Citadel has about 15% more armor and fires a little more often, and a supply plane comes
+     before the bridge. Full missions, Act III kit: about 3 in 14 won, against 3 in 8 for the old
+     version with the same pilots (almost every loss is at the Citadel, arriving with 30–130
+     armor and empty missile racks). From just before the bridge at full armor: strong 3 of 4,
+     medium 2 of 4. Knobs: `updateVfKeep`, `fireVfTower` and the `vfkeep`/`vfradar`/`vftower`
+     entries in `js/vossberg.js`.
    - **Idea for later: indestructible boss weapons.** The Behemoth's railguns are the first boss
      weapons that can't be destroyed. They're drawn in dark steel with hazard banding and none of
      the enemy red that marks every destructible part; if earlier bosses get indestructible

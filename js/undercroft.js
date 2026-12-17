@@ -10,11 +10,13 @@
 // they're open. Behind the halls, the air vents that keep the factory
 // breathing.
 //
-// Boss: the Argus, a prototype laser turret under an armored dome. Its beam
-// tracks you, locks, and fires; after each shot its iris opens to vent heat,
-// and only then can it be hurt. Four coolant pumps keep it cool: each one you
-// wreck leaves the iris open longer and slows the next shot. At half health
-// it starts sweeping the beam across a wedge.
+// Boss: the Argus, a prototype laser turret on an armored dome, its gun
+// built onto a collar that turns around the dome's iris. Its aim line shows
+// and creeps toward you; then the beam fires and keeps burning, swinging after
+// you a little slower than you can fly. After every burn the iris opens to
+// vent, briefly, and only then can it be hurt. Four coolant pumps keep it
+// cool: each one you wreck keeps the iris open a little longer and wider. At
+// half health the emitter reaches full power: longer burns that swing faster.
 // ---------------------------------------------------------------------------
 
 const UC = {
@@ -25,7 +27,15 @@ const UC = {
   FACE_H: 72,
 };
 const UC_STOPS = [[-1e9, [86, 84, 62]], [UC.ROWS[0], [82, 80, 62]], [UC.HALLS0, [88, 86, 70]], [UC.ROWS[2], [80, 78, 60]], [1e9, [76, 74, 58]]];
-const ARG = { CHARGE: 1.6, LOCK: 0.45, FIRE: 0.8, VENT: 2.1, IDLE: 1.5, HW: 15, DMG: 9, MAXA: 1.15, SWEEP: 0.55, RANGE: 1000 };
+const ARG = {
+  IDLE: 0.8,                   // a breath between burns
+  CHARGE: 2.3,                 // the aim line shows this long before it fires
+  CRAWL: 0.24,                 // rad/s: how fast the aim line creeps toward you
+  TRACK: [0.42, 0.52],         // rad/s: the beam's swing while it burns (normal, full power)
+  BURN: [2.8, 4.4],            // s: how long a burn lasts (normal, full power)
+  VENT: 0.8, VENT_PER: 0.5,    // s: the iris vents briefly, a little longer for each pump wrecked
+  HW: 13, DMG: 14, TICK: 0.2, RANGE: 1100, MUZZLE: 90,
+};
 
 // door positions: [row index, x, load]
 const UC_DOORS = [
@@ -87,15 +97,15 @@ function paintUndercroftExtra(g, c) {
   const top = UC.DOME + 40;
   if (top + 360 > d0 && top - 120 < d1) {
     paintUcFace(g, top, 340, makeRng(0xa49a5));
-    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(306, -UC.DOME + 10, 82, 66, 0, 0, TAU); g.fill();
-    g.fillStyle = '#5d5c55'; g.beginPath(); g.ellipse(300, -UC.DOME, 78, 62, 0, 0, TAU); g.fill();
-    g.fillStyle = '#4a4942'; g.beginPath(); g.ellipse(300, -UC.DOME, 64, 50, 0, 0, TAU); g.fill();
-    g.fillStyle = PC.yellow; for (let a = 0; a < TAU; a += TAU / 16) g.fillRect(300 + Math.cos(a) * 71 - 2, -UC.DOME + Math.sin(a) * 56 - 2, 4, 4);
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(306, -UC.DOME + 10, 98, 86, 0, 0, TAU); g.fill();
+    g.fillStyle = '#5d5c55'; g.beginPath(); g.ellipse(300, -UC.DOME, 94, 82, 0, 0, TAU); g.fill();
+    g.fillStyle = '#4a4942'; g.beginPath(); g.ellipse(300, -UC.DOME, 78, 70, 0, 0, TAU); g.fill();
+    g.fillStyle = PC.yellow; for (let a = 0; a < TAU; a += TAU / 20) g.fillRect(300 + Math.cos(a) * 86 - 2, -UC.DOME + Math.sin(a) * 76 - 2, 4, 4);
     // coolant pipes from the pumps into the dome
     g.strokeStyle = '#2c444c'; g.lineWidth = 6;
-    for (const [px, pd] of UC_PUMPS) { g.beginPath(); g.moveTo(px, -pd); g.lineTo(300 + Math.sign(px - 300) * 50, -UC.DOME + 20); g.stroke(); }
+    for (const [px, pd] of UC_PUMPS) { g.beginPath(); g.moveTo(px, -pd); g.lineTo(300 + Math.sign(px - 300) * 56, -UC.DOME + 30); g.stroke(); }
     g.strokeStyle = '#4a6769'; g.lineWidth = 2;
-    for (const [px, pd] of UC_PUMPS) { g.beginPath(); g.moveTo(px, -pd - 1); g.lineTo(300 + Math.sign(px - 300) * 50, -UC.DOME + 19); g.stroke(); }
+    for (const [px, pd] of UC_PUMPS) { g.beginPath(); g.moveTo(px, -pd - 1); g.lineTo(300 + Math.sign(px - 300) * 56, -UC.DOME + 29); g.stroke(); }
   }
   return null;
 }
@@ -139,10 +149,10 @@ function placeUndercroft(m, seed) {
   guns([['flak', 160, 7550], ['aa', 420, 7650], ['ripsaw', 290, 7800], ['sam', 100, 7950], ['flak', 480, 8050]]);
 
   // --- the Argus and its coolant pumps
-  const argus = add('argus', 300, UC.DOME, { tag: 'boss', deck: true, vstate: 'idle', mode: 'idle', st: 0, idle: 2.5, aim: Math.PI, fa: Math.PI, sweep: 0, fanT: 2, tick: 0, ph2: false });
+  const argus = add('argus', 300, UC.DOME, { tag: 'boss', deck: true, vstate: 'idle', mode: 'idle', st: 0, idle: 2.5, aim: Math.PI, iris: 0, fanT: 2, tick: 0, ph2: false });
   reserve(300, UC.DOME, 80);
   argus.pumps = UC_PUMPS.map(([x, d]) => { const q = add('ucpump', x, d, { tag: 'pumps', argus }); reserve(x, d, 28); return q; });
-  argus.doors = [[160, 'jet'], [440, 'msl']].map(([x, load]) => add('ucdoor', x, UC.DOME + 52, { load, ph: 'shut', cd: rand(2, 4), every: [5, 7.5], deck: true, slide: 0, boss: true }));
+  argus.doors = [[160, 'jet'], [440, 'msl']].map(([x, load]) => add('ucdoor', x, UC.DOME + 52, { load, ph: 'shut', cd: rand(2, 4), every: [5, 7.5], deck: true, slide: 0, boss: true, hp: 150 }));
   argus.towers = [[50, UC.DOME - 140], [550, UC.DOME - 140], [40, UC.DOME - 20], [560, UC.DOME - 20]].map(([x, d], i) => { const q = add(i < 2 ? 'flak' : 'aa', x, d, {}); reserve(x, d, 24); return q; });
   const out = finish();
   out.splice(out.indexOf(argus), 1); out.push(argus);
@@ -205,8 +215,8 @@ const UNDERCROFT_ZONES = [
 Object.assign(GROUND_TYPES, {
   ucdoor: { spr: null, hp: 60, rect: [26, 11], score: 1200, credits: 160, size: 34, update: updateUcDoor, draw: drawUcDoor, onKill: ucDoorDown },
   ucvent: { spr: 'ucVent', hp: 45, r: 17, score: 600, credits: 90, size: 30, sh: 2, chain: 60, chainDmg: 18, stack: [[0, 0]], stackRate: 2.5, steam: true },
-  ucpump: { spr: null, hp: 150, r: 22, score: 2000, credits: 260, size: 38, update: updateUcPump, draw: drawUcPump, onKill: ucPumpDown },
-  argus: { spr: null, hp: 760, r: 40, score: 25000, credits: 3500, size: 90, update: updateArgus, draw: drawArgus, onKill: argusDown },
+  ucpump: { spr: null, hp: 380, r: 22, score: 2000, credits: 260, size: 38, update: updateUcPump, draw: drawUcPump, onKill: ucPumpDown },
+  argus: { spr: null, hp: 640, r: 46, score: 25000, credits: 3500, size: 120, update: updateArgus, draw: drawArgus, onKill: argusDown },
 });
 for (const k of ['ucpump', 'argus']) BOSS_PARTS.add(k);
 
@@ -309,82 +319,83 @@ function ucPumpDown(o) {
   for (let k = 0; k < 6; k++) G.later(k * 0.1, () => smokePuff(o.sx + rand(-14, 14), o.sy + rand(-14, 14), rand(12, 18), { spr: SPR.steam, alpha: 0.5, vy: -10 }));
   if (a && !a.dead) {
     const n = a.pumps.filter(q => q.dead || q === o).length;
-    if (n === 1) G.say('tinker', "That's one pump down! It'll run hotter now. The iris should stay open longer.", 'chatter');
+    if (n === 1) G.say('tinker', "That's one pump down! It'll run hotter now. The iris has to stay open longer.", 'chatter');
     else if (n === 4) G.say('tinker', "All four pumps gone, Lead! It's cooking itself. Hit it every time that iris opens!", 'chatter');
   }
 }
 
-function argusEmitter(o, a) { return [o.sx + dirX(a) * 30, o.sy + dirY(a) * 30]; }
+function argusEmitter(o, a) { return [o.sx + dirX(a) * ARG.MUZZLE, o.sy + dirY(a) * ARG.MUZZLE]; }
 
 function updateArgus(o, dt) {
   const G = Game, p = G.player;
   o.tx = o.sx; o.ty = o.sy;
+  const dead = o.pumps.filter(q => q.dead).length;
+  // the iris draws back while it vents: wider for every pump wrecked
+  o.iris = approach(o.iris || 0, o.mode === 'vent' ? 0.5 + 0.125 * dead : 0, 12, dt);
   if (o.vstate === 'wreck') {
     if (chance(dt * 10)) explosion(o.sx + rand(-50, 50), o.sy + rand(-40, 40), rand(16, 30), { ground: true });
     return false;
   }
-  if (o.vstate !== 'fight') return false;
-  const dead = o.pumps.filter(q => q.dead).length;
-  const live = p.alive && G.state === 'play';
+  if (o.vstate !== 'fight') {
+    // warming up: the gun swings through its arc, testing
+    if (G.argus === o) o.aim = turnToward(o.aim, Math.PI + Math.sin(G.t * 0.8) * 1.1, 1.2 * dt);
+    return false;
+  }
+  const live = p.alive && G.state === 'play', ph = o.ph2 ? 1 : 0;
   o.st += dt;
   if (!o.ph2 && o.hp < o.def.hp * 0.5) {
     o.ph2 = true; G.shake(10);
-    G.say('enemy', 'Argus bay: emitter at full power. Sweep the beam!', 'chatter');
-    G.later(1.6, () => G.say('tinker', "It's sweeping now, Lead! Watch the wedge and get clear of all of it!", 'chatter'));
+    G.say('enemy', 'Argus bay: emitter at full power. Hold the beam on him!', 'chatter');
+    G.later(1.6, () => G.say('tinker', "It's burning longer now, Lead, and swinging faster! If it corners you, punch straight through the beam, fast!", 'chatter'));
   }
-  // its point-defence guns, whenever the beam isn't firing
+  // its point-defence guns: whenever the beam isn't burning (at full power, then too, but slower)
   o.fanT -= dt;
-  if (live && o.fanT <= 0 && o.mode !== 'fire') {
-    o.fanT = (o.ph2 ? 2.1 : 2.7) / G.diff;
-    eFan(o.sx, o.sy + 36, aimFrom(o.sx, o.sy + 36), o.ph2 ? 7 : 5, 0.65, 190, SPR.bRed, 7);
+  if (live && o.fanT <= 0 && (o.mode !== 'fire' || o.ph2)) {
+    o.fanT = (o.ph2 ? 2.1 : 2.7) * (o.mode === 'fire' ? 1.5 : 1) / G.diff;
+    eFan(o.sx, o.sy + 40, aimFrom(o.sx, o.sy + 40), o.ph2 ? 7 : 5, 0.65, 190, SPR.bRed, 7);
     Sfx.eshot();
   }
-  const [ex, ey] = argusEmitter(o, o.mode === 'fire' ? o.fa : o.aim);
-  const toYou = clampAround(headingOf(p.x - ex, p.y - ey), Math.PI, ARG.MAXA);
-  // what the test pilot steers clear of: the beam (or its wedge) once it's plain where it will go
+  const toYou = headingOf(p.x - o.sx, p.y - o.sy), off = angleDiff(o.aim, toYou);
+  if (Math.abs(off) > 0.04) o.swing = Math.sign(off);   // which way the gun is turning
+  // what the test pilot steers clear of: the line, once it's close to firing,
+  // the beam, and the ground it's about to swing across (you can see which way it's going)
   G.hazards = [];
-  if ((o.mode === 'charge' && o.st > 0.9) || o.mode === 'lock' || o.mode === 'fire') {
-    const a0 = o.mode === 'fire' ? o.fa : o.aim, a1 = o.aim + o.sweep;
-    G.hazards.push({ lane: true, x: ex, y: ey, ang: a0, hw: ARG.HW + 6 });
-    if (o.sweep) {
-      G.hazards.push({ lane: true, x: ex, y: ey, ang: a1, hw: ARG.HW + 6 });
-      G.hazards.push({ cone: true, x: ex, y: ey, ang: (a0 + a1) / 2, half: Math.abs(a1 - a0) / 2, len: 1400 });
-    }
+  if ((o.mode === 'charge' && o.st > ARG.CHARGE * 0.45) || o.mode === 'fire') {
+    const [ex, ey] = argusEmitter(o, o.aim);
+    G.hazards.push({ lane: true, x: ex, y: ey, ang: o.aim, hw: ARG.HW + 12 });
+    G.hazards.push({ sweep: true, x: o.sx, y: o.sy, ang: o.aim, dir: o.swing || 1, span: 0.7 });
   }
   switch (o.mode) {
     case 'idle':
       o.deck = true;
-      o.aim = turnToward(o.aim, toYou, 1.0 * dt);
-      if (o.st >= o.idle && live) {
-        o.mode = 'charge'; o.st = 0;
-        o.sweep = o.ph2 ? (p.x > o.sx ? -1 : 1) * ARG.SWEEP : 0;
-        Sfx.lock(0);
-      }
+      if (o.st >= o.idle && live) { o.mode = 'charge'; o.st = 0; o.tickS = 0; }
       break;
-    case 'charge': {
-      // the wedge's middle follows you (a straight beam is all middle)
-      const want = clampAround(toYou - o.sweep / 2, Math.PI, ARG.MAXA);
-      o.aim = turnToward(o.aim, want, 1.5 * dt);
-      if (o.st >= (o.ph2 ? 1.35 : ARG.CHARGE)) { o.mode = 'lock'; o.st = 0; Sfx.lock(1); }
-      break;
-    }
-    case 'lock':
-      if (o.st >= ARG.LOCK) { o.mode = 'fire'; o.st = 0; o.tick = 0; o.fa = o.aim; G.shake(6); Sfx.rail(); }
+    case 'charge':
+      // the aim line shows wherever the gun points, then creeps toward you
+      o.aim = turnToward(o.aim, toYou, ARG.CRAWL * dt);
+      o.tickS -= dt;
+      if (o.tickS <= 0) { o.tickS = o.st > ARG.CHARGE - 0.6 ? 0.1 : 0.4; Sfx.lock(clamp(o.st / ARG.CHARGE, 0, 1)); }
+      if (o.st >= ARG.CHARGE) { o.mode = 'fire'; o.st = 0; o.tick = 0; o.humT = 0.1; G.shake(6); Sfx.beamOn(); }
       break;
     case 'fire': {
-      o.fa = o.aim + o.sweep * clamp(o.st / ARG.FIRE, 0, 1);
+      // it burns, and keeps swinging after you: slower than you can fly, so outrun it
+      o.aim = turnToward(o.aim, toYou, ARG.TRACK[ph] * clamp(o.st / 0.6, 0.35, 1) * dt);
+      const [ex, ey] = argusEmitter(o, o.aim);
       o.tick -= dt;
-      if (live && o.tick <= 0 && argusHits(p.x, p.y, ex, ey, o.fa)) { o.tick = 0.2; damagePlayer(p, ARG.DMG); }
+      if (live && o.tick <= 0 && argusHits(p.x, p.y, ex, ey, o.aim)) { o.tick = ARG.TICK; damagePlayer(p, ARG.DMG); }
+      o.humT -= dt;
+      if (o.humT <= 0) { o.humT = 0.12; Sfx.beamHum(); }
       if (chance(dt * 30)) {
         const u = rand(60, 700);
-        FX.add({ kind: 'glow', spr: SPR.glowO, x: ex + dirX(o.fa) * u, y: ey + dirY(o.fa) * u, size: rand(8, 14), life: 0.2, alpha: 0.8, layer: 'high' });
+        FX.add({ kind: 'glow', spr: SPR.glowO, x: ex + dirX(o.aim) * u, y: ey + dirY(o.aim) * u, size: rand(8, 14), life: 0.2, alpha: 0.8, layer: 'high' });
       }
-      if (o.st >= ARG.FIRE) {
-        o.aim = o.fa;
+      o.scorchT = (o.scorchT || 0) - dt;
+      if (o.scorchT <= 0) { o.scorchT = 0.06; argusScorch(ex, ey, o.aim); }
+      if (o.st >= ARG.BURN[ph]) {
         o.mode = 'vent'; o.st = 0; o.deck = false;
-        o.ventDur = ARG.VENT + 0.75 * dead;
+        o.ventDur = ARG.VENT + ARG.VENT_PER * dead;
         if (!G.flags.ucIris) { G.flags.ucIris = true; G.say('tinker', "Iris is open! Now, Lead, hit it now!", 'chatter'); }
-        // venting: in its second phase it blows off a ring of slow plasma
+        // venting: at full power it blows off a ring of slow plasma
         if (o.ph2) { const n = 14, a0 = rand(0, TAU); for (let k = 0; k < n; k++) eShot(o.sx, o.sy, a0 + (k / n) * TAU, 120, SPR.bPink, 6, 5); }
       }
       break;
@@ -392,7 +403,7 @@ function updateArgus(o, dt) {
     case 'vent':
       o.deck = false;
       if (chance(dt * 18)) smokePuff(o.sx + rand(-30, 30), o.sy + rand(-24, 24), rand(10, 16), { spr: SPR.steam, alpha: 0.45, vy: -14 });
-      if (o.st >= o.ventDur) { o.mode = 'idle'; o.st = 0; o.deck = true; o.idle = ARG.IDLE + 0.4 * dead; }
+      if (o.st >= o.ventDur) { o.mode = 'idle'; o.st = 0; o.deck = true; o.idle = ARG.IDLE; }
       break;
   }
   return false;
@@ -402,6 +413,19 @@ function updateArgus(o, dt) {
 function argusHits(x, y, ex, ey, a) {
   const dx = x - ex, dy = y - ey, along = dx * dirX(a) + dy * dirY(a);
   return along > 0 && Math.abs(dx * dirY(a) - dy * dirX(a)) < ARG.HW + 7;
+}
+
+// the beam burns a track across the ground it crosses
+function argusScorch(ex, ey, a) {
+  const u = rand(10, 760), x = ex + dirX(a) * u, y = ey + dirY(a) * u;
+  if (x < -10 || x > W + 10 || y < -10 || y > H + 10) return;
+  const r = rand(6, 10), rot = a - Math.PI / 2;
+  Terrain.decal(x, H - y + Game.rcam, r * 1.5, (g, xx, yy) => {
+    g.fillStyle = 'rgba(16,12,9,0.5)'; g.beginPath(); g.ellipse(xx, yy, r * 1.5, r * 0.55, rot, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(90,33,22,0.35)'; g.beginPath(); g.ellipse(xx, yy, r * 0.8, r * 0.25, rot, 0, TAU); g.fill();
+  });
+  FX.add({ kind: 'glow', spr: SPR.glowO, x, y, size: rand(6, 10), life: 0.6, alpha: 0.6, ground: true, layer: 'ground' });
+  if (chance(0.35)) FX.add({ kind: 'smoke', x, y, size: 4, grow: 10, life: 0.8, alpha: 0.3, ground: true, layer: 'ground' });
 }
 
 function argusDown(o) {
@@ -432,74 +456,86 @@ function drawUcPump(ctx, o) {
   if (o.flash > 0) drawSpr(ctx, SPR.ucPump, o.sx, o.sy, 0, 1, 0.6, 1, 'white');
 }
 
+// the iris in the middle of the turret collar: six leaves over the core
+function drawArgusIris(ctx, x, y, open) {
+  const R = 21, hole = R * 0.92 * open;
+  ctx.save(); ctx.translate(x, y);
+  if (open > 0.02) {
+    const k = 0.75 + 0.25 * Math.sin(Game.t * 22);
+    ctx.fillStyle = '#5a2116'; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.min(1, open * 1.6); ctx.drawImage(SPR.glowO.img, -34, -34, 68, 68);
+    ctx.globalAlpha = Math.min(1, open * 1.6) * k; ctx.drawImage(SPR.glowW.img, -16, -16, 32, 32);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
+  ctx.strokeStyle = '#0e0f0d'; ctx.lineWidth = 1;
+  for (let k = 0; k < 6; k++) {
+    // each leaf turns as it draws back, so the opening twists like a camera's
+    const a0 = k * TAU / 6 + open * 0.9, a1 = a0 + TAU / 6 + 0.14;
+    ctx.beginPath();
+    ctx.arc(0, 0, R + 1, a0, a1);
+    ctx.lineTo(Math.cos(a1 + 0.6) * hole, Math.sin(a1 + 0.6) * hole);
+    ctx.lineTo(Math.cos(a0 + 0.6) * hole, Math.sin(a0 + 0.6) * hole);
+    ctx.closePath();
+    ctx.fillStyle = k % 2 ? '#55544c' : '#47463f'; ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawArgus(ctx, o) {
   const wreck = o.vstate === 'wreck';
   drawSpr(ctx, wreck ? SPR.argusWreck : SPR.argusDome, o.sx, o.sy);
   if (wreck) return;
-  const a = o.mode === 'fire' ? o.fa : o.aim;
-  // the iris: shut plates, or the glowing core while it vents
-  if (o.mode === 'vent') {
-    const k = 0.7 + 0.3 * Math.sin(Game.t * 20);
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.drawImage(SPR.glowO.img, o.sx - 34, o.sy - 34, 68, 68);
-    ctx.globalAlpha = k; ctx.drawImage(SPR.glowW.img, o.sx - 16, o.sy - 16, 32, 32); ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
+  const G = Game;
+  drawArgusIris(ctx, o.sx, o.sy, o.iris || 0);
+  // the dome's heat vents glow while it vents
+  if (o.iris > 0.05) {
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, o.iris * 1.4);
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; ctx.drawImage(SPR.glowO.img, o.sx + Math.cos(a) * 49 - 9, o.sy + Math.sin(a) * 49 - 9, 18, 18); }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
-  drawSpr(ctx, SPR.argusHead, o.sx, o.sy, a);
-  if (o.flash > 0) drawSpr(ctx, SPR.argusDome, o.sx, o.sy, 0, 1, 0.3, 1, 'white');
-  // the emitter heats up as it charges
-  const heat = o.mode === 'charge' ? o.st / ARG.CHARGE : o.mode === 'lock' || o.mode === 'fire' ? 1 : 0;
+  drawSpr(ctx, SPR.argusHead, o.sx, o.sy, o.aim);
+  if (o.flash > 0) { drawSpr(ctx, SPR.argusDome, o.sx, o.sy, 0, 1, 0.3, 1, 'white'); drawSpr(ctx, SPR.argusHead, o.sx, o.sy, o.aim, 1, 0.3, 1, 'white'); }
+  // the lens heats as it charges, and blazes while it burns
+  const heat = o.mode === 'charge' ? o.st / ARG.CHARGE : o.mode === 'fire' ? 1 : 0;
   if (heat > 0) {
-    const [ex, ey] = argusEmitter(o, a);
+    const [ex, ey] = argusEmitter(o, o.aim), s = o.mode === 'fire' ? 40 + Math.sin(G.t * 50) * 4 : 16 + 14 * heat;
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = 0.4 + 0.6 * heat;
-    ctx.drawImage((o.mode === 'lock' || o.mode === 'fire' ? SPR.glowW : SPR.glowO).img, ex - 14, ey - 14, 28, 28);
+    ctx.drawImage((o.mode === 'fire' ? SPR.glowW : SPR.glowO).img, ex - s / 2, ey - s / 2, s, s);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
 }
 
-// the beam and its warning lines (over the ground, under you)
+// the beam and its aim line (over the ground, under you)
 function undercroftDrawAir(ctx, G) {
   const o = G.argus;
   if (!o || o.dead || o.vstate !== 'fight') return;
-  const L = ARG.RANGE, hw = ARG.HW;
-  const ray = (a, off, len = L) => {
-    const [ex, ey] = argusEmitter(o, a), px = -dirY(a) * off, py = dirX(a) * off;
-    return [ex + px, ey + py, ex + px + dirX(a) * len, ey + py + dirY(a) * len];
-  };
-  const line = (seg, color, width, dash) => {
+  const L = ARG.RANGE, hw = ARG.HW, a = o.aim;
+  const [ex, ey] = argusEmitter(o, a), ux = dirX(a), uy = dirY(a), nx = -uy, ny = ux;
+  const quad = w => { ctx.beginPath(); ctx.moveTo(ex + nx * w, ey + ny * w); ctx.lineTo(ex + nx * w + ux * L, ey + ny * w + uy * L); ctx.lineTo(ex - nx * w + ux * L, ey - ny * w + uy * L); ctx.lineTo(ex - nx * w, ey - ny * w); ctx.closePath(); };
+  const edge = (off, color, width, dash) => {
     ctx.strokeStyle = color; ctx.lineWidth = width;
-    if (dash) { ctx.setLineDash(dash); ctx.lineDashOffset = -G.t * 40; }
-    ctx.beginPath(); ctx.moveTo(seg[0], seg[1]); ctx.lineTo(seg[2], seg[3]); ctx.stroke();
+    if (dash) { ctx.setLineDash(dash); ctx.lineDashOffset = -G.t * 60; }
+    ctx.beginPath(); ctx.moveTo(ex + nx * off, ey + ny * off); ctx.lineTo(ex + nx * off + ux * L, ey + ny * off + uy * L); ctx.stroke();
     ctx.setLineDash([]);
   };
-  if (o.mode === 'charge' || o.mode === 'lock') {
-    const lock = o.mode === 'lock', blink = Math.floor(G.t * 12) % 2 === 0;
-    const col = lock ? (blink ? PC.white : PC.redHi) : PC.red;
-    const a0 = o.aim, a1 = o.aim + o.sweep;
-    if (o.sweep) {
-      // the wedge it will sweep: shaded, edged
-      ctx.globalAlpha = lock ? 0.32 : 0.2; ctx.fillStyle = PC.red;
-      const s0 = ray(a0, -Math.sign(o.sweep) * hw), s1 = ray(a1, Math.sign(o.sweep) * hw);
-      ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s0[2], s0[3]); ctx.lineTo(s1[2], s1[3]); ctx.lineTo(s1[0], s1[1]); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1;
-      line(s0, col, lock ? 4 : 2, lock ? null : [10, 8]);
-      line(s1, col, lock ? 4 : 2, lock ? null : [10, 8]);
-    } else {
-      ctx.globalAlpha = lock ? 0.34 : 0.2; ctx.fillStyle = PC.red;
-      const s0 = ray(a0, -hw), s1 = ray(a0, hw);
-      ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s0[2], s0[3]); ctx.lineTo(s1[2], s1[3]); ctx.lineTo(s1[0], s1[1]); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1;
-      line(s0, col, lock ? 4 : 2, lock ? null : [10, 8]);
-      line(s1, col, lock ? 4 : 2, lock ? null : [10, 8]);
-    }
+  if (o.mode === 'charge') {
+    // the aim line: faint as it shows, hotter as it charges, blinking just before it fires
+    const k = clamp(o.st / ARG.CHARGE, 0, 1), late = o.st > ARG.CHARGE - 0.6, blink = late && Math.floor(G.t * 14) % 2 === 0;
+    ctx.globalAlpha = 0.1 + 0.25 * k; ctx.fillStyle = PC.red; quad(hw); ctx.fill(); ctx.globalAlpha = 1;
+    const col = blink ? PC.white : late ? PC.redHi : PC.red, w = late ? 3 : 1.5 + k;
+    edge(-hw, col, w, late ? null : [10, 8]);
+    edge(hw, col, w, late ? null : [10, 8]);
+    ctx.globalAlpha = 0.5 + 0.5 * k; edge(0, col, 1, [3, 9]); ctx.globalAlpha = 1;
   } else if (o.mode === 'fire') {
-    const f = 1 - Math.max(0, (o.st - ARG.FIRE + 0.15) / 0.15);
+    const burn = ARG.BURN[o.ph2 ? 1 : 0];
+    const f = Math.min(clamp(o.st / 0.12, 0, 1), clamp((burn - o.st) / 0.2, 0, 1)) * (0.9 + 0.1 * Math.sin(G.t * 70));
     ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'butt';
-    line(ray(o.fa, 0), 'rgba(199,91,38,0.55)', (hw * 2 + 12) * f);
-    line(ray(o.fa, 0), 'rgba(239,176,85,0.8)', hw * 2 * f);
-    line(ray(o.fa, 0), 'rgba(255,250,235,1)', hw * 0.9 * f);
+    ctx.fillStyle = 'rgba(199,91,38,0.5)'; quad((hw + 8) * f); ctx.fill();
+    ctx.fillStyle = 'rgba(239,176,85,0.8)'; quad(hw * f); ctx.fill();
+    ctx.fillStyle = 'rgba(255,250,235,1)'; quad(hw * 0.45 * f); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
   }
 }
@@ -532,38 +568,68 @@ function drawUcFly(g) {
   g.fillStyle = '#c79a2e'; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill();
 }
 function drawArgusDome(g, wreck = false) {
-  // armored dome in segmented plates, light from the upper left
-  g.beginPath(); g.arc(0, 0, 46, 0, TAU);
-  fillStroke(g, wreck ? '#2b2c26' : linGrad(g, -40, -40, 40, 40, ['#88867b', '#4f4e48', '#2b2c26']), '#0e0f0d', 1.6);
+  // the armored dome in segmented plates, lit from the upper left
+  g.beginPath(); g.arc(0, 0, 58, 0, TAU);
+  fillStroke(g, wreck ? '#2b2c26' : linGrad(g, -52, -52, 52, 52, ['#88867b', '#4f4e48', '#2b2c26']), '#0e0f0d', 1.6);
   g.strokeStyle = 'rgba(14,15,13,0.6)'; g.lineWidth = 1.2;
-  for (let k = 0; k < 12; k++) { const a = k * TAU / 12; g.beginPath(); g.moveTo(Math.cos(a) * 18, Math.sin(a) * 18); g.lineTo(Math.cos(a) * 46, Math.sin(a) * 46); g.stroke(); }
-  g.beginPath(); g.arc(0, 0, 32, 0, TAU); g.stroke();
-  // the iris ring
-  g.beginPath(); g.arc(0, 0, 18, 0, TAU); fillStroke(g, wreck ? '#5a2116' : '#1b1d1a', '#0e0f0d', 1.2);
+  for (let k = 0; k < 16; k++) { const a = k * TAU / 16; g.beginPath(); g.moveTo(Math.cos(a) * 38, Math.sin(a) * 38); g.lineTo(Math.cos(a) * 58, Math.sin(a) * 58); g.stroke(); }
+  g.beginPath(); g.arc(0, 0, 47, 0, TAU); g.stroke();
   if (!wreck) {
-    g.fillStyle = '#383a35';
-    for (let k = 0; k < 6; k++) { g.save(); g.rotate(k * TAU / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(16, -6); g.lineTo(16, 6); g.closePath(); g.fill(); g.restore(); }
-  } else {
-    g.fillStyle = 'rgba(90,33,22,0.7)'; for (let i = 0; i < 10; i++) g.fillRect(-36 + (i * 23) % 70, -36 + (i * 37) % 70, 10, 8);
+    // four heat vents between the plates
+    for (let k = 0; k < 4; k++) {
+      const a = Math.PI / 4 + k * Math.PI / 2;
+      g.save(); g.translate(Math.cos(a) * 49, Math.sin(a) * 49); g.rotate(a);
+      g.beginPath(); g.roundRect(-4, -8, 8, 16, 2); fillStroke(g, '#1b1d1a', '#0e0f0d', 1);
+      g.fillStyle = '#4f4e48'; for (let y = -6; y < 7; y += 3) g.fillRect(-3, y, 6, 1);
+      g.restore();
+    }
   }
-  g.fillStyle = EN_RED; g.fillRect(-46, 40, 92, 3);
+  // the race the turret collar turns on, and the iris's seat in the middle
+  g.beginPath(); g.arc(0, 0, 37, 0, TAU); fillStroke(g, '#232420', '#0e0f0d', 1.2);
+  g.fillStyle = '#4a4942'; for (let k = 0; k < 24; k++) { const a = k * TAU / 24; g.fillRect(Math.cos(a) * 35.5 - 0.8, Math.sin(a) * 35.5 - 0.8, 1.6, 1.6); }
+  g.beginPath(); g.arc(0, 0, 21, 0, TAU); g.fillStyle = '#121310'; g.fill();
+  if (wreck) {
+    g.beginPath(); g.arc(0, 0, 21, 0, TAU); g.fillStyle = '#5a2116'; g.fill();
+    g.fillStyle = 'rgba(90,33,22,0.7)'; for (let i = 0; i < 12; i++) g.fillRect(-46 + (i * 23) % 88, -46 + (i * 37) % 88, 11, 9);
+    g.strokeStyle = '#0e0f0d'; g.lineWidth = 2; g.beginPath(); g.moveTo(-50, -20); g.lineTo(-8, 4); g.lineTo(30, -6); g.lineTo(54, 18); g.stroke();
+  }
+  g.fillStyle = EN_RED; g.fillRect(-40, 50, 80, 3);
 }
 function drawArgusHead(g) {
-  // the emitter: a long prism on a yoke, lens at the end (nose up)
-  g.beginPath(); g.roundRect(-10, -12, 20, 24, 4); fillStroke(g, '#4a4942', '#0e0f0d', 1);
-  g.beginPath(); g.roundRect(-6, -36, 12, 28, 3); fillStroke(g, linGrad(g, -6, 0, 6, 0, ['#5d5c55', '#a09c8d', '#4a4942']), '#0e0f0d', 1);
-  g.fillStyle = '#2b2c26'; for (let y = -32; y < -10; y += 5) g.fillRect(-6, y, 12, 1.5);
-  g.beginPath(); g.arc(0, -36, 5, 0, TAU); fillStroke(g, '#c75b26', '#0e0f0d', 1);
-  g.fillStyle = '#efb055'; g.fillRect(-1.5, -38, 3, 3);
+  // the turret (nose up): a collar round the iris, turning on the dome's race,
+  // with the gun built onto its front and a counterweight at its back
+  g.beginPath(); g.arc(0, 0, 34, 0, TAU); g.arc(0, 0, 21, 0, TAU, true);
+  fillStroke(g, linGrad(g, -34, -34, 34, 34, ['#7c7a70', '#4f4e48', '#2b2c26']), '#0e0f0d', 1.2);
+  g.strokeStyle = 'rgba(14,15,13,0.5)'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 27.5, 0, TAU); g.stroke();
+  g.fillStyle = '#232420'; for (let k = 0; k < 12; k++) { const a = k * TAU / 12 + 0.26; g.fillRect(Math.cos(a) * 31 - 1, Math.sin(a) * 31 - 1, 2, 2); }
+  // the counterweight
+  g.beginPath(); g.roundRect(-17, 27, 34, 13, 3); fillStroke(g, linGrad(g, 0, 27, 0, 40, ['#4f4e48', '#2b2c26']), '#0e0f0d', 1);
+  g.fillStyle = EN_RED; g.fillRect(-17, 36, 34, 2);
+  // the mantlet: the gun's housing, bolted to the front of the collar
+  g.beginPath(); g.moveTo(-19, -23); g.lineTo(19, -23); g.lineTo(13, -48); g.lineTo(-13, -48); g.closePath();
+  fillStroke(g, linGrad(g, -19, 0, 19, 0, ['#5d5c55', '#8f8c80', '#45443e']), '#0e0f0d', 1.2);
+  g.fillStyle = '#383a35'; g.fillRect(-14, -30, 28, 2); g.fillRect(-12, -40, 24, 2);
+  // coolant lines from the collar into the barrel
+  for (const [col, w, o] of [['#1e2f35', 3.4, 0], ['#4a6769', 1.2, -0.8]]) {
+    g.strokeStyle = col; g.lineWidth = w;
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 30, -12 + o); g.quadraticCurveTo(s * 25, -50 + o, s * 8.5, -60 + o); g.stroke(); }
+  }
+  // the barrel: a long prism with focusing rings
+  g.beginPath(); g.roundRect(-7, -88, 14, 42, 2); fillStroke(g, linGrad(g, -7, 0, 7, 0, ['#4a4942', '#a09c8d', '#383a35']), '#0e0f0d', 1);
+  g.fillStyle = '#2b2c26'; for (let y = -86; y < -48; y += 4) g.fillRect(-7, y, 14, 1);
+  for (const y of [-82, -70, -58]) { g.beginPath(); g.roundRect(-10, y, 20, 5, 1.5); fillStroke(g, '#5d5c55', '#0e0f0d', 1); }
+  // the lens
+  g.beginPath(); g.arc(0, -89, 6, 0, TAU); fillStroke(g, '#c75b26', '#0e0f0d', 1);
+  g.fillStyle = '#efb055'; g.fillRect(-2, -91, 4, 3);
 }
 function buildUndercroftSprites() {
   SPR.ucLeaf = new PSprite(28, 24, drawUcLeaf);
   SPR.ucVent = new PSprite(36, 36, drawUcVent);
   SPR.ucPump = new PSprite(48, 40, drawUcPumpSpr);
   SPR.ucFly = new PSprite(24, 24, drawUcFly);
-  SPR.argusDome = new PSprite(100, 100, g => drawArgusDome(g));
-  SPR.argusWreck = new PSprite(100, 100, g => drawArgusDome(g, true));
-  SPR.argusHead = new PSprite(28, 92, drawArgusHead);
+  SPR.argusDome = new PSprite(124, 124, g => drawArgusDome(g));
+  SPR.argusWreck = new PSprite(124, 124, g => drawArgusDome(g, true));
+  SPR.argusHead = new PSprite(76, 200, drawArgusHead);
 }
 
 // ---------------------------------------------------------------------------
@@ -578,12 +644,12 @@ function undercroftStartBoss(G) {
   G.argus = o;
   G.showBanner('WARNING', 'The Argus', 3.5, PC.redHi);
   Sfx.alarm();
-  G.later(1.2, () => G.say('control', "Kestrel, that's a laser turret. A prototype. It tracks you, locks, then fires: when it locks, get out of the line. It's armored until it vents after a shot.", 'brief'));
+  G.later(1.2, () => G.say('control', "Kestrel, that's a laser turret. A prototype. Its aim line creeps toward you, then the beam fires and keeps coming: outrun it, and don't let it corner you. It's armored until its iris vents after a burn.", 'brief'));
   G.later(9.5, () => {
     if (o.dead) return;
     o.vstate = 'fight'; o.mode = 'idle'; o.st = 0; o.idle = 1.0;
     G.flags.ucFight = true; bossEngage();
-    G.say('tinker', "And those four pumps keep it cool, Lead. Wreck them and it'll stay open longer after every shot.", 'chatter');
+    G.say('tinker', "And those four pumps keep it cool, Lead. Every one you wreck, it has to vent longer after a burn.", 'chatter');
   });
   loopWaves(G, [
     { type: 'sabre', xs: [160, 440] }, { type: 'hover', xs: [170, 430], drop: 'repair' }, { type: 'cross', left: true, n: 5 },
@@ -595,6 +661,6 @@ function undercroftBar(G) {
   const o = G.argus;
   if (!o || o.dead || o.vstate === 'wreck') return null;
   const pumps = o.pumps.filter(q => !q.dead).length;
-  const note = o.vstate !== 'fight' ? 'WARMING UP' : !o.deck ? 'IRIS OPEN' : o.mode === 'lock' ? 'LOCKED ON' : pumps ? 'PUMPS ' + pumps : 'OVERHEATING';
+  const note = o.vstate !== 'fight' ? 'WARMING UP' : !o.deck ? 'IRIS OPEN' : o.mode === 'fire' ? 'BURNING' : o.mode === 'charge' ? 'CHARGING' : pumps ? 'PUMPS ' + pumps : 'OVERHEATING';
   return ['THE ARGUS', o.hp / o.def.hp, note];
 }
