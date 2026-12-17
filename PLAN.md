@@ -636,6 +636,15 @@ fighters making a run, boats, or marked missiles that you shoot down.
        (medium pilot too, 16–89 armor left); the tracker kit won 4 of 10, the losses mostly with the
        Hive at 10–27%. The tracker's slow fire struggles with the drone swarms. Full sorties with
        the tracker kit: 2 of 3 won.
+   - **The Aegis and Aurora are ground targets (Dec 2026):** both were built like the flying bosses,
+     so air-to-air missiles hit them and bombs, rockets, JDAMs and napalm did nothing. A boss
+     marked `ground: true` now has its aim points listed as ground targets (JDAMs and bomblets
+     home on its parts), takes blasts, rocket hits and napalm through its own `blast`, and air-to-air
+     weapons fly over it. Knocked-out Aegis emitters now stay on their ring scorched and sparking
+     until the ring drops, when all three blow. Boss-only runs, strong pilot, upgraded kits: Aegis,
+     pulse kit 4 of 4 and tracker kit 3 of 4. Aurora lost the arc's and missiles' damage, so its
+     hull came down from 6300 to 5400: the pulse kit then won 6 of 6 (95–108 s; 5 of 6 in about
+     94 s before), the tracker kit 1 of 6 (2 of 6 before).
    - **Tinker holds fire on bosses (Dec 2026):** she no longer shoots, fires her pod at or lines up on
      a boss before its fight begins, nor at Gyrfalcon on his flybys. Seekers (yours and hers) and
      the tracking guns also no longer lock onto a flying boss (the Furies, the Wraith) before its

@@ -20,7 +20,7 @@ const AU = { BOSS: 10400, PAD: 6440 };
 AU.RING_D = AU.BOSS + 430;     // the ring's centre sits at about y 450 once the ground stops
 AU.GEN_END = AU.BOSS + 1700;
 const AUR = {
-  R: 250, HULL: 6300, GUN: 360, CTR: 780,
+  R: 250, HULL: 5400, GUN: 360, CTR: 780,   // (hull 6300 until missiles stopped hitting it: it is a ground target)
   P2: 0.66, P3: 0.3,
   W: [0.34, 0.46, 0.6],         // how fast it runs round the ring, by phase (rad/s)
   LANCE: { AIM: 1.3, LOCK: 0.35, FIRE: 1.8, HW: 9, TURN: 0.95, DMG: 10, EVERY: [2.8, 3.9, 2.3] },
@@ -232,6 +232,7 @@ function spawnAurora(G) {
 }
 
 const AURORA = {
+  ground: true,   // (a ground target: see groundBoss in weapons.js)
   update(b, dt) {
     const G = Game, p = G.player;
     b.t += dt; b.flash -= dt;
@@ -702,7 +703,7 @@ function auroraStartBoss(G) {
   spawnAurora(G);
   const b = G.boss;
   G.showBanner('WARNING', 'Aurora', 3.5, PC.redHi);
-  G.later(1.0, () => G.say('sand', "That's Aurora. It runs the whole ring, Kestrel, so it can fire on you from any side. Keep it in front of your guns.", 'brief'));
+  G.later(1.0, () => G.say('sand', "That's Aurora. It runs the whole ring, Kestrel, so it can fire on you from any side. Keep it in front of your guns, and save your missiles: it's on the rails, not in the air.", 'brief'));
   G.later(1.2, () => G.say('tinker', b.charge < 0.995 ? `It's running at ${Math.round(b.charge * 100)} percent. The relays did that. Still a big one.` : "It's going to get behind us. I just know it.", 'brief'));
   G.engageWhen(() => G.boss && G.boss.impl === AURORA && G.boss.state === 'fight');
   loopWaves(G, [

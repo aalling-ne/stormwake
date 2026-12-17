@@ -623,11 +623,13 @@ function buildAimList() {
     L.push({ ref: e, x: e.x, y: e.y, seek: true });
   }
   const b = G.bossOn ? G.boss : null;   // (nothing to lock on to before the fight begins)
+  const n0 = L.length, onGround = !!(b && b.impl && b.impl.ground);
   if (b && b.impl) b.impl.aims(b, L);
   else if (b && b.state !== 'dying' && b.y > -60) {
     for (const t of b.turrets) if (t.alive) L.push({ ref: t, x: b.x + t.ox, y: b.y + t.oy, seek: true });
     L.push({ ref: b, x: b.x, y: b.y + 10, seek: true });
   }
+  if (onGround || gbParts.size) groundBossAims(L, onGround ? n0 : L.length);
   for (const m of G.eBullets) if (m.missile && !m.dead) L.push({ ref: m, x: m.x, y: m.y, seek: false, missile: true });
   for (const o of G.ground) {
     if (!o.active || o.dead || o.sinking !== undefined || o.sy < 0 || o.sy > H) continue;
@@ -921,7 +923,7 @@ function updateMissile(m, dt, list) {
 
 // Air-to-air: only aircraft and the gunship. Ground targets are flown over.
 function missileHit(m) {
-  const d = m.def, b = Game.boss;
+  const d = m.def, b = airBoss();
   let hit = null;
   if (b && hitBoss(b, m.x, m.y, d.dmg)) hit = b;
   else {
@@ -972,7 +974,7 @@ function updateFlakShell(m, dt) {
   // closest point of its pass (or a direct hit) and bursts there, so a big
   // bomber takes the burst on its hull rather than off its nose.
   let go = m.t >= m.life;
-  const b = G.boss;
+  const b = airBoss();
   if (!go && b && hitBoss(b, m.x, m.y, d.dmg * 0.8)) go = true;
   let near = Infinity;
   if (!go) {
@@ -1239,6 +1241,28 @@ function viaRack(src, fn) {
 const rackHit = () => WEAPON_SRC === 'main' || WEAPON_SRC === 'special';
 const onBoss = (dmg, fn) => (rackHit() ? viaRack(null, () => fn(dmg * BOSS_RESIST)) : fn(dmg));
 
+// A boss built on the ground (impl.ground: the Aegis, Aurora) is a ground
+// target like any other: bombs, rockets, JDAMs and napalm hit it and what's
+// mounted on it, and air-to-air weapons (missiles, flak, the arc, drones) fly
+// over it. Guns and the rail hit either kind.
+const groundBoss = () => { const b = Game.boss; return b && b.impl && b.impl.ground && Game.bossOn ? b : null; };
+const airBoss = () => { const b = Game.boss; return b && !(b.impl && b.impl.ground) ? b : null; };
+// Its aim points become ground targets, and each part they name gets what a
+// JDAM needs to follow it (sx, sy, active). A part that drops off the list
+// (destroyed, or out of reach for now) is switched off (gbOff).
+let gbParts = new Set();
+function groundBossAims(L, n0) {
+  const now = new Set();
+  for (let i = n0; i < L.length; i++) {
+    const t = L[i], o = t.ref;
+    t.seek = false; t.ground = true;
+    o.sx = t.x; o.sy = t.y; o.active = true; o.gbOff = false;
+    now.add(o);
+  }
+  for (const o of gbParts) if (!now.has(o)) o.gbOff = true;
+  gbParts = now;
+}
+
 // Bosses and the guns on them: what the big area weapons can do to them.
 const BOSS_PARTS = new Set(['destroyer', 'dturret', 'daa', 'monitor', 'mturret', 'mrack', 'carrier', 'cisland', 'csam', 'cciws', 'loco', 'gcar', 'mcar', 'fcar']);
 const isBossPart = o => BOSS_PARTS.has(o.kind);
@@ -1272,6 +1296,8 @@ function blastGround(x, y, r, dmg, bossDmg) {
     if (bossDmg !== undefined && isBossPart(o)) k = Math.min(k, bossDmg);
     damageGround(o, k);
   }
+  const gb = groundBoss();
+  if (gb && gb.impl.blast) onBoss(bossDmg !== undefined ? Math.min(dmg, bossDmg) : dmg, k => gb.impl.blast(gb, x, y, r, k));
   if (Game.mission.airBurst) blastAir(x, y, r, dmg, bossDmg);
 }
 
@@ -1327,7 +1353,7 @@ function canisterBurst(x, y, def) {
   Sfx.bombDrop();
 }
 
-const groundValid = o => o && !o.dead && o.active && o.sinking === undefined && !deckArmored(o) && o.sy > -30 && o.sy < H + 30;
+const groundValid = o => o && !o.dead && !o.gbOff && o.active && o.sinking === undefined && !deckArmored(o) && o.sy > -30 && o.sy < H + 30;
 
 function updateOrdnance(dt) {
   const L = Game.pOrd, list = Game.aimList, targets = Game.shotTargets();
@@ -1354,6 +1380,8 @@ function updateRocket(m, dt, targets) {
       Game.stats.hits++;
       return true;
     }
+    const gb = groundBoss();
+    if (gb && hitBoss(gb, m.x, m.y, d.dmg)) { groundBurst(m.x, m.y, d); Game.stats.hits++; return true; }
     if (m.dist > d.range) { groundBurst(m.x, m.y, d); return true; }
   }
   m.smokeT -= dt;
@@ -1521,6 +1549,11 @@ function burnStrip(f, dmg) {
     const hx = o.def.rect ? o.def.rect[0] : o.def.r, hy = o.def.rect ? o.def.rect[1] : o.def.r;
     if (Math.abs(o.sx - f.x) > w + hx * 0.8 || o.sy < top - hy * 0.8 || o.sy > bot + hy * 0.8) continue;
     damageGround(o, dmg);
+  }
+  // a boss on the ground burns along the strip, a blast's worth at a time
+  const gb = groundBoss();
+  if (gb && gb.impl.blast) {
+    for (let y = Math.max(top, -40); y <= Math.min(bot, H + 40); y += w * 1.5) onBoss(dmg, k => gb.impl.blast(gb, f.x, y, w * 0.75, k));
   }
 }
 

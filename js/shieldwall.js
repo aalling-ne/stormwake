@@ -12,7 +12,10 @@
 // beside it, some behind it, so the guns under it get a while to shoot.
 // Boss: the Aegis, the core that powers the line, inside three turning
 // shield rings. Each ring has gaps; your rounds only get through the gaps,
-// and so does the core's fire. Kill a ring's three emitters and it falls.
+// and so does the core's fire. Kill a ring's three emitters and it falls (a
+// knocked-out emitter rides the ring scorched and sparking until then, and
+// all three blow when it drops). It's on the ground: bombs, rockets, JDAMs
+// and napalm hit it, and air-to-air missiles fly over it.
 // ---------------------------------------------------------------------------
 
 const SW = { NEWS: 5700, BOSS: 12400 };
@@ -313,6 +316,7 @@ function aegCovered(r, a) {
 }
 
 const AEGIS = {
+  ground: true,   // (a ground target: see groundBoss in weapons.js)
   update(b, dt) {
     const G = Game, p = G.player;
     b.t += dt; b.flash -= dt;
@@ -322,7 +326,18 @@ const AEGIS = {
       // (the fewer rings left, the faster the rest turn)
       r.rot += r.spin * (1 + (3 - up) * 0.25) * dt;
       if (!r.alive) r.fall += dt;
-      for (const n of r.nodes) n.flash -= dt;
+      for (const n of r.nodes) {
+        n.flash -= dt;
+        // a knocked-out emitter sparks and smokes as it rides the ring
+        if (!r.alive || n.alive) continue;
+        const [nx, ny] = aegNodeXY(b, r, n);
+        if (chance(dt * 9)) {
+          for (let k = 0; k < 3; k++) { const a = rand(0, TAU), sp = rand(70, 200); FX.add({ kind: 'spark', x: nx, y: ny, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 5, life: rand(0.12, 0.3), size: 1.2, color: chance(0.5) ? PC.blueHi : PC.hot, layer: 'high' }); }
+          n.zap = 0.08;
+        }
+        if (chance(dt * 3)) smokePuff(nx, ny, rand(4, 7), { layer: 'low', vy: -20, alpha: 0.45 });
+        n.zap = (n.zap || 0) - dt;
+      }
     }
     for (const q of b.guns) { q.flash -= dt; q.muzzle -= dt; }
     b.glow = approach(b.glow, b.state === 'fight' ? 1 : b.state === 'arming' ? 0.6 : 0.25, 2, dt);
@@ -441,7 +456,16 @@ const AEGIS = {
       if (!r.alive) continue;
       for (const n of r.nodes) {
         const [nx, ny] = aegNodeXY(b, r, n), a = r.rot + n.k * TAU / 3;
-        if (!n.alive) { ctx.fillStyle = '#1b1d1a'; ctx.fillRect(nx - 4, ny - 4, 8, 8); continue; }
+        if (!n.alive) {
+          // scorched and split, its lens shattered; now and then it arcs
+          // (knocked askew on its mount)
+          drawSpr(ctx, SPR.swNodeDead, nx, ny, a + Math.PI / 2 + 0.35);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = n.zap > 0 ? 1 : 0.25 + 0.2 * Math.sin(b.t * 13 + n.k * 2);
+          ctx.drawImage((n.zap > 0 ? SPR.glowC : SPR.glowO).img, nx - 8, ny - 8, 16, 16);
+          ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+          continue;
+        }
         drawSpr(ctx, SPR.swNode, nx, ny, a + Math.PI / 2);
         if (n.flash > 0) drawSpr(ctx, SPR.swNode, nx, ny, a + Math.PI / 2, 1, 0.7, 1, 'white');
       }
@@ -508,7 +532,11 @@ function aegNodeHit(b, r, n, dmg) {
   if (n.hp > 0) return;
   n.alive = false;
   const [x, y] = aegNodeXY(b, r, n);
-  explosion(x, y, 24, { ground: true });
+  // knocked out, not gone: a flash and a shower of sparks (it blows with its ring)
+  hitSpark(x, y, PC.blueHi); hitSpark(x, y, PC.hot);
+  FX.add({ kind: 'glow', spr: SPR.glowC, x, y, size: 14, grow: 30, life: 0.18, alpha: 0.9, layer: 'high' });
+  smokePuff(x, y, 8, { layer: 'low', vy: -20, alpha: 0.6 });
+  Sfx.zap();
   G.reward(x, y, 800, 120);
   AEGIS.damage(b, 40);
   if (r.nodes.some(q => q.alive)) {
@@ -517,6 +545,12 @@ function aegNodeHit(b, r, n, dmg) {
   }
   r.alive = false; r.fall = 0;
   Sfx.zap(); G.shake(8);
+  // and down it comes: its three emitters blow, one after another
+  r.nodes.forEach((q, k) => G.later(k * 0.12, () => {
+    if (G.boss !== b) return;
+    const [qx, qy] = aegNodeXY(b, r, q);
+    explosion(qx, qy, 26, { ground: true });
+  }));
   FX.add({ kind: 'ring', x: b.x, y: b.y, size: r.R, grow: 80, life: 0.4, alpha: 0.8, layer: 'low', color: PC.blueHi });
   const left = aegRingsUp(b);
   if (left === 2) G.say('sand', "The outer ring's down! It's firing through fewer walls now, Kestrel. Expect more of it to get out.", 'chatter');
@@ -571,7 +605,7 @@ function shieldwallStartBoss(G) {
   spawnAegisCore(G);
   G.showBanner('WARNING', 'The Aegis', 3.5, PC.redHi);
   G.later(1.0, () => G.say('sand', "That's the Aegis, the core that powers the line. Shoot through the gaps in its rings, or kill the emitters on them. Its fire comes out through the same gaps.", 'brief'));
-  G.later(1.5, () => G.say('tinker', "So when we can hit it, it can hit us. Fair enough.", 'brief'));
+  G.later(1.5, () => G.say('tinker', "So when we can hit it, it can hit us. Fair enough. And it's dug into the ground, Lead: bombs and rockets, not missiles.", 'brief'));
   G.engageWhen(() => G.boss && G.boss.impl === AEGIS && G.boss.state === 'fight');
   loopWaves(G, [
     { type: 'sabre', xs: [160, 440] }, { type: 'cross', left: true, n: 5 }, { type: 'hover', xs: [170, 430], drop: 'repair' },
@@ -637,6 +671,17 @@ function drawSwNodeSpr(g) {
   g.fillStyle = '#8fb8c9'; g.fillRect(-2, -5, 4, 10);
   g.fillStyle = EN_RED; g.fillRect(-6, 5, 12, 2);
 }
+function drawSwNodeDeadSpr(g) {
+  // a burnt-out emitter: the housing scorched and split, its lens in shards
+  g.beginPath(); g.moveTo(-6, -7); g.lineTo(4, -7); g.lineTo(6, -3); g.lineTo(5, 7); g.lineTo(-6, 7); g.closePath();
+  fillStroke(g, linGrad(g, -6, 0, 6, 0, ['#2b2c26', '#5c5d55', '#2b2c26']), '#0e0f0d', 0.8);
+  g.fillStyle = '#0e0f0d'; g.fillRect(-2, -5, 4, 10);
+  g.fillStyle = '#8fb8c9'; g.fillRect(-2, -4, 1, 3); g.fillRect(1, 1, 1, 2); g.fillRect(-1, 3, 1, 1);
+  g.fillStyle = '#e0823a'; g.fillRect(0, -2, 1, 1);
+  g.fillStyle = '#5a2116'; g.fillRect(-6, 5, 12, 2);
+  g.fillStyle = 'rgba(14,15,13,0.5)'; g.beginPath(); g.arc(3, -4, 2.5, 0, TAU); g.fill();
+  g.strokeStyle = '#0e0f0d'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-6, -1); g.lineTo(-2, 1); g.lineTo(1, -2); g.lineTo(6, 0); g.stroke();
+}
 function drawSwBastionSpr(g) {
   // the bastion from above: an octagonal concrete floor, gun pads at its
   // shoulders, a road coming in from the south
@@ -658,6 +703,7 @@ function buildShieldwallSprites() {
   SPR.swGen = P(36, 36, drawSwGenSpr);
   SPR.swCore = P(66, 66, drawSwCoreSpr);
   SPR.swNode = P(16, 18, drawSwNodeSpr);
+  SPR.swNodeDead = P(16, 18, drawSwNodeDeadSpr);
   SPR.swBastion = P(470, 380, drawSwBastionSpr);
   SPR.swBolt = ballSprite('#5d8aa0', '#ebe2c8', 5.2);
 }
