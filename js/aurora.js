@@ -391,7 +391,7 @@ function auAttacks(b, dt) {
       L.a = headingOf(L.px - ex, L.py - ey);
       if (L.st === 'lock' && L.t > A.LOCK) { L.st = 'fire'; L.t = 0; b.once = null; Sfx.beamOn(); G.shake(3); }
       else if (L.st === 'fire') {
-        burnLine(b, ex, ey, L.a, A.HW, dt, { dmg: A.DMG, tick: 0.2, len: 1100, wingDmg: 20 });
+        burnLine(b, ex, ey, L.a, A.HW, dt, { dmg: A.DMG, tick: 0.2, wingDmg: 20 });
         if (chance(dt * 30)) { const s = rand(60, 700); hitSpark(ex + dirX(L.a) * s, ey + dirY(L.a) * s, PC.hot); }
         if (L.t > A.FIRE) { b.lance = null; b.lanceT = A.EVERY[b.phase - 1] / diff; }
       }
@@ -628,12 +628,12 @@ function drawAuBeams(ctx, G) {
   if (!b || b.impl !== AURORA) return;
   const [ex, ey] = auEye(b), L = b.lance;
   if (L) {
-    if (L.st === 'aim') drawAimLine(ctx, ex, ey, L.a, 1100, false, clamp(L.t / 0.4 + 0.3, 0.3, 1));
+    if (L.st === 'aim') drawAimLine(ctx, ex, ey, L.a, BEAM_FAR, false, clamp(L.t / 0.4 + 0.3, 0.3, 1));
     else if (L.st === 'lock') {
-      drawAimLine(ctx, ex, ey, L.a, 1100, true);
+      drawAimLine(ctx, ex, ey, L.a, BEAM_FAR, true);
       auPivotMark(ctx, L.px, L.py, 1);
     } else {
-      drawBeam(ctx, ex, ey, L.a, 1100, AUR.LANCE.HW, clamp((AUR.LANCE.FIRE - L.t) / 0.12, 0, 1) * clamp(L.t / 0.08, 0, 1), false);
+      drawBeam(ctx, ex, ey, L.a, BEAM_FAR, AUR.LANCE.HW, clamp((AUR.LANCE.FIRE - L.t) / 0.12, 0, 1) * clamp(L.t / 0.08, 0, 1), false);
       auPivotMark(ctx, L.px, L.py, 0.6);
     }
   }

@@ -518,9 +518,9 @@ function drawFuryLines(ctx, G) {
   for (const e of F.list) {
     if (e.dead) continue;
     const ex = e.x + dirX(e.la) * 18, ey = e.y + dirY(e.la) * 18;
-    if (e.fs === 'daim' || e.fs === 'paim') drawAimLine(ctx, ex, ey, e.la, 1000, false, clamp(e.st / (e.fs === 'daim' ? FURY.AIM : FURY.PINCER) + 0.3, 0.3, 1));
-    else if (e.fs === 'dlock' || e.fs === 'plock') drawAimLine(ctx, ex, ey, e.la, 1000, true);
-    else if (e.fs === 'dfire' || e.fs === 'pfire') drawBeam(ctx, ex, ey, e.la, 1000, FURY.HW, clamp((FURY.FIRE - e.st) / 0.1, 0, 1));
+    if (e.fs === 'daim' || e.fs === 'paim') drawAimLine(ctx, ex, ey, e.la, BEAM_FAR, false, clamp(e.st / (e.fs === 'daim' ? FURY.AIM : FURY.PINCER) + 0.3, 0.3, 1));
+    else if (e.fs === 'dlock' || e.fs === 'plock') drawAimLine(ctx, ex, ey, e.la, BEAM_FAR, true);
+    else if (e.fs === 'dfire' || e.fs === 'pfire') drawBeam(ctx, ex, ey, e.la, BEAM_FAR, FURY.HW, clamp((FURY.FIRE - e.st) / 0.1, 0, 1));
   }
 }
 

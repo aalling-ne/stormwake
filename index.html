@@ -74,6 +74,12 @@
           <span><b>Quartermaster</b><small id="shop-sub">Spend your credits</small></span><em id="shop-go">Open</em>
         </button>
       </nav>
+      <nav class="intel" aria-label="Intelligence">
+        <button id="btn-codex" class="fac" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l4 4v14H4zM15 3v5h5M8 12h8M8 16h8M8 8h4"/></svg>
+          <span><b>Intelligence</b><small id="codex-sub">Enemy forces on file</small></span><em>Open</em>
+        </button>
+      </nav>
     </main>
   </div>
 </section>
@@ -126,6 +132,22 @@
       </div>
     </header>
     <div class="files" id="files-list" role="list"></div>
+  </div>
+</section>
+
+<section id="codex" class="screen" aria-label="Enemy forces">
+  <div class="hangar-wrap">
+    <header class="hangar-top">
+      <div>
+        <p class="kicker">Harrow Field · Intelligence</p>
+        <h2>Enemy forces</h2>
+        <p class="muted" id="codex-desc">Every Directorate type you've destroyed goes on file here, with what it carries.</p>
+      </div>
+      <div class="hangar-actions">
+        <button id="btn-codex-back" class="ghost" type="button">Back to hub</button>
+      </div>
+    </header>
+    <div class="codex" id="codex-list"></div>
   </div>
 </section>
 
@@ -314,6 +336,7 @@
 <script src="js/scenes.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/game.js"></script>
+<script src="js/codex.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>

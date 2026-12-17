@@ -38,9 +38,11 @@ const UI = {
   current: null,
 
   init() {
-    this.screens = { hub: $('hub'), scene: $('scene'), hangar: $('hangar'), shop: $('shop'), files: $('files'), game: $('game'), debrief: $('debrief') };
+    this.screens = { hub: $('hub'), scene: $('scene'), hangar: $('hangar'), shop: $('shop'), files: $('files'), codex: $('codex'), game: $('game'), debrief: $('debrief') };
     $('btn-files').addEventListener('click', () => { Sfx.ui(); this.show('files'); });
     $('btn-files-back').addEventListener('click', () => { Sfx.ui(); this.show('hub'); });
+    $('btn-codex').addEventListener('click', () => { Sfx.ui(); this.show('codex'); });
+    $('btn-codex-back').addEventListener('click', () => { Sfx.ui(); this.show('hub'); });
     $('files-list').addEventListener('click', e => {
       const use = e.target.closest('[data-fileuse]'), wipe = e.target.closest('[data-filereset]');
       if (use) this.useFile(+use.dataset.fileuse);
@@ -127,6 +129,7 @@ const UI = {
     if (name === 'hangar') { this.renderHangar(); Sfx.music('hub'); }
     if (name === 'shop') { this.shopFocused = false; this.renderShop(); Sfx.music('hub'); }
     if (name === 'files') { this.renderFiles(); Sfx.music('hub'); }
+    if (name === 'codex') { renderCodex(); this.screens.codex.scrollTop = 0; Sfx.music('hub'); }
     if (name === 'scene') Sfx.music('brief');
     App.onScreen(name);
   },
@@ -142,6 +145,8 @@ const UI = {
     const s = Store.load(), l = Loadout.get(), free = Mode.free(), c = Progress.get(), id = currentMissionId();
     $('file-label').textContent = `${Store.slot} of ${Store.FILES}`;
     $('hub-credits').textContent = '¢ ' + fmt(s.credits);
+    { const n = Object.keys(c.codex || {}).filter(k => Codex.key(k)).length;
+      $('codex-sub').textContent = free ? 'Every enemy type' : n ? `${n} enemy type${n === 1 ? '' : 's'} on file` : 'Enemy forces on file'; }
     $('hub-sorties').textContent = fmt(s.sorties);
     // best score: freeplay only, for the mission picked
     $('chip-best').hidden = !free || !id;

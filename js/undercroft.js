@@ -34,7 +34,7 @@ const ARG = {
   TRACK: [0.42, 0.52],         // rad/s: the beam's swing while it burns (normal, full power)
   BURN: [2.8, 4.4],            // s: how long a burn lasts (normal, full power)
   VENT: 0.8, VENT_PER: 0.5,    // s: the iris vents briefly, a little longer for each pump wrecked
-  HW: 13, DMG: 14, TICK: 0.2, RANGE: 1100, MUZZLE: 90,
+  HW: 13, DMG: 14, TICK: 0.2, RANGE: BEAM_FAR, MUZZLE: 90,
 };
 
 // door positions: [row index, x, load]

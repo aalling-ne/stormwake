@@ -153,7 +153,7 @@ const Progress = {
   // ups: weapon and system upgrades bought; frame: airframe tier bought per
   // line. off: bought upgrades and systems switched off in the hangar; fit:
   // airframe lines flown at a lower tier than bought.
-  fresh() { return { idx: 0, won: [], seen: [], owned: [], ups: [], frame: {}, off: [], fit: {} }; },
+  fresh() { return { idx: 0, won: [], seen: [], owned: [], ups: [], frame: {}, off: [], fit: {}, codex: {} }; },
   get() {
     const raw = Store.load().campaign || {};
     const c = Object.assign(this.fresh(), raw);

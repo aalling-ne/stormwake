@@ -603,5 +603,19 @@ fighters making a run, boats, or marked missiles that you shoot down.
      - **Everything else:** won, the pulse kit always, often with 10–60 armor left.
 
      Bosses from here on start at this level, to be eased after hand testing if it's too much.
+   - **Anvil's Juggernaut eased (Dec 2026):** the user found its missile waves too quick for Act II,
+     so the gaps between them are doubled: rear battery 3.8 s (2 s while you're behind it), the
+     missile car's ripple 5.2–6.4 s, and the bare engine's seeker pair on every other fan.
+     Everything else in the fight is unchanged.
+   - **Lighthouse touched up (Dec 2026):** the narrows were too tight for the fleet's destroyers, so
+     the fjord there is wider (two more lake sections) and the scatter lanes a little tighter;
+     every hull now clears the shore by 13+. The beam no longer reverses: it turns steadily
+     clockwise from pointing up the fjord (it used to swing back and forth mostly over the top of
+     the screen). That makes it sweep your side more often. Boss runs from full armor, strong
+     pilot: fully upgraded Act IV kits won 8 of 8; the same weapons without upgrades won 7 of 15.
+   - **Intelligence screen (built):** the enemy forces on file, from the hub. `CODEX_UNITS` in
+     `js/codex.js` lists every regular enemy type (no bosses or boss parts) with its name,
+     designation, HP and attacks; new regular enemies need an entry there, or they won't be
+     recorded or listed.
 6. **Next:** Act V. New bosses start tough: high health and plenty of attacks.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

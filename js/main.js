@@ -163,7 +163,7 @@ const App = {
       // the virtual hangar: Start flies the simulator, Esc goes back to the real hangar
       if (Input.consume('PadStart')) { if (Virtual.on) this.launchVirtual(); else this.sortie(); }
       else if (Input.consume('Escape')) document.getElementById('btn-hangar-back').click();
-    } else if (UI.current === 'shop' || UI.current === 'files') {
+    } else if (UI.current === 'shop' || UI.current === 'files' || UI.current === 'codex') {
       if (Input.consume('Escape')) { Sfx.ui(); UI.show('hub'); }
     } else if (UI.current === 'debrief') {
       if (Input.consume('PadStart')) UI.show('hub');

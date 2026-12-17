@@ -387,7 +387,7 @@ function updateRails(o, dt) {
 function railFire(o, r, onWing) {
   const G = Game, p = G.player;
   const [mx, my] = railMuzzle(r), dx = dirX(r.ang), dy = dirY(r.ang);
-  let len = 1400;
+  let len = BEAM_FAR;
   if (onWing) {
     len = Math.hypot(G.wing.x - mx, G.wing.y - my);
     r.target = null;
@@ -595,7 +595,7 @@ function ironTideDrawAir(ctx, G) {
     for (const r of o.rails) {
       const [mx, my] = railMuzzle(r);
       const onWing = r.target === 'wing' && w && w.state === 'form';
-      const len = onWing ? Math.hypot(w.x - mx, w.y - my) : 1400;
+      const len = onWing ? Math.hypot(w.x - mx, w.y - my) : BEAM_FAR;
       const ex = mx + dirX(r.ang) * len, ey = my + dirY(r.ang) * len;
       const u = r.st === 'lock' ? clamp(r.lt / r.ldur, 0, 1) : 0;
       const blink = r.st === 'lock' && r.ldur - r.lt < 0.25 && Math.floor(G.t * 20) % 2 === 0;

@@ -11,7 +11,7 @@
 // from beyond sight and sinks both troopships. Nothing can stop it. The
 // fleet backs out of its reach, and the fight is yours.
 // Boss: the Lighthouse. Its beam turns like a lighthouse's, lit then dark
-// (cross it in the dark), reversing now and then; mirror buoys catch the
+// (cross it in the dark), always clockwise; mirror buoys catch the
 // light and throw it back at you; the lamp pulses rings of bolts. Below half,
 // it lights a second beam opposite the first.
 // ---------------------------------------------------------------------------
@@ -26,8 +26,7 @@ LTH.GEN_END = LTH.BOSS + 1900;
 const LAMP = {
   LIT: 2.4, DARK: 1.3, LIT2: 2.2, DARK2: 1.15,   // its characteristic: lit, then dark
   SPIN: 0.5, SPIN2: 0.62,                        // radians a second
-  REV: [6, 10],                                  // seconds between reversals
-  LEN: 900, HW: 11, CUE: 0.45,                   // the guide line flickers this long before it lights
+  LEN: BEAM_FAR, HW: 11, CUE: 0.45,                   // the guide line flickers this long before it lights
   PULSE: 3.4, PULSE2: 2.5, RING: 24, RING2: 32,
   THROW_AIM: 0.65, THROW_LOCK: 0.2, THROW_FIRE: 0.32, THROW_CD: 2.0,
 };
@@ -38,7 +37,11 @@ const LH_LAKES = [
   { x: 300, d: 5400, rx: 232, ry: 2000, isl: [{ x: 112, d: 5150, rx: 34, ry: 86 }] },
   { x: 300, d: 8000, rx: 226, ry: 2000, isl: [{ x: 488, d: 8250, rx: 36, ry: 96 }] },
   { x: 300, d: 10600, rx: 222, ry: 2000 },
-  { x: 300, d: 12900, rx: 186, ry: 1500 },
+  // the narrows: tighter than the fjord below, but wide enough for the fleet
+  // to scatter in (its outer destroyers sail about 170 out from the middle)
+  { x: 300, d: 11950, rx: 206, ry: 950 },
+  { x: 300, d: 12900, rx: 222, ry: 1500 },
+  { x: 300, d: 13900, rx: 222, ry: 1200 },
   { x: 300, d: LTH.ROCK, rx: 262, ry: 1150, isl: [{ x: 300, d: LTH.ROCK, rx: 62, ry: 52 }] },
 ];
 
@@ -447,7 +450,7 @@ function lhLongShots(G) {
   G.say('brask', "Troopships, full ahead and scatter! All ships, make smoke!", 'brief');
   // the fleet scatters and runs for it, the troopships up the middle
   F.smoke = true; F.leadY = 350;
-  const lanes = { Halvard: 84, Torsk: -150, Vaktel: 150, Kasimir: -62, Ostrava: 62 };
+  const lanes = { Halvard: 64, Torsk: -138, Vaktel: 138, Kasimir: -62, Ostrava: 62 };
   for (const e of F.list) e.laneTo = lanes[e.name];
   // it fires once they've had their say: nothing they do makes a difference
   const fire = () => {
@@ -472,7 +475,7 @@ function updateLhLong(G, dt) {
   const tx = L.t.x, ty = L.t.dead ? groundY(L.t.d) : L.t.y;
   L.ex = 300; L.ey = groundY(LTH.ROCK);
   L.ang = headingOf(tx - L.ex, ty - L.ey);
-  L.len = Math.hypot(tx - L.ex, ty - L.ey) + 60;
+  L.len = BEAM_FAR;
   L.time -= dt;
   if (L.phase === 'aim') {
     L.tick = (L.tick || 0) - dt;
@@ -576,15 +579,8 @@ function updateLhTower(o, dt) {
     G.later(1.6, () => G.say('sand', "Two beams now, Kestrel, back to back. Same rhythm: cross them in the dark.", 'chatter'));
   }
   if (!lhLive()) { o.lit = false; return false; }
-  // the turn, and now and then it grinds to a stop and comes back the other way
-  o.revT -= dt;
-  if (o.revT <= 0 && !o.rev) { o.rev = 0.9; Sfx.warn(); }
-  if (o.rev > 0) {
-    o.rev -= dt;
-    o.spin = approach(o.spin, 0, 2.2, dt);
-    if (chance(dt * 20)) FX.add({ kind: 'spark', x: o.sx + rand(-14, 14), y: o.sy + rand(-14, 14), vx: rand(-60, 60), vy: rand(-60, 60), drag: 4, life: 0.3, size: 1.4, color: PC.amber, layer: 'high' });
-    if (o.rev <= 0) { o.rev = 0; o.dir = -o.dir; o.revT = rand(...LAMP.REV); }
-  } else o.spin = approach(o.spin, o.dir * (ph2 ? LAMP.SPIN2 : LAMP.SPIN) * G.diff, 0.8, dt);
+  // the turn: clockwise, all the way round, like any lighthouse
+  o.spin = approach(o.spin, (ph2 ? LAMP.SPIN2 : LAMP.SPIN) * G.diff, 0.8, dt);
   o.la += o.spin * dt;
   // lit, then dark
   const lit = ph2 ? LAMP.LIT2 : LAMP.LIT, dark = ph2 ? LAMP.DARK2 : LAMP.DARK;
@@ -646,7 +642,7 @@ function updateLhBuoy(q, dt) {
   } else if (q.tm === 'lock') {
     if (q.tt <= 0) { q.tm = 'fire'; q.tt = LAMP.THROW_FIRE; q.once = null; Sfx.beamOn(); }
   } else if (q.tm === 'fire') {
-    burnLine(q, q.sx, q.sy, q.ta, 7, dt, { dmg: 8, len: 900, wingDmg: 12 });
+    burnLine(q, q.sx, q.sy, q.ta, 7, dt, { dmg: 8, wingDmg: 12 });
     if (q.tt <= 0) q.tm = 'idle';
   }
   return false;
@@ -741,9 +737,9 @@ function drawLighthouseBeams(ctx, G) {
     }
     for (const q of o.buoys) {
       if (q.dead || q.sinking !== undefined) continue;
-      if (q.tm === 'aim') drawAimLine(ctx, q.sx, q.sy, q.ta, 900, false, clamp(1.3 - q.tt / LAMP.THROW_AIM, 0.35, 1));
-      else if (q.tm === 'lock') drawAimLine(ctx, q.sx, q.sy, q.ta, 900, true);
-      else if (q.tm === 'fire') drawLampBeam(ctx, q.sx, q.sy, q.ta, 900, 7, clamp(q.tt / 0.1, 0, 1));
+      if (q.tm === 'aim') drawAimLine(ctx, q.sx, q.sy, q.ta, BEAM_FAR, false, clamp(1.3 - q.tt / LAMP.THROW_AIM, 0.35, 1));
+      else if (q.tm === 'lock') drawAimLine(ctx, q.sx, q.sy, q.ta, BEAM_FAR, true);
+      else if (q.tm === 'fire') drawLampBeam(ctx, q.sx, q.sy, q.ta, BEAM_FAR, 7, clamp(q.tt / 0.1, 0, 1));
     }
   }
   drawLhLong(ctx, G);
@@ -814,16 +810,17 @@ function lighthouseStartBoss(G) {
   G.showBanner('WARNING', 'The Lighthouse', 3.5, PC.redHi);
   Sfx.alarm();
   o.srcA = {}; o.srcB = {};
-  o.revT = rand(...LAMP.REV); o.pulseT = 3.0; o.cyc = 0;
+  o.spin = 0; o.pulseT = 3.0; o.cyc = 0;
   G.later(0.8, () => {
     G.say('brask', "There it is, on the rock. All ships, full astern! Kestrel, put that light out.", 'brief');
     if (F) { F.back = true; F.smoke = false; }
   });
   G.later(1.6, () => G.say('sand', "Its beam can't reach the fleet now, but it'll reach you. It turns like any lighthouse: lit, then dark. Cross it in the dark.", 'brief'));
-  // it lights as she explains it, pointing away from you
+  // it lights as she explains it
   G.later(9.0, () => {
     if (o.dead || o.wreck) return;
-    o.armed = true; o.la = Math.PI * 0.5 + (G.player.x < 300 ? 0 : Math.PI); o.dir = G.player.x < 300 ? -1 : 1;
+    // it lights pointing up the fjord, and comes round to you clockwise
+    o.armed = true; o.la = 0;
   });
   G.engageWhen(() => o.armed);
   loopWaves(G, [

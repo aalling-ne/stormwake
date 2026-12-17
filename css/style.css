@@ -43,7 +43,7 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--pixel); font-weight: 700; line-he
 .screen.active { display: block; }
 
 /* scanlines over the HTML screens (the game canvas draws its own) */
-body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #files::after, body.crt #debrief::after, body.crt #scene::after {
+body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #files::after, body.crt #codex::after, body.crt #debrief::after, body.crt #scene::after {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 40;
   background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px);
 }
@@ -83,12 +83,14 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .missions { grid-area: missions; padding: 12px 14px 14px; border-top: 4px solid var(--mustard); }
 .brief { grid-area: brief; padding: clamp(16px, 2vw, 26px); border-top: 4px solid var(--red); }
 .facilities { grid-area: fac; }
+.intel { grid-area: intel; display: grid; }
+.hub-main { grid-template-areas: "missions" "brief" "fac" "intel"; }
 @media (min-width: 1000px) {
   .hub-main {
     align-content: stretch;
     grid-template-columns: minmax(0, 620px) minmax(290px, 340px);
     grid-template-rows: 1fr auto;
-    grid-template-areas: "brief missions" "fac missions";
+    grid-template-areas: "brief missions" "fac intel";
   }
   .brief { display: flex; flex-direction: column; }
   /* the controls settle at the foot of the panel, by the Hangar button */
@@ -450,6 +452,38 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .file-actions .launch, .file-actions .ghost { margin: 0; min-height: 44px; padding: 6px 16px; font-size: 14px; }
 .file-actions .launch[disabled] { opacity: 0.5; cursor: default; transform: none; }
 .file-actions .ghost.armed { background: var(--red-lo); border-color: var(--red-hi) var(--lo) var(--lo) var(--red-hi); color: var(--ink); }
+
+/* ------------------------------------------------------------------ enemy forces */
+#codex.active {
+  display: block; overflow-y: auto;
+  background: repeating-conic-gradient(#1f211d 0 25%, #1b1d1a 0 50%) 0 0 / 4px 4px;
+}
+.codex { display: grid; gap: 22px; }
+.codex-group { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; font-family: var(--pixel); font-size: 14px; text-transform: uppercase; color: var(--mustard); }
+.codex-group small { font-size: 10px; color: var(--mute); }
+.codex-grid { display: grid; gap: 12px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); }
+.unit {
+  display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding: 12px;
+  background: var(--panel); border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi);
+  border-top: 4px solid var(--red-lo); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+}
+.unit canvas {
+  width: 88px; height: 88px; image-rendering: pixelated; background: var(--bg);
+  border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+}
+.unit header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.unit header b { font-size: 21px; text-transform: uppercase; line-height: 1.1; }
+.unit header em { font-style: normal; font-family: var(--pixel); font-size: 10px; padding: 2px 6px; color: var(--lo); background: var(--mustard); white-space: nowrap; }
+.unit .role { margin: 2px 0 0; font-size: 17px; color: var(--mute); }
+.unit .role b { color: var(--ink); font-weight: normal; }
+.unit ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.unit li { font-size: 17px; line-height: 1.15; padding-left: 12px; position: relative; }
+.unit li::before { content: ''; position: absolute; left: 0; top: 7px; width: 5px; height: 5px; background: var(--red-hi); }
+.unit li b { color: var(--yellow); font-weight: normal; }
+.unit li.none { color: var(--mute); }
+.unit li.none::before { background: var(--mute); }
+.unit .note { margin: 8px 0 0; font-size: 17px; line-height: 1.15; color: var(--mute); font-style: italic; }
+.codex-empty { padding: 18px; background: var(--panel); border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); color: var(--mute); }
 
 /* ------------------------------------------------------------------ scene */
 #scene.active { display: block; background: var(--lo); }

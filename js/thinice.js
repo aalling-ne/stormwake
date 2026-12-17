@@ -169,6 +169,7 @@ function tiSink(o) {
   const G = Game;
   G.reward(o.sx, o.sy, o.def.score, o.def.credits);
   G.stats.groundKills++;
+  Codex.kill(o.kind);
   if (o.tag) G.objectiveHit(o.tag);
   G.objectiveHit('sunk');
   o.sinking = 2.6; o.iceSunk = true;

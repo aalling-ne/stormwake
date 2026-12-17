@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------------
 
 const W = 600, H = 800;            // logical playfield size (3:4)
+const BEAM_FAR = 2400;            // lasers run on past every edge of the screen
 const TAU = Math.PI * 2;
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

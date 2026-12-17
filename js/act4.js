@@ -118,7 +118,7 @@ function drawAegis(ctx, o) {
 
 // ============================== BEAMS ======================================
 // is (x, y) inside the beam from (ex, ey) along heading a, hw wide each side?
-function beamHit(x, y, ex, ey, a, hw, len = 2000) {
+function beamHit(x, y, ex, ey, a, hw, len = BEAM_FAR) {
   const dx = x - ex, dy = y - ey, along = dx * dirX(a) + dy * dirY(a);
   return along > 0 && along < len && Math.abs(dx * dirY(a) - dy * dirX(a)) < hw;
 }
@@ -351,7 +351,7 @@ function kiteAI(e, dt) {
   } else if (e.km === 'lock') {
     if (e.kt > KITE.LOCK) { e.km = 'fire'; e.kt = 0; e.once = null; Sfx.beamOn(); }
   } else if (e.km === 'fire') {
-    burnLine(e, e.x + dirX(e.la) * 16, e.y + dirY(e.la) * 16, e.la, KITE.HW, dt, { dmg: 7, len: 560 });
+    burnLine(e, e.x + dirX(e.la) * 16, e.y + dirY(e.la) * 16, e.la, KITE.HW, dt, { dmg: 7 });
     if (e.kt > KITE.FIRE) {
       e.shots--; e.kt = 0;
       if (e.shots > 0 && p.alive) { e.km = 'aim'; e.hx = clamp(e.x + rand(-90, 90), 60, W - 60); }
@@ -397,16 +397,16 @@ function act4DrawAir(ctx, G) {
   for (const o of G.ground) {
     if (o.kind !== 'lance' || o.dead || !o.active || o.sy < -40 || o.sy > H + 40) continue;
     const [ex, ey] = lanceEye(o);
-    if (o.lm === 'aim') drawAimLine(ctx, ex, ey, o.la, 1100, false, clamp(1.4 - o.lt / (o.aimDur || LANCE.AIM), 0.3, 1));
-    else if (o.lm === 'lock') drawAimLine(ctx, ex, ey, o.la, 1100, true);
-    else if (o.lm === 'fire') drawBeam(ctx, ex, ey, o.la, 1100, LANCE.HW, clamp(o.lt / 0.12, 0, 1));
+    if (o.lm === 'aim') drawAimLine(ctx, ex, ey, o.la, BEAM_FAR, false, clamp(1.4 - o.lt / (o.aimDur || LANCE.AIM), 0.3, 1));
+    else if (o.lm === 'lock') drawAimLine(ctx, ex, ey, o.la, BEAM_FAR, true);
+    else if (o.lm === 'fire') drawBeam(ctx, ex, ey, o.la, BEAM_FAR, LANCE.HW, clamp(o.lt / 0.12, 0, 1));
   }
   for (const e of G.air) {
     if (e.kind !== 'kite' || e.dead) continue;
     const ex = e.x + dirX(e.la) * 16, ey = e.y + dirY(e.la) * 16;
-    if (e.km === 'aim') drawAimLine(ctx, ex, ey, e.la, 560, false, clamp(e.kt / KITE.AIM + 0.3, 0.3, 1));
-    else if (e.km === 'lock') drawAimLine(ctx, ex, ey, e.la, 560, true);
-    else if (e.km === 'fire') drawBeam(ctx, ex, ey, e.la, 560, KITE.HW, clamp((KITE.FIRE - e.kt) / 0.1, 0, 1));
+    if (e.km === 'aim') drawAimLine(ctx, ex, ey, e.la, BEAM_FAR, false, clamp(e.kt / KITE.AIM + 0.3, 0.3, 1));
+    else if (e.km === 'lock') drawAimLine(ctx, ex, ey, e.la, BEAM_FAR, true);
+    else if (e.km === 'fire') drawBeam(ctx, ex, ey, e.la, BEAM_FAR, KITE.HW, clamp((KITE.FIRE - e.kt) / 0.1, 0, 1));
   }
 }
 

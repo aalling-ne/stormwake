@@ -554,6 +554,7 @@ function killAir(e) {
   if (def.big) { explosion(e.x - 30, e.y, 30); explosion(e.x + 30, e.y + 6, 30); }
   Game.reward(e.x, e.y, def.score, def.credits);
   Game.stats.airKills++;
+  Codex.kill(e.kind);
   if (e.tag) Game.objectiveHit(e.tag);
   if (def.onKill) def.onKill(e);
   if (e.drop) spawnPickup(e.drop, e.x, e.y);
@@ -786,7 +787,7 @@ function fireGround(o, dt, aim) {
     case 'mcar':
       // a ripple of six seekers fanned around the aim
       if (o.fireT <= 0 && aligned) {
-        o.fireT = rand(2.6, 3.2) / diff; o.muzzle = 0.15;
+        o.fireT = rand(5.2, 6.4) / diff; o.muzzle = 0.15;
         for (const a of [-1.1, -0.65, -0.22, 0.22, 0.65, 1.1]) launchMissile(o.tx + a * 6, o.ty, o.trot + a);
       }
       break;
@@ -908,6 +909,7 @@ function killGround(o, silent = false, bare = false) {
   if (!silent) {
     Game.reward(o.sx, o.sy, def.score, def.credits);
     Game.stats.groundKills++;
+    Codex.kill(o.kind);
     if (o.tag) Game.objectiveHit(o.tag);
   }
   if (!bare && def.onKill && def.onKill(o) === false) return;

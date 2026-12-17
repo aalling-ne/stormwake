@@ -48,6 +48,7 @@ const Game = {
     this.bossOn = false; this.engage = null;
     this.camMax = 0;   // furthest reached (a boss can push the screen back)
     this.stats = { score: 0, credits: 0, airKills: 0, groundKills: 0, shots: 0, hits: 0 };
+    Codex.begin(M);
     this.radio = { queue: [], cur: null };
     this.banner = null; this.notice = null;
     this.flags = {}; this.failReason = null;
@@ -200,6 +201,7 @@ const Game = {
 
   abort() {
     this.state = 'idle';
+    Codex.flush();
     UI.showPause(false);
     // leaving the simulator goes back to the virtual hangar
     if (this.mission.virtual) UI.show('hangar');
@@ -208,6 +210,7 @@ const Game = {
 
   finish() {
     this.state = 'idle';
+    Codex.flush();
     const won = this.outcome === 'win';
     const objs = this.objectives.map(o => ({ label: o.label, done: o.count >= o.need, count: o.count, total: o.total, bonus: o.bonus, hidden: o.hidden }));
     const bonus = objs.reduce((s, o) => s + (o.done ? o.bonus : 0), 0);

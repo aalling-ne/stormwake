@@ -568,9 +568,9 @@ function drawWraithLines(ctx, G) {
   const e = G.wraith;
   if (!e || e.dead) return;
   const ex = e.x + dirX(e.la) * 40, ey = e.y + dirY(e.la) * 40;
-  if (e.ws === 'aim') drawAimLine(ctx, ex, ey, e.la, 1000, false, clamp(e.wt / WR.AIM + 0.3, 0.3, 1));
-  else if (e.ws === 'lock') drawAimLine(ctx, ex, ey, e.la, 1000, true);
-  else if (e.ws === 'beam') drawBeam(ctx, ex, ey, e.la, 1000, WR.HW, clamp((WR.FIRE - e.wt) / 0.12, 0, 1));
+  if (e.ws === 'aim') drawAimLine(ctx, ex, ey, e.la, BEAM_FAR, false, clamp(e.wt / WR.AIM + 0.3, 0.3, 1));
+  else if (e.ws === 'lock') drawAimLine(ctx, ex, ey, e.la, BEAM_FAR, true);
+  else if (e.ws === 'beam') drawBeam(ctx, ex, ey, e.la, BEAM_FAR, WR.HW, clamp((WR.FIRE - e.wt) / 0.12, 0, 1));
   else if (e.ws === 'warn' && Math.floor(G.t * 8) % 2 === 0) {
     // where it'll come through
     ctx.fillStyle = PC.redHi; ctx.globalAlpha = 0.85;

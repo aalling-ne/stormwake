@@ -369,7 +369,7 @@ function mk1Beam(e, dt) {
     } else if (b.st === 'lock') {
       if (b.t > L.LOCK) { b.st = 'fire'; b.t = 0; e.once = null; Sfx.beamOn(); }
     } else if (b.st === 'fire') {
-      burnLine(e, ex, ey, b.a, L.HW, dt, { dmg: L.DMG, tick: 0.2, len: 1000, wingDmg: 18 });
+      burnLine(e, ex, ey, b.a, L.HW, dt, { dmg: L.DMG, tick: 0.2, wingDmg: 18 });
       if (b.t > L.FIRE) e.beam = null;
     }
   } else {
@@ -379,7 +379,7 @@ function mk1Beam(e, dt) {
     } else {
       const k = clamp(b.t / S.FIRE, 0, 1);
       b.a = lerp(b.a0, b.a1, k); e.rot = b.a;
-      burnLine(e, ex, ey, b.a, S.HW, dt, { dmg: S.DMG, tick: 0.2, len: 1000, wingDmg: 18 });
+      burnLine(e, ex, ey, b.a, S.HW, dt, { dmg: S.DMG, tick: 0.2, wingDmg: 18 });
       if (k >= 1) e.beam = null;
     }
   }
@@ -477,18 +477,18 @@ function drawMk1Beams(ctx, G) {
   if (e && !e.dead && e.beam) {
     const b = e.beam, [ex, ey] = mk1Eye(e);
     if (b.kind === 'lance') {
-      if (b.st === 'aim') drawAimLine(ctx, ex, ey, b.a, 1000, false, clamp(b.t / 0.4 + 0.3, 0.3, 1));
-      else if (b.st === 'lock') drawAimLine(ctx, ex, ey, b.a, 1000, true);
-      else drawBeam(ctx, ex, ey, b.a, 1000, MK1.LANCE.HW, clamp((MK1.LANCE.FIRE - b.t) / 0.1, 0, 1), false);
+      if (b.st === 'aim') drawAimLine(ctx, ex, ey, b.a, BEAM_FAR, false, clamp(b.t / 0.4 + 0.3, 0.3, 1));
+      else if (b.st === 'lock') drawAimLine(ctx, ex, ey, b.a, BEAM_FAR, true);
+      else drawBeam(ctx, ex, ey, b.a, BEAM_FAR, MK1.LANCE.HW, clamp((MK1.LANCE.FIRE - b.t) / 0.1, 0, 1), false);
     } else if (b.st === 'wind') {
       // where the sweep will run: both ends, and dots along the arc between
       const k = clamp(b.t / MK1.SWEEP.WIND, 0, 1);
-      drawAimLine(ctx, ex, ey, b.a0, 1000, false, 0.4 + 0.6 * k);
-      drawAimLine(ctx, ex, ey, b.a1, 1000, false, 0.25 + 0.4 * k);
+      drawAimLine(ctx, ex, ey, b.a0, BEAM_FAR, false, 0.4 + 0.6 * k);
+      drawAimLine(ctx, ex, ey, b.a1, BEAM_FAR, false, 0.25 + 0.4 * k);
       ctx.fillStyle = PC.redHi; ctx.globalAlpha = 0.5 * k;
       for (let u = 0; u <= 1; u += 0.06) { const a = lerp(b.a0, b.a1, u); ctx.fillRect(ex + dirX(a) * 140 - 1, ey + dirY(a) * 140 - 1, 2, 2); }
       ctx.globalAlpha = 1;
-    } else drawBeam(ctx, ex, ey, b.a, 1000, MK1.SWEEP.HW, 1, false);
+    } else drawBeam(ctx, ex, ey, b.a, BEAM_FAR, MK1.SWEEP.HW, 1, false);
   }
   for (const o of G.ptOrbs) {
     const k = o.t / MK1.ORB.SPLIT, r = 7 + 3 * Math.sin(o.t * 30) * k;
