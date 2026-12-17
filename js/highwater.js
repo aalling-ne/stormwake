@@ -839,7 +839,7 @@ function placeHighwater(m, seed) {
   // --- the Ash valley
   for (const [k, d] of [['aa', 2050], ['bunker', 2350], ['flak', 2750], ['aa', 3050]]) place(k, onBank(d, 40, 200), d);
   for (const d of [2200, 2900]) boat(d);
-  convoy(2400, ['truck', 'tank', 'mcarrier', 'truck']);
+  convoy(2400, ['truck', 'tank', 'truck', 'truck']);
 
   // --- the first Lattice site, on its own
   place('rsam', onBank(HW.SAM1, 60, 160), HW.SAM1, { tag: 'sams' });
@@ -900,14 +900,14 @@ function highwaterScript() {
   wave(3100, { type: 'vulture', xs: [300] });
 
   // --- the Lattice
-  wave(3400, { type: 'transport', x: 420, drop: 'ammoMain' });
+  wave(3400, { type: 'transport', x: 420, drop: 'credits' });
   wave(3600, { type: 'column', x: 180, n: 5 });
   wave(3800, { type: 'lancer', xs: [180, 420] });
   wave(4100, { type: 'bomber', x: 300, escorts: true });
   chat(4300, 'enemy', 'Lattice control, the intruder is in sector four! All sites, track and fire!');
   wave(4400, { type: 'uturn', left: false, n: 5 });
   wave(4700, { type: 'vulture', xs: [170, 430], drop: 'repair' });
-  wave(5000, { type: 'transport', x: 200, drop: 'ammoSpecial', escorts: true });
+  wave(5000, { type: 'transport', x: 200, drop: 'credits', escorts: true });
   wave(5200, { type: 'sine', x: 400, n: 6 });
   brief(5500, 'varga', "That's the Lattice broken open, Kestrel. Velmar station is next: the turbine halls at the foot of the pipes, the switchyard across the river. Burn all of it.");
 

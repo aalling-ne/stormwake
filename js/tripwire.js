@@ -787,7 +787,7 @@ function bridgeThreat(G, what, x) {
   else if (what === 'uturn') runWave({ type: 'uturn', left: chance(0.5), n: 6 });
   else if (what === 'sine') runWave({ type: 'sine', x: rand(160, 440), n: 6 });
   else if (what === 'vulture') runWave({ type: 'vulture', xs: [chance(0.5) ? 170 : 430] });
-  else if (what === 'transport') runWave({ type: 'transport', x: 300, drop: chance(0.5) ? 'ammoSpecial' : 'ammoMain', escorts: true });
+  else if (what === 'transport') runWave({ type: 'transport', x: 300, drop: 'credits', escorts: true });
 }
 
 function bridgeUpdate(G, dt) {

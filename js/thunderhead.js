@@ -599,7 +599,7 @@ function thunderheadScript() {
   wave(4500, { type: 'uturn', left: false, n: 6 });
   wave(4800, { type: 'thunder', xs: [120, 480] });
   wave(5050, { type: 'lancer', xs: [300] });
-  wave(5300, { type: 'transport', x: 200, drop: 'ammoSpecial', escorts: true });
+  wave(5300, { type: 'transport', x: 200, drop: 'credits', escorts: true });
   brief(5650, 'control', "Kestrel, Harrow Control. A second wave is right behind the first, and radar has something very large leading it.");
   wave(6350, { type: 'cross', left: false, n: 6 });
   wave(6600, { type: 'thunder', xs: [150, 300, 450], escorts: true });

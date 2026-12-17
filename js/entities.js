@@ -1200,14 +1200,14 @@ function drawBoss(ctx, b) {
 // ============================== PICKUPS ====================================
 
 // Weapons are fixed by the hangar loadout. Drops: repairs, credits, and ammo
-// crates (from supply transports) that refill a third of a rack, rounded up.
+// crates (from supply transports) that refill a quarter of a rack, rounded up.
 const PICKUPS = {
   repair: { color: '#8fbf5c', glow: 'glowB', label: '+' },
   credits: { color: '#e3c24e', glow: 'glowY', label: '¢' },
   ammoMain: { color: '#8fb8c9', glow: 'glowC', label: 'M' },
   ammoSpecial: { color: '#e08236', glow: 'glowO', label: 'B' },
 };
-const AMMO_REFILL = 0.33;
+const AMMO_REFILL = 0.25;
 
 function spawnPickup(kind, x, y) {
   if (!PICKUPS[kind]) kind = 'credits';

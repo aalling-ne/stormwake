@@ -283,7 +283,7 @@ function weaponStats(slot, w) {
         ['Ammo', w.ammo / 64, `${w.ammo} missiles`],
         ['Locks', w.locks / 6, `Paints up to ${w.locks} at a time`],
         ['Guidance', 1, 'Locked before launch, very agile'],
-      ];
+      ].concat(w.shrapnel ? [['Shrapnel', w.shrapDmg / 30, `${w.shrapDmg} to aircraft in a wide area`]] : []);
       case 'drones': return [
         ['Firepower', ((w.count || 2) * w.dmg / w.rate) / 90, `${Math.round((w.count || 2) * w.dmg / w.rate)} per second, ${w.count === 3 ? 'three drones' : 'both drones'}`],
         ['Ammo', w.ammo / 6, `${w.ammo} launches of ${w.life}s`],
@@ -902,21 +902,37 @@ function updateMissile(m, dt, list) {
 // Air-to-air: only aircraft and the gunship. Ground targets are flown over.
 function missileHit(m) {
   const d = m.def, b = Game.boss;
-  let hit = false;
-  if (b && hitBoss(b, m.x, m.y, d.dmg)) hit = true;
+  let hit = null;
+  if (b && hitBoss(b, m.x, m.y, d.dmg)) hit = b;
   else {
     for (const e of Game.air) {
-      if (!e.dead && airHit(e, m.x, m.y, 5)) { damageAir(e, d.dmg); hit = true; break; }
+      if (!e.dead && airHit(e, m.x, m.y, 5)) { damageAir(e, d.dmg); hit = e; break; }
     }
   }
   if (!hit) return false;
   explosion(m.x, m.y, d.blast);
+  const done = d.shrapnel ? new Set([hit]) : null;
   if (d.splash) {
     for (const e of Game.air) {
-      if (!e.dead && dist2(m.x, m.y, e.x, e.y) < (d.splash + e.def.r) ** 2) damageAir(e, d.splashDmg);
+      if (!e.dead && dist2(m.x, m.y, e.x, e.y) < (d.splash + e.def.r) ** 2) { damageAir(e, d.splashDmg); if (done) done.add(e); }
     }
   }
+  if (d.shrapnel) shrapnelBurst(m.x, m.y, d, done);
   return true;
+}
+
+// Shrapnel warheads: a wide spray around the blast that hits every aircraft
+// the warhead and its blast didn't (`done`).
+function shrapnelBurst(x, y, d, done) {
+  for (const e of Game.air) {
+    if (e.dead || done.has(e) || e.y < -30 || e.y > H + 30) continue;
+    if (dist2(x, y, e.x, e.y) < (d.shrapnel + e.def.r) ** 2) { damageAir(e, d.shrapDmg); hitSpark(e.x, e.y, PC.bone); }
+  }
+  FX.add({ kind: 'ring', x, y, size: 8, grow: d.shrapnel * 2, life: 0.22, alpha: 0.45, layer: 'high', color: PC.bone });
+  for (let k = 0; k < 14; k++) {
+    const a = rand(0, TAU), sp = rand(380, 560);
+    FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 2.5, life: rand(0.2, 0.32), size: 1.3, color: k % 3 ? PC.bone : PC.amber, layer: 'high' });
+  }
 }
 
 // ---- flak: proximity-fused shells ----

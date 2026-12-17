@@ -66,9 +66,9 @@ function placeIronTide(m, seed) {
   // --- the Orlen plain
   guns([['aa', 130, 1950], ['aa', 360, 2000], ['flak', 90, 2150], ['sam', 380, 2400], ['ripsaw', 160, 2800, { tag: 'arty' }],
     ['aa', 330, 3200], ['flak', 120, 3600], ['hailstorm', 360, 4000, { tag: 'arty' }], ['sam', 80, 4300], ['aa', 380, 4700]]);
-  column(2050, ['tank', 'truck', 'tank', 'scarrier', 'tank']);
+  column(2050, ['tank', 'truck', 'tank', 'truck', 'tank']);
   herd(220, 2600, ['tank', 'tank', 'tank']);
-  column(3300, ['htank', 'tank', 'mcarrier', 'tank', 'htank']);
+  column(3300, ['htank', 'tank', 'truck', 'tank', 'htank']);
   herd(250, 4400, ['tank', 'htank', 'tank']);
 
   // --- the Tarn crossing (the river at RIVER1)
@@ -78,14 +78,14 @@ function placeIronTide(m, seed) {
   column(IT.TIDE0 + 100, ['htank', 'htank', 'scarrier', 'tank', 'htank', 'tank']);
   herd(200, IT.TIDE0 + 500, ['htank', 'tank', 'htank', 'tank']);
   guns([['hailstorm', 110, IT.TIDE0 + 800, { tag: 'arty' }], ['flak', 370, IT.TIDE0 + 900], ['sam', 60, IT.TIDE0 + 1150]]);
-  column(IT.TIDE0 + 1500, ['tank', 'htank', 'mcarrier', 'htank', 'tank']);
+  column(IT.TIDE0 + 1500, ['tank', 'htank', 'truck', 'htank', 'tank']);
   guns([['ripsaw', 150, IT.TIDE0 + 1900, { tag: 'arty' }], ['ripsaw', 330, IT.TIDE0 + 2050, { tag: 'arty' }], ['aa', 90, IT.TIDE0 + 2300], ['ftower', 370, IT.TIDE0 + 2500]]);
   herd(240, IT.TIDE0 + 2700, ['htank', 'tank', 'tank', 'htank']);
-  column(IT.TIDE0 + 3200, ['htank', 'scarrier', 'htank', 'tank', 'htank']);
+  column(IT.TIDE0 + 3200, ['htank', 'truck', 'htank', 'tank', 'htank']);
   guns([['hailstorm', 130, IT.TIDE0 + 3500, { tag: 'arty' }], ['flak', 370, IT.TIDE0 + 3700], ['sam', 80, IT.TIDE0 + 3950],
     ['ripsaw', 330, IT.TIDE0 + 4300, { tag: 'arty' }], ['aa', 110, IT.TIDE0 + 4500]]);
   herd(220, IT.TIDE0 + 4700, ['tank', 'htank', 'tank', 'tank']);
-  column(IT.TIDE0 + 5100, ['htank', 'tank', 'mcarrier', 'htank', 'tank']);
+  column(IT.TIDE0 + 5100, ['htank', 'tank', 'truck', 'htank', 'tank']);
   guns([['hailstorm', 340, IT.TIDE0 + 5400, { tag: 'arty' }], ['flak', 90, IT.TIDE0 + 5600]]);
 
   // --- Grenz: the village and its garrison
@@ -93,11 +93,11 @@ function placeIronTide(m, seed) {
     ['hailstorm', 370, IT.GRENZ0 + 2300, { tag: 'arty' }], ['flak', 110, IT.GRENZ0 + 2600]]);
   add('flakturm', 160, IT.GRENZ0 + 3300, { fast: 0.7 }); reserve(160, IT.GRENZ0 + 3300, 50);
   column(IT.GRENZ0 + 1200, ['tank', 'htank', 'scarrier', 'htank']);
-  column(IT.GRENZ0 + 2500, ['htank', 'tank', 'mcarrier', 'htank']);
+  column(IT.GRENZ0 + 2500, ['htank', 'tank', 'truck', 'htank']);
   // --- in the Behemoth's wake
   herd(200, IT.GRENZ1 + 400, ['htank', 'htank', 'tank', 'tank']);
   guns([['ripsaw', 380, IT.GRENZ1 + 1250, { tag: 'arty' }], ['flak', 80, IT.GRENZ1 + 1300], ['sam', 400, IT.GRENZ1 + 1500], ['hailstorm', 120, IT.GRENZ1 + 1800, { tag: 'arty' }]]);
-  column(IT.GRENZ1 + 1400, ['htank', 'scarrier', 'htank', 'mcarrier']);
+  column(IT.GRENZ1 + 1400, ['htank', 'truck', 'htank', 'truck']);
 
   // --- the Behemoth (it creeps in from above when the fight starts)
   const hull = add('behemoth', 300, IT.BOSS + 1000, { tag: 'boss', deck: true, vstate: 'idle', ph2: false, ringT: 3, fanT: 2, trackT: 0, rate: 1, lullT: 0, rut: 0 });
@@ -126,7 +126,7 @@ function ironTideScript() {
   brief(260, 'holm', "My lads are dug in at Halden, Kestrel, and we can hear their engines from here. Thin them out before they reach us.");
   wave(1250, { type: 'cross', left: true, n: 6 });
   wave(1500, { type: 'sabre', xs: [180, 420] });
-  wave(1800, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
+  wave(1800, { type: 'transport', x: 160, drop: 'credits', escorts: true });
   wave(2100, { type: 'lancer', xs: [160, 300, 440] });
   wave(2450, { type: 'hover', xs: [180, 420], drop: 'repair' });
   chat(2600, 'enemy', 'Armored Group Orlen to all columns: enemy aircraft over the plain. Keep moving. Halden by nightfall.');
@@ -140,18 +140,18 @@ function ironTideScript() {
   wave(5450, { type: 'hover', xs: [170, 430], drop: 'repair' });
   wave(5750, { type: 'sabre', xs: [200, 400], missile: true });
   wave(6100, { type: 'vulture', xs: [170, 430] });
-  wave(6500, { type: 'transport', x: 300, drop: 'ammoSpecial', escorts: true });
+  wave(6500, { type: 'transport', x: 300, drop: 'credits', escorts: true });
   chat(6700, 'tinker', "Lead, there's armor as far as I can see. Pick your shots. We won't get all of it.");
   wave(6900, { type: 'lancer', xs: [160, 440] });
   wave(7300, { type: 'uturn', left: true, n: 6 });
   wave(7700, { type: 'hover', xs: [180, 420], drop: 'repair' });
   wave(8050, { type: 'sabre', xs: [160, 440] });
-  wave(8400, { type: 'transport', x: 160, drop: 'ammoMain', escorts: true });
+  wave(8400, { type: 'transport', x: 160, drop: 'credits', escorts: true });
   wave(8750, { type: 'vulture', xs: [300] });
   wave(9100, { type: 'cross', left: true, n: 6 });
   wave(9500, { type: 'sabre', xs: [150, 300, 450], missile: true });
   wave(9850, { type: 'hover', xs: [170, 430], drop: 'repair' });
-  wave(10200, { type: 'transport', x: 440, drop: 'ammoSpecial', escorts: true });
+  wave(10200, { type: 'transport', x: 440, drop: 'credits', escorts: true });
   wave(10550, { type: 'lancer', xs: [160, 300, 440] });
   wave(10950, { type: 'uturn', left: false, n: 6 });
   wave(11350, { type: 'vulture', xs: [170, 430] });
@@ -166,14 +166,14 @@ function ironTideScript() {
   wave(14700, { type: 'vulture', xs: [300] });
   wave(15100, { type: 'uturn', left: false, n: 6 });
   wave(15500, { type: 'lancer', xs: [160, 300, 440] });
-  wave(15850, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
+  wave(15850, { type: 'transport', x: 160, drop: 'credits', escorts: true });
   wave(16200, { type: 'sabre', xs: [150, 450] });
 
   brief(16700, 'tinker', "Lead... those aren't road ruts down there. Something wider than a house went through here. Something on tracks.");
   wave(17600, { type: 'hover', xs: [170, 430], drop: 'repair' });
   wave(17950, { type: 'cross', left: true, n: 6 });
   wave(18300, { type: 'vulture', xs: [170, 430] });
-  wave(18650, { type: 'transport', x: 300, drop: 'ammoMain', escorts: true });
+  wave(18650, { type: 'transport', x: 300, drop: 'credits', escorts: true });
   wave(19000, { type: 'sabre', xs: [200, 400] });
   S.push({ d: IT.BOSS, boss: true });
   return S.sort((a, b) => a.d - b.d);

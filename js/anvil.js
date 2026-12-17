@@ -439,14 +439,14 @@ function anvilScript() {
 
   // --- the Kessel rail yard
   brief(8500, 'varga', 'Kessel rail yard. Burn the rolling stock and the engine shed. The Juggernaut is in there somewhere.');
-  wave(9150, { type: 'transport', x: 300, drop: 'ammoMain', escorts: true });
+  wave(9150, { type: 'transport', x: 300, drop: 'credits', escorts: true });
   wave(9400, { type: 'uturn', left: true, n: 5 });
   wave(9470, { type: 'uturn', left: false, n: 5 });
   chat(9600, 'enemy', 'Yard control, get the Juggernaut moving! Now, before that jet finds her!');
   wave(9800, { type: 'hover', xs: [120, 480], drop: 'repair' });
   wave(10100, { type: 'lancer', xs: [160, 440] });
-  wave(10400, { type: 'transport', x: 460, drift: -3, drop: 'ammoSpecial' });
-  chat(10500, 'bram', "If that's another ammo crate, Lead, grab it. I'm not loading the next sortie out of my own pocket.");
+  wave(10400, { type: 'transport', x: 460, drift: -3, drop: 'credits' });
+  chat(10500, 'bram', "Gold stripes on that one, Lead. That's their payroll. Grab it, I'm not loading the next sortie out of my own pocket.");
   wave(10700, { type: 'column', x: 300, n: 4 });
   wave(11000, { type: 'bomber', x: 420, drop: 'repair' });
   wave(11250, { type: 'cross', left: false, n: 5 });

@@ -473,7 +473,7 @@ function crucibleScript() {
   chat(7750, 'enemy', 'Foundry crews to the shelters! Gyrfalcon will deal with him.');
   wave(7950, { type: 'lancer', xs: [180, 420] });
   wave(8200, { type: 'ace', side: 'L' });
-  wave(8450, { type: 'transport', x: 170, drift: 3, drop: 'ammoSpecial', escorts: true });
+  wave(8450, { type: 'transport', x: 170, drift: 3, drop: 'credits', escorts: true });
   wave(8700, { type: 'uturn', left: false, n: 6 });
   wave(8850, { type: 'vulture', xs: [420] });
   wave(9000, { type: 'ace', side: 'BR' });

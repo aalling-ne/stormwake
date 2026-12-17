@@ -181,7 +181,7 @@ function undercroftScript() {
   wave(3850, { type: 'cross', left: false, n: 5 });
 
   brief(4100, 'tinker', "You're over the halls now, Lead. See those grates? Air shafts for the factory floor. Every one you crack, the night shift works in the dark.");
-  wave(4700, { type: 'transport', x: 160, drop: 'ammoMain', escorts: true });
+  wave(4700, { type: 'transport', x: 160, drop: 'credits', escorts: true });
   wave(5000, { type: 'sabre', xs: [180, 420] });
   chat(5150, 'enemy', 'Halls three and four, ventilation is failing. Shift supervisors, move your people to the lower galleries.');
   wave(5300, { type: 'hover', xs: [170, 430], drop: 'repair' });
@@ -190,7 +190,7 @@ function undercroftScript() {
   wave(6250, { type: 'hover', xs: [200, 400] });
   chat(6400, 'enemy', 'Control to the Argus test bay. Bring it up. I do not care what Dr. Sand says about the coolant. Bring it up now.');
   wave(6550, { type: 'vulture', xs: [170, 430] });
-  wave(6850, { type: 'transport', x: 300, drop: 'ammoSpecial', escorts: true });
+  wave(6850, { type: 'transport', x: 300, drop: 'credits', escorts: true });
   wave(7150, { type: 'cross', left: true, n: 6 });
   wave(7450, { type: 'sabre', xs: [200, 400] });
   wave(7700, { type: 'hover', xs: [180, 420], drop: 'repair' });

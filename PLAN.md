@@ -245,7 +245,7 @@ Built as in the tables below, except:
 - Tight-turn fins also widen the heatseekers' lock cone by 20%.
 - HE warheads also make the blast 30% bigger on screen.
 - JDAM twin release fires 6 pairs (12 bombs) instead of 8 singles.
-- Volley missiles: *Wide scan* (paints up to 6 targets over a wider cone, ¢12,500) and *Deep rails* (22 missiles, ¢10,000).
+- Volley missiles: *Wide scan* (paints up to 6 targets over a wider cone, ¢12,500) and *Shrapnel warheads* (¢10,000: each blast also throws shrapnel, 15 damage to every aircraft within 110 units that the warhead and its blast didn't hit; it replaced *Deep rails*, 22 missiles, in the ammo pass, and a pilot who owned Deep rails has Shrapnel instead).
 
 **Guns**
 
@@ -304,7 +304,7 @@ Built as below, except:
 
 - The pickup magnet pulls from 260 units (the standard pull is 120) and pulls faster.
 - The HUD shows armor as a percentage of the maximum, so plating reads as 100% when full.
-- Ammo bays don't change the arc projector's charges or the drones' launches.
+- Ammo bays (bigger racks) became **Arming speed** in the ammo pass: the same prices and acts, and a pilot who bought a tier keeps it.
 - The repair kit is R (gamepad Back); on touch it fires by itself below 30% armor.
 - Tinker's micro-missile pod fires a stock pair every 6 seconds when the smart seeker finds an aircraft ahead of her; unlimited, and shares targets with the player's missiles.
 
@@ -312,8 +312,8 @@ Built as below, except:
 | --- | --- | --- | --- |
 | Armor plating I / II / III | Maximum armor 100 → 120 → 140 → 160 | ¢8,000 / ¢30,000 / ¢70,000 | I / II / IV |
 | Engines I / II | Top speed 360 → 400 → 440 | ¢6,000 / ¢25,000 | I / III |
-| Ammo bays I / II | +25% / +50% on the main and special racks (and so on each crate, which refills a third of the rack) | ¢12,000 / ¢40,000 | II / IV |
-| Heat exchanger I / II | Every gun builds 15% / 30% less heat | ¢9,000 / ¢32,000 | II / III |
+| Arming speed I / II | Every main and special weapon ready to fire again 25% / 50% sooner after each shot | ¢12,000 / ¢40,000 | II / IV |
+| Heat exchanger I / II | +15% / +30% gun heat capacity: every gun fires exactly that much longer before it overheats (it used to cut heat per round, which stretched the rotary cannon from 10 s to 16 s and 45 s) | ¢9,000 / ¢32,000 | II / III |
 | Salvage contract I / II | +15% / +30% kill pay | ¢15,000 / ¢50,000 | II / III |
 | Field repair kit | Once a sortie, a key restores 35 armor | ¢14,000 | II |
 | Pickup magnet | Crates and credits drift to you from 150 px away | ¢5,000 | I |
@@ -345,35 +345,41 @@ take nearly two campaigns' pay, which leaves room for a New Game+ later.
 
 - **Sources:** supply transports (drop a crate when shot down; some missions fly them as
   non-objective traffic), munitions carriers in road convoys, and parked haulers on airstrips.
-  A blue **M** crate refills the main weapon, an orange **B** crate the special weapon, by a third of the rack.
-- **Rule of thumb (after playtesting):** Switchback, which introduces crates, is the generous one:
-  17 sources in about 6.5 minutes (about one crate every 23 seconds), plus a carrier every other
-  time the Bastion's gate opens. It used to have 35 and a careful player never dropped below 75%.
-  Every mission after it is lean: about one crate of each kind per 2 minutes of flying (Lantern,
-  Thunderhead and Tripwire 2; Long Guns and Highwater 4; Breakthrough, the long one, 8), plus
-  whatever the boss fight's escort cycle brings. New missions should stay at or below that.
-- **Census (Dec 2026), before a planned trim; the player finds ammo too plentiful.** Crates the
-  mission offers before the boss (M main / S special; air = transports, ground = carriers and parked haulers), and the
-  boss fight's supply cycle. Act I has none at all.
+  A blue **M** crate refills the main weapon, an orange **B** crate the special weapon, by a quarter
+  of the rack (rounded up). Gold-striped transports and parked haulers carry a credit crate instead.
+- **The ammo pass (Dec 2026, after playtesting):** ammo was too plentiful to need conserving, and
+  Act I, with no crates at all, felt right. Crates went from a third to a quarter of the rack, most
+  sources were cut (transports kept for pacing or objectives now carry pay; spare carriers became
+  trucks), and a boss fight brings **at most one crate of each kind**, by air or road (`bossCrateOk`
+  in level.js; transports past the cap don't appear). Before the boss, 0–2 of each kind, by
+  length and target count:
 
-  | Mission | Before the boss | Boss fight |
+  | Mission | Before the boss: now (was) | Boss fight |
   | --- | --- | --- |
-  | Anvil | 2M 2S (air) | none |
-  | Switchback | 10M 7S (3M 2S air, 7M 5S ground) | M at ~48 s, S at ~87 s, then every 91 s; a carrier from every other gate sortie (~26 s) |
-  | Lantern | 1M 1S | M ~39 s, S ~72 s, cycle 77 s |
-  | Long Guns | 2M 3S (1M 2S air, 1M 1S ground) | M ~33 s, S ~65 s, cycle 72 s (paused in retreats); +1M, +1S in the two retreat surges |
-  | Highwater | 2M 2S (1M 1S air, 1M 1S ground) | M ~21 s, S ~60 s, cycle 91 s |
-  | Thunderhead | 1M 1S | M ~31 s, S ~67 s, cycle 84 s |
-  | Tripwire | 2M 1S | M ~33 s, S ~69 s, cycle 90 s |
-  | Breakthrough | 4M 4S (2M 2S air, 2M 2S ground) | M ~42 s, S ~74 s, cycle 88 s; +1M, +1S in the two retreat surges |
-  | Crucible | 1M 1S | none |
-  | Smokestack | 2M 1S | M ~28 s, S ~58 s, cycle 60 s |
-  | Eyrie | 2M 1S | one every 18 s, alternating M/S (first ~19 s) |
-  | Lockstep | 2M 3S | M ~18 s, S ~48 s, cycle 60 s |
-  | Iron Tide | 9M 9S (4M 4S air, 5M 5S ground) | M ~19 s, S ~46 s, cycle 54 s |
-  | Lifeline | 2M 2S (1M 1S air, 1M 1S ground) | crash-site hold: M ~40 s, S ~61 s, cycle 56 s |
-  | Undercroft | 1M 2S | M ~44 s, S ~64 s, cycle 60 s |
-  | Vossberg Falls | 4M 3S (3M 1S air, 1M 2S ground) | M ~36 s, S ~76 s, cycle 72 s |
+  | Anvil | 1M 1S (2M 2S) | none |
+  | Switchback | 3M 2S (10M 7S) | 1M 1S (was a crate every ~20 s) |
+  | Lantern | 1M (1M 1S) | 1M 1S |
+  | Long Guns | 1M 1S (2M 3S) | 1M 1S, the surges included |
+  | Highwater | 1S (2M 2S) | 1M 1S |
+  | Thunderhead | 1M (1M 1S) | 1M 1S |
+  | Tripwire | 1M 1S (2M 1S) | 1M 1S |
+  | Breakthrough | 2M 2S (4M 4S) | 1M 1S, the surges included |
+  | Crucible | 1M (1M 1S) | none |
+  | Smokestack | 1S (2M 1S) | 1M 1S |
+  | Eyrie | 1M (2M 1S) | 1M 1S (was one every 18 s) |
+  | Lockstep | 1M 1S (2M 3S) | 1M 1S |
+  | Iron Tide | 2M 2S (9M 9S) | 1M 1S |
+  | Lifeline | 1M 1S (2M 2S) | 1M 1S in the crash-site hold |
+  | Undercroft | 1S (1M 2S) | 1M 1S |
+  | Vossberg Falls | 2M 1S (4M 3S) | 1M 1S |
+
+  New missions should stay at or below this.
+- **Hand test after the ammo pass.** The simulated pilots fire everything the moment they can, so
+  they now arrive at long boss fights with empty racks. Strong pilot, Normal, real damage:
+  Breakthrough (Act II kit) won 1 of 4, losing at the Warden; Vossberg Falls and Undercroft (Act
+  III kit) each lost their one run at the boss; Iron Tide won with 3 armor left. (Anvil's
+  Juggernaut beats this pilot with or without the change.) Worth flying Breakthrough, Undercroft
+  and Vossberg Falls to see whether a player who saves ammo for the boss is fine.
 
 ## Systems
 
@@ -433,7 +439,7 @@ fighters making a run, boats, or marked missiles that you shoot down.
    *Eyrie*, *Lockstep*, *Iron Tide*, *Lifeline*, *Undercroft*, *Vossberg Falls*), each with its
    scene. Missions can now fail outright when a protected unit is lost (*Mission failed* in the
    debrief). Act III is tuned against an Act III kit (rotary cannon, volley missiles, napalm,
-   flares and ECM, a few upgrades, plating II and ammo bays I): with it the simulated medium pilot
+   flares and ECM, a few upgrades, plating II and ammo bays I, now arming speed I): with it the simulated medium pilot
    on Normal wins nearly every run. With the early Act II kit it wins about half, and loses most
    of Lifeline, Undercroft and Vossberg Falls.
    - **Crucible's Gyrfalcon: hand tested, good.** The user nearly beat it on Veteran with the Act II

@@ -369,7 +369,7 @@ function lockstepScript() {
   wave(1700, { type: 'hover', xs: [170, 430], drop: 'repair' });
   chat(1850, 'enemy', 'Canal control to all locks: aircraft over the lower flight! Gunners to the quays!');
   wave(2050, { type: 'lancer', xs: [160, 440] });
-  wave(2400, { type: 'transport', x: 450, drop: 'ammoSpecial', escorts: true });
+  wave(2400, { type: 'transport', x: 450, drop: 'credits', escorts: true });
   wave(2750, { type: 'uturn', left: true, n: 6 });
   wave(3100, { type: 'vulture', xs: [300] });
   wave(3450, { type: 'sabre', xs: [160, 300, 440] });
@@ -391,13 +391,13 @@ function lockstepScript() {
 
   wave(8950, { type: 'cross', left: true, n: 6 });
   brief(9250, 'control', "Barges are bunching up in the upper pounds, Kestrel. They've nowhere to go. Keep breaking gates.");
-  wave(9750, { type: 'transport', x: 160, drop: 'ammoMain', escorts: true });
+  wave(9750, { type: 'transport', x: 160, drop: 'credits', escorts: true });
   chat(9650, 'tinker', "Flak tower on the west bank, Lead. Hit it from the side if you can.");
   wave(9800, { type: 'vulture', xs: [170, 430] });
   wave(10150, { type: 'sabre', xs: [200, 400], missile: true });
   wave(10450, { type: 'lancer', xs: [160, 300, 440] });
   wave(10800, { type: 'hover', xs: [170, 430], drop: 'repair' });
-  wave(11100, { type: 'transport', x: 440, drop: 'ammoSpecial', escorts: true });
+  wave(11100, { type: 'transport', x: 440, drop: 'credits', escorts: true });
   wave(11400, { type: 'uturn', left: false, n: 6 });
   wave(11750, { type: 'sabre', xs: [150, 450] });
   wave(12100, { type: 'vulture', xs: [300] });

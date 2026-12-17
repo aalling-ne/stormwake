@@ -200,7 +200,7 @@ function eyrieScript() {
   wave(3900, { type: 'sabre', xs: [160, 440], missile: true });
   pass(4400, 'BR', true);
   wave(4650, { type: 'hover', xs: [180, 420], drop: 'repair' });
-  wave(4950, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
+  wave(4950, { type: 'transport', x: 160, drop: 'credits', escorts: true });
   pass(5250, 'R');
   wave(5450, { type: 'uturn', left: false, n: 6 });
 
@@ -209,7 +209,7 @@ function eyrieScript() {
   pass(6900, 'BL', true);
   wave(7050, { type: 'vulture', xs: [170, 430] });
   pass(7600, 'L', true);
-  wave(7550, { type: 'transport', x: 300, drop: 'ammoMain', escorts: true });
+  wave(7550, { type: 'transport', x: 300, drop: 'credits', escorts: true });
   wave(7800, { type: 'hover', xs: [180, 420], drop: 'repair' });
   wave(8200, { type: 'sabre', xs: [180, 420] });
 

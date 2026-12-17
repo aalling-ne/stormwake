@@ -103,7 +103,7 @@ function placeLifeline(m, seed) {
   // --- the deep woods
   guns([['aa', 130, 5150], ['flak', 380, 5300], ['sam', 100, 5600], ['htank', 330, 5720, { rot: Math.PI }], ['aa', 380, 5900], ['flak', 140, 6150]]);
   trap(260, 5450); trap(160, 6000);
-  column(6000, ['tank', 'htank', 'mcarrier', 'htank']);
+  column(6000, ['tank', 'htank', 'truck', 'htank']);
   return finish();
 }
 
@@ -136,7 +136,7 @@ function lifelineScript() {
   chat(5000, 'enemy', 'Sector to all units: the helicopter is going for the pilot. Find that wreck before they do.');
   wave(5250, { type: 'sabre', xs: [150, 300, 450], missile: true });
   wave(5500, { type: 'strike', kind: 'run', plane: 'hornet' });
-  wave(5750, { type: 'transport', x: 440, drop: 'ammoSpecial', escorts: true });
+  wave(5750, { type: 'transport', x: 440, drop: 'credits', escorts: true });
   wave(5950, { type: 'cross', left: false, n: 5 });
 
   brief(6300, 'dustoff', "Beacon's dead ahead, the clearing past this ridge. Going in to land. Kestrel, it's all yours.");

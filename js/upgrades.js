@@ -54,7 +54,7 @@ const UPGRADES = [
   { id: 'micro_deep', item: 'micro', name: 'Deep magazine', tag: '56 missiles instead of 42', price: 4800, mod: w => { w.ammo += 14; } },
   { id: 'micro_triple', item: 'micro', name: 'Triple pods', tag: 'Fires three at a time instead of two', price: 7200, mod: w => { w.salvo = 3; } },
   { id: 'volley_wide', item: 'volley', name: 'Wide scan', tag: 'Paints up to 6 targets instead of 4, over a wider cone', price: 12500, mod: w => { w.locks = 6; w.paintCone = 55 * DEG; } },
-  { id: 'volley_deep', item: 'volley', name: 'Deep rails', tag: '22 missiles instead of 16', price: 10000, mod: w => { w.ammo += 6; } },
+  { id: 'volley_shrapnel', item: 'volley', name: 'Shrapnel warheads', tag: 'Each blast also throws shrapnel: 15 damage to aircraft in a wide area around it', price: 10000, mod: w => { w.shrapnel = 110; w.shrapDmg = 15; } },
   { id: 'arc_jumps', item: 'arc', name: 'Extra jumps', tag: 'Jumps to up to 6 more targets instead of 4', price: 16800, mod: w => { w.chains = 6; } },
   { id: 'arc_caps', item: 'arc', name: 'Fast capacitors', tag: 'A new charge every 2s instead of 3s', price: 25200, mod: w => { w.recharge = 2; } },
   { id: 'drones_endure', item: 'drones', name: 'Endurance', tag: 'Drones stay out 24s instead of 16s', price: 24000, mod: w => { w.life = 24; } },
@@ -107,20 +107,20 @@ const AIRFRAME = [
     rows(v) { return [['Top speed', v / 440, `${v}${v === 360 ? ' (standard)' : ' (standard 360)'}`]]; },
   },
   {
-    id: 'bays', name: 'Ammo bays', tag: 'Bigger missile and bomb racks', base: 1,
-    desc: 'Deeper magazines in the pods and bomb bay. Every main and special weapon carries more, and each ammo crate refills a third of the bigger rack. (The arc projector recharges, so it is unchanged.)',
-    quip: "I've found room you didn't know the jet had. Don't ask where.",
+    id: 'arming', name: 'Arming speed', tag: 'Missiles and bombs ready sooner', base: 1,
+    desc: 'Faster loaders on the pylons and in the bomb bay. Every main and special weapon is ready to fire again sooner after each shot: 25% faster at the first tier, 50% at the second. The racks hold the same number of rounds.',
+    quip: "Greased the loaders and filed down the latches. They'll keep up with your thumb now.",
     tiers: [{ price: 12000, act: 2, v: 1.25 }, { price: 40000, act: 4, v: 1.5 }],
-    tierText: v => `+${Math.round((v - 1) * 100)}% missiles and bombs`,
-    rows(v) { return [['Rack size', (v - 1) / 0.5, v === 1 ? 'Standard' : `+${Math.round((v - 1) * 100)}% on every rack`]]; },
+    tierText: v => `Ready ${Math.round((v - 1) * 100)}% faster`,
+    rows(v) { return [['Reload between shots', (v - 1) / 0.5, v === 1 ? 'Standard' : `${Math.round((v - 1) * 100)}% faster on every main and special weapon`]]; },
   },
   {
-    id: 'cooling', name: 'Heat exchanger', tag: 'Every gun runs cooler', base: 1,
-    desc: 'A bigger radiator plumbed into the gun bay. Every gun builds up less heat per round, so it fires longer before it overheats.',
+    id: 'cooling', name: 'Heat exchanger', tag: 'Every gun holds more heat', base: 1,
+    desc: 'A bigger radiator plumbed into the gun bay. Every gun can soak up more heat before it locks out, so it fires longer before it overheats: 15% longer at the first tier, 30% at the second.',
     quip: "Ran the coolant past the gun breech. Smells awful, works lovely.",
-    tiers: [{ price: 9000, act: 2, v: 0.85 }, { price: 32000, act: 3, v: 0.7 }],
-    tierText: v => `${Math.round((1 - v) * 100)}% less gun heat`,
-    rows(v) { return [['Gun heat', (1 - v) / 0.3, v === 1 ? 'Standard' : `${Math.round((1 - v) * 100)}% less per round`]]; },
+    tiers: [{ price: 9000, act: 2, v: 1.15 }, { price: 32000, act: 3, v: 1.3 }],
+    tierText: v => `+${Math.round((v - 1) * 100)}% gun heat capacity`,
+    rows(v) { return [['Heat capacity', (v - 1) / 0.3, v === 1 ? 'Standard' : `+${Math.round((v - 1) * 100)}%: fires that much longer before overheating`]]; },
   },
   {
     id: 'salvage', name: 'Salvage contract', tag: 'More pay for every kill', base: 1,
@@ -193,8 +193,17 @@ function weaponDef(slot, id, l) {
   if (w.barrels) w.barrels = w.barrels.slice();
   const ups = (l && l.ups) || [], frame = (l && l.frame) || {};
   for (const u of UPGRADES) if (u.item === id && ups.includes(u.id)) u.mod(w);
-  if (slot === 'gun') w.heat *= frameVal(frame, 'cooling');
-  else if (!w.recharge) w.ammo = Math.round(w.ammo * frameVal(frame, 'bays'));
+  if (slot === 'gun') {
+    // a bigger heat capacity: the same bar fills and drains in proportion,
+    // so every gun fires exactly that much longer before it overheats
+    const k = frameVal(frame, 'cooling');
+    w.heat /= k; w.cool /= k;
+  } else {
+    // quicker loaders: ready to fire again sooner after each shot
+    const k = frameVal(frame, 'arming');
+    if (w.refire) w.refire /= k;
+    if (w.cooldown) w.cooldown /= k;
+  }
   return w;
 }
 function systemDef(id, l) {
@@ -355,13 +364,14 @@ Object.assign(WEAPON_ICONS, {
     fillStroke(g, '#5c5d55', '#1b1d1a', 1);
     g.fillStyle = '#383a35'; for (const y of [-11, -6, -1]) g.fillRect(-8, y, 16, 2);
   },
-  bays: g => {
-    for (const [x, c, t] of [[-8, '#8fb8c9', 'M'], [8, '#e08236', 'B']]) {
-      g.beginPath(); g.roundRect(x - 7, -6, 14, 18, 2); fillStroke(g, '#56603f', '#1b1d1a', 1);
-      g.fillStyle = c; g.fillRect(x - 4, -2, 8, 9);
-      g.fillStyle = '#1b1d1a'; g.font = '700 8px monospace'; g.textAlign = 'center'; g.fillText(t, x, 6);
-    }
-    g.fillStyle = '#efb055'; g.fillRect(-2, -17, 4, 8); g.fillRect(-5, -14, 10, 3);
+  arming: g => {
+    // a missile on its rail with speed chevrons behind it
+    g.beginPath(); g.roundRect(-3, -15, 6, 24, 3); fillStroke(g, '#ebe2c8', '#5c5d55', 1);
+    g.fillStyle = '#b8483a'; g.fillRect(-3, -10, 6, 2.5);
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 3, 4); g.lineTo(s * 7, 10); g.lineTo(s * 3, 10); g.closePath(); g.fillStyle = '#5c5d55'; g.fill(); }
+    g.fillStyle = '#383a35'; g.fillRect(-11, 11, 22, 3);
+    g.strokeStyle = '#efb055'; g.lineWidth = 2;
+    for (const y of [-6, 0]) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 7, y - 4); g.lineTo(s * 11, y); g.lineTo(s * 7, y + 4); g.stroke(); }
   },
   cooling: g => {
     g.beginPath(); g.roundRect(-13, -12, 26, 24, 2); fillStroke(g, '#5c5d55', '#1b1d1a', 1);

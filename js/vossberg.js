@@ -109,16 +109,16 @@ function placeVossberg(m, seed) {
   add('flakturm', 140, VF.PARK0 + 420, { tag: 'towers' }); reserve(140, VF.PARK0 + 420, 50);
   add('flakturm', 470, VF.PARK0 + 760, { tag: 'towers' }); reserve(470, VF.PARK0 + 760, 50);
   guns([['aa', 420, 3000], ['ripsaw', 120, 3150], ['flak', 480, 3300], ['aa', 160, 3450]]);
-  column(3100, ['tank', 'htank', 'scarrier', 'htank']);
+  column(3100, ['tank', 'htank', 'truck', 'htank']);
   // --- the old town (Gyrfalcon's hunting ground: lighter on the ground)
   guns([['flak', 90, 3900], ['aa', 500, 4050], ['sam', 130, 4400], ['htank', 470, 4600, { rot: Math.PI, tag: 'garrison' }], ['aa', 80, 4900],
     ['flak', 500, 5150], ['hailstorm', 120, 5400], ['aa', 470, 5650], ['flak', 100, 5850]]);
-  column(4800, ['htank', 'tank', 'mcarrier', 'htank']);
+  column(4800, ['htank', 'tank', 'truck', 'htank']);
   // --- while Gyrfalcon argues with Nordheim (quiet: he's still about)
   guns([['aa', 470, 6250], ['flak', 120, 6800]]);
   // --- the Neustadt (a breather after Gyrfalcon: lighter)
   guns([['flak', 100, 8880], ['aa', 480, 9100], ['ripsaw', 120, 9380], ['htank', 500, 9600, { rot: Math.PI, tag: 'garrison' }]]);
-  column(9000, ['tank', 'htank', 'scarrier']);
+  column(9000, ['tank', 'htank', 'truck']);
   // --- the Kaiserallee: Sand's run north
   add('flakturm', 110, 15250, { tag: 'towers' }); reserve(110, 15250, 50);
   guns([['aa', 480, 14630], ['flak', 90, 14750], ['sam', 500, 14900], ['aa', 470, 15100], ['ripsaw', 490, 15500],
@@ -188,7 +188,7 @@ function vossbergScript() {
   wave(8550, { type: 'hover', xs: [170, 430], drop: 'repair' });
   wave(8800, { type: 'lancer', xs: [170, 430] });
   chat(8950, 'sand', "...hello? Is anyone on this channel? Can anybody hear me?");
-  wave(9050, { type: 'transport', x: 440, drop: 'ammoMain', escorts: true });
+  wave(9050, { type: 'transport', x: 440, drop: 'credits', escorts: true });
   chat(9280, 'tinker', "Lead, there's someone on our channel. Not one of ours. Major, are you getting this?");
 
   // Dr. Sand's call, in two quiet stretches with a scrap between

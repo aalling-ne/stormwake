@@ -907,9 +907,9 @@ function placeBreakthrough(m, seed) {
     ['hailstorm', 9100, {}], ['mammoth', 9450, { advance: true, tag: 'mammoth' }], ['htank', 9550, {}], ['flak', 9700, {}], ['atgun', 10000, { tag: 'atgun' }],
     ['mammoth', 10550, { advance: true, tag: 'mammoth' }], ['tank', 10600, {}], ['sam', 10750, {}], ['aa', 10950, {}], ['atgun', 11150, { tag: 'atgun' }]]) P(k, d, o);
   // a supply column parked under the trees
-  for (const [k, x, d] of [['parkedM', 470, 9850], ['parkedS', 530, 9980]]) { const o = place(k, x, d, { rot: Math.PI }); if (o) reserve(o.x, o.d, 50); }
+  for (const [k, x, d] of [['parkedM', 470, 9850], ['parkedC', 530, 9980]]) { const o = place(k, x, d, { rot: Math.PI }); if (o) reserve(o.x, o.d, 50); }
   const convoy = (d0, kinds) => kinds.forEach((k, i) => add(k, 0, d0 + i * 50, { road: true, dir: -1, speed: 14, lane: i % 2 ? 5 : -5 }));
-  convoy(8750, ['truck', 'mcarrier', 'truck', 'truck']);
+  convoy(8750, ['truck', 'truck', 'truck', 'truck']);
 
   // Halden
   for (const [k, d] of [['bunker', 12650], ['aa', 12800], ['atgun', 12950], ['ftower', 13050], ['htank', 13150], ['flak', 13300], ['sam', 13400], ['mammoth', 13550], ['atgun', 13800],
@@ -992,7 +992,7 @@ function breakthroughScript() {
   wave(12050, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [170, 430] });
   wave(12350, { type: 'cross', left: false, n: 6 });
   wave(12650, { type: 'vulture', xs: [160, 440] });
-  wave(12950, { type: 'transport', x: 300, drop: 'ammoMain', escorts: true });
+  wave(12950, { type: 'transport', x: 300, drop: 'credits', escorts: true });
   wave(13250, { type: 'strike', kind: 'bomber', minY: 500, maxY: 700, wait: 4 });
   wave(13400, { type: 'thunder', xs: [200, 400] });
   wave(13550, { type: 'hover', xs: [150, 450], drop: 'repair' });
@@ -1027,7 +1027,7 @@ function breakthroughScript() {
   chat(21500, 'enemy', 'Warden to the heights: enemy armor on the lower slopes. Load the main gun.');
   wave(21700, { type: 'uturn', left: true, n: 6 });
   wave(22000, { type: 'vulture', xs: [300], drop: 'repair' });
-  wave(22300, { type: 'transport', x: 250, drop: 'ammoSpecial' });
+  wave(22300, { type: 'transport', x: 250, drop: 'credits' });
   wave(22450, { type: 'thunder', xs: [300] });
   wave(22600, { type: 'lancer', xs: [150, 450] });
   wave(22900, { type: 'cross', left: true, n: 5 });

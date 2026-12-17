@@ -984,8 +984,8 @@ function placeLongGuns(m, seed) {
   place('hailstorm', 110, 6560, { trot: Math.PI });
   for (const [k, x, d] of [['flak', 300, 4900], ['aa', 560, 5100], ['flak', 330, 5700], ['aa', 60, 5950], ['sam', 540, 5800], ['flak', 380, 6550]]) place(k, x, d);
   const convoy = (d0, kinds) => kinds.forEach((k, i) => add(k, 0, d0 + i * 50, { road: true, dir: -1, speed: 13, lane: i % 2 ? 5 : -5 }));
-  convoy(5400, ['truck', 'mcarrier', 'tank', 'truck']);
-  convoy(6300, ['scarrier', 'truck', 'htank']);
+  convoy(5400, ['truck', 'truck', 'tank', 'truck']);
+  convoy(6300, ['truck', 'truck', 'htank']);
 
   // the sidings: the long guns parked on the outer tracks, a shed, the guns that guard them
   for (const [i, d] of [[1, 7700], [2, 8050], [1, 8500], [2, 8900]]) {
@@ -1042,7 +1042,7 @@ function longGunsScript() {
   wave(5750, { type: 'vulture', xs: [170, 430] });
   brief(6000, 'control', "Rail sidings ahead. Those are the long guns that have been shelling Holm, parked on the spur. Every one of them, Kestrel.");
   wave(6550, { type: 'column', x: 420, n: 5 });
-  wave(6800, { type: 'transport', x: 350, drop: 'ammoSpecial', escorts: true });
+  wave(6800, { type: 'transport', x: 350, drop: 'credits', escorts: true });
   wave(7100, { type: 'vulture', xs: [180, 420] });
   chat(7350, 'enemy', 'Kessel Deep, the intruders are over the spur! Roll out the Ostara!');
   wave(7550, { type: 'uturn', left: false, n: 6 });

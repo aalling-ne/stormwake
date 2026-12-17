@@ -218,6 +218,8 @@ const Progress = {
   //       yet); the double gun leaves the start kit.
   //   v2  upgrades: the campaign gains `ups` and `frame`, freeplay gains
   //       `freeUps` and `freeFrame`.
+  //   v3  the ammo pass: Deep rails becomes Shrapnel warheads and Ammo bays
+  //       becomes Arming speed; whatever was bought carries over.
   migrate() {
     const s = Store.load();
     if (s.freeLoadout === undefined) {
@@ -239,15 +241,23 @@ const Progress = {
     }
     const s3 = Store.load();
     if ((s3.version | 0) < SAVE_VERSION) {
-      if (s3.campaign) s3.campaign = Object.assign(this.fresh(), s3.campaign, { ups: s3.campaign.ups || [], frame: s3.campaign.frame || {} });
-      s3.freeUps = s3.freeUps || [];
-      s3.freeFrame = s3.freeFrame || {};
+      if ((s3.version | 0) < 2) {
+        if (s3.campaign) s3.campaign = Object.assign(this.fresh(), s3.campaign, { ups: s3.campaign.ups || [], frame: s3.campaign.frame || {} });
+        s3.freeUps = s3.freeUps || [];
+        s3.freeFrame = s3.freeFrame || {};
+      }
+      const ren = L => (Array.isArray(L) ? L.map(id => (id === 'volley_deep' ? 'volley_shrapnel' : id)) : L);
+      const reFrame = f => { if (f && typeof f === 'object' && f.bays !== undefined) { f.arming = f.bays; delete f.bays; } };
+      const c = s3.campaign;
+      if (c) { c.ups = ren(c.ups); c.off = ren(c.off); reFrame(c.frame); reFrame(c.fit); }
+      s3.freeUps = ren(s3.freeUps); reFrame(s3.freeFrame);
+      if (s3.virt) { s3.virt.ups = ren(s3.virt.ups); reFrame(s3.virt.frame); }
       s3.version = SAVE_VERSION;
       Store.save(s3);
     }
   },
 };
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 
 // Systems fitted to the jet this sortie: the campaign fits what's bought,
 // freeplay everything, either one minus what's switched off in the hangar.

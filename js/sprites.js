@@ -729,6 +729,7 @@ function buildSprites() {
   SPR.lancer = P(60, 58, drawLancer);
   SPR.haulerM = P(122, 82, g => drawHauler(g, '#8fb8c9'));
   SPR.haulerS = P(122, 82, g => drawHauler(g, '#e08236'));
+  SPR.haulerC = P(122, 82, g => drawHauler(g, '#e3c24e'));
   SPR.ftower = P(46, 46, drawFlakTower);
   SPR.boxcar = P(28, 78, drawBoxcar);
   SPR.tankcar = P(28, 74, drawTankcar);

@@ -133,7 +133,7 @@ function smokestackScript() {
   wave(1350, { type: 'owl', offs: [-60] });
   wave(1650, { type: 'hover', xs: [180, 420], drop: 'repair' });
   wave(1950, { type: 'sabre', xs: [160, 440] });
-  wave(2250, { type: 'transport', x: 300, drop: 'ammoMain', escorts: true });
+  wave(2250, { type: 'transport', x: 300, drop: 'credits', escorts: true });
   wave(2550, { type: 'uturn', left: true, n: 6 });
   chat(2650, 'bram', "Those tank cars are full of synthetic fuel, Lead. One goes, the whole siding goes.");
   wave(2900, { type: 'owl', offs: [-70, 70] });
@@ -150,7 +150,7 @@ function smokestackScript() {
   wave(5700, { type: 'lancer', xs: [160, 300, 440] });
   wave(6000, { type: 'hover', xs: [170, 430], drop: 'repair' });
   wave(6250, { type: 'sabre', xs: [200, 400] });
-  wave(6550, { type: 'transport', x: 420, drop: 'ammoMain', escorts: true });
+  wave(6550, { type: 'transport', x: 420, drop: 'credits', escorts: true });
   wave(6800, { type: 'owl', offs: [-60, 60] });
   wave(7100, { type: 'vulture', xs: [170, 430] });
   chat(7300, 'tinker', "Another flak tower, Lead, right on the plant's north edge. Give it room or give it everything.");

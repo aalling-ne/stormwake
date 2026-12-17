@@ -946,7 +946,7 @@ function lanternScript() {
   wave(5300, { type: 'uturn', left: true, n: 5 });
   wave(5600, { type: 'owl', offs: [60] });
   wave(5750, { type: 'vulture', xs: [300], drop: 'repair' });
-  wave(5950, { type: 'transport', x: 200, drop: 'ammoSpecial', escorts: true });
+  wave(5950, { type: 'transport', x: 200, drop: 'credits', escorts: true });
   wave(6100, { type: 'hover', xs: [170, 430] });
 
   // --- the Kessel hills

@@ -496,6 +496,7 @@ Object.assign(GROUND_TYPES, {
   span: { spr: 'span', hp: 110, rect: [20, 34], score: 800, credits: 140, size: 40, sh: 0, onKill: spanDown },
   // cargo planes parked at Rook: their load spills when they burn
   parkedM: { spr: 'haulerM', hp: 60, rect: [36, 46], score: 700, credits: 110, size: 50, sh: 6, wreck: 44, cargo: 'ammoMain', onKill: dropCargo },
+  parkedC: { spr: 'haulerC', hp: 60, rect: [36, 46], score: 700, credits: 110, size: 50, sh: 6, wreck: 44, cargo: 'credits', onKill: dropCargo },
   parkedS: { spr: 'haulerS', hp: 60, rect: [36, 46], score: 700, credits: 110, size: 50, sh: 6, wreck: 44, cargo: 'ammoSpecial', onKill: dropCargo },
   // the Bastion and what's mounted on it
   bastion: { spr: 'bastion', hp: 520, rect: [44, 40], score: 10000, credits: 1600, size: 90, sh: 0, update: updateBastion, onKill: bastionDown },
@@ -647,12 +648,14 @@ function updateBastion(o, dt) {
 function bastionSortie(o) {
   const G = Game, d = o.d - 50;
   o.sorties++;
-  const kinds = [o.sorties % 2 ? (o.sorties % 4 === 1 ? 'mcarrier' : 'scarrier') : 'truck', 'tank', o.sorties % 3 === 0 ? 'htank' : 'tank'];
+  let lead = o.sorties % 2 ? (o.sorties % 4 === 1 ? 'mcarrier' : 'scarrier') : 'truck';
+  if (lead !== 'truck' && !bossCrateOk(lead === 'mcarrier' ? 'ammoMain' : 'ammoSpecial')) lead = 'truck';
+  const kinds = [lead, 'tank', o.sorties % 3 === 0 ? 'htank' : 'tank'];
   kinds.forEach((k, i) => G.later(i * 1.2, () => {
     if (o.dead || G.state !== 'play') return;
     G.ground.push(makeGround(k, G.map.roadX(d), d, { road: true, dir: -1, speed: 24, lane: i % 2 ? 7 : -7, active: true, rot: Math.PI }));
   }));
-  if (o.sorties === 1) G.later(1.5, () => G.say('bram', "Gate's open, and that's a munitions carrier coming out! Grab its crate, Lead.", 'chatter'));
+  if (o.sorties === 1 && lead !== 'truck') G.later(1.5, () => G.say('bram', "Gate's open, and that's a munitions carrier coming out! Grab its crate, Lead.", 'chatter'));
 }
 
 function fireBastionGun(o, dt, aim) {
@@ -748,11 +751,11 @@ function placeSwitchback(m, seed) {
   convoy(1950, ['truck', 'mcarrier', 'truck', 'scarrier'], 11);   // in view while Bram explains the crates
   convoy(2700, ['tank', 'truck', 'tank', 'truck', 'tank']);
   convoy(3500, ['flak', 'tank', 'truck', 'tank']);
-  convoy(5600, ['tank', 'hailstorm', 'scarrier', 'tank']);
+  convoy(5600, ['tank', 'hailstorm', 'truck', 'tank']);
   convoy(6650, ['htank', 'truck', 'tank', 'truck']);
-  convoy(7650, ['tank', 'hailstorm', 'mcarrier', 'flak']);
+  convoy(7650, ['tank', 'hailstorm', 'truck', 'flak']);
   convoy(10250, ['tank', 'truck', 'truck', 'tank']);              // heading for the viaduct
-  convoy(12650, ['truck', 'mcarrier', 'truck']);
+  convoy(12650, ['truck', 'truck', 'truck']);
   convoy(13750, ['tank', 'truck', 'tank']);
   convoy(16300, ['htank', 'truck', 'tank', 'hailstorm', 'truck']);
   convoy(17300, ['tank', 'scarrier', 'flak', 'tank']);
@@ -789,7 +792,7 @@ function placeSwitchback(m, seed) {
   for (let i = 0; i < 5; i++) {
     const d = ap.d0 + 120 + i * ((ap.d1 - ap.d0 - 200) / 4);
     // parked side-on, nose to the taxiway
-    add(i % 2 ? 'parkedS' : 'parkedM', 322, d, { tag: 'strip', rot: Math.PI / 2 }); reserve(322, d, 58);
+    add(i === 2 ? 'parkedM' : 'parkedC', 322, d, { tag: 'strip', rot: Math.PI / 2 }); reserve(322, d, 58);
     if (i % 2 === 0) { add('fuel', 268, d + 70, { tag: 'strip' }); reserve(268, d + 70, 16); }
   }
   for (const d of [ap.d0 - 60, ap.d1 + 70]) place('hangar', 310, d, { tag: 'strip' });
@@ -830,12 +833,12 @@ function switchbackScript() {
   // --- the Kessel foothills
   S.push({ d: 0, banner: true });
   brief(30, 'control', "Kestrel flight, Harrow Control. That road is the Vossberg high road, their last supply line to the front. Follow it all the way to Hagen Pass.");
-  brief(60, 'bram', "It's a long haul, so listen. Their munitions carriers have hazard stripes. Blue crates are missiles, orange are bombs. Kill one and the crate's yours.");
+  brief(60, 'bram', "It's a long haul, so listen. Their munitions carriers have hazard stripes. Blue crates are missiles, orange are bombs, gold is their payroll. Kill one and the crate's yours.");
   chat(1450, 'tinker', "Two of us this time, Lead. I've got your left. Save some for me.");
   wave(1500, { type: 'column', x: 160, n: 4 });
   wave(1800, { type: 'uturn', left: true, n: 5 });
   wave(2150, { type: 'hover', xs: [160, 440], drop: 'repair' });
-  wave(2500, { type: 'transport', x: 200, drift: 3, drop: 'ammoMain', escorts: true });
+  wave(2500, { type: 'transport', x: 200, drift: 3, drop: 'credits', escorts: true });
   chat(2550, 'enemy', 'Convoy Seven to Rook: intruders on the high road! Send cover!');
   wave(2850, { type: 'sine', x: 300, n: 5 });
   wave(3150, { type: 'lancer', xs: [180, 420] });
@@ -847,14 +850,14 @@ function switchbackScript() {
   chat(4700, 'enemy', 'Hailstorm battery, enemy jets in grid four. Saturate the grid!');
   wave(4850, { type: 'hover', xs: [180, 420] });
   wave(5250, { type: 'uturn', left: false, n: 5 });
-  wave(5600, { type: 'transport', x: 420, drift: -3, drop: 'ammoSpecial' });
+  wave(5600, { type: 'transport', x: 420, drift: -3, drop: 'credits' });
   wave(5900, { type: 'lancer', xs: [150, 450] });
   wave(6300, { type: 'bomber', x: 300, escorts: true, drop: 'repair' });
   wave(6700, { type: 'sine', x: 200, n: 5 });
   wave(7000, { type: 'hover', xs: [130, 470], drop: 'repair' });
   wave(7300, { type: 'column', x: 250, n: 4 });
   wave(7550, { type: 'cross', left: true, n: 5 });
-  chat(7700, 'bram', "Keep grabbing those crates, Lead. You'll want every round by the time you reach the pass.");
+  chat(7700, 'bram', "Make every round count, Lead. Crates are thin on the ground, and you'll want ammo left for the pass.");
 
   // --- the Brannock gorge
   brief(8000, 'varga', 'Brannock gorge ahead. The high road crosses it on a stone viaduct. Drop all three spans and nothing crosses for a month.');
@@ -872,7 +875,7 @@ function switchbackScript() {
   wave(12100, { type: 'column', x: 300, n: 5 });
   wave(12500, { type: 'hover', xs: [150, 450], drop: 'repair' });
   wave(12900, { type: 'lancer', xs: [200, 400] });
-  wave(13200, { type: 'transport', x: 150, drop: 'ammoMain', escorts: true });
+  wave(13200, { type: 'transport', x: 150, drop: 'credits', escorts: true });
   wave(13500, { type: 'uturn', left: false, n: 5 });
   wave(13800, { type: 'vulture', xs: [450] });
   wave(14100, { type: 'sine', x: 400, n: 5 });
@@ -881,7 +884,7 @@ function switchbackScript() {
   brief(14600, 'varga', "That's their airlift grounded. Now the high road. Everything they have left is on it, heading for the pass.");
   wave(15300, { type: 'cross', left: true, n: 5 });
   wave(15700, { type: 'hover', xs: [170, 430] });
-  wave(16100, { type: 'transport', x: 300, drop: 'ammoSpecial', escorts: true });
+  wave(16100, { type: 'transport', x: 300, drop: 'credits', escorts: true });
   wave(16400, { type: 'vulture', xs: [160, 440], drop: 'repair' });
   chat(16600, 'enemy', 'All convoys, close up and keep moving! Hagen will cover you!');
   wave(16900, { type: 'column', x: 200, n: 4 });
@@ -903,7 +906,7 @@ function switchbackScript() {
   chat(22000, 'enemy', 'Bastion to Hagen batteries: they are in the pass. Every gun!');
   wave(22300, { type: 'hover', xs: [200, 400], drop: 'repair' });
   wave(22700, { type: 'lancer', xs: [160, 440] });
-  wave(23000, { type: 'transport', x: 200, drop: 'ammoMain' });
+  wave(23000, { type: 'transport', x: 200, drop: 'credits' });
   wave(23300, { type: 'uturn', left: false, n: 5 });
   wave(23600, { type: 'bomber', x: 300, drop: 'repair' });
   brief(23800, 'tinker', "There it is, Lead. The Bastion. Wall to wall across the pass, and every gun on it is turning our way.");
