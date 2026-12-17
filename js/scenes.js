@@ -1116,52 +1116,413 @@ const SCENES = {
   },
 
   // ==== Act IV: Northlight ====
+  // ---- before Operation Black Archive (mission 21)
   blackarchive: {
     mission: 'blackarchive', title: 'Black Archive',
     shots: [
-      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Black Archive. Cover Holm's convoy to the vault."]] },
+      {
+        type: 'card', view: 'north', front: 'north0', kicker: 'End of Act III', title: 'NORTHLIGHT', sub: 'Twelve days after Vossberg',
+        lines: [['varga', "Vossberg has fallen, Kestrel. For the first time in this war, they're the ones digging in."]],
+      },
+      {
+        type: 'map', view: 'north', front: ['ring', 'north0', 1.4], caption: 'THEATER · THE NORDMARK',
+        fx: [
+          { at: 0.3, arrow: [[174, 13], [171, 5], [167, 0]], side: 'us', dur: 1.2 },
+          { at: 0.5, arrow: [[148, 9], [145, 2], [140, -4]], side: 'us', dur: 1.2 },
+          { line: 1, at: 0.3, mark: 'nordheim', color: '#e08236' },
+          { line: 1, at: 0.9, ping: 'tann' },
+        ],
+        lines: [
+          ['varga', "They've fallen back into the Nordmark: fjords, snow, and one long line of forts from the head of Skarnfjord to Lake Vessa."],
+          ['varga', "Behind it sits Nordheim, their northern command. And beyond that, Dr. Sand says, is the place Aurora was born."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "Aurora was never one weapon, Kestrel. It was a workshop. The lances, the wards, the Argus at the Undercroft: every one of them was built and tested at Tann."],
+          ['sand', "And the Bureau throws nothing away. Everything that worked, and everything that nearly did, waits in a vault under the Grauwald hills for a train north."],
+          ['sand', "Take the vault, and we'll know everything they have. And everything they're about to have."],
+        ],
+      },
+      {
+        type: 'map', view: 'grauwald', front: 'north0', caption: 'OPERATION BLACK ARCHIVE',
+        fx: [
+          { at: 0.3, route: [[174, 13], [168, 4], [164, -4], [162, -12]], dur: 3, stops: [[1, 'VALLEY ROAD', 'left'], [3, 'THE VAULT', 'right']] },
+          { at: 0.6, unit: 'armor', p: [178, 8], side: 'us' },
+          { line: 1, at: 0.3, unit: 'armor', p: [156, -7], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', "Operation Black Archive. Holm's convoy takes Dr. Sand up the valley road to the vault, and you keep every truck of it alive."],
+          ['varga', "Their armor up here carries wards now: shields that drink your rounds. Break the ward first, then the tank."],
+        ],
+      },
+      {
+        type: 'talk', who: 'holm', set: 'dugout',
+        lines: [
+          ['holm', "My lads have never been this far north, Kestrel. Snow to the axles, and a gun on every ridge."],
+          ['holm', "Get the doctor to that door in one piece. She's the only one who can read what's behind it."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Dr. Sand's been in my shop every night since Vossberg, drawing on anything that holds still. A pulse laser, a rail cannon, a railgun that aims itself, things I can't pronounce."],
+          ['bram', "We've built what we can. It's all in the shop, Lead, if you've the credits."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "One more thing, Lead. Gyrfalcon's gone quiet. Not one word from him on their nets since Vossberg."],
+          ['tinker', "Pilots like him don't go quiet. They go somewhere."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'north0', pins: [[162, -12], [150, -40], [116, -57]],
+        lines: [['varga', "Then we'll hear about it soon enough. Wheels up at 0700, Kestrel. Tinker flies with you."]],
+      },
     ],
   },
+
+  // ---- before Operation Thin Ice (mission 22)
   thinice: {
     mission: 'thinice', title: 'Thin Ice',
     shots: [
-      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Thin Ice. Get the 2nd Armored across Lake Vessa."]] },
+      {
+        type: 'map', view: 'theater', front: 'north1', caption: 'THE SOUTH · GREYWATER',
+        fx: [
+          { at: 0.3, arrow: [[38, 30], [40, 42], [48, 52], [60, 59], [67, 63]], side: 'enemy', dur: 1.8 },
+          { at: 1.0, unit: 'air', p: [62, 70], side: 'enemy' },
+          { line: 1, at: 0.2, ping: 'greywater' },
+          { line: 1, at: 0.4, mark: 'greywater', color: '#e08236' },
+        ],
+        lines: [
+          ['varga', "While you were in the Grauwald, the Directorate's western group came out of the hills west of Ashfield and drove south down the coast."],
+          ['varga', "Greywater is surrounded. One fighter leads every attack on it, with lasers, and drones out ahead of it. Petrel squadron never had a chance."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "I've been through every crate in the vault, Kestrel. Half of them were addressed to one place: Falcon Wing, southern front."],
+          ['sand', "The lasers, the drone racks. Whatever Gyrfalcon is flying down there came out of that vault, and out of Tann before that."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'north1', pins: [[122, -22], [150, -40], [116, -57]],
+        lines: [
+          ['varga', "Command wants you south, to hunt him. I've told them no."],
+          ['varga', "Shoot Gyrfalcon down and the Bureau hands his toys to the next pilot in line. Burn Tann, and nobody gets them. We go after the source."],
+        ],
+      },
+      {
+        type: 'map', view: 'nordmark', front: 'north1', caption: 'OPERATION THIN ICE',
+        fx: [
+          { at: 0.3, route: [[122, -11], [123, -16], [122.5, -22], [121, -28], [120, -33]], dur: 3, stops: [[1, 'SOUTH SHORE', 'left'], [4, 'NORTH SHORE', 'right']] },
+          { at: 0.7, unit: 'armor', p: [128, -10], side: 'us' },
+          { line: 1, at: 0.3, mark: [96, -17], color: '#e08236' },
+        ],
+        lines: [
+          ['varga', "The fastest road to Tann runs through the Nordmark line, and the soft spot in it is Lake Vessa. It froze a metre thick this winter, and they never mined it."],
+          ['varga', "Operation Thin Ice. The 2nd Armored crosses the lake with Holm in the lead, and comes at the line from behind."],
+        ],
+      },
+      {
+        type: 'talk', who: 'holm', set: 'dugout',
+        lines: [
+          ['holm', "There are shore batteries on both banks, Kestrel. Two shells and a tank goes through the ice, crew and all."],
+          ['holm', "Keep their guns off us out there. You can't dig in on a lake."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [['tinker', "Their armor's coming out onto the ice to meet us, Lead. Drop a bomb next to one and the lake does the rest."]],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'north1', pins: [[122, -22], [150, -40], [116, -57]],
+        lines: [['varga', "Wheels up at 0640. Dress warm."]],
+      },
     ],
   },
+
+  // ---- before Operation Northlight (mission 23)
   northlight: {
     mission: 'northlight', title: 'Northlight',
     shots: [
-      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Northlight. Bring down the coast radar chain."]] },
+      {
+        type: 'map', view: 'theater', front: ['north1', 'north2', 1.2], caption: 'THE SOUTH · GREYWATER HAS FALLEN',
+        fx: [
+          { at: 1.0, mark: 'greywater', color: '#e08236' },
+          { line: 1, at: 0.3, unit: 'air', p: [64, 58], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', "Greywater is gone, Kestrel. Gyrfalcon's wing led them in, and now they hold the coast down to the Cinder Flats."],
+          ['varga', "Command calls it a crisis. I call it a reason to finish up here faster."],
+        ],
+      },
+      {
+        type: 'map', view: 'nordmark', front: 'north2', caption: 'THE NORDMARK LINE',
+        fx: [
+          { at: 0.3, unit: 'armor', p: [122, -31], side: 'us' },
+          { line: 1, at: 0.3, route: [[30, -26.6], [44, -26.2], [59.5, -25.45], [69, -25], [76, -24.8]], dur: 3 },
+          { line: 1, at: 0.9, unit: 'fleet', p: [40, -27], side: 'us' },
+        ],
+        lines: [
+          ['varga', "Holm's armor is across Lake Vessa and behind their line. But the line itself still holds, from the lake to the head of Skarnfjord."],
+          ['varga', "So the Navy is going to land the 4th Marines at Skarnvik, at the head of the fjord, and crack the line from both sides."],
+        ],
+      },
+      {
+        type: 'talk', who: 'brask', set: 'bridge',
+        lines: [
+          ['brask', "Commander Brask, RNS Halvard. Three destroyers and two troopships, Kestrel, and a fjord barely a mile wide."],
+          ['brask', "I'm not taking them in while the Northlight chain can see us coming. They'd have every gun on the coast waiting for us."],
+        ],
+      },
+      {
+        type: 'map', view: 'fjord', front: 'north2', caption: 'OPERATION NORTHLIGHT',
+        fx: [
+          { at: 0.2, ping: [33, -34] }, { at: 0.5, ping: [41, -42] }, { at: 0.8, ping: [52, -46.5] }, { at: 1.1, ping: [66, -48.2] },
+          { line: 1, at: 0.3, unit: 'air', p: [58, -40], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', "Operation Northlight. A chain of radar stations along the whole coast, each one cueing the SAMs around it. Bring the chain down tonight."],
+          ['varga', "Their night fighters are built to slip past radar. Watch for their exhausts."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "There's aurora forecast over the coast tonight, Lead. Green sky, black sea."],
+          ['tinker', "If you go in the water up there, you've got about four minutes. So don't."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'north2', pins: [[41, -42], [77, -24], [150, -40]],
+        lines: [['varga', "Brask sails at dawn. Give him a dark coast. Wheels up at 0130."]],
+      },
     ],
   },
+
+  // ---- before Operation Lighthouse (mission 24)
   lighthouse: {
     mission: 'lighthouse', title: 'Lighthouse',
     shots: [
-      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Lighthouse. Cover the fleet up Skarnfjord."]] },
+      {
+        type: 'map', view: 'fjord', front: 'north2', caption: 'OPERATION LIGHTHOUSE',
+        fx: [
+          { at: 0.3, route: [[24, -26.6], [38, -26.3], [50, -26], [59.5, -25.45], [68, -25.1], [76, -24.8]], dur: 3.4 },
+          { at: 0.6, unit: 'fleet', p: [32, -27], side: 'us' },
+          { line: 1, at: 0.3, mark: 'narrows', color: '#e08236' },
+        ],
+        lines: [
+          ['varga', "Northlight is dark. Brask's task force sails up Skarnfjord at dawn, and the 4th Marines go ashore at Skarnvik by noon."],
+          ['varga', "Halfway up are the narrows, and on a rock in the narrows stands the Lighthouse, the fortress that guards them."],
+        ],
+      },
+      {
+        type: 'talk', who: 'brask', set: 'bridge',
+        lines: [
+          ['brask', "If my marines get ashore, Kestrel, the Nordmark line falls inside a week. Holm's armor in front of it, and us behind."],
+          ['brask', "But the cliffs up there are close enough to spit at. Shore guns, torpedo boats. Keep them off my destroyers."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "The Lighthouse worries me, Kestrel. There was a drawing in the vault for a tower on that rock: a great lamp, and nothing at all about what it burns."],
+          ['sand', "I've told the commander. He says the landing can't wait for my guesses."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'north2', pins: [[59.5, -25.4], [77, -24], [150, -40]],
+        lines: [
+          ['varga', "And down south, the western group has gone quiet behind Greywater. I don't like quiet."],
+          ['varga', "Wheels up at 0610. Bring them home, Kestrel."],
+        ],
+      },
     ],
   },
+
+  // ---- before Operation Hive (mission 25): the landing lost
   hive: {
     mission: 'hive', title: 'Hive',
     shots: [
-      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Hive. Hold the Kessel yard."]] },
+      {
+        type: 'talk', who: 'brask', set: 'bridge',
+        lines: [
+          ['brask', "Both troopships, Kestrel. Six hundred marines, gone before they ever saw the shore."],
+          ['brask', "You did everything I asked of you. That light reached us from beyond sight, and nobody knew it could. That one's mine to carry, not yours."],
+        ],
+      },
+      {
+        type: 'map', view: 'theater', front: ['north2', 'north3', 1.2], caption: 'THE SOUTH · THE OLD KESSEL LINE',
+        fx: [
+          { at: 0.3, arrow: [[70, 64], [75, 56], [81, 49], [87, 45]], side: 'enemy', dur: 1.4 },
+          { at: 0.5, arrow: [[58, 64], [57, 54], [60, 46]], side: 'enemy', dur: 1.4 },
+          { line: 1, at: 0.3, mark: 'yard' },
+        ],
+        lines: [
+          ['varga', "And while the fleet was in the fjord, the western group came north out of Greywater. Last night it reached the old Kessel line."],
+          ['varga', "Behind that line is the Kessel yard. Every train that feeds our northern army runs through it."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'north3', pins: [[98, 29], [60, 46], [150, -40]],
+        lines: [
+          ['varga', "Without the landing, the Nordmark line holds, and our northern army sits in the snow living on whatever the trains bring. If the yard goes, it starves."],
+          ['varga', "So Command gets its way this time. You're going south, Kestrel, to hold the yard."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "Their drone carriers have been gutting our yards behind the line all week. And something's been flying top cover for them."],
+          ['tinker', "Same callsign on every raid, Lead. Falcon One."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'north3', pins: [[98, 29], [60, 46], [150, -40]],
+        lines: [['varga', "If he shows himself over the yard, you do not chase him. The yard comes first. Wheels up at 1340."]],
+      },
     ],
   },
+
+  // ---- before Operation Shieldwall (mission 26)
   shieldwall: {
     mission: 'shieldwall', title: 'Shieldwall',
     shots: [
-      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Shieldwall. Break the Skarn fortress line."]] },
+      {
+        type: 'map', view: 'theater', front: 'north3', caption: 'THE SOUTH · THE KESSEL LINE HOLDS',
+        fx: [{ at: 0.3, mark: 'yard' }],
+        lines: [['varga', "The yard held, Kestrel, and the trains are running north again. The western group has dug in south of the Kessel line."]],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "He flew right over us at the yard, Lead, close enough to see his canopy. And Nordheim called him off, same as Varga called us."],
+          ['tinker', "'Next time I'll have something new to show you.' What do you think he meant by that?"],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [['sand', "I can guess. But I spent six years guessing what the Bureau wanted from Tann. Let's go and look for ourselves."]],
+      },
+      {
+        type: 'map', view: 'nordmark', front: 'north3', caption: 'OPERATION SHIELDWALL',
+        fx: [
+          { at: 0.3, mark: 'skarn', color: '#e08236' },
+          { at: 0.6, arrow: [[110, -29], [100, -26], [89, -22.5]], side: 'us', dur: 1.4 },
+          { line: 1, at: 0.4, arrow: [[84, -24], [90, -29], [95, -33.5]], side: 'us', dur: 1.2 },
+          { line: 1, at: 0.9, ping: 'tann' },
+        ],
+        lines: [
+          ['varga', "With no landing, we take the Nordmark line the hard way. The Skarn fortress line holds the head of the fjord, and the road north to Ulmen and Tann."],
+          ['varga', "Operation Shieldwall. The Bureau has put shield domes over the guns, and nothing you fire gets through one. Kill the generators that feed a dome, and it drops."],
+        ],
+      },
+      {
+        type: 'talk', who: 'holm', set: 'dugout',
+        lines: [['holm', "My tanks are sitting at the foot of the Skarn road, Kestrel. They'll stay there until those domes come down, and not a minute longer."]],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'north3', pins: [[81, -21], [98, -36], [116, -57]],
+        lines: [['varga', "This is the war now, Kestrel. The source, not the south. Wheels up at 0930."]],
+      },
     ],
   },
+
+  // ---- before Operation Prototype (mission 27)
   prototype: {
     mission: 'prototype', title: 'Prototype',
     shots: [
-      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Prototype. Shut down the Ulmen power station."]] },
+      {
+        type: 'map', view: 'nordmark', front: ['north3', 'north4', 1.2], caption: 'THE NORDMARK LINE IS BROKEN',
+        fx: [
+          { at: 0.3, arrow: [[84, -22], [89, -27], [93, -30.5]], side: 'us', dur: 1.2 },
+          { at: 0.5, arrow: [[124, -32], [123, -35], [119, -37.5]], side: 'us', dur: 1.2 },
+          { line: 1, at: 0.3, mark: 'ulmen', color: '#e08236' },
+          { line: 1, at: 0.7, ping: 'tann' },
+        ],
+        lines: [
+          ['varga', "The Skarn line is down, and Holm's armor is through it. The Nordmark line is broken from the fjord to the lake."],
+          ['varga', "Ahead of us now is Ulmen, and beyond it the Tann peninsula."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "The test site draws more power than a city, Kestrel, and every watt of it comes down the lines from Ulmen."],
+          ['sand', "Every lab and hangar and gun at Tann runs on that station. Cut it, and the whole peninsula is just cold steel."],
+        ],
+      },
+      {
+        type: 'map', view: 'nordmark', front: 'north4', caption: 'OPERATION PROTOTYPE',
+        fx: [
+          { at: 0.3, mark: 'ulmen' },
+          { at: 0.6, route: [[98, -36], [106, -44], [112, -51], [116, -57]], dur: 2.6 },
+        ],
+        lines: [
+          ['varga', "Operation Prototype. The cooling towers, the turbine halls, the lines north, and the main substation."],
+          ['varga', "Their fighters are all down south or dead. It should be a quiet day."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "A quiet day, she says. I've heard that one before."],
+          ['bram', "I've put a full set of plates on your bird anyway, Lead."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'north4', pins: [[98, -36], [116, -57], [150, -40]],
+        lines: [['varga', "Wheels up at 1500, Kestrel. Home for supper."]],
+      },
     ],
   },
+
+  // ---- before Operation Aurora (mission 28)
   aurora: {
     mission: 'aurora', title: 'Aurora',
     shots: [
-      { type: 'talk', who: 'varga', set: 'ops', front: 'ring', lines: [['varga', "Operation Aurora. Destroy the test site on the Tann peninsula."]] },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'north4', pins: [[116, -57], [150, -40]],
+        lines: [['varga', "You met the Mk1 and came home, Kestrel. Not many pilots will ever be able to say that."]],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "I've watched your gun camera film until it wore through. That was the Mk1, and it isn't finished. It bled heat on every turn, and its lances wouldn't hold a charge."],
+          ['sand', "Which means everything it still needs is at Tann: the labs, the spares, and the test ring that charges it."],
+        ],
+      },
+      {
+        type: 'map', view: 'nordmark', front: 'north4', caption: 'OPERATION AURORA',
+        fx: [
+          { at: 0.3, route: [[98, -36], [106, -44], [112, -51], [116, -57]], dur: 3, stops: [[2, 'THE LABS', 'left']] },
+          { line: 1, at: 0.3, mark: 'tann', color: '#e08236' },
+        ],
+        lines: [
+          ['varga', "Operation Aurora. With Ulmen dark, the test site is open. Destroy the labs and the prototype hangars, cut the relays to the ring, and destroy whatever runs on it."],
+          ['varga', "The lances, the wards, the Mk1: all of it came from here. We finish it today."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "If the Mk1 is at Tann, Lead, he'll be there with it."],
+          ['tinker', "Good. I'd hate for him to miss it."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [['bram', "Everything I've got is on your bird, Lead. Bring it back. Bring yourself back, more to the point."]],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops', front: 'north4', pins: [[116, -57], [150, -40]],
+        lines: [['varga', "Wheels up at 0700. End it, Kestrel."]],
+      },
     ],
   },
 };
@@ -1194,7 +1555,7 @@ const SETTINGS = {
       g.fillStyle = '#4f3b2a'; g.fillRect(204, 26, 184, 112);
       g.fillStyle = '#664c34'; g.fillRect(204, 26, 184, 2); g.fillRect(204, 26, 2, 112);
       g.imageSmoothingEnabled = true;
-      g.drawImage(WarMap.base('theater', front || 'invasion'), 208, 30, 176, 104);
+      g.drawImage(WarMap.base(NORTH_FRONTS.includes(front) ? 'north' : 'theater', front || 'invasion'), 208, 30, 176, 104);
       // clock
       g.fillStyle = '#1b1d1a'; g.beginPath(); g.arc(178, 40, 12, 0, TAU); g.fill();
       g.fillStyle = '#d3cbb4'; g.beginPath(); g.arc(178, 40, 10, 0, TAU); g.fill();
@@ -1214,14 +1575,22 @@ const SETTINGS = {
       g.fillStyle = '#1b1d1a'; g.fillRect(352, 204, 30, 10); g.fillRect(350, 200, 34, 5);
       g.fillStyle = '#383a35'; g.fillRect(356, 206, 22, 2);
     },
-    anim(g, t) {
+    anim(g, t, sh) {
       // pins on the wall map: ours steady, theirs blinking
+      const north = sh && NORTH_FRONTS.includes(sh.front), view = MAP_VIEWS[north ? 'north' : 'theater'];
       const pin = (wx, wy, col, on) => {
         if (!on) return;
-        const x = Math.round(208 + wx * 0.88), y = Math.round(30 + wy * 0.88);
+        const x = Math.round(208 + (wx - view.x) * 0.88), y = Math.round(30 + (wy - view.y) * 0.88);
+        if (x < 209 || x > 381 || y < 31 || y > 131) return;   // off the wall map
         g.fillStyle = '#0e0f0d'; g.fillRect(x, y + 1, 3, 3);
         g.fillStyle = col; g.fillRect(x - 1, y, 3, 3);
       };
+      if (north) {
+        // Act IV: the squadron forward at Vossberg, the Bureau's places pinned
+        pin(174, 13, '#e3c24e', true);
+        ((sh && sh.pins) || [[150, -40], [98, -36], [116, -57]]).forEach(([x, y], i) => pin(x, y, '#b8483a', Math.floor(t * 1.6 + i * 0.7) % 3 !== 0));
+        return;
+      }
       pin(156, 92, '#e3c24e', true);
       [[60, 100], [71, 65], [80, 76], [76, 90]].forEach(([x, y], i) => pin(x, y, '#b8483a', Math.floor(t * 1.6 + i * 0.7) % 3 !== 0));
     },
@@ -1600,6 +1969,168 @@ const SETTINGS = {
       if (Math.floor(t * 1.4) % 2) { g.fillStyle = '#efb055'; g.fillRect(280, 107, 2, 2); }
     },
   },
+
+  // Dr. Sand's workroom: a concrete cellar (at Vossberg, then the Black
+  // Archive itself), crates stencilled for Tann, a chalkboard of ring diagrams, and
+  // a ward emitter humming on the bench
+  lab: {
+    side: 'right',
+    back(g) {
+      const wg = g.createLinearGradient(0, 0, 0, 172);
+      wg.addColorStop(0, '#16191c'); wg.addColorStop(1, '#33373a');
+      g.fillStyle = wg; g.fillRect(0, 0, SCENE_W, 172);
+      // the vault's arch ribs and concrete pour lines
+      g.fillStyle = '#0e0f0d'; g.beginPath(); g.moveTo(0, 0); g.lineTo(SCENE_W, 0); g.lineTo(SCENE_W, 14); g.quadraticCurveTo(200, -10, 0, 14); g.fill();
+      for (const x of [0, 132, 264, 396]) {
+        g.fillStyle = '#25282b'; g.fillRect(x - 7, 8, 14, 164);
+        g.fillStyle = '#3e4245'; g.fillRect(x - 7, 8, 2, 164);
+      }
+      g.fillStyle = 'rgba(14,15,13,0.35)';
+      for (let y = 40; y < 170; y += 34) g.fillRect(0, y, SCENE_W, 1);
+      glow(g, 96, 22, 170, '239,176,85', 0.16);
+      // the chalkboard: the test ring, the lance, sums
+      g.fillStyle = '#0e0f0d'; g.fillRect(12, 30, 160, 72);
+      g.fillStyle = '#5c4330'; g.fillRect(13, 31, 158, 70);
+      g.fillStyle = '#1d2616'; g.fillRect(16, 34, 152, 64);
+      g.strokeStyle = '#a09c8d'; g.lineWidth = 1;
+      g.beginPath(); g.arc(52.5, 66.5, 22, 0, TAU); g.stroke();
+      g.beginPath(); g.arc(52.5, 66.5, 4, 0, TAU); g.stroke();
+      g.beginPath(); g.moveTo(52.5, 66.5); g.lineTo(70.5, 53.5); g.moveTo(74.5, 66.5); g.lineTo(96.5, 44.5); g.stroke();
+      g.fillStyle = '#b9b3a0'; g.fillRect(71, 52, 3, 3);
+      for (let i = 0; i < 6; i++) { g.fillStyle = i % 3 ? '#88867b' : '#b9b3a0'; g.fillRect(100, 42 + i * 8, 22 + shash(i, 7) * 40, 1); }
+      Font.draw(g, 'TANN', 102, 86, '#a09c8d', { shadow: false });
+      // crates stencilled for Tann, stacked against the far wall
+      const crate = (x, y, w, h, label) => {
+        g.fillStyle = '#0e0f0d'; g.fillRect(x - 1, y - 1, w + 2, h + 2);
+        g.fillStyle = '#4c5433'; g.fillRect(x, y, w, h);
+        g.fillStyle = '#5d6640'; g.fillRect(x, y, w, 2); g.fillRect(x, y, 2, h);
+        g.fillStyle = '#383f26'; g.fillRect(x + 3, y + h / 2, w - 6, 1);
+        if (label) Font.draw(g, label, x + 4, y + 4, '#b9b3a0', { shadow: false });
+      };
+      crate(178, 104, 46, 30, 'AUR-7'); crate(186, 74, 38, 29, 'AUR'); crate(226, 112, 40, 22, '');
+      // the bench
+      g.fillStyle = '#0e0f0d'; g.fillRect(0, 140, 196, 8);
+      g.fillStyle = '#5c4330'; g.fillRect(0, 141, 194, 5);
+      g.fillStyle = '#2a2018'; g.fillRect(8, 148, 6, 30); g.fillRect(176, 148, 6, 30);
+      // on it: drawings, a lamp, the ward emitter's coil
+      g.fillStyle = '#d3cbb4'; g.fillRect(16, 135, 34, 6); g.fillStyle = '#b9b3a0'; g.fillRect(24, 133, 30, 3);
+      g.fillStyle = '#1b1d1a'; g.fillRect(150, 112, 2, 29); g.fillRect(142, 110, 14, 5);
+      g.fillStyle = '#494b44'; g.fillRect(96, 126, 40, 15); g.fillStyle = '#292b27'; g.fillRect(100, 129, 32, 9);
+      g.fillStyle = '#88867b'; for (let i = 0; i < 5; i++) g.fillRect(104 + i * 6, 118, 3, 9);
+      // the floor
+      g.fillStyle = '#26282a'; g.fillRect(0, 172, SCENE_W, 68);
+      g.fillStyle = '#1b1d1a'; for (let x = 0; x < SCENE_W; x += 66) g.fillRect(x, 172, 1, 68);
+      g.fillStyle = '#383a35'; g.fillRect(0, 172, SCENE_W, 2);
+    },
+    front(g) {
+      // cable runs across the floor to the emitter
+      g.fillStyle = '#0e0f0d'; g.fillRect(0, 226, 160, 4); g.fillRect(156, 196, 4, 34);
+      g.fillStyle = '#292b27'; g.fillRect(0, 227, 158, 2);
+      g.fillStyle = '#494b44'; g.fillRect(4, 212, 36, 22); g.fillStyle = '#5c5d55'; g.fillRect(4, 212, 36, 2);
+      g.fillStyle = '#e3c24e'; g.fillRect(10, 218, 4, 2);
+    },
+    anim(g, t) {
+      // the emitter's coil breathes violet, and now and then it arcs
+      const k = 0.5 + Math.sin(t * 2.4) * 0.5;
+      glow(g, 116, 120, 30 + k * 10, '185,168,208', 0.16 + k * 0.12);
+      g.fillStyle = k > 0.5 ? '#e0d6ef' : '#b9a8d0';
+      for (let i = 0; i < 5; i++) g.fillRect(104 + i * 6, 117, 3, 1);
+      if (Math.floor(t * 7) % 9 === 0) {
+        let x = 104, y = 116;
+        g.fillStyle = '#e0d6ef';
+        for (let i = 0; i < 6; i++) { const nx = x + 4, ny = 110 + Math.round(shash(Math.floor(t * 7), i) * 6); WarMap.line(g, x, y, nx, ny, '#e0d6ef'); x = nx; y = ny; }
+      }
+      // the bulb sways a little on its flex
+      const sx = Math.round(96 + Math.sin(t * 0.9) * 2);
+      g.fillStyle = '#1b1d1a'; g.fillRect(96, 0, 1, 14); g.fillRect(sx - 3, 14, 7, 4);
+      g.fillStyle = '#f7d88a'; g.fillRect(sx - 2, 18, 5, 3);
+      // the desk lamp's pool of light on the drawings
+      glow(g, 148, 132, 26, '247,216,138', 0.2);
+    },
+  },
+
+  // the bridge of the RNS Halvard: grey sea and fjord walls through the
+  // windows, a radar repeater, the ship rolling gently under it all
+  bridge: {
+    side: 'left',
+    PANES: [[8, 24, 92, 84], [106, 24, 92, 84], [204, 24, 92, 84], [302, 24, 92, 84]],
+    back(g) {
+      const wg = g.createLinearGradient(0, 0, 0, SCENE_H);
+      wg.addColorStop(0, '#1b1d1a'); wg.addColorStop(1, '#2c3134');
+      g.fillStyle = wg; g.fillRect(0, 0, SCENE_W, SCENE_H);
+      g.fillStyle = '#0e0f0d'; g.fillRect(0, 0, SCENE_W, 16);
+      g.fillStyle = '#383a35'; for (let x = 20; x < SCENE_W; x += 60) g.fillRect(x, 0, 3, 16);
+      // window frames (the panes themselves are painted moving, in anim)
+      g.fillStyle = '#0e0f0d'; g.fillRect(2, 18, 396, 96);
+      for (const [x, y, w, h] of SETTINGS.bridge.PANES) { g.fillStyle = '#7d8e8e'; g.fillRect(x, y, w, h); }
+      g.fillStyle = '#494b44'; g.fillRect(2, 18, 396, 2);
+      // the console under the windows
+      g.fillStyle = '#383a35'; g.fillRect(0, 114, SCENE_W, 44);
+      g.fillStyle = '#494b44'; g.fillRect(0, 114, SCENE_W, 3);
+      g.fillStyle = '#292b27'; g.fillRect(0, 156, SCENE_W, 4);
+      for (let i = 0; i < 9; i++) {
+        const x = 214 + i * 20;
+        g.fillStyle = '#0e0f0d'; g.beginPath(); g.arc(x, 132, 6, 0, TAU); g.fill();
+        g.fillStyle = '#d3cbb4'; g.beginPath(); g.arc(x, 132, 4.5, 0, TAU); g.fill();
+        g.strokeStyle = '#1b1d1a'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 132); g.lineTo(x + Math.cos(i * 1.7) * 3.5, 132 + Math.sin(i * 1.7) * 3.5); g.stroke();
+      }
+      // the radar repeater's hood
+      g.fillStyle = '#292b27'; g.fillRect(326, 190, 44, 32);
+      g.fillStyle = '#0e0f0d'; g.beginPath(); g.arc(348, 170, 30, 0, TAU); g.fill();
+      g.fillStyle = '#494b44'; g.beginPath(); g.arc(348, 170, 28, 0, TAU); g.fill();
+      g.fillStyle = '#131c22'; g.beginPath(); g.arc(348, 170, 24, 0, TAU); g.fill();
+      // the floor
+      g.fillStyle = '#1b1d1a'; g.fillRect(0, 222, SCENE_W, 18);
+    },
+    front(g) {
+      g.fillStyle = '#0e0f0d'; g.fillRect(0, 228, 300, 12);
+      g.fillStyle = '#5c5d55'; g.fillRect(0, 226, 300, 3);
+      // binoculars and a chart on the console's end
+      g.fillStyle = '#1b1d1a'; g.fillRect(232, 214, 10, 12); g.fillRect(245, 214, 10, 12); g.fillRect(240, 217, 7, 4);
+      g.save(); g.translate(276, 222); g.rotate(-0.06); g.fillStyle = '#b9b3a0'; g.fillRect(-18, -7, 36, 13); g.fillStyle = '#4a6769'; g.fillRect(-14, -4, 18, 6); g.restore();
+    },
+    anim(g, t) {
+      // the ship rolls: the horizon tilts and lifts behind the glass
+      const roll = Math.sin(t * 0.7) * 0.035, lift = Math.sin(t * 0.7 + 0.8) * 3;
+      for (const [x, y, w, h] of SETTINGS.bridge.PANES) {
+        g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+        g.translate(200, 70 + lift); g.rotate(roll); g.translate(-200, -70);
+        const sk = g.createLinearGradient(0, 10, 0, 80);
+        sk.addColorStop(0, '#5c6466'); sk.addColorStop(1, '#8e9a98');
+        g.fillStyle = sk; g.fillRect(-20, 0, 440, 90);
+        // the fjord walls, snow along their tops
+        g.fillStyle = '#2a2f30'; g.beginPath(); g.moveTo(-20, 82);
+        for (let wx = -20; wx <= 140; wx += 12) g.lineTo(wx, 40 + wx * 0.22 + shash(wx, 1) * 8);
+        g.lineTo(150, 82); g.fill();
+        g.beginPath(); g.moveTo(250, 82);
+        for (let wx = 250; wx <= 420; wx += 12) g.lineTo(wx, 76 - (wx - 250) * 0.24 + shash(wx, 2) * 8);
+        g.lineTo(420, 82); g.fill();
+        g.fillStyle = '#b9b3a0';
+        for (let wx = -20; wx <= 140; wx += 12) g.fillRect(wx, 40 + wx * 0.22 + shash(wx, 1) * 8, 8, 2);
+        for (let wx = 250; wx <= 420; wx += 12) g.fillRect(wx, 76 - (wx - 250) * 0.24 + shash(wx, 2) * 8, 8, 2);
+        // the sea, with the swell running past
+        g.fillStyle = '#38545a'; g.fillRect(-20, 80, 440, 60);
+        g.fillStyle = '#5f7c79';
+        for (let i = 0; i < 26; i++) {
+          const wx = ((shash(i, 3) * 440 - t * (12 + shash(i, 4) * 10)) % 440 + 440) % 440 - 20;
+          g.fillRect(Math.round(wx), 84 + Math.round(shash(i, 5) * 40), 6 + Math.round(shash(i, 6) * 8), 1);
+        }
+        // a destroyer ahead, ploughing on
+        g.fillStyle = '#1b1d1a'; g.fillRect(232, 76, 30, 4); g.fillRect(242, 70, 8, 6); g.fillRect(245, 64, 2, 6);
+        g.restore();
+      }
+      // the repeater's sweep and the fjord's echo on it
+      const a = t * 1.8, cx = 348, cy = 170;
+      for (let k = 10; k >= 0; k--) {
+        const ang = a - k * 0.05, col = k < 2 ? '#8fb8c9' : k < 5 ? '#4a6769' : '#22353e';
+        WarMap.line(g, cx, cy, Math.round(cx + Math.cos(ang) * 22), Math.round(cy + Math.sin(ang) * 22), col);
+      }
+      g.fillStyle = '#4a6769';
+      for (let i = -3; i <= 3; i++) { g.fillRect(cx - 12 + i, cy - 18 + Math.abs(i) * 4, 2, 2); g.fillRect(cx + 10 + i, cy - 18 + Math.abs(i) * 4, 2, 2); }
+      // a light on the console blinks
+      if (Math.floor(t * 1.2) % 2) { g.fillStyle = '#b8483a'; g.fillRect(212, 146, 3, 2); }
+    },
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -1788,8 +2319,9 @@ const Scene = {
   },
 
   drawCard(g, sh, c) {
-    g.drawImage(this.layer('card|' + sh.front, lg => {
-      lg.drawImage(WarMap.base('theater', sh.front), 0, 0);
+    const view = sh.view || 'theater';
+    g.drawImage(this.layer('card|' + view + '|' + sh.front, lg => {
+      lg.drawImage(WarMap.base(view, sh.front), 0, 0);
       lg.fillStyle = 'rgba(14,15,13,0.86)'; lg.fillRect(0, 0, SCENE_W, SCENE_H);
     }), 0, 0);
     const n = Math.floor(c.t * 16);
@@ -1805,7 +2337,7 @@ const Scene = {
     const S = SETTINGS[sh.set], key = sh.set + '|' + (sh.front || '');
     g.drawImage(this.layer(key + '|back', lg => S.back(lg, sh.front)), 0, 0);
     // the set's own motion is part of the background: behind the speaker
-    if (S.anim) S.anim(g, c.t);
+    if (S.anim) S.anim(g, c.t, sh);
     // talking frames while the line types out, and a blink now and then
     const talking = c.typing && c.who === sh.who && Math.floor(c.t * 9) % 2 === 0;
     const blink = (c.t % 3.7) > 3.55;

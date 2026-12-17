@@ -1,7 +1,8 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // War map: the Merrow-Kessel theater, drawn from data in the game's palette.
-// World units run 200 x 120, north up. A view picks a window and a scale
+// World units run 200 x 120, north up; from Act IV the Nordmark adds the
+// fjord country north of y = 0, up to y = -64. A view picks a window and a scale
 // (pixels per unit) for the 400 x 240 scene canvas. The base picture (relief,
 // water, roads, rail, the Kessel line, who holds what, labels) is painted
 // once per view and front, then scenes draw animated arrows, routes and
@@ -12,20 +13,32 @@ const SCENE_W = 400, SCENE_H = 240;
 
 const THEATER = {
   land: [
-    [31, 0], [200, 0], [200, 93],
+    [200, 93],
     [193, 94], [186, 96], [179, 97], [173, 100], [168, 103], [162, 104], [157, 102], [152, 99], [146, 97], [140, 98],
     [133, 97], [126, 98], [118, 96], [111, 97], [104, 96], [98, 97], [92, 98], [89, 99.5], [87, 98], [83, 96.5],
     [78, 97], [73, 99],
     [70, 103], [67, 107], [64, 111], [61, 112], [58, 109], [56, 104], [54, 99], [51, 95], [47, 91],
     [43, 86], [40, 80], [37, 74], [34, 68], [31, 62], [29, 56], [28, 50], [29, 44], [26, 38], [27, 32], [24, 26],
     [26, 20], [23, 14], [25, 8], [28, 4],
+    // the Nordmark: up the west coast, into Skarnfjord and out again
+    [27, -2], [29, -8], [27, -14], [29, -19], [31, -23.2],
+    [40, -23.8], [48, -24.2], [55, -24.6], [59, -25.1], [63, -24.6], [69, -23.9], [74, -23.4], [77.5, -23.6], [78.6, -24.6],
+    [77.5, -25.6], [73, -26], [67, -26.4], [62, -26.4], [59, -25.8], [55, -26.6], [48, -27.6], [40, -28.6], [32, -29.6],
+    // the northern coast, and the Tann peninsula
+    [30, -34], [33, -39], [38, -43], [45, -46], [54, -48], [64, -49], [76, -50], [88, -50.5], [100, -50], [107, -51],
+    [111, -54], [113, -58], [116, -60], [119, -58.5], [120, -54], [123, -51], [134, -50.5], [146, -51.5], [160, -52.5],
+    [176, -52], [190, -53], [200, -53],
   ],
   islands: [
     [[41, 103], [45, 101], [48, 104], [47, 108], [43, 110], [40, 107]],
     [[33, 108], [36, 107], [38, 110], [35, 113], [32, 111]],
     [[48, 113], [50, 112], [51.5, 114], [49, 115.5]],
   ],
-  lakes: [[[112, 26], [117, 23], [123, 24], [126, 28], [122, 31], [118, 34], [114, 33], [111, 30]]],
+  lakes: [
+    [[112, 26], [117, 23], [123, 24], [126, 28], [122, 31], [118, 34], [114, 33], [111, 30]],
+    // Lake Vessa, frozen
+    [[112, -16], [118, -14.5], [126, -15], [133, -18], [134, -24], [130, -29], [122, -30], [115, -27], [111, -22]],
+  ],
   rivers: [
     [[117, 35], [115, 40], [112, 45], [108, 50], [105, 56], [101, 62], [97, 68], [94, 74], [92, 80], [90, 86], [89, 92], [88.5, 98]],
     [[60, 8], [55, 16], [50, 22], [44, 26], [36, 30], [27, 33]],
@@ -42,16 +55,24 @@ const THEATER = {
     [[64, 95], [52, 86], [44, 76], [40, 66], [38, 56], [38, 48]],
     [[56, 22], [70, 26], [84, 28], [98, 29]],
     [[98, 29], [108, 20], [126, 12], [150, 9], [174, 13]],
+    // the Nordmark: to the Grauwald, along the front, north to Ulmen and Tann
+    [[174, 13], [168, 4], [164, -4], [162, -12]],
+    [[162, -12], [150, -16], [138, -13], [124, -11], [110, -14], [96, -18], [86, -20], [79, -23]],
+    [[79, -23], [88, -29], [98, -36], [106, -44], [112, -51], [115, -56]],
+    [[98, -36], [120, -38], [150, -40]],
   ],
   rail: [
     [[174, 13], [158, 15], [142, 15], [128, 17], [108, 22], [98, 29], [92, 36], [88, 44]],
     [[157, 93], [166, 84], [176, 74], [190, 66], [200, 62]],
     // the Ashfield spur, from the tunnel at Kessel Deep down to the line
     [[66, 12], [62, 16], [58.5, 21], [58, 28], [60.5, 35], [64, 42]],
+    // Vossberg north to Nordheim
+    [[174, 13], [170, 0], [165, -12], [158, -26], [150, -40]],
   ],
   kessel: [[28, 47], [40, 46], [52, 45], [64, 44], [76, 46], [88, 44], [100, 42], [110, 43], [122, 44], [134, 41], [146, 40], [158, 42], [170, 41], [184, 38], [200, 37]],
   // elevation bumps: cx, cy, rx, ry, height
-  hills: [[66, 11, 14, 7, 0.42], [110, 26, 52, 17, 0.55], [152, 20, 30, 14, 0.45], [70, 30, 24, 12, 0.32], [186, 14, 18, 12, 0.35], [178, 72, 20, 14, 0.22], [120, 66, 16, 9, 0.12]],
+  hills: [[66, 11, 14, 7, 0.42], [110, 26, 52, 17, 0.55], [152, 20, 30, 14, 0.45], [70, 30, 24, 12, 0.32], [186, 14, 18, 12, 0.35], [178, 72, 20, 14, 0.22], [120, 66, 16, 9, 0.12],
+    [150, -32, 40, 16, 0.55], [100, -40, 24, 10, 0.4], [168, -10, 16, 8, 0.45], [60, -36, 22, 10, 0.4], [90, -12, 18, 8, 0.3]],
   places: {
     harrow:    { x: 156, y: 92, name: 'Harrow Field', kind: 'airbase', lab: [5, -10, 'left'] },
     merrow:    { x: 62, y: 106, name: 'Cape Merrow', kind: 'cape', lab: [8, 9, 'left'] },
@@ -80,38 +101,77 @@ const THEATER = {
     ammer:     { x: 135.5, y: 6.5, name: 'Ammer woods', kind: 'area', lab: [-4, -4, 'right'], min: 3, opt: true },
     undercroft:{ x: 164, y: 5, name: 'Undercroft', kind: 'tunnel', lab: [0, 5, 'center'], min: 3, opt: true },
     hohen:     { x: 171.5, y: 8, name: 'Hohenbrücke', kind: 'bridge', lab: [6, -4, 'left'], min: 3, opt: true },
+    // Act IV, the Nordmark
+    archive:   { x: 162, y: -12, name: 'Black Archive', kind: 'tunnel', lab: [-6, -4, 'right'] },
+    vessa:     { x: 122.5, y: -22.5, name: 'Lake Vessa', kind: 'area', lab: [0, -4, 'center'] },
+    nordheim:  { x: 150, y: -40, name: 'Nordheim', kind: 'town', lab: [5, -4, 'left'] },
+    skarnvik:  { x: 77, y: -24.4, name: 'Skarnvik', kind: 'town', lab: [5, -9, 'left'], min: 2.5 },
+    skarn:     { x: 81, y: -21, name: 'Skarn line', kind: 'gun', lab: [5, -2, 'left'], min: 2.5 },
+    narrows:   { x: 59.5, y: -25.4, name: 'The narrows', kind: 'light', lab: [0, 6, 'center'], min: 3.5 },
+    northlight:{ x: 41, y: -42, name: 'Northlight chain', kind: 'radar', lab: [6, -4, 'left'], min: 2.5 },
+    ulmen:     { x: 98, y: -36, name: 'Ulmen', kind: 'works', lab: [6, -4, 'left'] },
+    tann:      { x: 116, y: -57, name: 'Tann', kind: 'works', lab: [7, -4, 'left'] },
   },
   // big lettering: x, y (world), text, colour, minimum scale, maximum scale
   regions: [
-    [120, 4, 'THE DIRECTORATE', '#c75b26', 0, 2],
+    [120, 4, 'THE DIRECTORATE', '#c75b26', 0, 2, 'south'],
     [176, 79, 'THE REPUBLIC', '#b9b3a0', 0, 2],
     [150, 24, 'KESSEL HIGHLANDS', '#977650', 0, 5],
     [118, 108, 'GULF OF HARROW', '#5f7c79', 0, 9],
     [70, 113.6, 'SALTLINE CHANNEL', '#5f7c79', 4, 9],
     [40, 99, 'SALT ISLES', '#4a6769', 4, 9],
+    [66, -40, 'THE NORDMARK', '#c75b26', 0, 4],
+    [72, -58, 'NORTHERN SEA', '#5f7c79', 0, 5],
+    [42, -32, 'SKARNFJORD', '#5f7c79', 3.5, 9],
   ],
 };
 
 // Ground the Directorate holds, per stage of the war. Each zone is a list of
 // polygons; the north side stops at the Kessel line.
-const DIR_NORTH = [[0, 0], [200, 0], ...THEATER.kessel.slice().reverse(), [0, 47]];
+const DIR_NORTH = [[0, -64], [200, -64], ...THEATER.kessel.slice().reverse(), [0, 47]];
+// Act IV: the north (the Nordmark line, from the head of Skarnfjord past Lake
+// Vessa) and the western group's ground along the coast
+const NORTH_WEST_END = [[82, -18], [70, -17], [60, -16], [52, -16], [0, -16]];
+const NORTH_A = [[0, -64], [200, -64], [200, -2], [190, -3], [180, 1], [170, -1], [160, -3], [150, -4], [140, -8], [134, -12],
+  [126, -12.5], [114, -12.5], [104, -14], [92, -16], ...NORTH_WEST_END];
+const NORTH_B = [[0, -64], [200, -64], [200, -8], [190, -10], [178, -12], [170, -18], [160, -19], [148, -16], [134, -14.5],
+  [126, -14], [114, -14], [104, -15], [92, -16], ...NORTH_WEST_END];
+const NORTH_C = [[0, -64], [200, -64], [200, -8], [190, -10], [178, -12], [170, -18], [160, -19], [148, -17], [140, -22],
+  [137, -30], [127, -34.5], [115, -33.5], [108, -26], [104, -17], [92, -16], ...NORTH_WEST_END];
+const NORTH_D = [[0, -64], [200, -64], [200, -8], [190, -11], [178, -15], [168, -22], [156, -26], [146, -27], [138, -33],
+  [126, -38.5], [112, -38.5], [104, -32], [94, -31], [86, -30], [80, -28], [74, -27.5], [62, -27.6], [52, -28.6], [40, -30], [0, -30]];
+const WEST_A = [[0, -16.5], [52, -16.5], [52, -8], [47, 0], [45, 10], [47, 20], [45, 30], [38, 36], [0, 38]];
+const WEST_B = [[0, -16.5], [52, -16.5], [52, -8], [47, 0], [45, 10], [47, 20], [45, 30], [48, 40], [54, 50], [64, 56], [74, 58],
+  [80, 63], [78, 70], [70, 73], [58, 72], [46, 68], [38, 62], [0, 62]];
+const WEST_C = [[0, -16.5], [52, -16.5], [52, -8], [47, 0], [45, 10], [47, 20], [45, 30], [47, 40], [56, 44.5], [66, 44.5], [76, 46.5],
+  [88, 44.5], [96, 43], [98, 48], [90, 56], [82, 60], [80, 66], [78, 70], [70, 73], [58, 72], [46, 68], [38, 62], [0, 62]];
 const FRONTS = {
   stalemate: [DIR_NORTH],
   invasion: [DIR_NORTH, [[36, 60], [52, 57], [70, 58], [82, 63], [88, 72], [88, 82], [85, 90], [76, 94], [70, 99], [68, 112], [52, 112], [44, 92], [34, 74]]],
   // after Greywater: the beachhead squeezed back onto the cape
   pocket: [DIR_NORTH, [[42, 88], [50, 86], [58, 88], [66, 92], [72, 97], [70, 103], [67, 107], [64, 111], [61, 112], [52, 112], [46, 100]]],
   kessel: [DIR_NORTH],
-  vossberg: [[[0, 0], [200, 0], [200, 30], [180, 30], [160, 24], [140, 24], [124, 20], [100, 18], [80, 22], [60, 30], [40, 34], [0, 34]]],
+  vossberg: [[[0, -64], [200, -64], [200, 30], [180, 30], [160, 24], [140, 24], [124, 20], [100, 18], [80, 22], [60, 30], [40, 34], [0, 34]]],
   // Iron Tide: their last offensive bulging south across the Orlen plain for Halden
-  irontide: [[[0, 0], [200, 0], [200, 30], [180, 30], [160, 24], [140, 24], [128, 23], [121, 22.5], [114, 24], [110, 29.5], [106, 28.5], [103, 22], [100, 18], [80, 22], [60, 30], [40, 34], [0, 34]]],
+  irontide: [[[0, -64], [200, -64], [200, 30], [180, 30], [160, 24], [140, 24], [128, 23], [121, 22.5], [114, 24], [110, 29.5], [106, 28.5], [103, 22], [100, 18], [80, 22], [60, 30], [40, 34], [0, 34]]],
   // Vossberg Falls: the city cut off in a pocket, the 3rd Airborne on the bridge north of it
   ring: [
-    [[0, 0], [200, 0], [200, 4], [184, 3.5], [168, 2], [150, 2], [130, 4], [110, 9], [96, 12], [80, 18], [60, 26], [40, 32], [0, 32]],
+    [[0, -64], [200, -64], [200, 4], [184, 3.5], [168, 2], [150, 2], [130, 4], [110, 9], [96, 12], [80, 18], [60, 26], [40, 32], [0, 32]],
     [[168.5, 10.5], [171.5, 9.2], [176, 9.2], [179, 11], [179.5, 14.5], [177, 17.5], [172, 18], [168.5, 15.5]],
   ],
+  // Act IV. The Directorate holds the Nordmark behind its line from the head of
+  // Skarnfjord to Lake Vessa and on east; the western group holds the coast
+  // west of Ashfield, and in the middle of the act strikes south for Greywater
+  // and then north-east for the Kessel yard.
+  north0: [NORTH_A, WEST_A],
+  north1: [NORTH_B, WEST_B],    // the Archive taken; Greywater fallen
+  north2: [NORTH_C, WEST_B],    // the 2nd Armored across Lake Vessa
+  north3: [NORTH_C, WEST_C],    // the western group on the old Kessel line
+  north4: [NORTH_D, WEST_C],    // the Skarn line broken; the road to Ulmen open
 };
 // fronts after the Kessel line broke: no trench line drawn
-const LATE_FRONTS = ['vossberg', 'irontide', 'ring'];
+const LATE_FRONTS = ['vossberg', 'irontide', 'ring', 'north0', 'north1', 'north2', 'north3', 'north4'];
+const NORTH_FRONTS = ['north0', 'north1', 'north2', 'north3', 'north4'];
 
 const MAP_VIEWS = {
   theater: { x: 0, y: 0, s: 2 },
@@ -121,6 +181,11 @@ const MAP_VIEWS = {
   highlands: { x: 133, y: 0, s: 6 },
   city: { x: 154, y: 0, s: 10 },
   ashfield: { x: 26, y: 0, s: 4 },
+  // Act IV
+  north: { x: 0, y: -62, s: 2 },
+  grauwald: { x: 100, y: -36, s: 4 },
+  nordmark: { x: 48, y: -62, s: 3.5 },
+  fjord: { x: 26, y: -50, s: 5 },
 };
 
 const WarMap = (() => {
@@ -250,9 +315,17 @@ const WarMap = (() => {
             const f = h2(cx, cy);
             if (f < 0.3) { r += 18; gg += 14; b += 4; } else if (f < 0.5) { r += 10; gg -= 4; b -= 6; } else if (f > 0.85) { r -= 8; gg -= 8; b -= 6; }
           }
-          // woods
+          // the Nordmark lies under snow, deeper and whiter the further north
+          if (wy < 0) {
+            const t = Math.min(0.92, clamp(-wy / 12, 0, 1) * (0.62 + clamp(h, 0, 1) * 0.4));
+            r = lerp(r, 192, t); gg = lerp(gg, 196, t); b = lerp(b, 190, t);
+          }
+          // woods (dark pine on the snow up north)
           const wood = fbm(wx * 0.18 + 40, wy * 0.18);
-          if (wood > 0.62 && h < 0.55) { r = r * 0.62; gg = gg * 0.72; b = b * 0.6; }
+          if (wood > (wy < 0 ? 0.67 : 0.62) && h < 0.55) {
+            if (wy < 0) { r = lerp(r, 52, 0.5); gg = lerp(gg, 66, 0.5); b = lerp(b, 56, 0.5); }
+            else { r = r * 0.62; gg = gg * 0.72; b = b * 0.6; }
+          }
           // the cinder flats: grey, burnt ground
           const cf = Math.hypot(wx - 80, (wy - 77) * 1.3);
           if (cf < 6) { const t = 1 - cf / 6; r = lerp(r, 92, t * 0.8); gg = lerp(gg, 93, t * 0.8); b = lerp(b, 85, t * 0.8); }
@@ -263,7 +336,12 @@ const WarMap = (() => {
           if (zone[i] && (x + y) % 4 === 0) { r = 126; gg = 47; b = 27; }
         } else {
           const dd = dist[i] / s;
-          if (lake[i]) { r = 44; gg = 68; b = 76; }
+          if (lake[i] && wy < 0) {
+            // frozen: pale ice with dark cracks
+            r = 132; gg = 152; b = 156;
+            const k = vnoise(wx * 1.3, wy * 1.3);
+            if (Math.abs(k - 0.5) < 0.03) { r = 88; gg = 108; b = 116; } else if (h2(x >> 1, y >> 1) < 0.08) { r += 16; gg += 16; b += 14; }
+          } else if (lake[i]) { r = 44; gg = 68; b = 76; }
           else if (dd <= 0.6) { r = 95; gg = 124; b = 121; }
           else if (dd < 3) { r = 56; gg = 84; b = 90; }
           else if (dd < 7) { r = 44; gg = 68; b = 76; }
@@ -352,8 +430,8 @@ const WarMap = (() => {
       if (lx < 2 || lx + w > SCENE_W - 2 || y + p.lab[1] < 2 || y + p.lab[1] > SCENE_H - 10) continue;
       Font.draw(g, text, x + p.lab[0], y + p.lab[1], col, { align: p.lab[2] });
     }
-    for (const [wx, wy, text, col, min, max] of THEATER.regions) {
-      if (s < min || s > max) continue;
+    for (const [wx, wy, text, col, min, max, only] of THEATER.regions) {
+      if (s < min || s > max || (only === 'south' && NORTH_FRONTS.includes(front))) continue;
       const [x, y] = P(view, wx, wy);
       if (x < -80 || y < -10 || x > SCENE_W + 80 || y > SCENE_H) continue;
       Font.draw(g, text, x, y, col, { align: 'center' });
@@ -412,6 +490,14 @@ const WarMap = (() => {
       case 'gun':
         box(x - 3, y - 1, 6, 4, col);
         g.fillStyle = ink; g.fillRect(x - 1, y - 6, 3, 6); g.fillStyle = col; g.fillRect(x, y - 5, 1, 5);
+        break;
+      case 'radar':
+        box(x - 1, y - 1, 3, 4, col);
+        g.fillStyle = ink; g.fillRect(x - 4, y - 5, 9, 3); g.fillStyle = col; g.fillRect(x - 3, y - 4, 7, 1);
+        break;
+      case 'light':
+        box(x - 1, y - 3, 3, 6, col);
+        g.fillStyle = '#efb055'; g.fillRect(x, y - 2, 1, 1);
         break;
       case 'works':
         box(x - 4, y - 2, 9, 4, col);

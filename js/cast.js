@@ -18,7 +18,7 @@ const CAST = {
   sefa:    { name: 'Lt. Sefa Dunmore', role: '3rd Airborne', color: '#c79a2e', bg: ['#38545a', '#1b1d1a'], voice: 440 },
   marrick: { name: 'Capt. Joss Marrick', role: '9th Field Engineers', color: '#d79a5a', bg: ['#5c4330', '#1b1d1a'], voice: 200 },
   dustoff: { name: 'WO Ansel Pike', role: 'Pilot · Dustoff One, 4th Air Rescue', color: '#d3cbb4', bg: ['#2c444c', '#131c22'], voice: 360 },
-  sand:    { name: 'Dr. Mirela Sand', role: 'Directorate weapons engineer', color: '#b9a8d0', bg: ['#3a3446', '#0e0f0d'], voice: 470 },
+  sand:    { name: 'Dr. Mirela Sand', role: 'Aurora engineer · defector', color: '#b9a8d0', bg: ['#3a3446', '#0e0f0d'], voice: 470 },
   brask:   { name: 'Cdr. Teo Brask', role: 'Skarnfjord task force · RNS Halvard', color: '#8fb8c9', bg: ['#2c3a4c', '#0e0f0d'], voice: 230 },
 };
 
