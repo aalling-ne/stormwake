@@ -1211,13 +1211,16 @@ function drawBoss(ctx, b) {
 
 // Weapons are fixed by the hangar loadout. Drops: repairs, credits, and ammo
 // crates (from supply transports) that refill a quarter of a rack, rounded up.
+// A payroll crate (from a gold-striped transport or hauler) is a big credit drop.
 const PICKUPS = {
   repair: { color: '#8fbf5c', glow: 'glowB', label: '+' },
   credits: { color: '#e3c24e', glow: 'glowY', label: '¢' },
+  payroll: { color: '#e3c24e', glow: 'glowY', label: '¢', spr: 'pk_credits' },
   ammoMain: { color: '#8fb8c9', glow: 'glowC', label: 'M' },
   ammoSpecial: { color: '#e08236', glow: 'glowO', label: 'B' },
 };
 const AMMO_REFILL = 0.25;
+const PAYROLL = 500;
 
 function spawnPickup(kind, x, y) {
   if (!PICKUPS[kind]) kind = 'credits';
@@ -1265,6 +1268,9 @@ function collectPickup(k) {
       scorePop(p.x, p.y - 40, 'RACK FULL +50 ¢', '#e3c24e');
     }
     callout('ammo');
+  } else if (k.kind === 'payroll') {
+    Game.stats.credits += PAYROLL;
+    scorePop(p.x, p.y - 40, `PAYROLL +${PAYROLL} ¢`, '#e3c24e');
   } else {
     Game.stats.credits += 100;
     scorePop(p.x, p.y - 40, '+100 ¢', '#e3c24e');
@@ -1280,7 +1286,7 @@ function drawPickups(ctx) {
     ctx.drawImage(SPR[d.glow].img, k.x - 22, k.y + bob - 22, 44, 44);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    drawSpr(ctx, SPR['pk_' + k.kind], k.x, k.y + bob, k.t * 1.5);
+    drawSpr(ctx, SPR[d.spr || 'pk_' + k.kind], k.x, k.y + bob, k.t * 1.5);
     ctx.setTransform(1, 0, 0, 1, Render.ox, Render.oy);
     Font.draw(ctx, d.label, Math.round(k.x * PX) + 0.5, Math.round((k.y + bob) * PX) - 4, d.color, { align: 'center' });
     ctx.setTransform(PX, 0, 0, PX, Render.ox, Render.oy);

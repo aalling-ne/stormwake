@@ -496,7 +496,7 @@ Object.assign(GROUND_TYPES, {
   span: { spr: 'span', hp: 110, rect: [20, 34], score: 800, credits: 140, size: 40, sh: 0, onKill: spanDown },
   // cargo planes parked at Rook: their load spills when they burn
   parkedM: { spr: 'haulerM', hp: 60, rect: [36, 46], score: 700, credits: 110, size: 50, sh: 6, wreck: 44, cargo: 'ammoMain', onKill: dropCargo },
-  parkedC: { spr: 'haulerC', hp: 60, rect: [36, 46], score: 700, credits: 110, size: 50, sh: 6, wreck: 44, cargo: 'credits', onKill: dropCargo },
+  parkedC: { spr: 'haulerC', hp: 60, rect: [36, 46], score: 700, credits: 110, size: 50, sh: 6, wreck: 44, cargo: 'payroll', onKill: dropCargo },
   parkedS: { spr: 'haulerS', hp: 60, rect: [36, 46], score: 700, credits: 110, size: 50, sh: 6, wreck: 44, cargo: 'ammoSpecial', onKill: dropCargo },
   // the Bastion and what's mounted on it
   bastion: { spr: 'bastion', hp: 520, rect: [44, 40], score: 10000, credits: 1600, size: 90, sh: 0, update: updateBastion, onKill: bastionDown },

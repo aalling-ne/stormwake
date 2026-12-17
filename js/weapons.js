@@ -254,7 +254,7 @@ function weaponStats(slot, w) {
       ['Heat', net / 16, net <= 0.2 ? 'Never overheats' : `Overheats after ${Math.round(100 / net)}s of nonstop fire`],
       w.spin ? ['Spin-up', 1 - w.spin, `${w.spin}s to full speed`]
         : w.homing ? ['Guidance', w.seekTurn / 3.6, w.seekTurn > 3 ? 'Rounds curve hard onto targets' : 'Rounds curve onto targets, wide turns']
-        : w.trk ? ['Tracking', w.slew / 6, `Swings up to ${Math.round(w.track / DEG)}° either side${w.slew > 4 ? ', fast' : ''}; instant hit`]
+        : w.trk ? ['Tracking', w.slew / 6, `Swings up to ${Math.round(w.track / DEG)}° either side; instant hit${w.snap ? '; reloads on a kill' : ''}`]
         : ['Shell speed', w.beam || w.rail ? 1 : w.speed / 1000, w.rail ? 'Instant, goes through targets' : w.beam ? 'Instant' : w.speed >= 900 ? 'Fast' : 'Slower'],
     ];
   }
@@ -342,7 +342,7 @@ function weaponStats(slot, w) {
 function armPlayer(p, l) {
   p.loadout = l;
   p.gun = weaponDef('gun', l.gun, l);
-  p.heat = 0; p.overheat = false; p.coolT = 9; p.gunAng = 0; p.autoTarget = null; p.autoMem = null; p.steamT = 0; p.spin = 0;
+  p.heat = 0; p.overheat = false; p.coolT = 9; p.gunAng = 0; p.gunWant = 0; p.snap = 0; p.autoTarget = null; p.autoMem = null; p.steamT = 0; p.spin = 0;
   const m = weaponDef('main', l.main, l), s = weaponDef('special', l.special, l);
   p.main = { def: m, ammo: m.ammo, cd: 0, side: 1, clicked: false, rc: 0, drones: null, locks: [], paintT: 0, held: 0 };
   p.special = { def: s, ammo: s.ammo, cd: 0, side: 1 };
@@ -368,6 +368,18 @@ function updateWeapons(p, dt) {
     const want = Input.firing() && !p.overheat;
     p.spin = clamp(p.spin + (want ? dt / g.spin : -dt / 0.7), 0, 1);
     rate = 1 / lerp(1 / g.rate0, 1 / g.rate, p.spin);
+  }
+  // the railgun's auto-loader: a kill chambers a slug off the spent charge
+  // for 1.5s. With the trigger held it goes the moment the turret settles on
+  // a new target (never sooner than 0.08s after the last slug), ahead of a
+  // normal slug due the same frame, and adds no heat.
+  if (p.snap > 0) {
+    const t = p.autoTarget, r = t && t.ref;
+    p.snap -= dt;
+    if (p.overheat || !g.snap) p.snap = 0;
+    else if (Input.firing() && r && !r.dead && r.sinking === undefined && Math.abs(p.gunAng - p.gunWant) < 0.035 && p.fireCD < rate - 0.08) {
+      p.snap = 0; fireGun(p, true); p.fireCD = rate;
+    }
   }
   if (Input.firing() && !p.overheat) {
     if (p.fireCD <= 0) { fireGun(p); p.fireCD = Math.max(0, p.fireCD + rate); }
@@ -527,7 +539,8 @@ function killEnemyMissile(m, pay = true) {
 
 // ============================== GUNS =======================================
 
-function fireGun(p) {
+// (free: the railgun's auto-loaded slug, which adds no heat)
+function fireGun(p, free = false) {
   const g = p.gun, G = Game;
   if (g.beam) firePulse(p, g);
   else if (g.rail) fireRail(p, g);
@@ -547,7 +560,9 @@ function fireGun(p) {
     if (g.shell) Sfx.heavy(); else Sfx.gun();
   }
   p.muzzle = g.shell || g.rail || g.trk ? 0.07 : 0.04;
-  p.heat += g.heat; p.coolT = 0;
+  p.coolT = 0;
+  if (free) return;
+  p.heat += g.heat;
   if (p.heat >= 100) {
     p.heat = 100; p.overheat = true; p.steamT = 0;
     Sfx.overheat();
@@ -644,8 +659,8 @@ function aimAutoGun(p, dt) {
     const tt = Math.sqrt(bd) / g.speed;
     ba = clamp(headingOf(best.x + mem.vx * tt - mx, best.y + mem.vy * tt - my), -g.track, g.track);
   } else if (!best) p.autoMem = null;
-  p.autoTarget = best;
-  p.gunAng = turnToward(p.gunAng, best ? ba : 0, (g.slew || 6) * dt);
+  p.autoTarget = best; p.gunWant = best ? ba : 0;
+  p.gunAng = turnToward(p.gunAng, p.gunWant, (g.slew || 6) * dt);
 }
 
 // Smart-gun rounds: straight out of the barrel, then each one curves onto the
@@ -680,6 +695,7 @@ function fireTracker(p, g) {
     const hit = G.shotHit(x, y, g.dmg, targets, skip);
     if (!hit) continue;
     any = true; hitSpark(x, y, PC.blueHi); hitSpark(x, y, PC.hot);
+    if (g.snap && (hit.dead || hit.sinking !== undefined)) p.snap = 1.5;   // a kill: the auto-loader chambers the next
     if (n > 0 && !hit.armored) { n--; skip.add(hit); continue; }
     break;
   }

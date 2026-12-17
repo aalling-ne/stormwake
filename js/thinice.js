@@ -50,35 +50,63 @@ function generateThinIce(seed) {
 // ---------------------------------------------------------------------------
 const tiOnIce = o => Game.map.inLake(o.x, o.d);
 
-// a hole: dark water inside a broken rim, with slush and floating plates
-function decalIceHole(rx, ry = rx, seed = Math.random() * 1e9) {
-  return (g, x, y) => {
-    const R = makeRng(seed | 0), pts = [];
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * TAU, k = R.range(0.82, 1.12);
-      pts.push([x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k]);
+// A hole: dark water inside a broken rim, with slush round it and plates of
+// ice floating in it. Its shape is kept (offsets from its centre), and all
+// the holes are drawn together each frame, layer by layer, so where two
+// overlap they open into one stretch of water instead of rims over water.
+function tiMakeHole(x, d, rx, ry, seed = Math.random() * 1e9) {
+  const R = makeRng(seed | 0), pts = [], plates = [], cracks = [];
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * TAU, k = R.range(0.82, 1.12);
+    pts.push([Math.cos(a) * rx * k, Math.sin(a) * ry * k]);
+  }
+  for (let i = 0; i < Math.max(2, (rx * ry) / 260); i++) {
+    const a = R() * TAU, u = R.range(0.1, 0.7), s = R.range(3, 7);
+    plates.push({ x: Math.cos(a) * rx * u, y: Math.sin(a) * ry * u, s, c: R() < 0.5 ? '#9fb4b9' : '#c9d3d2' });
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = R() * TAU, L = [];
+    let cx = Math.cos(a) * rx * 1.05, cy = Math.sin(a) * ry * 1.05, h = a;
+    L.push([cx, cy]);
+    for (let s = 0; s < 3; s++) { h += R.range(-0.5, 0.5); cx += Math.cos(h) * R.range(6, 14); cy += Math.sin(h) * R.range(6, 14); L.push([cx, cy]); }
+    cracks.push(L);
+  }
+  return { x, d, rx, ry, pts, plates, cracks };
+}
+
+function drawTiHoles(ctx, G) {
+  const I = G.tiIce;
+  if (!I || !I.holes.length) return;
+  const vis = [];
+  for (const h of I.holes) { const y = groundY(h.d); if (y > -h.ry * 1.3 - 50 && y < H + h.ry * 1.3 + 50) vis.push([h, y]); }
+  if (!vis.length) return;
+  // cracks out across the ice (water drawn later covers any that run into a hole)
+  ctx.strokeStyle = 'rgba(40,62,72,0.6)'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (const [h, y] of vis) for (const L of h.cracks) L.forEach(([px, py], i) => (i ? ctx.lineTo(h.x + px, y + py) : ctx.moveTo(h.x + px, y + py)));
+  ctx.stroke();
+  // each layer is one path of every hole, filled once: overlaps merge
+  const layer = (grow, fill) => {
+    ctx.beginPath();
+    for (const [h, y] of vis) {
+      h.pts.forEach(([px, py], i) => (i ? ctx.lineTo(h.x + px * grow, y + py * grow) : ctx.moveTo(h.x + px * grow, y + py * grow)));
+      ctx.closePath();
     }
-    const path = grow => { g.beginPath(); pts.forEach(([px, py], i) => { const qx = x + (px - x) * grow, qy = y + (py - y) * grow; if (i) g.lineTo(qx, qy); else g.moveTo(qx, qy); }); g.closePath(); };
-    path(1.18); g.fillStyle = 'rgba(214,222,220,0.55)'; g.fill();   // churned snow round it
-    path(1.0); g.fillStyle = '#5c7680'; g.fill();                   // the broken edge
-    path(0.9); g.fillStyle = '#14222a'; g.fill();                   // open water
-    g.fillStyle = 'rgba(46,72,84,0.7)'; path(0.6); g.fill();
-    // plates of ice floating in it
-    for (let i = 0; i < Math.max(2, (rx * ry) / 260); i++) {
-      const a = R() * TAU, u = R.range(0.1, 0.7), px = x + Math.cos(a) * rx * u, py = y + Math.sin(a) * ry * u, s = R.range(3, 7);
-      g.fillStyle = R() < 0.5 ? '#9fb4b9' : '#c9d3d2';
-      g.beginPath(); g.moveTo(px - s, py - s * 0.4); g.lineTo(px + s * 0.6, py - s * 0.7); g.lineTo(px + s, py + s * 0.5); g.lineTo(px - s * 0.4, py + s * 0.6); g.closePath(); g.fill();
-    }
-    // cracks running out across the ice
-    g.strokeStyle = 'rgba(40,62,72,0.6)'; g.lineWidth = 1.2;
-    for (let i = 0; i < 6; i++) {
-      const a = R() * TAU;
-      let cx = x + Math.cos(a) * rx * 1.05, cy = y + Math.sin(a) * ry * 1.05, h = a;
-      g.beginPath(); g.moveTo(cx, cy);
-      for (let s = 0; s < 3; s++) { h += R.range(-0.5, 0.5); cx += Math.cos(h) * R.range(6, 14); cy += Math.sin(h) * R.range(6, 14); g.lineTo(cx, cy); }
-      g.stroke();
-    }
+    ctx.fillStyle = fill; ctx.fill();
   };
+  layer(1.18, 'rgba(214,222,220,0.55)');   // churned snow round it
+  layer(1.0, '#5c7680');                    // the broken edge
+  layer(0.9, '#14222a');                    // open water
+  layer(0.6, 'rgba(46,72,84,0.7)');
+  for (const [h, y] of vis) {
+    for (const q of h.plates) {
+      const px = h.x + q.x, py = y + q.y, s = q.s;
+      ctx.fillStyle = q.c;
+      ctx.beginPath(); ctx.moveTo(px - s, py - s * 0.4); ctx.lineTo(px + s * 0.6, py - s * 0.7); ctx.lineTo(px + s, py + s * 0.5); ctx.lineTo(px - s * 0.4, py + s * 0.6); ctx.closePath(); ctx.fill();
+    }
+  }
+  // the Narwhal's oil, on the water where it went down
+  if (I.slick) decalSlick(60)(ctx, I.slick.x, groundY(I.slick.d));
 }
 // cracks where a shell landed close
 function decalIceCrack(r, seed = Math.random() * 1e9) {
@@ -108,8 +136,7 @@ const tiOver = (o, h) => {
 function tiHole(x, d, rx, ry = rx, quiet = false) {
   const G = Game, I = G.tiIce;
   if (!I) return;
-  I.holes.push({ x, d, rx, ry });
-  Terrain.decal(x, d, Math.max(rx, ry) * 1.25 + 16, decalIceHole(rx, ry));
+  I.holes.push(tiMakeHole(x, d, rx, ry));
   const sy = groundY(d);
   if (!quiet) {
     for (let k = 0; k < Math.min(14, 4 + (rx * ry) / 300); k++) {
@@ -633,7 +660,7 @@ function narwhalDown(o) {
   });
   G.later(4.0, () => {
     o.dead = true;
-    Terrain.decal(o.x, o.d, 140, decalSlick(60));
+    G.tiIce.slick = { x: o.x, d: o.d };
     G.onBossKilled();
   });
   return false;
@@ -841,6 +868,7 @@ function thinIceBar(G) {
 }
 
 function thinIceDrawUnder(ctx, G) {
+  drawTiHoles(ctx, G);
   drawTiSinkers(ctx, G);
   drawNarwhal(ctx, G);
 }

@@ -283,7 +283,11 @@ travel time: there, instant-hit guns kill him 2.8–3.8× faster than the rotary
   and *Pre-spun* gain nothing sustained (1.00). The pulse laser's *Coolant loop* (−30% heat)
   is worth +43% sustained.
 - **Fast servos at 15°:** measured 1.35 against 1.34 without, so no difference. At the old 40°
-  arc the tracker measured 1.42.
+  arc the tracker measured 1.42. It was replaced by the **Auto-loader**: a kill chambers a
+  heat-free slug for 1.5 seconds, fired the moment the turret settles on the next target. Measured
+  against the base tracker, it gave about 140 free slugs a sortie, 10% more kills and bosses down
+  15–19% faster. Penetrator slugs, for comparison, gave 6% more kills and bosses 12% faster. A
+  loader whose slug cost heat measured no gain, because heat caps the railgun's output anyway.
 
 ### Weapon upgrades (built)
 
@@ -314,7 +318,7 @@ Built as in the tables below, except:
 | Rotary cannon (¢24,000) | Pre-spun: spin-up 1.0 s → 0.4 s, ¢9,600 | Linked belts: +20% rate of fire, ¢16,800 |
 | Rail cannon (¢50,000, Act V) | Capacitor bank: fires 25% faster, ¢15,000 | Overcharge: +35% damage, ¢26,000 |
 | Smart gun (¢23,000) | Sharper seekers: rounds turn a third tighter, 32° cone, ¢9,200 | Shaped charges: +25% damage, ¢13,800 |
-| Tracking railgun (¢36,000) | Fast servos: turret swings 70% faster, ¢12,600 | Penetrator slugs: each slug goes on into a second target, ¢21,600 |
+| Tracking railgun (¢36,000) | Auto-loader: after a kill, a free slug (no heat) the moment it settles on the next target, ¢12,600 (replaced Fast servos, which did nothing at 15°) | Penetrator slugs: each slug goes on into a second target, ¢21,600 |
 
 **Main weapons**
 
@@ -401,7 +405,7 @@ take nearly two campaigns' pay, which leaves room for a New Game+ later.
 - **Sources:** supply transports (drop a crate when shot down; some missions fly them as
   non-objective traffic), munitions carriers in road convoys, and parked haulers on airstrips.
   A blue **M** crate refills the main weapon, an orange **B** crate the special weapon, by a quarter
-  of the rack (rounded up). Gold-striped transports and parked haulers carry a credit crate instead.
+  of the rack (rounded up). Gold-striped transports and parked haulers carry a payroll crate (500 credits) instead.
 - **The ammo pass (Dec 2026, after playtesting):** ammo was too plentiful to need conserving, and
   Act I, with no crates at all, felt right. Crates went from a third to a quarter of the rack, most
   sources were cut (transports kept for pacing or objectives now carry pay; spare carriers became

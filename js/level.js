@@ -117,7 +117,7 @@ function runWave(w) {
       // armored supply hauler: slow, unarmed, drops its cargo when shot down
       // (blue stripes: missiles; orange: bombs; gold: their payroll)
       if (!bossCrateOk(w.drop)) break;
-      spawnAir('hauler', Paths.haul(w.x, 56, w.drift || 0), { drop: w.drop, tag: 'supply', spr: w.drop === 'ammoSpecial' ? 'haulerS' : w.drop === 'ammoMain' ? 'haulerM' : 'haulerC' });
+      spawnAir('hauler', Paths.haul(w.x, 56, w.drift || 0), { drop: w.drop === 'credits' ? 'payroll' : w.drop, tag: 'supply', spr: w.drop === 'ammoSpecial' ? 'haulerS' : w.drop === 'ammoMain' ? 'haulerM' : 'haulerC' });
       if (w.escorts) for (const s of [-1, 1]) at(1.6, () => spawnAir('dart', Paths.sine(clamp(w.x + s * 130, 80, 520), 40, 1.4, 130, s > 0 ? 0 : Math.PI)));
       break;
   }

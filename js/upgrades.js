@@ -40,7 +40,8 @@ const UPGRADES = [
   { id: 'pulse_cool', item: 'pulse', name: 'Coolant loop', tag: '30% less heat per pulse', price: 11900, mod: w => { w.heat *= 0.7; } },
   { id: 'rail_cap', item: 'rail', name: 'Capacitor bank', tag: 'Fires 25% faster for the same heat per second', price: 15000, mod: w => { w.rate *= 0.8; w.heat *= 0.8; } },
   { id: 'rail_over', item: 'rail', name: 'Overcharge', tag: '+35% damage per slug', price: 26000, mod: w => { w.dmg *= 1.35; } },
-  { id: 'tracker_servo', item: 'tracker', name: 'Fast servos', tag: 'Turret swings 70% faster', price: 12600, mod: w => { w.slew *= 1.7; } },
+  // (the id is from when this was Fast servos, kept so a pilot who bought that keeps this)
+  { id: 'tracker_servo', item: 'tracker', name: 'Auto-loader', tag: 'After a kill, a free slug the moment it settles on the next target (no heat)', price: 12600, mod: w => { w.snap = true; } },
   { id: 'tracker_pen', item: 'tracker', name: 'Penetrator slugs', tag: 'Each slug goes through its first target into the next', price: 21600, mod: w => { w.pierce = 1; } },
   // ---- main weapons
   { id: 'dumbfire_deep', item: 'dumbfire', name: 'Deep pods', tag: '24 missiles instead of 18', price: 1200, mod: w => { w.ammo += 6; } },
