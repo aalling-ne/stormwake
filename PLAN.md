@@ -208,12 +208,13 @@ game now. Every act from II on brings new stock.
 | --- | --- | --- | --- | --- | --- |
 | I | Double gun ¢1,500, heavy gun ¢3,500, auto-gun ¢6,500 | Scatter rockets ¢4,000, heatseekers ¢4,500 | Rocket pods ¢4,500, unguided bombs ¢5,500 | Flares ¢5,000, fire suppression ¢6,000 | ¢41,000 |
 | II | | Flak cannon ¢9,000, micro-missiles ¢12,000 | JDAM ¢10,000, MOAB ¢15,000 | | ¢46,000 |
-| III | Rotary cannon ¢24,000 | Volley missiles ¢25,000 | Napalm ¢22,000 | ECM pod ¢26,000 | ¢97,000 |
-| IV | Pulse laser ¢34,000, rail cannon ¢38,000 | Arc projector ¢42,000 | Hammerfall ¢40,000 | | ¢154,000 |
+| III | Smart gun ¢23,000, rotary cannon ¢24,000 | Volley missiles ¢25,000 | Napalm ¢22,000 | ECM pod ¢26,000 | ¢120,000 |
+| IV | Pulse laser ¢34,000, tracking railgun ¢36,000, rail cannon ¢38,000 | Arc projector ¢42,000 | Hammerfall ¢40,000 | | ¢190,000 |
 | V | | Hunter drones ¢60,000 | EMP burst ¢55,000 | Point-defence laser ¢45,000 | ¢160,000 |
 
 Act III items (built):
 
+- **Smart gun (gun):** guided rounds, 3.6 damage at 13 a second (about 47 a second). Each round leaves straight, then curves onto the nearest target inside a 24° cone ahead of it, turning at 2.5 rad/s. Measured against the auto-gun (including the target's size): about 15° either side at 100 units against the auto-gun's 25°, level at about 200 units, and 22–23° from 300 units out against its 17°. Overheats in about 16 seconds.
 - **Rotary cannon (gun):** takes a second to spin up, then out-damages everything before the rail cannon; heats fast (about 10 seconds at full speed).
 - **Volley missiles (main):** hold to paint up to four aircraft, let go to fire a missile at each. 16 missiles, 72 damage.
 - **Napalm (special):** canisters that lay a strip of fire; ground units in it burn for 4 seconds.
@@ -222,6 +223,12 @@ Act III items (built):
 The **pulse laser** moved from Act I (¢9,000) to Act IV (¢34,000) and was rebuilt to match: it
 hits the first thing in line instantly for 4.6 damage, about 16 pulses a second (about 77 damage
 a second), and overheats in about 12 seconds. A pilot who bought it before keeps it.
+
+The **tracking railgun** (Act IV, ¢36,000) is built: 25 damage, 2.5 slugs a second, overheating
+in about 15 seconds. A turret under the nose swings onto the nearest target up to 40° either side
+at 3 rad/s, keeping the target it's already on, and a blue targeting laser shows where it points.
+Each slug hits the first thing on that line instantly and stops there, unlike the rail cannon,
+which goes through everything but only fires straight ahead.
 
 ### Weapon upgrades (built)
 
@@ -237,7 +244,7 @@ Built as in the tables below, except:
 - Scatter rockets' (formerly cluster missiles) second upgrade is *Fast ripple* (salvos 30% faster) instead of *Dense pack*.
 - Tight-turn fins also widen the heatseekers' lock cone by 20%.
 - HE warheads also make the blast 30% bigger on screen.
-- JDAM twin release fires 8 pairs (16 bombs) instead of 10 singles.
+- JDAM twin release fires 6 pairs (12 bombs) instead of 8 singles.
 - Volley missiles: *Wide scan* (paints up to 6 targets over a wider cone, ¢12,500) and *Deep rails* (22 missiles, ¢10,000).
 
 **Guns**
@@ -251,6 +258,8 @@ Built as in the tables below, except:
 | Pulse laser (¢34,000, Act IV) | Focusing lens: +25% damage, ¢13,600 | Coolant loop: 30% less heat, ¢11,900 |
 | Rotary cannon (¢24,000) | Pre-spun: spin-up 1.0 s → 0.4 s, ¢9,600 | Linked belts: +20% rate of fire, ¢16,800 |
 | Rail cannon (¢38,000) | Capacitor bank: fires 25% faster, ¢15,000 | Overcharge: +35% damage, ¢26,000 |
+| Smart gun (¢23,000) | Sharper seekers: rounds turn a third tighter, 32° cone, ¢9,200 | Shaped charges: +25% damage, ¢13,800 |
+| Tracking railgun (¢36,000) | Fast servos: turret swings 70% faster, ¢12,600 | Penetrator slugs: each slug goes on into a second target, ¢21,600 |
 
 **Main weapons**
 
@@ -269,7 +278,7 @@ Built as in the tables below, except:
 | Weapon (base) | Upgrade 1 | Upgrade 2 |
 | --- | --- | --- |
 | Bomblets (¢3,000) | Extra racks: 6 → 8 drops, ¢1,200 | Heavy bomblets: +30% damage and radius, ¢1,800 |
-| Rocket pods (¢4,500) | Ripple: 6 rockets a salvo instead of 4, ¢2,700 | Extra pods: 10 → 14 salvos, ¢1,800 |
+| Rocket pods (¢4,500) | Ripple: 6 rockets a salvo instead of 4, ¢2,700 | Extra pods: 6 → 8 salvos, ¢1,800 |
 | Unguided bombs (¢5,500) | Two more bombs (4 → 6), ¢2,750 | Delay fuse: +30% radius, ¢2,200 |
 | JDAM (¢10,000) | Bunker busters: +50% damage, ¢4,000 | Twin release: two per press, ¢7,000 |
 | MOAB (¢15,000) | Third MOAB, ¢10,500 | Shockwave: also wipes enemy shots in the blast, ¢6,000 |
@@ -322,15 +331,15 @@ in about ten missions, and then keeps paying.
 | --- | --- | --- | --- |
 | Act I | ~¢32k | ~¢100k | about a third |
 | Act II | ~¢150k | ~¢320k | under half |
-| Act III | ~¢310k | ~¢665k | just under half |
-| Act IV | ~¢520k | ~¢1.03M | about half |
-| Act V | ~¢780k | ~¢1.34M | about 60% |
+| Act III | ~¢310k | ~¢710k | under half |
+| Act IV | ~¢520k | ~¢1.15M | under half |
+| Act V | ~¢780k | ~¢1.46M | just over half |
 
-(Updated for the Act III items and the pulse laser's move to Act IV.)
+(Updated for the smart gun and the tracking railgun.)
 
 Nobody buys everything in one campaign. A player who settles on one or two favourites per rack
 can fully upgrade them and buy most of the airframe by the finale. Everything together would
-take about one and a half campaigns' pay, which leaves room for a New Game+ later.
+take nearly two campaigns' pay, which leaves room for a New Game+ later.
 
 ### Ammo in longer missions (built from Act II)
 
@@ -343,6 +352,28 @@ take about one and a half campaigns' pay, which leaves room for a New Game+ late
   Every mission after it is lean: about one crate of each kind per 2 minutes of flying (Lantern,
   Thunderhead and Tripwire 2; Long Guns and Highwater 4; Breakthrough, the long one, 8), plus
   whatever the boss fight's escort cycle brings. New missions should stay at or below that.
+- **Census (Dec 2026), before a planned trim; the player finds ammo too plentiful.** Crates the
+  mission offers before the boss (M main / S special; air = transports, ground = carriers and parked haulers), and the
+  boss fight's supply cycle. Act I has none at all.
+
+  | Mission | Before the boss | Boss fight |
+  | --- | --- | --- |
+  | Anvil | 2M 2S (air) | none |
+  | Switchback | 10M 7S (3M 2S air, 7M 5S ground) | M at ~48 s, S at ~87 s, then every 91 s; a carrier from every other gate sortie (~26 s) |
+  | Lantern | 1M 1S | M ~39 s, S ~72 s, cycle 77 s |
+  | Long Guns | 2M 3S (1M 2S air, 1M 1S ground) | M ~33 s, S ~65 s, cycle 72 s (paused in retreats); +1M, +1S in the two retreat surges |
+  | Highwater | 2M 2S (1M 1S air, 1M 1S ground) | M ~21 s, S ~60 s, cycle 91 s |
+  | Thunderhead | 1M 1S | M ~31 s, S ~67 s, cycle 84 s |
+  | Tripwire | 2M 1S | M ~33 s, S ~69 s, cycle 90 s |
+  | Breakthrough | 4M 4S (2M 2S air, 2M 2S ground) | M ~42 s, S ~74 s, cycle 88 s; +1M, +1S in the two retreat surges |
+  | Crucible | 1M 1S | none |
+  | Smokestack | 2M 1S | M ~28 s, S ~58 s, cycle 60 s |
+  | Eyrie | 2M 1S | one every 18 s, alternating M/S (first ~19 s) |
+  | Lockstep | 2M 3S | M ~18 s, S ~48 s, cycle 60 s |
+  | Iron Tide | 9M 9S (4M 4S air, 5M 5S ground) | M ~19 s, S ~46 s, cycle 54 s |
+  | Lifeline | 2M 2S (1M 1S air, 1M 1S ground) | crash-site hold: M ~40 s, S ~61 s, cycle 56 s |
+  | Undercroft | 1M 2S | M ~44 s, S ~64 s, cycle 60 s |
+  | Vossberg Falls | 4M 3S (3M 1S air, 1M 2S ground) | M ~36 s, S ~76 s, cycle 72 s |
 
 ## Systems
 

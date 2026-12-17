@@ -66,11 +66,13 @@ const SHOP = [
   { id: 'moab', price: 15000, act: 2 },
   // Act III
   { id: 'napalm', price: 22000, act: 3 },
+  { id: 'smart', price: 23000, act: 3 },
   { id: 'rotary', price: 24000, act: 3 },
   { id: 'volley', price: 25000, act: 3 },
   { id: 'ecm', price: 26000, act: 3, system: true },
   // Act IV
   { id: 'pulse', price: 34000, act: 4 },
+  { id: 'tracker', price: 36000, act: 4 },
   { id: 'rail', price: 38000, act: 4 },
   { id: 'hammer', price: 40000, act: 4 },
   { id: 'arc', price: 42000, act: 4 },

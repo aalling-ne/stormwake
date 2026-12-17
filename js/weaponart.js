@@ -160,6 +160,21 @@ function drawGunMount(g, id) {
       g.fillStyle = '#1b1d1a'; for (const x of [-2, 0, 2]) g.fillRect(x - 0.5, -38, 1, 8);
       g.fillStyle = '#383a35'; g.fillRect(-2.8, -36, 5.6, 1.2);
       break;
+    case 'smart':
+      // one barrel with a guidance-uplink blister beside it
+      barrel(0, -28, -38, 1.6);
+      g.beginPath(); g.ellipse(2.6, -27, 1.6, 2.6, 0, 0, TAU); fillStroke(g, '#5f8f4a', '#1b1d1a', 0.4);
+      g.fillStyle = '#8fbf5c'; g.fillRect(2.1, -28.6, 1, 1.2);
+      break;
+    case 'tracker':
+      // a turret ball under the nose, its short rail barrel swung off-centre
+      g.beginPath(); g.arc(0, -25, 3.6, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
+      g.save(); g.translate(0, -25); g.rotate(-0.18);
+      both(s => { g.fillStyle = '#383a35'; g.fillRect(1.1 * s - 0.6, -15, 1.2, 12); });
+      g.fillStyle = '#5d8aa0'; g.fillRect(-1.8, -11, 3.6, 1.2); g.fillRect(-1.8, -7, 3.6, 1.2);
+      g.fillStyle = '#8fb8c9'; g.fillRect(-0.5, -16, 1, 1.6);
+      g.restore();
+      break;
     case 'rail':
       // twin rails along the nose with coil bands
       both(s => { g.fillStyle = '#383a35'; g.fillRect(1.6 * s - 0.7, -44, 1.4, 22); });
@@ -310,6 +325,26 @@ const WEAPON_ICONS = {
     g.beginPath(); g.roundRect(-6, 6, 12, 11, 3); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
     g.fillStyle = '#1b1d1a'; for (const x of [-3.5, 0, 3.5]) g.fillRect(x - 1, -2, 2, 9);
     for (const [x, y] of [[-6, -8], [0, -14], [6, -9], [-2, -2], [4, -3]]) tracerIcon(g, x, y, 2.4);
+  },
+  smart: g => {
+    // a round leaving straight, then curving onto a target off to the side
+    g.beginPath(); g.arc(9, -12, 5, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
+    g.fillStyle = '#1b1d1a'; g.fillRect(-7, 6, 4, 11);
+    g.strokeStyle = '#5f8f4a'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(-5, 5); g.lineTo(-5, -2); g.quadraticCurveTo(-5, -11, 4, -12); g.stroke();
+    g.strokeStyle = '#8fbf5c'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(-5, 5); g.lineTo(-5, -2); g.quadraticCurveTo(-5, -11, 4, -12); g.stroke();
+    g.fillStyle = '#fff6d6'; g.fillRect(2, -13.5, 3, 3);
+  },
+  tracker: g => {
+    // a turret with its laser on a target off to the side, and the slug's line
+    g.beginPath(); g.arc(-3, 11, 6, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
+    g.beginPath(); g.arc(9, -13, 4.5, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
+    g.strokeStyle = '#5d8aa0'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(-1, 6); g.lineTo(8, -11); g.stroke();
+    g.strokeStyle = '#ebe2c8'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(-1, 6); g.lineTo(8, -11); g.stroke();
+    g.fillStyle = '#8fb8c9'; g.fillRect(7, -15, 4, 4);
   },
   rail: g => {
     // a slug punching through two targets

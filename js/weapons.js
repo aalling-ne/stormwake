@@ -53,6 +53,14 @@ const WEAPONS = {
       shopQuip: "She's in. Squeeze and wait for the whine, then everything in front of you stops existing.",
       rate: 0.035, rate0: 0.13, spin: 1.0, dmg: 2.6, speed: 1050, heat: 0.91, cool: 16, barrels: [0], spread: 1.8 * DEG,
     },
+    smart: {
+      name: 'Smart gun', short: 'SMART', tag: 'Rounds steer onto targets', tier: 3,
+      desc: "A cannon firing guided rounds. Each one leaves the barrel straight, then curves onto the nearest target ahead of it, air or ground, and follows it if it moves. The rounds turn wide, so a target well off to the side up close gets away, while one further out is hard to miss. Overheats after about 16 seconds of nonstop fire.",
+      quip: "Every round's got a seeker the size of a fingernail. Point her roughly at them and the bullets sort out the rest.",
+      shopQuip: "Smart rounds are in the bins. Get the nose near enough and they find their own way.",
+      rate: 1 / 13, dmg: 3.6, speed: 900, heat: 1.56, cool: 14, barrels: [0],
+      homing: true, seekDelay: 0.03, seekTurn: 2.5, seekCone: 24 * DEG, seekMax: 50 * DEG,
+    },
     pulse: {
       name: 'Pulse laser', short: 'PULSE', tag: 'Hits the instant you fire', tier: 4,
       desc: 'A focused laser from the Aurora files. Each pulse strikes the first thing in line the instant it fires, all the way up the screen, so there is nothing to lead and nothing to dodge. Hits hard and fast, and runs hot: about 12 seconds of nonstop fire.',
@@ -64,6 +72,13 @@ const WEAPONS = {
       desc: 'An electromagnetic cannon. Each slug arrives the instant it fires and goes straight through everything in its path, aircraft, missiles and ground targets alike, all the way up the screen. Slow to cycle and hot.',
       quip: "Came off a test range in a crate marked 'do not open'. I opened it. Keep it fed and keep it cool.",
       rate: 0.28, dmg: 24, heat: 6, cool: 13, barrels: [0], rail: true,
+    },
+    tracker: {
+      name: 'Tracking railgun', short: 'TRACKER', tag: 'Swings onto targets, hits instantly', tier: 4,
+      desc: "A railgun in a fast turret under the nose. Its targeting laser shows where it points: it swings onto the nearest target up to 40° either side, quickly but not instantly, and each slug strikes the first thing on that line the moment it fires. Slow to cycle and hits very hard. Overheats after about 15 seconds of nonstop fire.",
+      quip: "Rail off a test rig, turret off a gunship, and a laser so you can see what she's thinking. Hold the trigger and let her pick.",
+      shopQuip: "Tracker's mounted. Watch the laser: wherever it settles, the next slug goes.",
+      rate: 0.4, dmg: 25, heat: 7.5, cool: 12, barrels: [0], trk: true, track: 40 * DEG, slew: 3.0,
     },
   },
   main: {
@@ -138,9 +153,9 @@ const WEAPONS = {
     },
     rockets: {
       kind: 'rockets', name: 'Rocket pods', short: 'ROCKETS', tag: 'Straight-ahead ground rockets',
-      desc: 'Each press ripples four unguided rockets straight ahead from the pods. They fly under aircraft and hit the first ground target in their path, or the ground at the end of their range. Ten salvos.',
+      desc: 'Each press ripples four unguided rockets straight ahead from the pods. They fly under aircraft and hit the first ground target in their path, or the ground at the end of their range. Six salvos.',
       quip: "Dumbfires for the mud. Line up the nose and walk them in.",
-      ammo: 10, cooldown: 0.4, count: 4, stagger: 0.06, dmg: 40, splash: 30, splashDmg: 14, blast: 16, range: 500,
+      ammo: 6, cooldown: 0.4, count: 4, stagger: 0.06, dmg: 40, splash: 30, splashDmg: 14, blast: 16, range: 500,
       speed0: 300, accel: 2600, maxSpeed: 1000,
     },
     bombs: {
@@ -151,9 +166,9 @@ const WEAPONS = {
     },
     jdam: {
       kind: 'jdam', name: 'JDAM', short: 'JDAM', tag: 'Guided bombs, wide turns', stores: 'each',
-      desc: 'Guided glide bombs. Each locks onto the nearest ground target ahead of it and steers for it, but it turns wide, so the target needs to be mostly in front of you. Hits hard enough to kill a heavy tank. Ten a sortie.',
-      quip: "Bolt a brain and some fins on a bomb and it finds its own way down. Ten of them, use them on the big stuff.",
-      ammo: 10, cooldown: 0.35, dmg: 120, radius: 40, blast: 30,
+      desc: 'Guided glide bombs. Each locks onto the nearest ground target ahead of it and steers for it, but it turns wide, so the target needs to be mostly in front of you. Hits hard enough to kill a heavy tank. Eight a sortie.',
+      quip: "Bolt a brain and some fins on a bomb and it finds its own way down. Eight of them, so save them for the big stuff.",
+      ammo: 8, cooldown: 0.35, dmg: 120, radius: 40, blast: 30,
       speed0: 140, accel: 600, maxSpeed: 420, turn: 1.8, cone: 0.9, range: 560, life: 1.6,
     },
     napalm: {
@@ -161,7 +176,7 @@ const WEAPONS = {
       desc: 'A tumbling canister of jellied fuel. It lands a short way ahead and splashes into a long strip of fire along your flight path. Anything on the ground in the strip burns for as long as the fire does, 4 seconds. Six canisters. Ground targets only.',
       quip: "Jellied fuel in a thin can. Lay it down a road and watch the convoy try to drive out of it.",
       shopQuip: "Napalm's racked. Lay it along the road, not across it. Stand well back from the smell.",
-      ammo: 6, cooldown: 0.8, ahead: 210, fall: 0.6, len: 260, wid: 30, burn: 4, dps: 34,
+      ammo: 6, cooldown: 0.8, ahead: 210, fall: 0.6, len: 260, wid: 30, burn: 4, dps: 50,
     },
     moab: {
       kind: 'bomb', moab: true, name: 'MOAB', short: 'MOAB', tag: 'Flattens most of the screen', spr: 'moabBomb',
@@ -234,10 +249,12 @@ function weaponStats(slot, w) {
     const net = (w.heat / w.rate) - w.cool;
     return [
       ['Damage per hit', w.dmg / 24, w.dmg.toFixed(1) + (n > 1 ? ` x${n}` : '')],
-      ['Rate of fire', rps / 30, `${Math.round(rps)} rounds/s` + (w.spin ? ' once spun up' : '')],
-      ['Firepower', dps / 90, `${Math.round(dps)} per second` + (w.rail ? ', every target in line' : '')],
+      ['Rate of fire', rps / 30, `${rps < 10 ? +rps.toFixed(1) : Math.round(rps)} rounds/s` + (w.spin ? ' once spun up' : '')],
+      ['Firepower', dps / 90, `${Math.round(dps)} per second` + (w.rail ? ', every target in line' : w.trk && w.pierce ? ', two targets in line' : '')],
       ['Heat', net / 16, net <= 0.2 ? 'Never overheats' : `Overheats after ${Math.round(100 / net)}s of nonstop fire`],
       w.spin ? ['Spin-up', 1 - w.spin, `${w.spin}s to full speed`]
+        : w.homing ? ['Guidance', w.seekTurn / 3.6, w.seekTurn > 3 ? 'Rounds curve hard onto targets' : 'Rounds curve onto targets, wide turns']
+        : w.trk ? ['Tracking', w.slew / 6, `Swings up to ${Math.round(w.track / DEG)}° either side${w.slew > 4 ? ', fast' : ''}; instant hit`]
         : ['Shell speed', w.beam || w.rail ? 1 : w.speed / 1000, w.rail ? 'Instant, goes through targets' : w.beam ? 'Instant' : w.speed >= 900 ? 'Fast' : 'Slower'],
     ];
   }
@@ -514,6 +531,7 @@ function fireGun(p) {
   const g = p.gun, G = Game;
   if (g.beam) firePulse(p, g);
   else if (g.rail) fireRail(p, g);
+  else if (g.trk) fireTracker(p, g);
   else {
     const a0 = g.track ? p.gunAng : 0;
     for (const ox0 of g.barrels) {
@@ -521,12 +539,14 @@ function fireGun(p) {
       const ox = g.spread ? ox0 + rand(-1.5, 1.5) : ox0;
       // converged mounts: the barrels toe in so both streams meet ahead
       const a = a0 + (g.converge ? -ox / g.converge : 0) + (g.spread ? rand(-g.spread, g.spread) : 0);
-      G.pBullets.push({ x: p.x + ox, y: p.y - 34, vx: Math.sin(a) * g.speed, vy: -Math.cos(a) * g.speed, rot: a, dmg: g.dmg, spr: g.shell ? SPR.shell : SPR.tracer, pierce: g.pierce || 0 });
+      const b = { x: p.x + ox, y: p.y - 34, vx: Math.sin(a) * g.speed, vy: -Math.cos(a) * g.speed, rot: a, dmg: g.dmg, spr: g.shell ? SPR.shell : g.homing ? SPR.smartRound : SPR.tracer, pierce: g.pierce || 0 };
+      if (g.homing) Object.assign(b, { age: 0, spd: g.speed, lock: null, seek: { delay: g.seekDelay, turn: g.seekTurn, cone: g.seekCone, max: g.seekMax } });
+      G.pBullets.push(b);
     }
     G.stats.shots += g.barrels.length;
     if (g.shell) Sfx.heavy(); else Sfx.gun();
   }
-  p.muzzle = g.shell || g.rail ? 0.07 : 0.04;
+  p.muzzle = g.shell || g.rail || g.trk ? 0.07 : 0.04;
   p.heat += g.heat; p.coolT = 0;
   if (p.heat >= 100) {
     p.heat = 100; p.overheat = true; p.steamT = 0;
@@ -602,13 +622,14 @@ function buildAimList() {
 // With radar lead it watches how the target moves and aims where it will be
 // when the rounds get there.
 function aimAutoGun(p, dt) {
-  const g = p.gun, mx = p.x, my = p.y - 34;
+  const g = p.gun, mx = p.x, my = p.y - 34, held = g.trk && p.autoTarget ? p.autoTarget.ref : null;
   let best = null, bd = Infinity, ba = 0;
   for (const t of Game.aimList) {
     if (t.y > my - 8 || t.y < 4) continue;
     const a = headingOf(t.x - mx, t.y - my);
     if (Math.abs(a) > g.track) continue;
-    const d = dist2(t.x, t.y, mx, my);
+    // the railgun's turret stays on what it's already swinging toward
+    const d = dist2(t.x, t.y, mx, my) * (t.ref === held ? 0.45 : 1);
     if (d < bd) { bd = d; best = t; ba = a; }
   }
   if (g.lead && best) {
@@ -623,7 +644,49 @@ function aimAutoGun(p, dt) {
     ba = clamp(headingOf(best.x + mem.vx * tt - mx, best.y + mem.vy * tt - my), -g.track, g.track);
   } else if (!best) p.autoMem = null;
   p.autoTarget = best;
-  p.gunAng = turnToward(p.gunAng, best ? ba : 0, 6 * dt);
+  p.gunAng = turnToward(p.gunAng, best ? ba : 0, (g.slew || 6) * dt);
+}
+
+// Smart-gun rounds: straight out of the barrel, then each one curves onto the
+// nearest target inside a cone ahead of it, at a limited turn rate, so a
+// target close in and off to the side gets away but one further out doesn't.
+function steerSmartRound(b, dt) {
+  b.age += dt;
+  if (b.age < b.seek.delay) return;
+  const h = b.rot, S = b.seek;
+  let best = null, bd = Infinity;
+  for (const t of Game.aimList) {
+    const dx = t.x - b.x, dy = t.y - b.y;
+    if (Math.abs(angleDiff(headingOf(dx, dy), h)) > S.cone) continue;
+    const d = (dx * dx + dy * dy) * (t.ref === b.lock ? 0.5 : 1);
+    if (d < bd) { bd = d; best = t; }
+  }
+  b.lock = best ? best.ref : null;
+  if (!best) return;
+  const a = clamp(turnToward(h, headingOf(best.x - b.x, best.y - b.y), S.turn * dt), -S.max, S.max);
+  b.rot = a; b.vx = Math.sin(a) * b.spd; b.vy = -Math.cos(a) * b.spd;
+}
+
+// The tracking railgun: an instant slug along the turret's line that stops in
+// the first thing it meets (with penetrators, goes on into the next).
+function fireTracker(p, g) {
+  const G = Game, a = p.gunAng, dx = Math.sin(a), dy = -Math.cos(a);
+  const x0 = p.x + dx * 6, y0 = p.y - 34 + dy * 6, targets = G.shotTargets(), skip = new Set();
+  let n = g.pierce || 0, x = x0, y = y0, any = false;
+  for (let s = 0; s < 1400; s += 5) {
+    x = x0 + dx * s; y = y0 + dy * s;
+    if (y < -8 || x < -8 || x > W + 8) break;
+    const hit = G.shotHit(x, y, g.dmg, targets, skip);
+    if (!hit) continue;
+    any = true; hitSpark(x, y, PC.blueHi); hitSpark(x, y, PC.hot);
+    if (n > 0 && !hit.armored) { n--; skip.add(hit); continue; }
+    break;
+  }
+  G.beams.push({ x0, y0, x1: x, y1: y, t: 0, life: 0.16, trk: true });
+  G.stats.shots++;
+  if (any) { G.stats.hits++; Sfx.hit(); }
+  Sfx.rail();
+  G.shake(1.2);
 }
 
 // ============================== MAIN WEAPON ================================
@@ -1547,8 +1610,22 @@ function updateBeams(dt) {
 }
 
 function drawBeams(ctx) {
+  drawTrackerLaser(ctx);
   for (const b of Game.beams) {
-    const x = Math.round(b.x / 2) * 2, h = b.y0 - b.y1, f = b.t / b.life;
+    const f = b.t / b.life;
+    if (b.trk) {
+      // the tracking railgun's slug: a white-hot line along the turret's angle
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (1 - f) * 0.8; ctx.strokeStyle = PC.blue; ctx.lineWidth = 9 * (1 - f) + 2;
+      ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke();
+      ctx.globalAlpha = 1 - f; ctx.strokeStyle = f < 0.4 ? PC.hot : PC.blueHi; ctx.lineWidth = 3 * (1 - f) + 1.5;
+      ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke();
+      ctx.drawImage(SPR.glowC.img, b.x0 - 14, b.y0 - 14, 28, 28);
+      ctx.drawImage(SPR.glowC.img, b.x1 - 16, b.y1 - 16, 32, 32);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      continue;
+    }
+    const x = Math.round(b.x / 2) * 2, h = b.y0 - b.y1;
     if (b.rail) {
       // a white-hot line that thins to a fading blue trace
       ctx.globalAlpha = 1 - f;
@@ -1575,6 +1652,38 @@ function drawBeams(ctx) {
     ctx.globalAlpha = 1;
   }
   drawZaps(ctx);
+}
+
+// The tracking railgun's targeting laser: a thin blue line from the turret to
+// its target (or the top of the screen), brightening as it settles on it and
+// as the next slug comes ready.
+function drawTrackerLaser(ctx) {
+  const G = Game, p = G.player;
+  if (!p || !p.alive || !p.gun || !p.gun.trk || G.state === 'complete' || p.departing) return;
+  const a = p.gunAng, dx = Math.sin(a), dy = -Math.cos(a), x0 = p.x + dx * 6, y0 = p.y - 34 + dy * 6;
+  const t = p.autoTarget;
+  const on = t && Math.abs(angleDiff(headingOf(t.x - x0, t.y - y0), a)) < 0.05;
+  const len = on ? Math.hypot(t.x - x0, t.y - y0) : 1400;
+  const ready = p.overheat ? 0 : clamp(1 - p.fireCD / p.gun.rate, 0, 1);
+  const x1 = x0 + dx * len, y1 = y0 + dy * len;
+  ctx.globalAlpha = 0.4; ctx.strokeStyle = '#000'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.globalAlpha = p.overheat ? 0.35 : on ? 0.95 : 0.7;
+  ctx.strokeStyle = on ? PC.blueHi : PC.blue; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.globalAlpha = 1;
+  if (on) {
+    ctx.globalCompositeOperation = 'lighter';
+    if (!p.overheat) {
+      // a soft glow along the line as the next slug comes ready
+      ctx.globalAlpha = 0.15 + 0.3 * ready; ctx.strokeStyle = PC.blueHi; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    const s = 8 + 6 * ready;
+    ctx.drawImage(SPR.glowC.img, t.x - s, t.y - s, s * 2, s * 2);
+    ctx.globalCompositeOperation = 'source-over';
+  }
 }
 
 // Lightning from the arc projector (jagged, redrawn every frame) and the
@@ -1625,7 +1734,7 @@ function drawAimMarks(ctx) {
   const p = Game.player;
   if (!p.alive) return;
   ctx.setTransform(1, 0, 0, 1, Render.ox, Render.oy);
-  if (p.gun.track && p.autoTarget) bracket(ctx, p.autoTarget.x * PX, p.autoTarget.y * PX, markSize(p.autoTarget.ref), PC.amber);
+  if (p.gun.track && !p.gun.trk && p.autoTarget) bracket(ctx, p.autoTarget.x * PX, p.autoTarget.y * PX, markSize(p.autoTarget.ref), PC.amber);
   // volley locks: a box that snaps in onto the target, a pip for each lock on it
   const painted = new Map();
   for (const L of p.main.locks || []) {

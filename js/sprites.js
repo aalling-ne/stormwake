@@ -787,4 +787,10 @@ function buildSprites() {
     g.fillStyle = '#efb055'; g.fillRect(-2, -12, 4, 16);
     g.fillStyle = '#fff6d6'; g.fillRect(-2, -12, 4, 8);
   }, { outline: null, dither: 0 });
+  // the smart gun's guided round: a shorter, green-tinged tracer
+  SPR.smartRound = P(6, 18, g => {
+    g.fillStyle = '#5f8f4a'; g.fillRect(-2, -9, 4, 18);
+    g.fillStyle = '#8fbf5c'; g.fillRect(-2, -9, 4, 11);
+    g.fillStyle = '#fff6d6'; g.fillRect(-2, -9, 4, 5);
+  }, { outline: null, dither: 0 });
 }

@@ -103,8 +103,10 @@ Then open http://localhost:8765.
     - *Auto-gun:* one barrel that swivels up to 15° either side of the nose onto the nearest target; overheats after about 20 seconds.
     - *Heavy gun:* slow, 16-damage shells that fly a little slower; more damage per second than the double gun, but worse at picking off missiles.
     - *Rotary cannon (Act III):* six barrels that take a second to spin up (short taps keep them turning), then the highest rate of fire of any gun, scattered slightly either side of the line; overheats after about 10 seconds at full speed.
+    - *Smart gun (Act III):* guided rounds, 3.6 damage at 13 a second. Each round leaves straight and then curves onto the nearest target ahead of it, so it covers less than the auto-gun up close and more further out, and follows targets that move; overheats after about 16 seconds.
     - *Pulse laser (Act IV):* each pulse hits the first thing in line instantly, all the way up the screen, for 4.6 damage, 16 pulses a second; runs hottest, overheating after about 12 seconds.
     - *Rail cannon (Act IV):* a slug every 0.28 seconds that goes through everything in its column, air and ground, missiles included, for 24 damage each.
+    - *Tracking railgun (Act IV):* a turret that swings quickly onto the nearest target up to 40° either side, showing a blue targeting laser; 2.5 slugs a second, 25 damage each, hitting the first thing on the line instantly. Overheats after about 15 seconds.
   - **Main weapon** (limited ammo):
     - *Dumbfire missiles:* 18 (24 with deep pods); they leave the wing pods, tuck in to just either side of the nose, then fly straight ahead. 66-damage warhead.
     - *Heatseekers:* 12; launch straight and turn wide onto a target roughly ahead of you. 66-damage warhead.
@@ -116,11 +118,11 @@ Then open http://localhost:8765.
     - *Hunter drones (Act V):* three launches a sortie. Two gun drones fly off your wings for 16 seconds, shooting down missiles first and then aircraft.
   - **Special weapon** (limited ammo, ground targets unless noted):
     - *Bomblets:* 6 drops, each a line of 10 small blasts walking up the ground ahead.
-    - *Rocket pods:* 10 salvos of four straight-ahead rockets, 40 damage each with splash.
+    - *Rocket pods:* 6 salvos of four straight-ahead rockets, 40 damage each with splash.
     - *Unguided bombs:* 4 heavy bombs, 100 damage over a 160-unit radius.
-    - *JDAM:* 10 guided bombs that turn wide onto ground targets ahead, 120 damage each. Each one locks a different target when it can.
+    - *JDAM:* 8 guided bombs that turn wide onto ground targets ahead, 120 damage each. Each one locks a different target when it can.
     - *MOAB:* 2 bombs, each flattening a circle about 80% of the screen wide (250 damage).
-    - *Napalm (Act III):* 6 canisters that land a short way ahead and splash into a 260-unit strip of fire along your flight path; anything on the ground in it burns for 4 seconds (34 damage a second).
+    - *Napalm (Act III):* 6 canisters that land a short way ahead and splash into a 260-unit strip of fire along your flight path; anything on the ground in it burns for 4 seconds (50 damage a second).
     - *Hammerfall (Act IV):* 4 canisters that each split into 8 bomblets, which find their own targets within 280 units for 60 damage each.
     - *EMP burst (Act V):* 3 bursts. Every enemy shot and missile on screen is destroyed, enemy guns fire nothing for 3.5 seconds, and everything on screen, air or ground, takes 30 damage.
   - **Until the fight begins:** a boss can't be hurt, and holds its fire, until it's in position and opens its attack; its health bar stays grey until then. Rounds pass over it and seekers won't lock on.
