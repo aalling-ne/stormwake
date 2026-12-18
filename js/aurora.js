@@ -22,7 +22,8 @@
 // ---------------------------------------------------------------------------
 
 const AU = { BOSS: 10400, PAD: 6440 };
-AU.RING_D = AU.BOSS + 405;     // the ring's centre sits at about y 475 once the ground stops
+AU.RING_D = AU.BOSS + 435;     // the ring's centre sits at about y 443 once the ground stops
+                               // (raised 30 in Dec 2026 so the carriage clears the low fence)
 AU.GEN_END = AU.BOSS + 1700;
 const AUR = {
   R: 250, HULL: 3000, GUN: 380, CTR: 850,   // (hull 6300, then 5400: eased Dec 2026 with the small attacks halved)
@@ -31,6 +32,7 @@ const AUR = {
   LANCE: { AIM: 1.25, LOCK: 0.32, FIRE: 1.8, HW: 9, TURN: 1.0, DMG: 10, EVERY: [2.8, 3.6, 2.2] },
   BAR: { CHARGE: 1.6, LIVE: 5.0, OFF: 2.8, HW: 7, DMG: 10 },
   NODES: 12, NODE_R: 280,       // the discharge nodes round the outside of the rail
+  NODE_HP: 90, NODE_HULL: 25,   // ...which can be shot out: each one costs the hull this much
   DIS: [11, 6.8, 4.0], DIS_N: [3, 5, 7],    // the discharges: how often, and from how many nodes, by phase
   SURGE: { EVERY: [0, 18, 12], W: 1.1, SPAN: 0.34, DMG: 16 },  // surges along the rail, from the second phase
   GUN_EVERY: [2.7, 3.4],        // the carriage guns' rate (flak every 4th round)
@@ -49,10 +51,27 @@ const AU_ARCS = [
   [10060, [[386, 0], [574, 0]]],
 ];
 // the fences round the ring, dark until the ground stops: one just under the
-// ring (about y 752, below which you can't fly), one under the boss's bar
+// ring (about y 750, below which you can't fly), one under the boss's bar
+// (about y 90). They stay where they were when the ring was raised.
 AU.FENCE_X = [8, 154, 300, 446, 592];
-AU.FENCE_LO = AU.RING_D - AUR.R - 27;
-AU.FENCE_HI = AU.RING_D + 383;
+AU.FENCE_LO = AU.BOSS + 128;
+AU.FENCE_HI = AU.BOSS + 788;
+// towers keep this far from the middle of the road (its half-width is 15,
+// a tower's footing 12): the road wanders with the seed, so each map moves
+// any tower that would sit on it just clear, to whichever side it was on
+const AU_ROAD_CLEAR = 32;
+function auOffRoad(m, x, d) {
+  if (d < m.road0 || d > m.road1) return x;
+  const rx = m.roadX(d);
+  return Math.abs(x - rx) >= AU_ROAD_CLEAR ? x : x >= rx ? rx + AU_ROAD_CLEAR : rx - AU_ROAD_CLEAR;
+}
+function auArcLayout(m) {
+  return {
+    sets: AU_ARCS.map(([d, pts]) => pts.map(([x, dd]) => [Math.round(auOffRoad(m, x, d + dd)), d + dd])),
+    lo: AU.FENCE_X.map(x => [Math.round(auOffRoad(m, x, AU.FENCE_LO)), AU.FENCE_LO]),
+    hi: AU.FENCE_X.map(x => [x, AU.FENCE_HI]),
+  };
+}
 
 const AU_LAKES = [
   { x: -160, d: 3400, rx: 232, ry: 2500 },
@@ -117,7 +136,8 @@ function placeAurora(m, seed) {
     li++;
   }
   // --- the range, the arc fences across it
-  auReserveArcs(reserve);
+  m.auArcs = auArcLayout(m);
+  auReserveArcs(m.auArcs, reserve);
   gun('flak', 260, 8500); gun('lance', 380, 8650);
   gun('aa', 200, 8950); gun('wtank', 400, 9050);
   gun('lance', 230, 9350); gun('sam', 370, 9500); gun('flak', 300, 9700);
@@ -126,9 +146,8 @@ function placeAurora(m, seed) {
   return finish();
 }
 // (the arc towers are kept clear of anything placed: reserved before the range)
-function auReserveArcs(reserve) {
-  for (const [d, pts] of AU_ARCS) for (const [x, dd] of pts) reserve(x, d + dd, 22);
-  for (const x of AU.FENCE_X) { reserve(x, AU.FENCE_LO, 22); reserve(x, AU.FENCE_HI, 22); }
+function auReserveArcs(L, reserve) {
+  for (const pts of [...L.sets, L.lo, L.hi]) for (const [x, d] of pts) reserve(x, d, 22);
 }
 
 // ---------------------------------------------------------------------------
@@ -231,8 +250,9 @@ function auMk1OutAI(e, dt) {
 // (built from AU_ARCS and the fence lines; positions are on the ground)
 function auArcsInit(G) {
   const mk = (pts, fence) => ({ pts, fence, lit: fence ? 0 : 1, zig: [], zigT: 0, sparkT: 0 });
-  G.auArcs = AU_ARCS.map(([d, pts]) => mk(pts.map(([x, dd]) => [x, d + dd]), null));
-  G.auArcs.push(mk(AU.FENCE_X.map(x => [x, AU.FENCE_LO]), 'lo'), mk(AU.FENCE_X.map(x => [x, AU.FENCE_HI]), 'hi'));
+  const L = G.map.auArcs || auArcLayout(G.map);
+  G.auArcs = L.sets.map(pts => mk(pts, null));
+  G.auArcs.push(mk(L.lo, 'lo'), mk(L.hi, 'hi'));
   G.auArcHitT = 0;
   G.auFence = null;   // the ring's fences: { t } while they light, then on until the Mk0 is down
 }
@@ -394,7 +414,11 @@ const auTan = th => [Math.cos(th), Math.sin(th)];     // the way the rail runs (
 const auIn = th => [-Math.sin(th), Math.cos(th)];     // in toward the centre
 const auEye = b => auRingXY(b, b.th, AUR.R - 18);
 const auCtrEye = b => auRingXY(b, b.th + Math.PI, AUR.R - 12);
-const auNodeTh = k => (k + 0.5) * TAU / AUR.NODES;
+// the nodes run round all but the bottom of the ring, from 210 degrees through
+// the top to 150, so each one can be shot at from below (the low fence keeps
+// you off anything lower)
+const auNodeTh = k => Math.PI * 7 / 6 + k * (Math.PI * 5 / 3) / (AUR.NODES - 1);
+const auNodeXY = (b, k) => auRingXY(b, auNodeTh(k), AUR.NODE_R);
 function auGunXY(b, q) {
   const [px, py] = auRingXY(b, b.th), [tx, ty] = auTan(b.th), [ix, iy] = auIn(b.th);
   return [px + tx * 38 * q.side + ix * 6, py + ty * 38 * q.side + iy * 6];
@@ -417,6 +441,7 @@ function auNewBoss(cy, th, t) {
     ctr: { hp: AUR.CTR, max: AUR.CTR, alive: true, lit: false, flash: 0, smokeT: 0 },
     eyeRot: th + Math.PI, lance: null, lanceT: 2.0, bar: { st: 'off', t: 0 }, revT: 11, brake: 0,
     disT: 3.5, dis: [], sparkT: 0, nodes: Array.from({ length: AUR.NODES }, () => 0),
+    nd: Array.from({ length: AUR.NODES }, () => ({ hp: AUR.NODE_HP, max: AUR.NODE_HP, alive: true, flash: 0, tilt: 0 })),
     surges: [], surgeT: AUR.SURGE.EVERY[1],
   };
 }
@@ -435,6 +460,7 @@ const AURORA = {
     b.cy = groundY(b.d);
     for (const q of b.guns) { q.flash -= dt; q.muzzle -= dt; }
     b.ctr.flash -= dt;
+    for (const n of b.nd) n.flash -= dt;
     b.glow = approach(b.glow, b.state === 'fight' ? 1 : b.state === 'arming' ? 0.6 : 0.2, 2, dt);
     // running round the ring, reversing now and then from the second phase on
     const want = b.state === 'fight' ? b.dir * AUR.W[b.phase - 1] : b.state === 'dying' ? 0 : b.dir * 0.12;
@@ -456,6 +482,13 @@ const AURORA = {
       q.smokeT -= dt;
       if (q.smokeT <= 0) { q.smokeT = rand(0.12, 0.3); const [gx, gy] = auGunXY(b, q); smokePuff(gx, gy, rand(5, 8), { alpha: 0.45 }); if (chance(0.3)) hitSpark(gx, gy, PC.orange); }
     }
+    // shot-out nodes spark and smoke where they stand
+    if (b.state !== 'dying') b.nd.forEach((n, k) => {
+      if (n.alive) return;
+      const [x, y] = auNodeXY(b, k);
+      if (chance(dt * 3.2)) hitSpark(x + rand(-3, 3), y - 6, chance(0.5) ? PC.blueHi : PC.orange);
+      if (chance(dt * 2.2)) smokePuff(x + rand(-3, 3), y - 4, rand(4, 7), { alpha: 0.4, vy: -16 });
+    });
     if (!b.ctr.alive) {
       b.ctr.smokeT -= dt;
       if (b.ctr.smokeT <= 0) { b.ctr.smokeT = rand(0.07, 0.16); const [cx, cy] = auRingXY(b, b.th + Math.PI); smokePuff(cx + rand(-14, 14), cy + rand(-8, 8), rand(6, 10), { alpha: 0.5 }); if (chance(0.25)) hitSpark(cx + rand(-20, 20), cy, PC.orange); }
@@ -509,6 +542,12 @@ const AURORA = {
     const [px, py] = auRingXY(b, b.th), [tx, ty] = auTan(b.th), [ix, iy] = auIn(b.th);
     const dx = x - px, dy = y - py, u = dx * tx + dy * ty, v = dx * ix + dy * iy;
     if (Math.abs(u) < 48 && Math.abs(v) < 24) { if (live) this.damage(b, dmg); else Sfx.ping(); return true; }
+    // the discharge nodes round the outside
+    for (let k = 0; k < AUR.NODES; k++) {
+      if (!b.nd[k].alive) continue;
+      const [nx, ny] = auNodeXY(b, k);
+      if ((x - nx) ** 2 + (y - ny + 3) ** 2 < 13 * 13) { if (live) auNodeHit(b, k, dmg); else Sfx.ping(); return true; }
+    }
     return false;
   },
 
@@ -516,6 +555,12 @@ const AURORA = {
     if (b.state !== 'fight') return;
     for (const q of b.guns) if (q.alive) { const [gx, gy] = auGunXY(b, q); if (Math.hypot(x - gx, y - gy) < r + 14) auGunHit(b, q, dmg); }
     if (b.ctr.alive && b.ctr.lit) { const [cx, cy] = auRingXY(b, b.th + Math.PI); if (Math.hypot(x - cx, y - cy) < r + 24) auCtrHit(b, dmg); }
+    for (let k = 0; k < AUR.NODES; k++) {
+      if (!b.nd[k].alive) continue;
+      const [nx, ny] = auNodeXY(b, k);
+      if (Math.hypot(x - nx, y - ny) < r + 10) auNodeHit(b, k, dmg);
+    }
+    if (b.state !== 'fight') return;
     const [px, py] = auRingXY(b, b.th);
     if (Math.hypot(x - px, y - py) < r + 32) this.damage(b, dmg);
   },
@@ -586,6 +631,7 @@ const AURORA = {
     if (b.state !== 'fight') return;
     for (const q of b.guns) if (q.alive) { const [gx, gy] = auGunXY(b, q); L.push({ ref: q, x: gx, y: gy, seek: true }); }
     if (b.ctr.alive && b.ctr.lit) { const [cx, cy] = auRingXY(b, b.th + Math.PI); L.push({ ref: b.ctr, x: cx, y: cy, seek: true }); }
+    b.nd.forEach((n, k) => { if (n.alive) { const [nx, ny] = auNodeXY(b, k); L.push({ ref: n, x: nx, y: ny - 3, seek: true }); } });
     const [px, py] = auRingXY(b, b.th);
     L.push({ ref: b, x: px, y: py, seek: true });
   },
@@ -654,10 +700,15 @@ function auAttacks(b, dt) {
   // the discharge nodes round the ring: a few light, then fire in across it
   b.disT -= dt;
   if (b.disT <= 0) {
-    const n = AUR.DIS_N[b.phase - 1], k0 = (Math.random() * AUR.NODES) | 0;
+    // (only the nodes still standing: spread round the ring as evenly as they allow)
+    const live = b.nd.map((q, k) => q.alive ? k : -1).filter(k => k >= 0);
+    const n = Math.min(AUR.DIS_N[b.phase - 1], live.length), i0 = (Math.random() * live.length) | 0;
     b.disT = AUR.DIS[b.phase - 1] / diff;
-    for (let i = 0; i < n; i++) b.dis.push({ k: (k0 + Math.round(i * AUR.NODES / n)) % AUR.NODES, t: 0 });
-    Sfx.zap();
+    for (let i = 0; i < n; i++) b.dis.push({ k: live[(i0 + Math.round(i * live.length / n)) % live.length], t: 0 });
+    if (n) {
+      Sfx.zap();
+      if (!G.flags.auNodeTip) { G.flags.auNodeTip = true; G.later(0.9, () => G.say('tinker', "Those bolts come off the nodes round the ring, Lead. They're thin-skinned: shoot them out!", 'chatter')); }
+    }
   }
   // surges along the rail: from the carriage, both ways round
   if (b.phase > 1) {
@@ -751,6 +802,28 @@ function auGunHit(b, q, dmg) {
   explosion(gx, gy, 30, { ground: true });
   G.reward(gx, gy, 1200, 180);
   AURORA.damage(b, 80);
+}
+
+// a discharge node shot out: a crack and a shower of sparks, and it stands
+// there scorched and askew, sparking, until the Mk0 goes up
+function auNodeHit(b, k, dmg) {
+  const G = Game, n = b.nd[k];
+  n.hp -= dmg; n.flash = 0.05;
+  if (n.hp > 0) return;
+  n.alive = false; n.tilt = rand(-0.45, 0.45);
+  const [x, y] = auNodeXY(b, k);
+  auZap(x, y - 7, 1.6);
+  hitSpark(x, y - 6, PC.blueHi); hitSpark(x, y - 6, PC.hot); hitSpark(x, y - 6, PC.orange);
+  FX.add({ kind: 'glow', spr: SPR.glowO, x, y: y - 4, size: 20, grow: 26, life: 0.25, alpha: 0.8, ground: true, layer: 'ground' });
+  smokePuff(x, y - 4, 9, { alpha: 0.6, vy: -20 });
+  for (let i = 0; i < 4; i++) { const a = rand(0, TAU), sp = rand(50, 130); FX.add({ kind: 'debris', x, y: y - 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 4, life: rand(0.3, 0.6), size: rand(1.5, 2.5), color: '#5c5d55', ground: true, layer: 'ground' }); }
+  Sfx.zap(); G.shake(2);
+  b.dis = b.dis.filter(s => s.k !== k);   // (a node charging when it's hit doesn't fire)
+  G.reward(x, y, 600, 90);
+  AURORA.damage(b, AUR.NODE_HULL);
+  const left = b.nd.filter(q => q.alive).length;
+  if (left === 0) G.say('sand', "That's every node down. Nothing left to throw bolts across the ring!", 'chatter');
+  else if (left === AUR.NODES / 2 && !G.flags.auNodeHalf) { G.flags.auNodeHalf = true; G.say('tinker', "Half the nodes are out, Lead. Fewer bolts now!", 'chatter'); }
 }
 
 function auCtrHit(b, dmg) {
@@ -862,11 +935,23 @@ function drawAuRing(ctx, G) {
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
-  // the discharge nodes, warming as they charge
+  // the discharge nodes, warming as they charge (or shot out: scorched,
+  // knocked askew, an ember in the wreck and the odd arc off it)
   for (let k = 0; k < AUR.NODES; k++) {
     const a = auNodeTh(k), x = cx + Math.sin(a) * AUR.NODE_R, y = cy - Math.cos(a) * AUR.NODE_R;
+    const nd = b && b.nd ? b.nd[k] : null, out = nd && !nd.alive;
     drawSpr(ctx, SPR.auNode, x + 4, y + 6, 0, 1, 0.3, 1, 'shadow');
+    if (out && !dead) {
+      drawSpr(ctx, SPR.auNodeDead, x, y, nd.tilt);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.35 + 0.35 * Math.random();
+      ctx.drawImage(SPR.glowO.img, x - 7, y - 7, 14, 14);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      if (Math.sin(G.t * 7 + k * 3.1) > 0.82) drawAuBolt(ctx, x, y - 1, x + rand(-10, 10), y + rand(-4, 8), [0, rand(-1, 1), rand(-1, 1), 0], 3, 0.6);
+      continue;
+    }
     drawSpr(ctx, dead ? SPR.auNodeDead : SPR.auNode, x, y);
+    if (nd && nd.flash > 0) drawSpr(ctx, SPR.auNode, x, y, 0, 1, 0.7, 1, 'white');
     if (dead) continue;
     const h = b ? b.nodes[k] : 0;
     ctx.globalCompositeOperation = 'lighter';
@@ -1127,6 +1212,12 @@ function drawAuArcTowerSpr(g) {
 }
 function drawAuNodeSpr(g, dead = false) {
   // a discharge node: a hex plinth, an insulator stack, an electrode
+  if (dead) {
+    // (shot out: a scorch splash under it; the stack snapped off at the
+    // plinth and lying across it in pieces, the electrode knocked aside)
+    g.fillStyle = 'rgba(14,15,13,0.55)';
+    for (const [x, y, r] of [[0, 2, 10], [-6, 5, 6], [6, -2, 6], [3, 7, 5]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  }
   g.beginPath();
   for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + Math.PI / 6; g[k ? 'lineTo' : 'moveTo'](Math.cos(a) * 10, Math.sin(a) * 10 + 2); }
   g.closePath(); fillStroke(g, dead ? '#3a3830' : '#5c5d55', '#0e0f0d', 1);
@@ -1135,8 +1226,15 @@ function drawAuNodeSpr(g, dead = false) {
     for (const [r, y] of [[4.6, 0], [4, -2.5], [3.4, -5]]) { g.beginPath(); g.ellipse(0, y, r, r * 0.6, 0, 0, TAU); fillStroke(g, '#c9d8de', '#383a35', 0.7); }
     g.beginPath(); g.arc(0, -7, 3.2, 0, TAU); fillStroke(g, linGrad(g, -2, -10, 2, -4, ['#ebe2c8', '#5d8aa0']), '#0e0f0d', 0.8);
   } else {
-    g.fillStyle = '#5a3a22'; g.beginPath(); g.arc(1, -3, 3, 0, TAU); g.fill();
-    g.strokeStyle = '#1b1d1a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-4, -5); g.lineTo(3, 1); g.stroke();
+    // the stub, cracked and burnt at the top
+    g.beginPath(); g.ellipse(0, 0, 4.6, 2.8, 0, 0, TAU); fillStroke(g, '#7d878a', '#1b1d1a', 0.7);
+    g.fillStyle = '#2a1d14'; g.beginPath(); g.ellipse(0, -0.5, 2.6, 1.5, 0, 0, TAU); g.fill();
+    // the rest of the stack, fallen over across the plinth
+    for (const [x, y, r] of [[5, 3, 3.6], [8.5, 4.6, 3.1]]) { g.beginPath(); g.ellipse(x, y, r * 0.55, r, 0.5, 0, TAU); fillStroke(g, '#8f9a9e', '#1b1d1a', 0.7); }
+    g.beginPath(); g.ellipse(-6, 4, 1.8, 2.6, -0.4, 0, TAU); fillStroke(g, '#6e777a', '#1b1d1a', 0.6);
+    // the electrode, knocked off and scorched
+    g.beginPath(); g.arc(-7, -5, 2.4, 0, TAU); fillStroke(g, '#4f6b78', '#0e0f0d', 0.7);
+    g.strokeStyle = '#0e0f0d'; g.lineWidth = 1; g.beginPath(); g.moveTo(-3, -6); g.lineTo(0, -2); g.lineTo(-1, 3); g.stroke();
   }
   g.fillStyle = EN_RED; g.fillRect(-6, 8, 12, 2);
 }

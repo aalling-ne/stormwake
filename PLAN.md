@@ -686,6 +686,26 @@ fighters making a run, boats, or marked missiles that you shoot down.
      come half as often. The lance and the bar are unchanged. Boss-only from full armor: strong
      pulse kit 3 of 3 (19–90 armor left, 75–94 s), medium pulse kit 2 of 2, strong tracker kit
      2 of 2 (9 and 36 left, about 2 minutes).
+     **Eased again after a second hand test (Dec 2026):** still unbeatable by hand on Normal.
+     - The twelve discharge nodes can be shot out (`AUR.NODE_HP` 90; each one costs the hull
+       `AUR.NODE_HULL` 25). Discharges only come from nodes still standing, so every node down
+       means fewer bolts; with none left there are no discharges. Shot-out nodes stay on the
+       ground scorched and knocked over, sparking, until the Mk0 dies.
+     - The nodes now run over the top 300° of the ring (210° round to 150°), not all the way
+       round: the two that sat at the bottom were over the low fence and couldn't be shot from
+       below.
+     - The ring is 30 higher (centre about y 443, `AU.RING_D = AU.BOSS + 435`), so the carriage
+       clears the low fence's towers. The fences stayed put (`AU.FENCE_LO`, `FENCE_HI` are now
+       fixed distances from `AU.BOSS`), which leaves a narrow gap (about 13) under the ring
+       between the surge band and the fence.
+     - Arc towers keep off the road: `auArcLayout(m)` moves any tower within `AU_ROAD_CLEAR` (32)
+       of the road's middle just clear of it on its own side, per seed (the road wanders). That
+       includes the middle tower of the low fence. Checked over 300 seeds: every tower 31.5+ from
+       the road, at least 114 from its neighbour.
+     - Boss-only from full armor (160): strong pulse kit won with 100 left (70 s), medium pulse
+       kit 92 left (78 s), strong tracker kit 100 left (113 s). Full sortie, strong pulse kit:
+       won, arriving with 143, 81 left at the worst. The bots shoot only the nodes that happen to
+       be in their way (3–9 of 12), so a player who goes after them will see fewer bolts still.
    - **Prototype played straight (Dec 2026):** the briefing and radio no longer wink at the twist
      ("a quiet day", "home for supper"). The substation is now guarded by the *Ulmen battery*,
      a small boss fight: two lance towers and four flak guns (520 armor in all) that power a shield
