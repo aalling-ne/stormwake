@@ -78,7 +78,7 @@ const UPGRADES = [
   { id: 'jdam_twin', item: 'jdam', name: 'Twin release', tag: 'Drops a pair per press: 6 pairs instead of 8 single bombs', price: 7000, mod: w => { w.pair = true; w.ammo = Math.round(w.ammo * 0.75); } },
   { id: 'napalm_sticky', item: 'napalm', name: 'Sticky gel', tag: 'Burns for 6s instead of 4s', price: 8800, mod: w => { w.burn = 6; } },
   { id: 'napalm_cans', item: 'napalm', name: 'Extra canisters', tag: '9 canisters instead of 6', price: 13200, mod: w => { w.ammo += 3; } },
-  { id: 'moab_third', item: 'moab', name: 'Third MOAB', tag: '3 on the rack instead of 2', price: 10500, mod: w => { w.ammo += 1; } },
+  { id: 'moab_third', item: 'moab', name: 'Fourth MOAB', tag: '4 on the rack instead of 3', price: 10500, mod: w => { w.ammo += 1; } },
   { id: 'moab_shock', item: 'moab', name: 'Shockwave', tag: 'The blast also wipes enemy shots out of the air', price: 6000, mod: w => { w.shock = true; } },
   { id: 'hammer_big', item: 'hammer', name: 'Bigger canisters', tag: '12 bomblets per canister instead of 8', price: 20000, mod: w => { w.subs = 12; } },
   { id: 'hammer_fifth', item: 'hammer', name: 'Fifth canister', tag: '5 canisters instead of 4', price: 28000, mod: w => { w.ammo += 1; } },

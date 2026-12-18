@@ -30,8 +30,12 @@ function statRows(slot, id, l) {
   if (slot === 'main' || slot === 'special') rows.push(['Against bosses', BOSS_RESIST, `Half damage to bosses and their guns`]);
   return rows;
 }
-// what the Quartermaster has for a rack: the start kit, then the stock
-const stockFor = slot => START_KIT.filter(id => itemInfo(id).slot === slot).concat(SHOP.filter(it => itemInfo(it.id).slot === slot).map(it => it.id));
+// what a rack holds, in the order the hangar and the Quartermaster both list
+// it: the start kit, then the stock by act and then by price
+const SHOP_ORDER = SHOP.slice().sort((a, b) => (a.act || 1) - (b.act || 1) || a.price - b.price);
+const stockFor = slot => START_KIT.filter(id => itemInfo(id).slot === slot).concat(SHOP_ORDER.filter(it => itemInfo(it.id).slot === slot).map(it => it.id));
+// (anything a rack has that isn't in the stock list goes at the end, so nothing is lost)
+const rackOrder = slot => { const src = slot === 'system' ? SYSTEMS : WEAPONS[slot], ids = stockFor(slot).filter(id => src[id]); return ids.concat(Object.keys(src).filter(id => !ids.includes(id))); };
 const itemState = id => (Progress.owns(id) ? 'owned' : Progress.canBuy(id));
 
 const UI = {
@@ -224,7 +228,7 @@ const UI = {
     const host = $('racks');
     host.innerHTML = SLOTS.map(slot => {
       const R = RACKS[slot];
-      const opts = Object.entries(WEAPONS[slot]).map(([id, w]) =>
+      const opts = rackOrder(slot).map(id => [id, WEAPONS[slot][id]]).map(([id, w]) =>
         `<label class="opt" data-slot="${slot}" data-id="${id}">` +
         `<input type="radio" name="w-${slot}" value="${id}">` +
         `<canvas class="ico" width="36" height="36" data-icon="${id}" aria-hidden="true"></canvas>` +
@@ -233,7 +237,7 @@ const UI = {
     }).join('') +
       // systems are fitted once bought: nothing to choose, so no radio
       `<fieldset class="rack rack-system"><legend><b>Systems</b><small id="sys-note">Fitted once bought</small></legend><div class="opts">` +
-      Object.entries(SYSTEMS).map(([id, sy]) =>
+      rackOrder('system').map(id => [id, SYSTEMS[id]]).map(([id, sy]) =>
         `<div class="opt sys" tabindex="0" data-slot="system" data-id="${id}">` +
         `<canvas class="ico" width="36" height="36" data-icon="${id}" aria-hidden="true"></canvas>` +
         `<span><b>${esc(sy.name)}</b><small>${esc(sy.tag)}</small></span><em></em></div>`).join('') + '</div></fieldset>' +
@@ -602,7 +606,7 @@ const UI = {
     };
     const groups = [['gun', 'Guns'], ['main', 'Main weapons'], ['special', 'Special weapons'], ['system', 'Systems']];
     $('stock').innerHTML = groups.map(([slot, title]) =>
-      `<section class="stock-group" aria-label="${title}"><h3>${title}</h3><div class="stock" role="list">${stockFor(slot).map(ware).join('')}</div></section>`).join('') +
+      `<section class="stock-group" aria-label="${title}"><h3>${title}</h3><div class="stock" role="list">${rackOrder(slot).map(ware).join('')}</div></section>`).join('') +
       `<section class="stock-group" aria-label="Airframe"><h3>Airframe</h3><div class="stock" role="list">${AIRFRAME.map(frameWare).join('')}</div></section>`;
     $('stock').querySelectorAll('canvas[data-icon]').forEach(cv => drawWeaponIcon(cv, cv.dataset.icon));
     // detail

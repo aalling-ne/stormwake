@@ -86,7 +86,7 @@ const WEAPONS = {
       desc: "A big-bore cannon firing programmable shells. Each one bursts the moment it passes close to an aircraft or a missile, or when it hits something, and the burst catches everything around it, in the air and on the ground. A near miss still counts, and a tight pack takes the hit all at once. Slower shells than the light guns. Overheats after about 14 seconds of nonstop fire.",
       quip: "Every shell's got a fuse that can count. It doesn't need to hit them. Close is plenty.",
       shopQuip: "Airburst rounds are in the bins. Spray near them, not at them. Close is enough.",
-      rate: 0.12, dmg: 14, speed: 880, heat: 2.42, cool: 13, barrels: [0], airburst: { fuse: 20, r: 30 },
+      rate: 0.12, dmg: 14, speed: 880, heat: 2.42, cool: 13, barrels: [0], airburst: { fuse: 28, r: 34 },
     },
   },
   main: {
@@ -209,9 +209,9 @@ const WEAPONS = {
     },
     moab: {
       kind: 'bomb', moab: true, name: 'MOAB', short: 'MOAB', tag: 'Flattens most of the screen', spr: 'moabBomb',
-      desc: 'A single massive bomb. It lands ahead of you and destroys everything on the ground across most of the screen. Two on the rack. Ground targets only; bosses and their guns take only a fraction of the blast.',
+      desc: 'A single massive bomb. It lands ahead of you and destroys everything on the ground across most of the screen. Three on the rack. Ground targets only; bosses and their guns take only a fraction of the blast.',
       quip: "Two on the rack. Whatever's under it when it lands has a very bad day. So does everything near it.",
-      ammo: 2, cooldown: 2.0, ahead: 270, fall: 1.4, radius: 240, dmg: 250, bossDmg: 60, blast: 110, crater: 95,
+      ammo: 3, cooldown: 2.0, ahead: 270, fall: 1.4, radius: 240, dmg: 250, bossDmg: 60, blast: 110, crater: 95,
     },
     hammer: {
       kind: 'smart', name: 'Hammerfall', short: 'HAMMER', tag: 'Smart bomblets find targets', tier: 4, spr: 'canister',
@@ -662,6 +662,14 @@ function airburstFuse(b) {
   for (const m of Game.eBullets) if (m.missile && !m.dead && dist2(b.x, b.y, m.x, m.y) < (f + 6) * (f + 6)) return true;
   return false;
 }
+// a mark on whatever a burst catches, so the splash shows: a spark and a flash
+function splashMark(x, y) {
+  FX.add({ kind: 'glow', spr: SPR.glowY, x, y, size: 12, life: 0.1, alpha: 0.9, layer: 'high' });
+  for (let k = 0; k < 3; k++) {
+    const a = rand(0, TAU), sp = rand(90, 180);
+    FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 6, life: rand(0.1, 0.18), size: 1.2, color: PC.amber, layer: 'high' });
+  }
+}
 // The burst: the shell's damage to everything within r, in the air and on the
 // ground, except what it hit directly (`skip`), which already took the shell.
 // A boss with parts (impl.blast) takes it on whatever parts are in reach.
@@ -670,24 +678,27 @@ function airburstAt(x, y, b, skip) {
   let any = false;
   for (const e of G.air) {
     if (e.dead || e === skip || e.y < -30) continue;
-    if (dist2(x, y, e.x, e.y) < (r + e.def.r * 0.6) ** 2) { damageAir(e, dmg); any = true; }
+    if (dist2(x, y, e.x, e.y) < (r + e.def.r * 0.6) ** 2) { damageAir(e, dmg); any = true; splashMark(e.x, e.y); }
   }
   for (const m of G.eBullets) if (m.missile && !m.dead && m !== skip && dist2(x, y, m.x, m.y) < r * r) { killEnemyMissile(m); any = true; }
   for (const o of G.ground) {
     if (o === skip || o.dead || !o.active || o.sinking !== undefined || o.armored || deckArmored(o) || o.sy < -30 || o.sy > H + 30) continue;
     const dd = o.def.rect ? Math.hypot(Math.max(0, Math.abs(x - o.sx) - o.def.rect[0]), Math.max(0, Math.abs(y - o.sy) - o.def.rect[1]))
       : Math.max(0, Math.hypot(x - o.sx, y - o.sy) - o.def.r);
-    if (dd < r) { damageGround(o, dmg); any = true; }
+    if (dd < r) { damageGround(o, dmg); any = true; splashMark(o.sx, o.sy); }
   }
   const bo = G.boss;
   if (bo && bo !== skip && G.bossOn && bo.impl && bo.impl.blast) bo.impl.blast(bo, x, y, r, dmg);
-  FX.add({ kind: 'glow', spr: SPR.glowW, x, y, size: 10, grow: 34, life: 0.09, alpha: 0.95, layer: 'high' });
-  FX.add({ kind: 'ring', x, y, size: 4, grow: r * 3.2, life: 0.16, alpha: 0.6, layer: 'high', color: PC.amber });
-  for (let k = 0; k < 5; k++) {
-    const a = rand(0, TAU), sp = rand(160, 320);
-    FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 5, life: rand(0.12, 0.24), size: 1.3, color: k % 2 ? PC.amber : PC.hot, layer: 'high' });
+  // the burst, drawn the size it hits: a white flash, an orange fireball, a
+  // shock ring out to its reach, fragments flying to the edge, a flak puff
+  FX.add({ kind: 'glow', spr: SPR.glowW, x, y, size: 16, grow: 140, life: 0.08, alpha: 1, layer: 'high' });
+  FX.add({ kind: 'glow', spr: SPR.glowO, x, y, size: r * 0.9, grow: r * 5, life: 0.16, alpha: 0.9, layer: 'high' });
+  FX.add({ kind: 'ring', x, y, size: r * 0.4, grow: r * 3.2, life: 0.2, alpha: 0.95, layer: 'high', color: PC.amber });
+  for (let k = 0; k < 8; k++) {
+    const a = k * TAU / 8 + rand(-0.3, 0.3), sp = rand(260, 340);
+    FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 6, life: rand(0.14, 0.22), size: 1.5, color: k % 2 ? PC.amber : PC.hot, layer: 'high' });
   }
-  if (chance(0.5)) FX.add({ kind: 'smoke', x: x + rand(-4, 4), y: y + rand(-4, 4), vx: rand(-10, 10), vy: rand(-10, 10), size: rand(5, 8), grow: 12, life: rand(0.4, 0.7), alpha: 0.5, layer: 'high' });
+  FX.add({ kind: 'smoke', x, y, vx: rand(-8, 8), vy: rand(-8, 8), size: rand(8, 10), grow: 16, life: rand(0.6, 0.9), alpha: 0.65, layer: 'high' });
   return any;
 }
 

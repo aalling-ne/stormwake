@@ -251,6 +251,14 @@ kits, in Act IV missions:
   67–89 s against 64–76, Hive 65–69 against 61–65), faster on the Aegis (79–90 against 89–102).
   Shells burst early on escorts and missiles near a boss, so its first version (11 damage) was
   25–40% slower on bosses; 14 damage and a burst that reaches boss parts fixed that.
+  **Fuse and visuals (Dec 2026):** in the hand test the proximity bursts couldn't be seen. The fuse
+  did work, but only within 20 of a plane's middle (about 14 past a dart's wingtip), so a burst
+  looked just like a hit, and the burst effect grew to only about 19 across. Now the fuse is 28
+  (`airburst.fuse`, measured from 0.6 of the target's radius) and the reach 34 (`airburst.r`); the
+  burst is drawn at its reach (flash, fireball, ring, fragments, flak puff) and everything it
+  catches sparks (`splashMark`). Falcon Wing, strong pilot, upgraded kits: airburst 95–98 s,
+  pulse laser 87–89 s.
+- **MOAB:** 3 on the rack (was 2); its upgrade is now *Fourth MOAB* (same id, `moab_third`).
 - **Splitter missiles (Act IV main):** with a weak gun (to see the main weapon on its own) it
   kills about as many aircraft as the volley missiles and fewer than the arc projector, which
   recharges. Its seekers kill a 44-armor kite each. The first version's seekers flew off the
@@ -364,7 +372,7 @@ Built as in the tables below, except:
 | Rocket pods (¢4,500) | Ripple: 6 rockets a salvo instead of 4, ¢2,700 | Extra pods: 6 → 8 salvos, ¢1,800 |
 | Unguided bombs (¢5,500) | Two more bombs (4 → 6), ¢2,750 | Delay fuse: +30% radius, ¢2,200 |
 | JDAM (¢10,000) | Bunker busters: +50% damage, ¢4,000 | Twin release: two per press, ¢7,000 |
-| MOAB (¢15,000) | Third MOAB, ¢10,500 | Shockwave: also wipes enemy shots in the blast, ¢6,000 |
+| MOAB (¢15,000) | Fourth MOAB, ¢10,500 | Shockwave: also wipes enemy shots in the blast, ¢6,000 |
 | Napalm (¢22,000) | Sticky gel: burns 6 s instead of 4, ¢8,800 | Extra canisters, ¢13,200 |
 | Hammerfall (¢40,000) | Bigger canisters: 12 bomblets instead of 8, ¢20,000 | Fifth canister, ¢28,000 |
 | EMP burst (¢55,000) | Long pulse: guns silenced 6 s instead of 3.5, ¢22,000 | Fourth burst, ¢38,500 |
