@@ -1858,6 +1858,58 @@ const SCENES = {
       },
     ],
   },
+  hohenwacht: {
+    mission: 'hohenwacht', title: 'Hohenwacht',
+    shots: [
+      {
+        type: 'talk', who: 'varga', set: 'ops',
+        lines: [
+          ['varga', "Hammer went in at dawn. The ring was dark, and they got all the way to the Wacht without losing a plane."],
+          ['varga', "Then something on the roof of the Wacht burned four of them out of the sky in under a minute. Hammer turned back. Twelve men didn't."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "It's called the Crown. An Aurora array: five lances round a core, built to fire straight up. Nothing that flies over the Wacht lives."],
+          ['sand', "But it can only burn one thing with each lance at a time. A lance that's being torn apart can't hold its aim on a bomber."],
+        ],
+      },
+      {
+        type: 'map', view: 'ring', front: 'cap4', caption: 'OPERATION HOHENWACHT',
+        fx: [
+          { at: 0.2, mark: 'hohenwacht', color: '#e3c24e' },
+          { line: 0, at: 0.6, route: [[176.4, -35], [176.3, -37.6], [176.1, -40], [175.9, -42.2], [175.2, -44.1]], dur: 2.4,
+            stops: [[1, 'THE HOHEN', 'right'], [2, 'RING BOULEVARD', 'left'], [3, 'GOVT QUARTER', 'right'], [4, 'THE CROWN', 'left']] },
+        ],
+        lines: [
+          ['varga', "So we go in on the ground. Marrick bridges the Hohen, Holm takes his armor up the Ring boulevard, and the 3rd Airborne drops on the government quarter."],
+          ['varga', "Kestrel covers every one of them, all the way to the Wacht. Then you keep the Crown busy while Hammer bombs it."],
+        ],
+      },
+      {
+        type: 'talk', who: 'holm', set: 'dugout',
+        lines: [
+          ['holm', "Tanks in a city. I hate it, Kestrel. Every window's a gun and every corner's a trap."],
+          ['holm', "Get us up the boulevard and I'll buy you every drink in Hohenwacht. I hear they're good."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sefa', set: 'apron',
+        lines: [
+          ['sefa', "The 3rd jumps at noon. We've dropped onto worse, though I can't remember when."],
+          ['sefa', "If you see chutes, they're mine. If you see guns near the chutes, they're yours."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "Everyone's here, Lead. Holm, Marrick, Dunmore, Pike. Brask's ship is offshore. Even Sand's on the radio."],
+          ['tinker', "There's weather building out at sea. Big weather. Let's be done before it gets here."],
+        ],
+      },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

@@ -138,7 +138,7 @@ site on the Tann peninsula.
 | 32 | Scorched Earth (**built**) | Demolition teams wiring the dams and bridges the advance needs. Three and Four take the other dam. | Boss: Gyrfalcon (repaired Mk1) and Saker, 2v2 against you and Tinker, while demolition crews keep working below. Once the charges are cleared he breaks off: nothing left to fight for. |
 | 33 | Cloudbreak (**built**) | High above the clouds: a super-bomber with Aurora's one finished strategic bomb heads for the Nordheim bridgehead. | Boss: the bomber, with Gyrfalcon, Saker and two new Falcons fighting a 4v4 around it. Pip is shot down mid-fight, no chute (scripted, unavoidable, with the attacks easing first so it reads). Gyrfalcon is disappointed, not vindictive: a pilot with promise, gone. When the bomber falls he calls his wing home. |
 | 34 | Last Light (**built**) | Night attack on the flak towers and searchlight belt around Hohenwacht. Kestrel as three; Juno flying angry, Tinker talks her down. | Boss: a great flak tower, with searchlights that lock on and call fire. |
-| 35 | Hohenwacht | Daylight assault into the capital: Holm's tanks in the streets, Marrick's bridges, Dunmore's paratroopers. Every act's cast comes back. | Boss: *the Crown*, an Aurora lance array on the command fortress, the thing keeping the bombers out. Afterward the storm rolls in and the Directorate refuses terms. |
+| 35 | Hohenwacht (**built**) | Daylight assault into the capital: Holm's tanks in the streets, Marrick's bridges, Dunmore's paratroopers. Every act's cast comes back. | Boss: *the Crown*, an Aurora lance array on the command fortress, the thing keeping the bombers out. Afterward the storm rolls in and the Directorate refuses terms. |
 | 36 | Stormwake | Operation Stormwake: the storm grounds the Directorate's air force and Hammer flight goes for the command fortress. A short, hard approach; then the Mk2 rises out of the storm, built to fly in it. Hammer holds off; Tinker and Juno take Saker and the escort ("He's yours, Lead"). | Final boss: Gyrfalcon in the Aurora Mk2, one on one in the storm. He's the last thing between the bombers and his city. Beaten, he ejects and on the open channel tells Hohenwacht to take the terms; the city isn't bombed. Epilogue: missing-man flyover at Harrow with Pip's slot empty, the final war map, credits. |
 
 In today's build the campaign runs **Saltline → Holloway → Undertow → Greywater → Anvil →
@@ -925,4 +925,38 @@ fighters making a run, boats, or marked missiles that you shoot down.
      whether the dark and lit fire reads clearly, and the cone's 10 s. Knobs: `NCH.HULL`/`GUN`/
      `LT`/`LAMP`, `NCH.GUN_DARK`/`GUN_LIT`/`BOX_CD`/`BOX_HOLD`/`RADAR`/`STAR_EVERY`/`RKT_EVERY`,
      `LL.CONE_T`, `LL.JUNO_FLOOR`.
+   - **Hohenwacht (mission 35, built Dec 2026), `js/hohenwacht.js`.** Daylight into the
+     capital; Kestrel as three, Tinker floored at 40% (she has lines to the end). Three
+     protect set pieces, each with its own HUD counter (`from`/`until` flags):
+     Marrick's **bridges** over the Hohen (four pontoon sections, `hopont` friends, 2 may be
+     lost): at `HO.HOLD` the scroll drops to 8 for `HO.HOLD_T` (18 s) while bombers, lancers
+     and two anti-tank guns on the far bank go for them; Holm's **armor** (7, 3 may be lost)
+     rolls with you up the Ring boulevard as at Breakthrough (`armorClear` reused), with a
+     salvo from Brask's guns offshore onto a flak tower (`hoBrask`), and halts at `HO.HALT`
+     (it's no longer yours to lose); the 3rd Airborne's **paras** (12 squads, 4 may be lost)
+     drop from three transports into two squares while the scroll slows to 40, with
+     strongpoints, rocket artillery barrages, bombers and lancers going for them. Strike
+     bombers here have 100 HP. Pike's Dustoff, Sand and Hammer Lead all speak. Boss: **the
+     Crown** (`CRN`), a pentagonal star fort with an Aurora lance array on the Wacht: core
+     5,200 (the keep only: the lances in front of it take the shots that reach them), five
+     lances 520, four bastion flak guns 380. Hammer sends 8 bombers up the screen behind you,
+     one every 12 s; the nearest lance charges at each for 3.2 s (2.6 below half). Hit that
+     lance for 90 (x1.5 while it charges) or kill it and the bomber gets through and carpets
+     the Wacht (10 bombs of 32); otherwise the bomber is lost. Objective: 4 of 8 through.
+     Between runs the free lances fire a **lattice**, all at once, fanned out and sweeping
+     together (there and back below half), after 1.5 s of aim lines. Core: aimed fans, rings,
+     a three-armed spiral below half. After it: the storm comes in (`stormOverlay`, for
+     Stormwake to reuse), Control recalls Hammer, the enemy tells Gyrfalcon to bring up the
+     Mk2, and Hohenwacht refuses terms.
+   - Test pilots (Normal, upgraded kits): boss only from full armor, strong pulse wins 2 of 3
+     (about 130 s, 6–7 bombers through); strong tracking railgun 1 of 2; medium pulse 2 of 2
+     (35–52 armor at worst); airburst + plasma + air strike wins untouched. Full sorties
+     (about 7.5 minutes): strong pulse and medium pulse won, keeping every bridge section,
+     tank and squad; strong tracker lost at the Crown. Most of the damage you take is at the
+     Crown; the approach costs the strong pilot about 85 armor. With weak Act I kit the
+     strikes do land (a pontoon, two tanks, a squad lost by 16,000), so protecting depends on
+     killing the attackers. **Hand test:** the bridge hold's 18 s, how readable the lance's
+     charge and break rings are, and the lattice. Knobs: `CRN.HULL`/`PRONG`/`BAST`,
+     `CRN.CHARGE`/`BREAK`/`HAMMER_EVERY`/`BOMB_DMG`, `CRN.LAT`/`LAT_SWEEP`/`LAT_DMG`,
+     `CRN.FAN`/`RING`/`SPIRAL`/`FLAK`, `HO.HOLD_T`/`HOLD_SCROLL`/`SLOW`.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

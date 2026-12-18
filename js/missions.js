@@ -912,6 +912,38 @@ const MISSIONS = {
       ],
     },
   },
+  hohenwacht: {
+    id: 'hohenwacht', name: 'Operation Hohenwacht', banner: 'OPERATION HOHENWACHT', sub: 'Everyone goes in',
+    diff: 1, end: HO.BOSS, zones: HOHENWACHT_ZONES, objectives: HOHENWACHT_OBJECTIVES,
+    generate: generateHohenwacht, place: placeHohenwacht, script: hohenwachtScript,
+    init: hohenwachtInit, update: hohenwachtUpdate, jumped: hohenwachtJumped, startBoss: hohenwachtStartBoss, bar: hohenwachtBar,
+    drawGround: hohenwachtDrawGround, drawSky: hohenwachtDrawSky, drawAir: hohenwachtDrawAir,
+    lostLines: {
+      ground: [
+        ['tinker', "We're losing people down there, Lead! Watch the markers!"],
+        ['dustoff', "Dustoff One. I see the smoke. Going in for them."],
+        ['varga', "Kestrel, they're getting through to our people. Kill what's marking them."],
+      ],
+    },
+    win: { who: 'juno', text: "Look out to sea, Lead. The sky's black from end to end out there.", sub: 'The Crown is down. Hohenwacht refuses terms.' },
+    debrief: {
+      lost: ['bram', "They pulled you out of the Hohen with a boat hook, Lead. The jet's still in it. We go again tomorrow, if the weather lets us."],
+      failed: ['varga', "The Crown is still burning on the Wacht, and Hammer can't go in under it. We go again tomorrow."],
+      all: ['varga', "Bridges, armor, the 3rd, Hammer: everyone you covered today is home or holding, and the Crown is gone. And they still said no. ...Get some sleep. We're not done."],
+      some: ['varga', "The Crown is down, and the Wacht is open to Hammer the moment the weather lifts. We paid for it on the ground today. And they still said no."],
+    },
+    hub: {
+      act: 'Act V', tab: 'Hohenwacht',
+      where: 'Hohenwacht, the capital · 1100 hours · Clear, a storm out at sea',
+      story: "Hammer went for Hohenwacht at dawn and got as far as the Wacht, the Directorate's command fortress, before something on its roof burned four bombers out of the sky: the Crown. So the Republic goes in on the ground. Marrick bridges the Hohen, Holm takes his armor up the Ring boulevard, Dunmore drops on the government quarter, and Kestrel covers all of them, all the way to the Wacht.",
+      objectives: [
+        "Keep Marrick's bridges standing",
+        "Get Holm's armor up the Ring boulevard",
+        'Cover the 3rd Airborne in the government quarter',
+        "Get Hammer's bombers through the Crown to the Wacht",
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and
