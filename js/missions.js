@@ -815,6 +815,30 @@ const MISSIONS = {
       ],
     },
   },
+  ringrail: {
+    id: 'ringrail', name: 'Operation Ringrail', banner: 'OPERATION RINGRAIL', sub: 'The ring railway round Hohenwacht',
+    diff: 1, end: RRL.BOSS, zones: RR_ZONES, objectives: RINGRAIL_OBJECTIVES,
+    generate: generateRingrail, place: placeRingrail, script: ringrailScript,
+    init: ringrailInit, update: ringrailUpdate, jumped: ringrailJumped, startBoss: ringrailStartBoss, bar: ringrailBar,
+    drawSky: ringrailDrawSky, drawAir: ringrailDrawAir,
+    win: { who: 'varga', text: "The Ring Guard's scrap and the ring is cut in four places. Hohenwacht can't move a gun tonight without carrying it. Come home, Kestrel.", sub: 'The ring railway is cut.' },
+    debrief: {
+      lost: ['bram', "Holm's lads found you by the line, Lead. The trains are still running. We'll go again."],
+      all: ['varga', "Every tower down, the viaduct in the river, and three armored trains burning at the Kreuz. Holm says he can hear the city's guns going quiet one sector at a time."],
+      some: ['varga', "The Ring Guard is finished, even if a few trains got through. The ring is broken. Hohenwacht's guns are where they are now, and they'll stay there."],
+    },
+    hub: {
+      act: 'Act V', tab: 'Ringrail',
+      where: 'The ring railway · 1100 hours · Clear, cold',
+      story: "Hohenwacht moves its guns round the city on a ring railway: wherever Holm leans on the line, a train of flak turns up in front of him. All four of Kestrel fly the ring from the southern arc to the Kreuz junction. Wreck its signal towers, stop the supply trains, put the Hohen viaduct in the river, and break whatever guards the junction.",
+      objectives: [
+        'Wreck the signal towers',
+        'Stop the supply trains',
+        'Drop the Hohen viaduct',
+        'Destroy the Ring Guard',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and

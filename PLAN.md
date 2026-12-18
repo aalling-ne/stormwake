@@ -134,7 +134,7 @@ site on the Tann peninsula.
 | --- | --- | --- | --- |
 | 29 | Overture (long haul, **built**) | The great offensive opens. Kestrel flies as a full flight. Cover Hammer flight's heavies to the river; Falcon Wing waits at Falkenhorst. | Extra wingmen; escorting bombers; a four-jet ace formation as the boss. |
 | 30 | Seawall (**built**) | Landing on the north coast at Sturmhaven, Hohenwacht's port, Cape Merrow in reverse, with Brask's fleet back after *Lighthouse*. Kestrel flies in as four; halfway, Juno and Pip break off to cover the second beach and you and Tinker hold the main one. Scene: Hobby didn't get out at Falkenhorst ("...I had that one"). | Boss: *Lindwurm*, a ground-effect sea skimmer racing in low over the waves with rocket racks aimed at the landing craft. |
-| 31 | Ringrail | All four on the capital's ring railway; first sight of Hohenwacht. Moments for Pip on the radio and in the scene. | Boss: three armored trains on the ring at once, from different directions. |
+| 31 | Ringrail (**built**) | All four on the capital's ring railway; first sight of Hohenwacht. Moments for Pip on the radio and in the scene. | Boss: three armored trains on the ring at once, from different directions. |
 | 32 | Scorched Earth | Demolition teams wiring the dams and bridges the advance needs. Three and Four take the other dam. | Boss: Gyrfalcon (repaired Mk1) and Saker, 2v2 against you and Tinker, while demolition crews keep working below. Once the charges are cleared he breaks off: nothing left to fight for. |
 | 33 | Cloudbreak (long haul) | High above the clouds: a super-bomber with Aurora's one finished strategic bomb heads for the Nordheim bridgehead. | Boss: the bomber, with Gyrfalcon, Saker and two new Falcons fighting a 4v4 around it. Pip is shot down mid-fight, no chute (scripted, unavoidable, with the attacks easing first so it reads). Gyrfalcon is disappointed, not vindictive: a pilot with promise, gone. When the bomber falls he calls his wing home. |
 | 34 | Last Light | Night attack on the flak towers and searchlight belt around Hohenwacht. Kestrel as three; Juno flying angry, Tinker talks her down. | Boss: a great flak tower, with searchlights that lock on and call fire. |
@@ -834,4 +834,24 @@ fighters making a run, boats, or marked missiles that you shoot down.
      about 140 s; medium pilot wins with 59–73. The tracking railgun kit takes over 5 minutes on
      the Lindwurm: **hand test**. Knobs: `LWM.HULL`, `LWM.SALVO` and the salvo size in
      `lwAttacks`, `LWM.POD`, the boss `loopWaves` list in `seawallStartBoss`.
+   - **Ringrail (mission 31, built Dec 2026), `js/ringrail.js`.** All four Kestrels fly the ring
+     railway (act3Map's rail, `m.railX`) clockwise from the southern arc to the Kreuz junction.
+     Objectives: the four signal towers (`rrtower`), 5 of the 7 supply trains (`rrtrain` waves;
+     the engine `rrloco` drives its own cars, so wagons stay as targets after the engine dies;
+     flak wagons `rrflak`; armored trolleys `rrcart`), and the Hohen viaduct's span (`rrspan`,
+     420 HP; bombs or a long burst). Lulls: the first sight of Hohenwacht (city blocks start at
+     `RRL.SIGHT`), Pip asking if he'll ever lead a flight, and the Ring Guard warning at the Kreuz.
+     Boss: the *Ring Guard* (`RG`, `RG_DEFS`): three armored trains, Erz on the ring line, Eisen
+     on the west spur and Stahl coming down the east spur, entering 6 s apart. Each runs legs on
+     its own track, stopping in view and backing out, and a train won't enter a crossing another
+     is on (`rgFree`). Cars (340 each): gun (a shell and four splinters), flak, missile (three
+     seekers), rocket rack (six marks), lance car (a tracked red line that locks, then fires 24).
+     An engine (600) is armored until its cars are gone, then fans and launches seekers; every
+     wrecked train speeds the others up (`RG.RAGE`).
+   - Test pilots (Normal, upgraded kits), boss only from full armor: pulse kit wins with 1–54
+     armor at worst (126–148 s), airburst 92 (117 s), rail cannon untouched (87 s), tracking
+     railgun 0–100 (one near-loss), medium pulse pilot 22–45 (128 s). Full sorties: strong and
+     medium pulse and strong airburst all win, reaching the boss with most of their armor; the
+     pulse pilots leave a signal tower and the viaduct standing. Knobs: `RG.CAR`/`RG.ENGINE`,
+     the car cooldowns in `RG_CAR`, `RG.SPEED`, the boss `loopWaves` in `ringrailStartBoss`.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

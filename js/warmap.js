@@ -221,6 +221,7 @@ const MAP_VIEWS = {
   // Act V
   capital: { x: 100, y: -58, s: 4 },
   hohen: { x: 134, y: -62, s: 6 },     // the capital close up, the coast at the top
+  ring: { x: 159, y: -54.5, s: 12 },   // the ring railway round Hohenwacht
 };
 
 const WarMap = (() => {

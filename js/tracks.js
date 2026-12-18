@@ -657,4 +657,29 @@ const TRACKS = {
         'D5:2 F5:2 A5:4 D6:4 C6:2 A5:2 | Bb5:4 F5:4 D5:4 F5:4 | A5:2 C6:2 F6:4 E6:2 C6:2 A5:4 | G5:4 E5:2 C5:2 E5:4 G5:4 | ' +
         'A5:4 D6:4 F6:4 E6:2 D6:2 | D6:4 Bb5:4 F5:4 D6:4 | G5:2 Bb5:2 D6:4 G6:4 F6:2 E6:2 | E6:4 C#6:4 A5:8' }] },
   },
+  // Ringrail: a running engine of a tune, the hats chugging like wheels on rail joints
+  ringrail: {
+    bpm: 140, prog: 'Am F C G Am F E E', echo: 0.12, vol: 0.85,
+    parts: [
+      { kind: 'bass', pat: 'r.rrr.rrr.rrr.rr', len: 0.7 },
+      { kind: 'drum', inst: 'kick', pat: 'x..x..x.x..x..x.', gain: 0.85 },
+      { kind: 'drum', inst: 'snare', pat: rep('....x.......x...', 7) + '....x...x.x.xxxx', gain: 0.5 },
+      { kind: 'drum', inst: 'hat', pat: 'xoxoxoxoxoxoxoxo', gain: 0.3 },
+      { kind: 'drum', inst: 'timp', pat: 'X...............', gain: 0.6, on: 'x...' },
+      CRASH,
+      { kind: 'pad', cut: 1200 },
+      { kind: 'arp', pat: '0120012001200120', inst: 'pluck', gain: 0.26, on: '.xxx' },
+      { kind: 'mel', inst: 'brass', gain: 0.5, oct: -12, on: 'x.x.', notes:
+        'A4:8 C5:8 | F4:8 A4:8 | E4:8 G4:8 | D4:8 B4:8 | A4:8 E5:8 | F4:8 C5:8 | E4:8 B4:8 | G#4:8 E4:8' },
+      { kind: 'mel', inst: 'brass', gain: 0.78, on: '.xxx', notes:
+        'E5:4 A5:4 C6:4 B5:2 A5:2 | C6:6 A5:2 F5:4 A5:4 | G5:4 C6:4 E6:4 D6:2 C6:2 | D6:6 B5:2 G5:8 | ' +
+        'E6:4 C6:2 A5:2 E5:4 A5:4 | F5:4 A5:4 C6:4 F6:4 | E6:4 D6:2 C6:2 B5:4 G#5:4 | E5:4 G#5:4 B5:8' },
+    ],
+    // the Ring Guard: faster, choir, toms and stabs, a saw on the tune
+    boss: { bpm: 154, add: [{ kind: 'pad', wave: 'choir', cut: 1200 }, { kind: 'drum', inst: 'tom', pat: '............xxxx', gain: 0.6 },
+      { kind: 'stab', pat: 'X..X..X.X..X..X.', inst: 'brass', gain: 0.4, on: 'x.xx' },
+      { kind: 'mel', inst: 'saw', gain: 0.38, oct: -12, on: 'xxxx', notes:
+        'E5:4 A5:4 C6:4 B5:2 A5:2 | C6:6 A5:2 F5:4 A5:4 | G5:4 C6:4 E6:4 D6:2 C6:2 | D6:6 B5:2 G5:8 | ' +
+        'E6:4 C6:2 A5:2 E5:4 A5:4 | F5:4 A5:4 C6:4 F6:4 | E6:4 D6:2 C6:2 B5:4 G#5:4 | E5:4 G#5:4 B5:8' }] },
+  },
 };

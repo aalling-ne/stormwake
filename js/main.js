@@ -20,7 +20,7 @@ const App = {
   buildLongGunsSprites();
     buildHighwaterSprites();
     buildThunderheadSprites(); buildTripwireSprites(); buildBreakthroughSprites();
-    buildAct3Sprites(); buildSmokestackSprites(); buildEyrieSprites(); buildLockstepSprites(); buildIronTideSprites(); buildLifelineSprites(); buildUndercroftSprites(); buildVossbergSprites(); buildAct4Sprites(); buildArchiveSprites(); buildThinIceSprites(); buildNorthlightSprites(); buildLighthouseSprites(); buildHiveSprites(); buildShieldwallSprites(); buildPrototypeSprites(); buildAuroraSprites(); buildOvertureSprites(); buildSeawallSprites();
+    buildAct3Sprites(); buildSmokestackSprites(); buildEyrieSprites(); buildLockstepSprites(); buildIronTideSprites(); buildLifelineSprites(); buildUndercroftSprites(); buildVossbergSprites(); buildAct4Sprites(); buildArchiveSprites(); buildThinIceSprites(); buildNorthlightSprites(); buildLighthouseSprites(); buildHiveSprites(); buildShieldwallSprites(); buildPrototypeSprites(); buildAuroraSprites(); buildOvertureSprites(); buildSeawallSprites(); buildRingrailSprites();
     buildPortraits();
     this.canvas = $('game-canvas');
     this.ctx = this.canvas.getContext('2d');

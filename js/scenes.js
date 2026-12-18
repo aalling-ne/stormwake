@@ -1661,6 +1661,62 @@ const SCENES = {
       },
     ],
   },
+  ringrail: {
+    mission: 'ringrail', title: 'Ringrail',
+    shots: [
+      {
+        type: 'map', view: 'hohen', front: 'cap2', caption: 'THEATER · AFTER STURMHAVEN',
+        fx: [
+          { at: 0.3, mark: 'sturmhaven', color: '#e3c24e' },
+          { at: 0.6, ping: 'hohenwacht' },
+          { line: 1, at: 0.2, route: [[176, -38.5], [172.4, -39.7], [170.6, -42.4], [170.6, -45.6], [172.4, -48.3], [176, -49.5], [179.6, -48.3], [181.4, -45.6], [181.4, -42.4], [179.6, -39.7], [176, -38.5]], dur: 3 },
+        ],
+        lines: [
+          ['varga', "The Marines hold Sturmhaven. Hohenwacht has enemies on two sides now, and it answers us with trains."],
+          ['varga', "Every time Holm leans on the line, the ring railway carries a train of flak round the city faster than his tanks can drive."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Lead. Come and look at Pip's nose. His aircraft's nose, I mean."],
+          ['bram', "A sparrow. He asked very politely. Nobody's ever asked me to paint anything before, so don't let him get it shot up."],
+        ],
+      },
+      {
+        type: 'talk', who: 'pip', set: 'apron',
+        lines: [
+          ['pip', "It's a pip, Lead. A little bird. Get it?"],
+          ['pip', "My mother called me that. I thought, if I'm going to be Kestrel Four, I should have something on there that's mine."],
+        ],
+      },
+      {
+        type: 'talk', who: 'juno', set: 'apron',
+        lines: [
+          ['juno', "He's been reading the old Kestrel reports again. All of them. Out loud, in the mess."],
+          ['juno', "He's good, Lead. Better than I was at his age. Don't you dare tell him."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "The ring has its own guard: three armored trains that never leave it. The Bureau fitted them with Aurora fire control."],
+          ['sand', "One of them carries a lance. A small one. Small is still enough, Kestrel."],
+        ],
+      },
+      {
+        type: 'map', view: 'ring', front: 'cap2', caption: 'OPERATION RINGRAIL',
+        fx: [
+          { at: 0.2, route: [[176, -38.5], [172.4, -39.7], [170.6, -42.4], [170.6, -45.6], [171.8, -47.6]], dur: 3, stops: [[1, 'SIGNAL TOWERS', 'left'], [3, 'HOHEN VIADUCT', 'left'], [4, 'THE KREUZ', 'left']] },
+          { line: 1, at: 0.3, unit: 'armor', p: [172, -36], side: 'us' },
+        ],
+        lines: [
+          ['varga', "Fly the ring from the southern arc to the Kreuz junction. Wreck its signal towers, stop its trains, put the viaduct over the Hohen in the river."],
+          ['varga', "All four of you, all the way round. Wheels up at 1030, Kestrel."],
+        ],
+      },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------
