@@ -566,13 +566,10 @@ function zenDrawLance(ctx, G) {
   if (!b || b.impl !== ZENITH || !b.lance.beam) return;
   const B = b.lance.beam, [ex, ey] = zenLanceEye(b);
   if (B.st === 'wind') {
-    const k = clamp(B.t / ZEN.WIND, 0, 1);
-    drawAimLine(ctx, ex, ey, B.a0, BEAM_FAR, false, 0.4 + 0.6 * k);
-    drawAimLine(ctx, ex, ey, B.a1, BEAM_FAR, false, 0.25 + 0.4 * k);
-    ctx.fillStyle = PC.blueHi; ctx.globalAlpha = 0.55 * k;
-    for (const R of [150, 300]) for (let u = 0; u <= 1; u += 0.05) { const a = lerp(B.a0, B.a1, u); ctx.fillRect(ex + dirX(a) * R - 1, ey + dirY(a) * R - 1, 2, 2); }
-    ctx.globalAlpha = 1;
+    drawSweepWarn(ctx, ex, ey, B.a0, B.a1, clamp(B.t / 0.35 + 0.25, 0.25, 1));
   } else {
+    // what's still ahead of it (and below half, the way back)
+    drawSweepWarn(ctx, ex, ey, B.a, B.back && B.t > ZEN.SWEEP ? B.a0 : B.a1, 1, { firing: true });
     drawBeam(ctx, ex, ey, B.a, BEAM_FAR, ZEN.HW, 1, false);
     // the emitter glaring and crackling as it burns
     ctx.globalCompositeOperation = 'lighter';

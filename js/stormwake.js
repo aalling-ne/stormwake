@@ -218,9 +218,9 @@ const MK2 = {
   TWIN: { AIM: 1.1, LOCK: 0.3, FIRE: 1.2, HOLD: 0.35, HW: 6, DMG: 9, OPEN: 0.62, SHUT: 0.1, TURN: 1.2 },
   SWEEP: { WIND: 0.7, FIRE: 1.0, SPAN: 0.9, HW: 6, DMG: 8 },
   // stormcall: rings marked on and round you, and the lightning follows
-  CALL: { R: 32, DMG: 14, DUR: 1.15, N: [4, 6, 7] },
+  CALL: { R: 44, DMG: 14, DUR: 1.15, N: [4, 6, 7] },
   // tempest: a ring of strikes round you, then one on you (stay in, get out)
-  TEMPEST: { N: 9, R: 118, RING: 1.25, EYE: 2.05 },
+  TEMPEST: { N: 9, R: 128, RING: 1.25, EYE: 2.05, EYE_R: 54 },
   SWOOP: [[20, 24], [15, 18]],  // seconds between climbs into the cloud, phases 2 and 3
   AWAY_CALL: 2.4,               // while he's up there, a strike on you this often
   PHASE: [0.66, 0.33],
@@ -420,9 +420,9 @@ function stwCall(G, n) {
   for (let i = 1; i < n; i++) {
     let x = 0, y = 0;
     for (let tries = 0; tries < 8; tries++) {
-      const a = rand(0, TAU), d = rand(70, 170);
+      const a = rand(0, TAU), d = rand(84, 190);
       x = p.x + Math.cos(a) * d; y = p.y + Math.sin(a) * d * 0.8;
-      if (used.every(([ux, uy]) => dist2(ux, uy, x, y) > 64 * 64)) break;
+      if (used.every(([ux, uy]) => dist2(ux, uy, x, y) > 84 * 84)) break;
     }
     used.push([x, y]);
     stwBolt(G, x, y, C.DUR + i * 0.08);
@@ -438,7 +438,7 @@ function stwTempest(G) {
     const a = a0 + i * TAU / T.N;
     stwBolt(G, p.x + Math.cos(a) * T.R, p.y + Math.sin(a) * T.R, T.RING + i * 0.02);
   }
-  stwBolt(G, p.x, p.y, T.EYE, 40, 18);
+  stwBolt(G, p.x, p.y, T.EYE, T.EYE_R, 18);
   Sfx.warn();
   stwTip(G, 'stwTempestTip', 'sand', "He's ringing you in! Stay inside till the ring strikes, Kestrel. Then get out of the middle!");
 }
@@ -451,11 +451,13 @@ function stwBoltTick(G, dt) {
     if (b.hit < 0 && b.t >= b.dur) {
       b.hit = 0;
       if (p.alive && G.state === 'play' && dist2(p.x, p.y, b.x, b.y) < (b.r + 7) ** 2) damagePlayer(p, b.dmg);
-      FX.add({ kind: 'glow', spr: SPR.glowW, x: b.x, y: b.y, size: b.r * 1.6, life: 0.25, alpha: 1, layer: 'high' });
-      FX.add({ kind: 'ring', x: b.x, y: b.y, size: 6, grow: b.r * 3, life: 0.25, alpha: 0.9, layer: 'high', color: PC.blueHi });
-      for (let k = 0; k < 6; k++) {
-        const a = rand(0, TAU), sp = rand(80, 200);
-        FX.add({ kind: 'glow', spr: SPR.glowW, x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 3, size: rand(3, 5), life: rand(0.2, 0.4), alpha: 1, layer: 'high' });
+      FX.add({ kind: 'glow', spr: SPR.glowW, x: b.x, y: b.y, size: b.r * 2.4, life: 0.4, alpha: 1, layer: 'high' });
+      FX.add({ kind: 'glow', spr: SPR.glowC, x: b.x, y: b.y, size: b.r * 3.4, life: 0.55, alpha: 0.55, layer: 'high' });
+      FX.add({ kind: 'ring', x: b.x, y: b.y, size: 8, grow: b.r * 4, life: 0.3, alpha: 1, layer: 'high', color: '#ffffff' });
+      FX.add({ kind: 'ring', x: b.x, y: b.y, size: b.r * 0.6, grow: b.r * 2.6, life: 0.45, alpha: 0.8, layer: 'high', color: PC.blueHi });
+      for (let k = 0; k < 10; k++) {
+        const a = rand(0, TAU), sp = rand(110, 280);
+        FX.add({ kind: 'glow', spr: SPR.glowW, x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 3, size: rand(3, 6), life: rand(0.25, 0.5), alpha: 1, layer: 'high' });
       }
       Terrain.decal(b.x, worldD(b.y), b.r * 0.6, decalScorch(b.r * 0.4, b.r * 0.35));
       // a fork from the cloud straight down onto the mark
@@ -464,10 +466,10 @@ function stwBoltTick(G, dt) {
       while (y < b.y - 20) { pts.push([x, y]); x = lerp(x, b.x, 0.35) + rand(-16, 16); y += rand(26, 44); }
       pts.push([b.x, b.y]);
       b.pts = pts;
-      G.stwFlash = Math.max(G.stwFlash, 0.25);
+      G.stwFlash = Math.max(G.stwFlash, 0.55);
       if (!G.stwThunderT || G.t - G.stwThunderT > 0.25) { G.stwThunderT = G.t; Sfx.thunder(0.8); }
     }
-    if (b.hit >= 0) { b.hit += dt; if (b.hit > 0.2) { L[i] = L[L.length - 1]; L.pop(); } }
+    if (b.hit >= 0) { b.hit += dt; if (b.hit > STW_STRIKE_LIFE) { L[i] = L[L.length - 1]; L.pop(); } }
   }
 }
 
@@ -494,15 +496,27 @@ function stwDrawMarks(ctx, G) {
     ctx.globalAlpha = 1;
   }
 }
-// the strikes themselves (over everything)
+// the strikes themselves (over everything): the fork, and a white-hot burst
+// filling the ring it struck
+const STW_STRIKE_LIFE = 0.3;
 function stwDrawStrikes(ctx, G) {
   ctx.globalCompositeOperation = 'lighter';
   for (const b of G.stwBolts) {
     if (b.hit < 0 || !b.pts) continue;
-    const a = 1 - b.hit / 0.2;
-    for (const [wdt, al] of [[7, 0.25], [2.5, 1]]) {
-      ctx.strokeStyle = `rgba(214,236,248,${al * a})`; ctx.lineWidth = wdt;
+    const a = 1 - b.hit / STW_STRIKE_LIFE, flick = b.hit < 0.12 ? 1 : (Math.floor(G.t * 30) % 2 ? 1 : 0.55);
+    for (const [wdt, al] of [[14, 0.18], [7, 0.35], [3, 1]]) {
+      ctx.strokeStyle = `rgba(214,236,248,${al * a * flick})`; ctx.lineWidth = wdt;
       ctx.beginPath(); b.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+    }
+    // the burst on the ground: the whole ring goes white, then fades
+    const k = clamp(1 - b.hit / 0.22, 0, 1);
+    if (k > 0) {
+      ctx.globalAlpha = 0.75 * k;
+      ctx.fillStyle = '#eef6fb';
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (0.85 + 0.25 * (1 - k)), 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.9 * k;
+      ctx.drawImage(SPR.glowW.img, b.x - b.r * 1.5, b.y - b.r * 1.5, b.r * 3, b.r * 3);
+      ctx.globalAlpha = 1;
     }
   }
   ctx.globalCompositeOperation = 'source-over';
@@ -670,7 +684,8 @@ function stwDrawPair(ctx, G) {
 // Hammer's spare pallets: a bomber passes high over the fight and kicks one out
 // ---------------------------------------------------------------------------
 function stwSupply(G) {
-  const kinds = ['ammoMain', 'repair', 'ammoSpecial', 'ammoMain'];
+  // ('spare': armor, and special ammo as well if you're carrying the EMP)
+  const kinds = ['ammoMain', 'repair', 'spare', 'ammoMain'];
   let i = 0;
   const next = () => {
     const A = G.ace;
@@ -685,7 +700,12 @@ function stwDropTick(G, dt) {
   const L = G.stwDrops;
   for (const e of L) {
     e.t += dt; e.y -= 150 * dt;
-    if (!e.dropped && e.y < 440) { e.dropped = true; spawnPickup(e.kind, e.x, e.y + 20); }
+    if (!e.dropped && e.y < 440) {
+      e.dropped = true;
+      if (e.kind !== 'spare') spawnPickup(e.kind, e.x, e.y + 20);
+      else if (G.player.loadout && G.player.loadout.special === 'emp') { spawnPickup('repair', e.x - 18, e.y + 20); spawnPickup('ammoSpecial', e.x + 18, e.y + 20); }
+      else spawnPickup('repair', e.x, e.y + 20);
+    }
   }
   if (L.some(e => e.y < -160)) G.stwDrops = L.filter(e => e.y >= -160);
 }
@@ -938,13 +958,11 @@ function stwDrawBeams(ctx, G) {
         else drawBeam(ctx, tx, ty, b.c + k * b.half, BEAM_FAR, MK2.TWIN.HW, clamp((MK2.TWIN.FIRE + MK2.TWIN.HOLD - b.t) / 0.1, 0, 1), false);
       }
     } else if (b.st === 'wind') {
-      const k = clamp(b.t / MK2.SWEEP.WIND, 0, 1);
-      drawAimLine(ctx, ex, ey, b.a0, BEAM_FAR, false, 0.4 + 0.6 * k);
-      drawAimLine(ctx, ex, ey, b.a1, BEAM_FAR, false, 0.25 + 0.4 * k);
-      ctx.fillStyle = PC.redHi; ctx.globalAlpha = 0.5 * k;
-      for (let u = 0; u <= 1; u += 0.06) { const a = lerp(b.a0, b.a1, u); ctx.fillRect(ex + dirX(a) * 140 - 1, ey + dirY(a) * 140 - 1, 2, 2); }
-      ctx.globalAlpha = 1;
-    } else drawBeam(ctx, ex, ey, b.a, BEAM_FAR, MK2.SWEEP.HW, 1, false);
+      drawSweepWarn(ctx, ex, ey, b.a0, b.a1, clamp(b.t / 0.35 + 0.25, 0.25, 1));
+    } else {
+      drawSweepWarn(ctx, ex, ey, b.a, b.a1, 1, { firing: true });
+      drawBeam(ctx, ex, ey, b.a, BEAM_FAR, MK2.SWEEP.HW, 1, false);
+    }
   }
   for (const o of G.ptOrbs) {
     const k = o.t / MK1.ORB.SPLIT, r = 7 + 3 * Math.sin(o.t * 30) * k;

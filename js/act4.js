@@ -170,6 +170,69 @@ function burnLine(src, ex, ey, a, hw, dt, opts = {}) {
   }
 }
 
+// A sweep about to run (or running) from `from` to `to`: the line it starts
+// on, a faint red fan over the ground it will cover that fades off the way
+// it will go, and chevrons running round the arc in that direction. k: 0..1
+// how far the warning has come in. opts.firing: the beam is burning (it's
+// drawn by the caller; this shows what's still ahead of it).
+// The frame is palette-snapped, which would band a smooth fade, so the fan
+// is stippled instead: dense red dots where it starts, thinning out the way
+// it goes (each dot one game pixel, on a 4x4 ordered-dither grid).
+const SWEEP_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const sweepDots = [];
+function sweepDotPattern(ctx, level) {
+  if (sweepDots[level]) return sweepDots[level];
+  const c = document.createElement('canvas'); c.width = c.height = 8;   // 4x4 game pixels
+  const g = c.getContext('2d');
+  g.fillStyle = '#c04a3a';
+  for (let i = 0; i < 16; i++) if (SWEEP_BAYER[i] < level) g.fillRect((i % 4) * 2, Math.floor(i / 4) * 2, 2, 2);
+  return (sweepDots[level] = ctx.createPattern(c, 'repeat'));
+}
+function drawSweepWarn(ctx, ex, ey, from, to, k = 1, opts = {}) {
+  const span = to - from, dir = Math.sign(span) || 1, f = Math.abs(span);
+  if (f < 0.02 || k <= 0) return;
+  const len = opts.len || 1100, fire = !!opts.firing;
+  // the fan, in slices: thick where it starts, thin where it ends
+  const n = Math.max(2, Math.ceil(f / 0.11)), top = (fire ? 5 : 7) * k;
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  for (let i = 0; i < n; i++) {
+    const s = (i + 0.5) / n, level = Math.round(top * (1 - s) + (s < 0.999 ? 1 : 0) * k);
+    if (level < 1) continue;
+    const a0 = from + span * i / n, a1 = from + span * (i + 1) / n;
+    ctx.fillStyle = sweepDotPattern(ctx, Math.min(16, level));
+    ctx.beginPath(); ctx.moveTo(ex, ey);
+    ctx.arc(ex, ey, len, Math.min(a0, a1) - Math.PI / 2, Math.max(a0, a1) - Math.PI / 2); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // the far edge: a dotted line, so you know where it stops
+  ctx.fillStyle = PC.redHi; ctx.globalAlpha = 0.6 * k;
+  for (let d = 40; d < 900; d += 16) ctx.fillRect(ex + dirX(to) * d - 1.5, ey + dirY(to) * d - 1.5, 3, 3);
+  // chevrons running round the arc the way it will go
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const R of [140, 260, 380, 500]) {
+    for (let j = 0; j < 3; j++) {
+      const u = (Game.t * 0.8 + j / 3 + R * 0.0007) % 1, a = from + span * u;
+      const px = ex + dirX(a) * R, py = ey + dirY(a) * R;
+      const tx = Math.cos(a) * dir, ty = Math.sin(a) * dir, nx = dirX(a), ny = dirY(a);
+      const s = 9;
+      ctx.globalAlpha = k * Math.min(1, Math.sin(Math.PI * u) * 1.6) * (fire ? 0.75 : 1);
+      for (const [w, c] of [[7, 'rgba(14,15,13,0.75)'], [3, '#e0634a']]) {
+        ctx.strokeStyle = c; ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(px - tx * s * 0.6 + nx * s, py - ty * s * 0.6 + ny * s);
+        ctx.lineTo(px + tx * s * 0.7, py + ty * s * 0.7);
+        ctx.lineTo(px - tx * s * 0.6 - nx * s, py - ty * s * 0.6 - ny * s);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+  ctx.globalAlpha = 1;
+  // the line it starts on (bright, flickering) while it winds up
+  if (!fire) drawAimLine(ctx, ex, ey, from, BEAM_FAR, false, 0.5 + 0.5 * k);
+}
+
 // ============================== LANCE ======================================
 const LANCE = { AIM: 1.5, LOCK: 0.4, FIRE: 0.5, COOL: 1.2, HW: 8, TURN: 1.3 };
 GROUND_TYPES.lance = { spr: 'lanceBase', hp: 70, r: 16, score: 900, credits: 200, size: 26, sh: 2, update: updateLance, draw: drawLance };

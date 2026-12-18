@@ -545,14 +545,12 @@ function drawMk1Beams(ctx, G) {
       else if (b.st === 'lock') drawAimLine(ctx, ex, ey, b.a, BEAM_FAR, true);
       else drawBeam(ctx, ex, ey, b.a, BEAM_FAR, MK1.LANCE.HW, clamp((MK1.LANCE.FIRE - b.t) / 0.1, 0, 1), false);
     } else if (b.st === 'wind') {
-      // where the sweep will run: both ends, and dots along the arc between
-      const k = clamp(b.t / MK1.SWEEP.WIND, 0, 1);
-      drawAimLine(ctx, ex, ey, b.a0, BEAM_FAR, false, 0.4 + 0.6 * k);
-      drawAimLine(ctx, ex, ey, b.a1, BEAM_FAR, false, 0.25 + 0.4 * k);
-      ctx.fillStyle = PC.redHi; ctx.globalAlpha = 0.5 * k;
-      for (let u = 0; u <= 1; u += 0.06) { const a = lerp(b.a0, b.a1, u); ctx.fillRect(ex + dirX(a) * 140 - 1, ey + dirY(a) * 140 - 1, 2, 2); }
-      ctx.globalAlpha = 1;
-    } else drawBeam(ctx, ex, ey, b.a, BEAM_FAR, MK1.SWEEP.HW, 1, false);
+      // where the sweep starts, and which way it will run
+      drawSweepWarn(ctx, ex, ey, b.a0, b.a1, clamp(b.t / 0.35 + 0.25, 0.25, 1));
+    } else {
+      drawSweepWarn(ctx, ex, ey, b.a, b.a1, 1, { firing: true });
+      drawBeam(ctx, ex, ey, b.a, BEAM_FAR, MK1.SWEEP.HW, 1, false);
+    }
   }
   for (const o of G.ptOrbs) {
     const k = o.t / MK1.ORB.SPLIT, r = 7 + 3 * Math.sin(o.t * 30) * k;

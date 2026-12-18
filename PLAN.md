@@ -1005,7 +1005,8 @@ fighters making a run, boats, or marked missiles that you shoot down.
      that close like scissors, and dives into the cloud (he climbs away, lightning falls while
      he's gone, then he swoops back behind an edge warning, twice from 33%); from 33% the
      tempest (a ring of nine strikes round you, then one on you). Hammer kicks out a supply
-     pallet every 34 s (missiles, repair, bombs, missiles). Beaten, he ejects over the Wacht
+     pallet every 34 s (missiles, repair, repair, missiles; the second repair pallet also
+     carries special ammo if you have the EMP). Beaten, he ejects over the Wacht
      and tells his command on the open channel to take the terms; Varga stands Hammer down
      and the storm breaks (about 29 s from the ejection to *Mission complete*). After the
      debrief the **epilogue** plays once (`SCENES.epilogue`, `ending: true`, its own music):
@@ -1021,6 +1022,19 @@ fighters making a run, boats, or marked missiles that you shoot down.
      ending, and the epilogue. Knobs: `MK2.HP`/`RATE`/`LANCE`/`TWIN`/`SWEEP`/`CALL`/`TEMPEST`/
      `SWOOP`/`AWAY_CALL`, `stwSupply` (pallet order and gap), Stormeye's lead and gap in
      `updateStormeye`.
+   - **Mk2 pass after hand test (Dec 2026).** Lightning strikes are wider (`MK2.CALL.R` 32 → 44,
+     tempest ring 118 → 128 with its eye 40 → 54, the spread of a stormcall widened to match)
+     and each strike now whites out its whole ring, with a bigger glow and a stronger screen
+     flash. Hammer's pallets: the special-ammo pallet now drops armor instead (`'spare'` in
+     `stwSupply`), plus special ammo beside it if you carry the EMP.
+   - **Sweep warning (Dec 2026), `drawSweepWarn` in act4.js.** Gyrfalcon's wide sweep (Mk1 in
+     Prototype, Scorched Earth and Cloudbreak, Mk2 in Stormwake) and the Zenith's tail lance
+     showed both ends the same way, so its direction was hard to read. Now: the start line,
+     a red fan over what it will cover that fades off the way it will go, a dotted far edge,
+     and chevrons running round the arc in that direction; while it burns, the fan ahead of
+     the beam stays. The frame is palette-snapped, which bands a smooth fade into one hard
+     edge, so the fan is a stipple (4x4 ordered dither, densest at the start). The scissor
+     (twin lances) is unchanged.
    - **Balance note across Act V:** with airburst + plasma + air strike the strong test
      pilot finished Overture, Seawall, Ringrail and Hohenwacht without taking a hit. The
      plasma orb swallowing enemy fire is the likely cause; worth a hand look.
