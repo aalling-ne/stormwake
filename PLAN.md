@@ -321,8 +321,8 @@ travel time: there, instant-hit guns kill him 2.8–3.8× faster than the rotary
   and the pulse laser only just out-heats its cooling, so 30% less heat per pulse took it from
   12 s to about 230 s of nonstop fire (in play, never). It now works like the Heat exchanger:
   heat and cooling both divided by 1.5, so it fires 50% longer (12 s to 18 s; 23 s with
-  Heat exchanger II). The heavy gun's *Quick-change barrels* (25% less heat per shell) has the
-  same flaw on a smaller scale: 14 s becomes about 43 s.
+  Heat exchanger II). The heavy gun's *Quick-change barrels* (25% less heat per shell) had the
+  same flaw on a smaller scale (14 s became about 43 s) and got the same fix: 14 s to 21 s.
 - **Fast servos at 15°:** measured 1.35 against 1.34 without, so no difference. At the old 40°
   arc the tracker measured 1.42. It was replaced first by an **Auto-loader** (a heat-free slug
   after each kill). That measured 10% more kills and bosses 15–19% faster, but in play it erased
@@ -353,7 +353,7 @@ Built as in the tables below, except:
 | --- | --- | --- |
 | Single gun (¢1,000) | Hot loads: +25% damage, ¢500 | Heat sink: overheats after 60 s instead of 35, ¢400 |
 | Double gun (¢1,500) | Converged mounts: streams meet at mid-screen, +15% damage, ¢700 | Long barrels: rounds 25% faster, ¢1,000 |
-| Heavy gun (¢3,500) | AP shells: each shell goes through one target, ¢1,750 | Quick-change barrels: 25% less heat, ¢1,400 |
+| Heavy gun (¢3,500) | AP shells: each shell goes through one target, ¢1,750 | Quick-change barrels: fires 50% longer before it overheats, ¢1,400 |
 | Auto-gun (¢6,500) | Wide gimbal: tracks 25° either side instead of 15°, ¢3,000 | Radar lead: aims ahead of moving targets, ¢4,500 |
 | Pulse laser (¢34,000, Act IV) | Focusing lens: +25% damage, ¢13,600 | Coolant loop: fires 50% longer before it overheats, ¢11,900 |
 | Rotary cannon (¢24,000) | Pre-spun: spin-up 1.0 s → 0.4 s, ¢9,600 | Linked belts: +20% rate of fire, ¢16,800 |

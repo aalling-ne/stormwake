@@ -29,7 +29,7 @@ const UPGRADES = [
   { id: 'double_conv', item: 'double', name: 'Converged mounts', tag: 'Both streams meet ahead of the nose: +15% damage', price: 700, mod: w => { w.dmg *= 1.15; w.converge = 360; } },
   { id: 'double_long', item: 'double', name: 'Long barrels', tag: 'Rounds fly 20% faster', price: 1000, mod: w => { w.speed *= 1.2; } },
   { id: 'heavy_ap', item: 'heavy', name: 'AP shells', tag: 'Each shell punches through its first target into the next', price: 1750, mod: w => { w.pierce = 1; } },
-  { id: 'heavy_quick', item: 'heavy', name: 'Quick-change barrels', tag: '25% less heat per shell', price: 1400, mod: w => { w.heat *= 0.75; } },
+  { id: 'heavy_quick', item: 'heavy', name: 'Quick-change barrels', tag: 'Fires 50% longer before it overheats', price: 1400, mod: w => { w.heat /= 1.5; w.cool /= 1.5; } },
   { id: 'auto_wide', item: 'auto', name: 'Wide gimbal', tag: 'Swings 25° either side of the nose instead of 15°', price: 3000, mod: w => { w.track = 25 * DEG; } },
   { id: 'auto_lead', item: 'auto', name: 'Radar lead', tag: 'Aims ahead of moving targets', price: 4500, mod: w => { w.lead = true; } },
   { id: 'rotary_spun', item: 'rotary', name: 'Pre-spun', tag: 'Spins up in 0.4s instead of 1s', price: 9600, mod: w => { w.spin = 0.4; } },
