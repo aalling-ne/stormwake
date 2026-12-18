@@ -113,7 +113,7 @@ function updateLhShip(e, dt) {
   const G = Game, F = G.lhFleet;
   if (e.adrift) { e.y = groundY(e.d); e.sx = e.x; e.sy = e.y; return; }
   e.d = F.anchor + e.offD;
-  if (e.laneTo !== undefined) e.lane = approach(e.lane, e.laneTo, 14, dt);
+  if (e.laneTo !== undefined) e.lane = moveToward(e.lane, e.laneTo, 30, dt);
   e.x = 300 + e.lane + 7 * Math.sin(e.t * 0.22 + e.i * 1.7);
   e.y = groundY(e.d); e.sx = e.x; e.sy = e.y;
   e.rot = 0.02 * Math.cos(e.t * 0.22 + e.i * 1.7);
@@ -228,7 +228,7 @@ function drawLhSinkers(ctx, G) {
 // slow to aim; when the marker closes two torpedoes go, and they turn away
 // ---------------------------------------------------------------------------
 GROUND_TYPES.ltboat = { spr: 'ltBoat', hp: 34, r: 13, score: 900, credits: 180, size: 24, sh: 0, water: true, sink: 1.2, update: updateTorpBoat };
-const TB = { RUN: 62, AIM: 3.4, SLOW: -42, OFF: -160, TORP: 125 };
+const TB = { RUN: 62, AIM: 3.4, SLOW: -42, OFF: -160, TORP: 125, SIDE: 55, BRAKE: 90 };
 
 function updateTorpBoat(o, dt) {
   const G = Game, F = G.lhFleet;
@@ -243,8 +243,12 @@ function updateTorpBoat(o, dt) {
     const t = o.strike && o.strike.target;
     const gx = t ? t.x + (o.x < t.x ? -50 : 50) : (o.lane ?? o.x);
     // the fjord, or Seawall's coast: stay on the water, and out of the fleet's way
-    if (G.mission.id === 'seawall') o.x = approach(o.x, swBoatLine(G, o, gx, 24, swShoreX(G.map, o.d) - 24, false), 40, dt);
-    else o.x = approach(o.x, clamp(gx, 135, 465), 40, dt);
+    // (at a boat's speed across: it used to close most of the gap each frame and snap over)
+    const x0 = o.x;
+    if (G.mission.id === 'seawall') o.x = moveToward(o.x, swBoatLine(G, o, gx, 24, swShoreX(G.map, o.d) - 24, false), TB.SIDE, dt);
+    else o.x = moveToward(o.x, clamp(gx, 135, 465), TB.SIDE, dt);
+    // the bow leans the way it's heading
+    o.rot = turnToward(o.rot, headingOf((o.x - x0) / Math.max(dt, 1e-4), Math.max(30, G.scroll + o.vd)), 2.4 * dt);
     if (live && !o.strike && o.sy > 70 && F) {
       const tg = pickStrikeTarget(o.sx, o.sy, { kinds: ['escort'] });
       if (tg && tg.fleet && tg.y > o.sy + 140) {
@@ -255,9 +259,9 @@ function updateTorpBoat(o, dt) {
     }
     if (o.sy > H - 220 && !o.strike) { o.tb = 'off'; o.side = o.x < 300 ? -1 : 1; }
   } else if (o.tb === 'aim') {
-    o.vd = approach(o.vd, TB.SLOW, 120, dt);
+    o.vd = moveToward(o.vd, TB.SLOW, TB.BRAKE, dt);
     // on Seawall's narrow coast it keeps edging out of the fleet's way as it aims
-    if (G.mission.id === 'seawall') o.x = approach(o.x, swBoatLine(G, o, o.x, 24, swShoreX(G.map, o.d) - 24, false), 25, dt);
+    if (G.mission.id === 'seawall') o.x = moveToward(o.x, swBoatLine(G, o, o.x, 24, swShoreX(G.map, o.d) - 24, false), TB.SIDE * 0.6, dt);
     const s = o.strike;
     if (s && !s.done && friendAlive(s.target)) {
       const t = s.target;
@@ -271,8 +275,8 @@ function updateTorpBoat(o, dt) {
     } else { o.tb = 'off'; o.side = o.x < 300 ? -1 : 1; }
   } else {
     // away up the fjord, hugging a bank
-    o.vd = approach(o.vd, TB.OFF, 150, dt);
-    o.x = approach(o.x, G.mission.id === 'seawall' ? swBoatLine(G, o, o.x, 24, swShoreX(G.map, o.d) - 24, true) : o.side < 0 ? 140 : 460, 60, dt);
+    o.vd = moveToward(o.vd, TB.OFF, TB.BRAKE * 1.4, dt);
+    o.x = moveToward(o.x, G.mission.id === 'seawall' ? swBoatLine(G, o, o.x, 24, swShoreX(G.map, o.d) - 24, true) : o.side < 0 ? 140 : 460, TB.SIDE * 1.3, dt);
     o.rot = turnToward(o.rot, 0, 2.2 * dt);
   }
   o.d -= o.vd * dt;

@@ -501,12 +501,14 @@ function updateSwCraft(e, dt) {
     if (e.tag === 'craft' && G.flags.swLand && !G.swSpotsDone) swAssignSpots(G);
     if (e.turnAt !== undefined && G.t >= e.turnAt) { e.st = 'turn'; e.tv = 0; }
   } else if (e.st === 'turn') {
-    // a wide curve in toward the sand, picking up speed
-    e.tv = Math.min(1, e.tv + dt * 0.7);
-    e.d = approach(e.d, e.bd, 30 + 26 * e.tv, dt);
-    e.x = approach(e.x, e.bx, 20 + 38 * e.tv, dt);
-    e.rot = turnToward(e.rot, headingOf(e.bx - e.x + 0.01, -(e.bd - e.d) - 10), 1.4 * dt);
-    if (Math.abs(e.x - e.bx) < 2) { e.st = 'beach'; e.bt = 0; Sfx.thud && Sfx.thud(); }
+    // in toward the sand under way, picking up speed (a real speed: it sails
+    // there, it doesn't jump), the bow swinging round onto its course
+    e.tv = Math.min(1, e.tv + dt * 0.6);
+    const dx = e.bx - e.x, dd = e.bd - e.d, l = Math.hypot(dx, dd);
+    const step = Math.min(l, (42 + 30 * e.tv) * dt);
+    if (l > 0.01) { e.x += dx / l * step; e.d += dd / l * step; }
+    e.rot = turnToward(e.rot, headingOf(dx + 0.01, -Math.max(dd, 0) - 8), 1.6 * dt);
+    if (l < 2) { e.st = 'beach'; e.bt = 0; Sfx.thud && Sfx.thud(); }
   } else if (e.st === 'beach') {
     // the ramp drops and they go up the sand
     e.bt += dt;
@@ -515,16 +517,19 @@ function updateSwCraft(e, dt) {
   } else if (e.st === 'cross') {
     // the second wave, across Sturmhaven bay to the quays beyond
     e.y -= 44 * dt;
-    e.x = e.lane + 10 * Math.sin(e.t * 0.6 + e.i);
-    e.rot = 0.06 * Math.cos(e.t * 0.6 + e.i);
+    e.x = moveToward(e.x, e.lane + 10 * Math.sin(e.t * 0.6 + e.i), 30, dt);
+    e.rot = turnToward(e.rot, 0.06 * Math.cos(e.t * 0.6 + e.i), 0.8 * dt);
     e.d = worldD(e.y);
     if (e.y < -40) { e.st = 'landed'; e.noStrike = true; e.dead = true; e.gone = true; swCrossed(G, e); return; }
   } else if (e.st === 'hold') {
-    // waiting at the mouth of the bay for its turn to cross
-    e.x = approach(e.x, e.lane, 30, dt);
-    e.y = approach(e.y, e.hy, 40, dt);
+    // sailing round to the mouth of the bay, then waiting there for its turn
+    // to cross (a real speed, so it slides into place)
+    const hx = e.lane + 10 * Math.sin(e.t * 0.6 + e.i), dx = hx - e.x, dy = e.hy - e.y, l = Math.hypot(dx, dy);
+    const step = Math.min(l, 46 * dt);
+    if (l > 0.01) { e.x += dx / l * step; e.y += dy / l * step; }
     e.d = worldD(e.y);
-    e.rot = 0.04 * Math.cos(e.t * 0.5 + e.i);
+    const lean = l > 6 ? clamp(dx / l, -1, 1) * 0.5 : 0.04 * Math.cos(e.t * 0.5 + e.i);
+    e.rot = turnToward(e.rot, lean, 1 * dt);
   }
   if (e.st !== 'cross' && e.st !== 'hold') e.y = groundY(e.d);
   e.sx = e.x; e.sy = e.y;
@@ -1281,8 +1286,13 @@ function seawallUpdate(G, dt) {
   act4Update(G, dt);
   ovFlightTick(G, dt);
   const F = G.swFleet;
-  if (F && F.hold) F.anchor = approach(F.anchor, G.rcam + (H - 560), 40, dt);
-  else updateLhFleet(G, dt);
+  if (F && F.hold) {
+    // standing off at the mouth of the bay: easing down to a stop there as the
+    // ground stops, not jumping to it
+    const want = clamp(G.scroll + (G.rcam + (H - 560) - F.anchor) * 0.6, -30, 150);
+    F.v = moveToward(F.v, want, 30, dt);
+    F.anchor += F.v * dt;
+  } else updateLhFleet(G, dt);
   updateLhTorps(G, dt);
   lhFleetFire(G);
   updateSwMarines(G, dt);

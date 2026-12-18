@@ -847,6 +847,16 @@ fighters making a run, boats, or marked missiles that you shoot down.
        then turns in as a line mid-screen (`swAssignSpots`). Red beach tapers in at both ends
        with rocky points (`m.swBoulders`). `dev/swaudit.js` counts hull contacts: 0 in 14 runs of
        the first half and 6 of the second.
+     - **Snaps fixed (Dec 2026):** `approach()` eases by a share of the gap each frame
+       (`rate * dt`), so a rate of 40 closes two thirds of it per frame: the torpedo boats'
+       sideways moves, the landing craft beaching, and the fleet and second wave forming up for
+       the boss all jumped. They now use `moveToward()` (util.js), a real speed: boats cross at
+       `TB.SIDE` 55 and brake at `TB.BRAKE` 90 and lean into the turn, the craft sail in at 42–72
+       (about 3.4 s each), the second wave slides to the bay mouth at 46, and the destroyers ease
+       to a stop there (`F.v`, 30/s²). Lighthouse's scatter slides at 30. Use `moveToward` for
+       anything that travels; `approach` with a big rate is a snap. A full sortie logged every
+       hull and boat at under 4 px a frame; swaudit 0 contacts in 10 runs; Lighthouse won with
+       every destroyer.
    - Destroyed boss parts in eight fights draw `drawPartWreck` (torn plate, embers) instead of
      dark discs: Seawall, Cloudbreak, Highwater, Hive, Long Guns, Shieldwall, Thunderhead,
      Tripwire.

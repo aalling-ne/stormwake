@@ -35,6 +35,10 @@ const clampAround = (a, centre, max) => centre + clamp(angleDiff(centre, a), -ma
 // ease a value toward a target at `rate` per second: for motion settings that
 // change mid-fight (a boss losing an engine), so the change glides in
 const approach = (cur, target, rate, dt) => cur + (target - cur) * Math.min(1, rate * dt);
+// move a value toward a target at no more than `speed` per second: a real
+// speed, for things that travel (approach() eases by a share of the gap each
+// frame, so with a big rate a far target is reached in a few frames: a snap)
+const moveToward = (cur, target, speed, dt) => cur + clamp(target - cur, -speed * dt, speed * dt);
 
 // Seeded RNG (mulberry32) - used so terrain is reproducible per sortie seed.
 function makeRng(seed) {
