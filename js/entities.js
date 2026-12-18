@@ -981,6 +981,8 @@ function killGround(o, silent = false, bare = false) {
 function damageGround(o, dmg) {
   if (o.dead || o.sinking !== undefined || o.armored || o.shield || bossGated(o)) return;
   if (rackHit() && isBossPart(o)) return onBoss(dmg, k => damageGround(o, k));
+  // dug in deep (Overture's river line): rounds and rockets do only part of their damage
+  if (o.dug) dmg *= o.dug;
   // a ward (Act IV) soaks it up first
   if (o.ward > 0) { dmg = absorbWard(o, dmg); if (dmg <= 0) return; }
   if (Game.dealt) Game.dealt(Math.min(dmg, Math.max(0, o.hp - (o.hpFloor || 0))));

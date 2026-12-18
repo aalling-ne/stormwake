@@ -30,6 +30,7 @@ const OV = {
   BOSS: 22300, GEN_END: 24600,
 };
 // trench lines: ours on the start line, then the three belts of theirs
+const OV_DUG = 0.4;   // the river line: damage they take from you
 const OV_TRENCHES = [[260, 'us'], [620, 'us'], [OV.LINE0 + 120, 'them'], [OV.LINE0 + 1450, 'them'], [OV.LINE0 + 2850, 'them'], [OV.RIVER - 360, 'them']];
 const OV_STREETS = [12780, 13420, 14060, 14700, 15340, 15980, 16620, 17260];
 
@@ -126,10 +127,22 @@ function placeOverture(m, seed) {
   column(8600, ['wtank', 'truck', 'aegis', 'tank']);
   herd(440, 9400, ['tank', 'htank', 'tank']);
 
-  // --- the river line (Hammer's target): both banks of the Nord
-  guns([['flak', 80, OV.RIVER - 300], ['aa', 190, OV.RIVER - 260], ['bunker', 420, OV.RIVER - 250], ['flak', 520, OV.RIVER - 320],
-    ['atgun', 260, OV.RIVER - 200], ['aa', 360, OV.RIVER - 180], ['bunker', 140, OV.RIVER - 160], ['flak', 460, OV.RIVER - 140]]);
-  put('lance', 330, OV.RIVER - 420);
+  // --- the river line (Hammer's target): a deep belt of guns and dumps on the near bank, all dug in
+  // (`dug`: your rounds and rockets do 40% of their damage). Hammer's carpet takes them whole.
+  const RIVER_BELT = [
+    [-610, ['fuel', 'bunker', 'gastank', 'aa', 'fuel']],
+    [-535, ['truck', 'flak', 'fuel', 'atgun', 'gastank']],
+    [-460, ['aa', 'gastank', 'bunker', 'fuel', 'flak']],
+    [-385, ['fuel', 'atgun', 'truck', 'gastank', 'bunker']],
+    [-310, ['flak', 'fuel', 'aa', 'fuel', 'truck']],
+    [-235, ['gastank', 'bunker', 'fuel', 'flak', 'gastank']],
+    [-160, ['aa', 'fuel', 'atgun', 'truck', 'bunker']],
+    [-85, ['fuel', 'gastank', 'flak', 'fuel', 'aa']],
+  ];
+  RIVER_BELT.forEach(([off, kinds], r) => kinds.forEach((k, j) => {
+    const x = clamp(70 + j * 115 + (r % 2 ? 26 : -26) + R.range(-10, 10), 40, W - 40);
+    put(k, x, OV.RIVER + off, { dug: OV_DUG, rot: Math.PI });
+  }));
   for (const x of [170, 430]) add('boat', x, OV.RIVER + R.range(-20, 20));
   guns([['flak', 110, OV.RIVER + 220], ['sam', 470, OV.RIVER + 260], ['aa', 230, OV.RIVER + 330], ['ftower', 520, OV.RIVER + 420, { tag: 'city' }]]);
 
@@ -196,6 +209,7 @@ function overtureScript() {
   // --- a lull: Hammer flight comes up behind you (about 23 seconds of talk)
   brief(6000, 'control', "Kestrel, Harrow. Hammer flight is coming up behind you: the heavies for the river line. Their escort was jumped over the line. You're all they've got.");
   brief(6010, 'hammer', "Kestrel, Hammer Lead. Glad of the company. We're slow, we're big and we're not stopping, so keep their fighters off us till the river.");
+  brief(6015, 'hammer', "That river line's dug in too deep for your guns. Get us there and we'll dig it out for you.");
   brief(6020, 'varga', "Close up on the bombers, Kestrel. Nothing touches them before the drop.");
   fn(OV.HAMMER, G => ovHammerIn(G));
   wave(7650, { type: 'strike', kind: 'run', n: 2, plane: 'sabre' });
@@ -218,9 +232,10 @@ function overtureScript() {
   wave(9800, { type: 'strike', kind: 'lancer', at: ['escort'], xs: [150, 450] });
   wave(10000, { type: 'strike', kind: 'run', n: 3, plane: 'sabre' });
   wave(10150, { type: 'transport', x: 440, drop: 'ammoSpecial', escorts: true });
+  chat(10180, 'tinker', "Lead, that river line's dug in deep! Our rounds are barely scratching it!");
   fn(OV.DROP, G => ovDrop(G));
   // --- over the river into Nordheim (Three and Four leave with Hammer)
-  wave(11400, { type: 'sabre', xs: [180, 420], missile: true });
+  wave(11600, { type: 'sabre', xs: [180, 420], missile: true });
   wave(11700, { type: 'swarm', n: 9, x: 200 });
   wave(12000, { type: 'kite', xs: [150, 450] });
   wave(12250, { type: 'cross', left: true, n: 6 });
@@ -307,32 +322,56 @@ function ovBurst(x, y, s) {
   if (s > 16) FX.add({ kind: 'ring', x, y, size: s * 0.4, grow: s * 5, life: 0.28, alpha: 0.5, ground: true, layer: 'low' });
 }
 
-// boxes of heavies high over the start line (only scenery: far above everything)
-const OV_BOX = [[0, 0], [-36, 22], [36, 22], [-72, 44], [72, 44], [0, 44]];
+// vics of heavies going over the start line, full size like Hammer flight:
+// scenery, high overhead (their shadows fall well off to one side)
+const OV_VIC = [[0, 0], [-80, 48], [80, 48]];
 function ovStreamTick(G, dt) {
   const L = G.ovStream || (G.ovStream = []);
-  if (G.rcam < 1600 && G.state === 'play') {
+  if (G.rcam < 1500 && G.state === 'play') {
     G.ovStreamT = (G.ovStreamT ?? 0.2) - dt;
-    if (G.ovStreamT <= 0 && L.length < 3) {
-      G.ovStreamT = rand(5, 6.5);
-      L.push({ x: [170, 430, 280][G.ovBoxes = ((G.ovBoxes || 0) + 1) % 3], y: H + 70, ph: rand(0, TAU) });
+    if (G.ovStreamT <= 0 && L.length < 2) {
+      G.ovStreamT = rand(5.5, 7);
+      L.push({ x: [190, 410, 300][G.ovBoxes = ((G.ovBoxes || 0) + 1) % 3], y: H + 90, ph: rand(0, TAU), trailT: 0 });
+      Sfx.flyby();
     }
   }
-  for (let i = L.length - 1; i >= 0; i--) { L[i].y -= 64 * dt; if (L[i].y < -120) L.splice(i, 1); }
+  for (let i = L.length - 1; i >= 0; i--) {
+    const b = L[i];
+    b.y -= 120 * dt;
+    b.trailT -= dt;
+    if (b.trailT <= 0 && b.y < H + 60 && b.y > -100) {
+      b.trailT = 0.04;
+      for (const [ox, oy] of OV_VIC) for (const ex of [-27, -13, 13, 27])
+        FX.add({ kind: 'smoke', spr: SPR.steam, x: b.x + ox + ex, y: b.y + oy + 14, vx: rand(-4, 4), vy: 24, size: 2.4, grow: 9, life: 0.8, alpha: 0.32, layer: 'low' });
+    }
+    if (b.y < -170) L.splice(i, 1);
+  }
 }
 function ovDrawStream(ctx, G) {
   const L = G.ovStream;
   if (!L || !L.length) return;
-  for (const b of L) for (const [ox, oy] of OV_BOX) {
-    const x = b.x + ox, y = b.y + oy + Math.sin(G.t + b.ph + ox) * 1.2;
-    // contrails behind each engine pair
-    for (const k of [-1, 1]) {
-      for (let j = 0; j < 4; j++) { ctx.fillStyle = `rgba(235,233,224,${0.22 - j * 0.05})`; ctx.fillRect(x + k * 9 - 1, y + 14 + j * 26, 2.4, 26); }
-    }
-    drawSpr(ctx, SPR.rBomber, x + 70, y + 110, 0, 0.42, 0.12, 1, 'shadow');
-    drawSpr(ctx, SPR.rBomber, x, y, 0, 0.42, 0.9);
+  for (const b of L) for (const [ox, oy] of OV_VIC) drawSpr(ctx, SPR.rBomber, b.x + ox + 46, b.y + oy + 70, 0, 0.92, 0.26, 1, 'shadow');
+  for (const b of L) for (const [ox, oy] of OV_VIC) {
+    const x = b.x + ox, y = b.y + oy + Math.sin(G.t * 1.6 + b.ph + ox) * 1.5;
+    ctx.globalCompositeOperation = 'lighter';
+    const fl = rand(0.8, 1.2);
+    for (const ex of [-27, -13, 13, 27]) ctx.drawImage(SPR.glowO.img, x + ex - 5 * fl, y + 13 - 5 * fl, 10 * fl, 10 * fl);
+    ctx.globalCompositeOperation = 'source-over';
+    drawSpr(ctx, SPR.rBomber, x, y, 0);
   }
 }
+
+// sandbag revetments round the river line's dug-in positions (painted into the ground)
+const decalRevet = r => (g, x, y) => {
+  g.fillStyle = 'rgba(28,24,18,0.6)'; g.beginPath(); g.ellipse(x, y, r + 4, r + 3, 0, 0, TAU); g.fill();
+  const n = Math.max(10, Math.round((r + 7) * 1.1));
+  for (let i = 0; i < n; i++) {
+    if (i % 8 === 6) continue;   // (a gap for the crew)
+    const a = i / n * TAU, bx = x + Math.cos(a) * (r + 7), by = y + Math.sin(a) * (r + 6);
+    g.fillStyle = i % 2 ? '#75684f' : '#5e533f'; g.fillRect(bx - 2.8, by - 2, 5.6, 4);
+    g.strokeStyle = 'rgba(15,12,8,0.7)'; g.lineWidth = 0.6; g.strokeRect(bx - 2.8, by - 2, 5.6, 4);
+  }
+};
 
 // ---------------------------------------------------------------------------
 // Kestrel Three and Four: the rest of the flight. They fly the outside of a
@@ -555,6 +594,9 @@ function ovDrawFlight(ctx, G, shadows) {
 // you, each down its own lane.
 // ---------------------------------------------------------------------------
 const OV_HAMMER_HP = 200;
+// the carpet: a pair of bombs every STEP up the screen from each bomber; each
+// takes whatever's within R of it (dug in or not), with the Air strike's burst
+const OV_CARPET = { STEP: 50, R: 50, BLAST: 34 };
 const OV_HAMMER_SLOTS = [[130, 500], [300, 455], [470, 500]];
 function ovHammerIn(G) {
   if (G.flags.ovHammer) return;
@@ -585,10 +627,16 @@ function ovHammerTick(G, dt) {
     if (e.leaving && e.bombY !== undefined) {
       while (e.y <= e.bombY && e.bombY > 40) {
         for (const k of [-1, 1]) {
-          const x = e.x + k * 24 + rand(-6, 6);
-          (G.ovBombs || (G.ovBombs = [])).push({ x, y: e.y + 8, tx: x + rand(-8, 8), d: worldD(e.y - 40), t: 0, dur: 0.55 });
+          const x = e.x + k * 26 + rand(-6, 6);
+          (G.ovBombs || (G.ovBombs = [])).push({ x, y: e.y + 8, tx: x + rand(-10, 10), d: worldD(e.y - 40), t: 0, dur: 0.55 });
         }
-        e.bombY -= 62;
+        e.bombY -= OV_CARPET.STEP;
+      }
+      // contrails off the engines as they climb out, like the bomber wing's
+      e.trailT = (e.trailT || 0) - dt;
+      if (e.trailT <= 0 && e.y < H + 40 && e.y > -60) {
+        e.trailT = 0.03;
+        for (const ex of [-27, -13, 13, 27]) FX.add({ kind: 'smoke', spr: SPR.steam, x: e.x + ex, y: e.y + 14, vx: rand(-4, 4), vy: 20, size: 2.4, grow: 9, life: 0.7, alpha: 0.35, layer: 'high' });
       }
     }
   }
@@ -599,14 +647,17 @@ function ovHammerTick(G, dt) {
     const b = B[i];
     b.t += dt;
     if (b.t < b.dur) continue;
-    const y = groundY(b.d);
-    ovBurst(b.tx, y, 22);
-    if (!Game.map.onWater(b.tx, b.d)) Terrain.decal(b.tx, b.d, 22, decalCrater(13));
+    const y = groundY(b.d), water = Game.map.onWater(b.tx, b.d);
+    // the bomber wing's burst (the Air strike special's)
+    explosion(b.tx, y, OV_CARPET.BLAST, { ground: true });
+    if (water) FX.add({ kind: 'ring', x: b.tx, y, size: 6, grow: 60, life: 0.5, alpha: 0.6, ground: true, layer: 'ground', color: PC.bone });
+    else Terrain.decal(b.tx, b.d, 18, decalCrater(11));
     if (chance(0.4)) Sfx.explode(30);
     G.shake(3);
     for (const o of G.ground) {
       if (o.dead || !o.active || o.sinking !== undefined || isBossPart(o)) continue;
-      if (dist2(o.sx, o.sy, b.tx, y) < 44 * 44) killGround(o, true);
+      const r = OV_CARPET.R + (o.def.r || Math.max(...(o.def.rect || [0]))) * 0.5;
+      if (dist2(o.sx, o.sy, b.tx, y) < r * r) killGround(o, true);
     }
     B[i] = B[B.length - 1]; B.pop();
   }
@@ -636,16 +687,28 @@ function ovDrop(G) {
   G.flags.ovDrop = true;
   const live = G.escorts.filter(e => e.hammer && !e.dead);
   for (const e of live) { e.leaving = true; e.bombY = e.y - 20; }
+  // Three and Four get their orders once the carpet's down, not while you're watching it
+  const orders = () => {
+    if (live.length) G.say('varga', "Beautiful. Three, Four: see Hammer home. One and Two, push on to Nordheim.", 'brief');
+    else G.say('varga', "Hammer's gone, Kestrel. The river line's all yours. Three, Four: go back for the next box. One and Two, push on.", 'brief');
+    G.say('juno', "Wilco. Leave some for us, Lead.", 'brief');
+    const go = () => {
+      if (G.briefActive()) { G.later(0.3, go); return; }
+      for (const f of G.ovFlight || []) if (f.state === 'form') { f.state = 'leave'; Sfx.woosh(0.5); }
+      G.later(1.6, () => G.say('pip', "Aw. Good luck, Lead! Tinker!", 'chatter'));
+    };
+    G.later(1.0, go);
+  };
   if (live.length) {
     G.say('hammer', live.length === 3 ? "All three of us, Kestrel. Hammer flight, bomb doors open... bombs away! Bombs away!" : "Hammer flight, bomb doors open... bombs away! Bombs away!", 'chatter');
-    Sfx.bombDrop();
-    G.later(3.2, () => G.say('varga', "Beautiful. Three, Four: see Hammer home. One and Two, push on to Nordheim.", 'brief'));
-  } else {
-    G.later(0.5, () => G.say('varga', "Hammer's gone, Kestrel. The river line's all yours. Three, Four: go back for the next box. One and Two, push on.", 'brief'));
-  }
-  G.later(live.length ? 4.0 : 1.2, () => G.say('juno', "Wilco. Leave some for us, Lead.", 'brief'));
-  G.later(live.length ? 4.4 : 1.6, () => { for (const f of G.ovFlight || []) if (f.state === 'form') { f.state = 'leave'; Sfx.woosh(0.5); } });
-  G.later(live.length ? 6.5 : 4, () => G.say('pip', "Aw. Good luck, Lead! Tinker!", 'chatter'));
+    Sfx.bombDrop(); Sfx.flyby();
+    const wait = () => {
+      if (G.state !== 'play') return;
+      const bombing = (G.ovBombs || []).length || G.escorts.some(e => e.hammer && !e.dead && e.leaving && e.bombY > 40);
+      if (bombing) G.later(0.3, wait); else G.later(1.5, orders);
+    };
+    G.later(1.0, wait);
+  } else G.later(0.5, orders);
 }
 function ovDrawBomber(ctx, e) {
   const y = e.y + Math.sin(e.t * 1.6 + e.i) * 1.5;
@@ -1185,6 +1248,7 @@ function overtureInit(G) {
   // (she can't be knocked out of this one)
   if (G.wing) G.wing.floor = Math.ceil(G.wing.max * 0.4);
   G.fwFloor = new Set(); G.ovDuelShots = [];
+  for (const o of G.ground) if (o.dug) { const r = o.def.r || Math.max(...o.def.rect); Terrain.decal(o.x, o.d, r + 12, decalRevet(r)); }
   ovFlightInit(G);
 }
 

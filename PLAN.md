@@ -760,7 +760,7 @@ fighters making a run, boats, or marked missiles that you shoot down.
      heavy bombers in the escort slots, 200 armor each, `OV_HAMMER_HP`; fighter strikes from the
      top, Sabre pairs cutting across from the side, `ovSideRun`, and Lancer missiles; the bombers'
      gunners shoot back), the drop (each live bomber carpets its own lane on the climb-out,
-     silently destroying what's under it: it took 6 of the river guns in a test), Nordheim (3
+     silently destroying what's under it), Nordheim (3
      flak towers, lances, rocket artillery, warded columns), Falkenhorst (Sabres scrambling off
      the runway). Three repair drops before the boss.
      Boss: *Falcon Wing*, Gyrfalcon's squadron home without him: Saker (1,800 armor, red spine)
@@ -787,6 +787,20 @@ fighters making a run, boats, or marked missiles that you shoot down.
      tracker + volley lost (Falcons at about 30%). Medium pilot, pulse kit: won 1 of 2 (108 s).
      A full sortie with the pulse kit won (boss 123 s, 54 armor at the lowest, all three bombers
      home); Three and Four wore three of the four Falcons down to the floor.
+     River line rework (Dec 2026): the near bank is a belt of 40 positions in eight rows
+     (`RIVER_BELT` in `placeOverture`: bunkers, AA, flak, AT guns, fuel dumps, gas tanks, trucks),
+     all `dug: OV_DUG` (0.4: `damageGround` scales your damage, Tinker's and Three and Four's by
+     it) with sandbag revetments painted under them (`decalRevet`). Hammer Lead warns about it in
+     the first lull and Tinker calls it as it appears. The carpet (`OV_CARPET`: a pair of bombs
+     every 50 px up the screen per bomber, each taking everything within 50 + half its size) uses
+     the Air strike's burst (`explosion` 34, crater or splash) and contrails; with all three
+     bombers it took all 39 positions placed in a test, and the last bomb lands about 5 s after the
+     drop. Varga's order to Three and Four now waits for the carpet to finish (+1.5 s), and they
+     peel off once Juno has answered; the first wave after the river moved to 11600 to keep that
+     lull. The start line's bombers are now full-size vics of three with contrails and offset
+     shadows (`ovStreamTick`). Tests: strong pilot, full sortie with the pulse kit, won and took
+     no damage at the river; medium pilot reaching the river with no bombers took about 33 armor
+     crossing the belt (won 1 of 2, the loss at the boss).
      Fixed after the 4v4: the wheel leaves the Falcons low on the screen, and `fwSteer`'s
      keep-in clamp used to snap them straight back to y 430 when they went loose. It now only
      stops them going further out, so they climb back.
