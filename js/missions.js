@@ -973,9 +973,13 @@ const MISSIONS = {
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and
 // pay are the same on every setting.
+// (Veteran is the game as tuned: enemy damage as written. Saves from before
+// Normal was halved and Expert added are moved up one in Store.init, so they
+// keep the damage they had.)
 const DIFFICULTY = {
-  normal: { name: 'Normal', dmg: 1, note: 'You take normal damage.' },
-  veteran: { name: 'Veteran', dmg: 2, note: 'You take double damage.' },
+  normal: { name: 'Normal', dmg: 0.5, note: 'You take reduced damage.' },
+  veteran: { name: 'Veteran', dmg: 1, note: 'You take full damage.' },
+  expert: { name: 'Expert', dmg: 2, note: 'You take double damage.' },
   ace: { name: 'Ace', dmg: 4, note: 'You take four times the damage.' },
 };
 const Difficulty = {

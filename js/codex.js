@@ -300,8 +300,8 @@ function renderCodex() {
   const seen = u => free || file[u.kind] > 0;
   const n = CODEX_UNITS.filter(seen).length;
   document.getElementById('codex-desc').textContent = free
-    ? `Freeplay: every Directorate type, ${CODEX_UNITS.length} in all. Damage is per hit on Normal (Veteran doubles it, Ace quadruples it); ramming an aircraft costs 16, a big one 25.`
-    : `${n} of ${CODEX_UNITS.length} Directorate types on file. A type goes on file the first time you destroy one. Damage is per hit on Normal (Veteran doubles it, Ace quadruples it); ramming an aircraft costs 16, a big one 25.`;
+    ? `Freeplay: every Directorate type, ${CODEX_UNITS.length} in all. Damage is per hit on Veteran (half on Normal, double on Expert, four times on Ace); ramming an aircraft costs 16, a big one 25.`
+    : `${n} of ${CODEX_UNITS.length} Directorate types on file. A type goes on file the first time you destroy one. Damage is per hit on Veteran (half on Normal, double on Expert, four times on Ace); ramming an aircraft costs 16, a big one 25.`;
   list.textContent = '';
   if (!n) {
     const p = document.createElement('p');

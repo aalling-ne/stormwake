@@ -84,8 +84,20 @@ const Store = {
   get key() { return this.keyFor(this.slot); },
   init() {
     try { const n = +localStorage.getItem(this.slotKey); if (n >= 1 && n <= this.FILES) this.slot = n; } catch (e) { /* ignore */ }
+    for (let n = 1; n <= this.FILES; n++) this.migrate(n);
   },
-  defaults() { return { credits: 0, sorties: 0, wins: 0, best: 0, kills: 0 }; },
+  // Dec 2026: Normal was halved and Expert added between Veteran and Ace. A
+  // file from before keeps the damage it had: its Normal (full damage) is
+  // now Veteran, its Veteran (double) is now Expert.
+  migrate(n) {
+    const s = this.peek(n);
+    if (!s || s.diffV >= 2) return;
+    s.difficulty = { normal: 'veteran', veteran: 'expert', ace: 'ace' }[s.difficulty || 'normal'] || 'veteran';
+    s.diffV = 2;
+    this.mem[n] = s;
+    try { localStorage.setItem(this.keyFor(n), JSON.stringify(s)); } catch (e) { /* ignore */ }
+  },
+  defaults() { return { credits: 0, sorties: 0, wins: 0, best: 0, kills: 0, diffV: 2 }; },
   // the raw save in file n, or null if nothing has been saved there
   peek(n = this.slot) {
     try {

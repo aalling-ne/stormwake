@@ -495,6 +495,16 @@ take nearly two campaigns' pay, which leaves room for a New Game+ later.
   Juggernaut beats this pilot with or without the change.) Worth flying Breakthrough, Undercroft
   and Vossberg Falls to see whether a player who saves ammo for the boss is fine.
 
+## Difficulty (built)
+
+Only the damage you take changes (`DIFFICULTY` in missions.js, applied in `damagePlayer`):
+Normal 0.5x (the hub only says "reduced"), Veteran 1x (the game as tuned), Expert 2x, Ace 4x.
+Expert was added and Normal halved in Dec 2026; `Store.migrate` moves each older file up one
+(old Normal to Veteran, old Veteran to Expert) so it keeps its damage. **Every test-pilot result
+in this plan from before then was run at 1x, which is now Veteran:** run the bots with
+`difficulty: 'veteran'` to compare. The user's hand tests "on Veteran" before then were at 2x,
+now Expert.
+
 ## Systems
 
 Systems are fitted to the jet and don't take a weapon rack. Every owned system is always on.
@@ -1114,4 +1124,4 @@ fighters making a run, boats, or marked missiles that you shoot down.
        (mostly full). Medium tracking railgun + volley + Hammerfall reached every boss with
        110–160 armor and lost at five bosses, as it does without them. The bots fire their racks
        as soon as they can, so how much ammo a careful player spends is for the hand test.
-6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.
+6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Expert and Ace against the newer kit.
