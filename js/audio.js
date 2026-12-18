@@ -626,6 +626,14 @@ const Sfx = (() => {
       tone('sine', 180, 60, 0.18, 0.18, t);
     },
     // arc projector: a crackle of static over a buzz
+    // lightning: a sharp crack, then the rumble rolling away (k: how close, 0..1)
+    thunder(k = 0.6) {
+      if (!live() || !ok('thunder', 250)) return;
+      const t = ac.currentTime;
+      noise(0.14, 'highpass', 1600, 0.6, 0.28 * k, t);
+      noise(2.6, 'lowpass', 320, 0.8, 0.5 * k, t + 0.05, 60);
+      tone('sine', 62, 30, 1.8, 0.22 * k, t + 0.04);
+    },
     zap() {
       if (!live() || !ok('zap', 80)) return;
       const t = ac.currentTime;

@@ -139,7 +139,7 @@ site on the Tann peninsula.
 | 33 | Cloudbreak (**built**) | High above the clouds: a super-bomber with Aurora's one finished strategic bomb heads for the Nordheim bridgehead. | Boss: the bomber, with Gyrfalcon, Saker and two new Falcons fighting a 4v4 around it. Pip is shot down mid-fight, no chute (scripted, unavoidable, with the attacks easing first so it reads). Gyrfalcon is disappointed, not vindictive: a pilot with promise, gone. When the bomber falls he calls his wing home. |
 | 34 | Last Light (**built**) | Night attack on the flak towers and searchlight belt around Hohenwacht. Kestrel as three; Juno flying angry, Tinker talks her down. | Boss: a great flak tower, with searchlights that lock on and call fire. |
 | 35 | Hohenwacht (**built**) | Daylight assault into the capital: Holm's tanks in the streets, Marrick's bridges, Dunmore's paratroopers. Every act's cast comes back. | Boss: *the Crown*, an Aurora lance array on the command fortress, the thing keeping the bombers out. Afterward the storm rolls in and the Directorate refuses terms. |
-| 36 | Stormwake | Operation Stormwake: the storm grounds the Directorate's air force and Hammer flight goes for the command fortress. A short, hard approach; then the Mk2 rises out of the storm, built to fly in it. Hammer holds off; Tinker and Juno take Saker and the escort ("He's yours, Lead"). | Final boss: Gyrfalcon in the Aurora Mk2, one on one in the storm. He's the last thing between the bombers and his city. Beaten, he ejects and on the open channel tells Hohenwacht to take the terms; the city isn't bombed. Epilogue: missing-man flyover at Harrow with Pip's slot empty, the final war map, credits. |
+| 36 | Stormwake (**built**) | Operation Stormwake: the storm grounds the Directorate's air force and Hammer flight goes for the command fortress. A short, hard approach; then the Mk2 rises out of the storm, built to fly in it. Hammer holds off; Tinker and Juno take Saker and the escort ("He's yours, Lead"). | Final boss: Gyrfalcon in the Aurora Mk2, one on one in the storm. He's the last thing between the bombers and his city. Beaten, he ejects and on the open channel tells Hohenwacht to take the terms; the city isn't bombed. Epilogue: missing-man flyover at Harrow with Pip's slot empty, the final war map, credits. |
 
 In today's build the campaign runs **Saltline → Holloway → Undertow → Greywater → Anvil →
 Switchback → Lantern → Long Guns → Highwater → Thunderhead → Tripwire → Breakthrough →
@@ -959,4 +959,39 @@ fighters making a run, boats, or marked missiles that you shoot down.
      charge and break rings are, and the lattice. Knobs: `CRN.HULL`/`PRONG`/`BAST`,
      `CRN.CHARGE`/`BREAK`/`HAMMER_EVERY`/`BOMB_DMG`, `CRN.LAT`/`LAT_SWEEP`/`LAT_DMG`,
      `CRN.FAN`/`RING`/`SPIRAL`/`FLAK`, `HO.HOLD_T`/`HOLD_SCROLL`/`SLOW`.
+   - **Stormwake (mission 36, built Dec 2026), `js/stormwake.js`.** The last mission, at
+     night in the storm. Kestrel as three (Tinker floored at 40%, Juno flying the outside).
+     In from the sea over Sturmhaven's moles and gunboats, the waterfront guns and a flak
+     tower; then the radar belt, with 8 **Stormeye** radars (`stwradar`, 150 HP; objective 6
+     of 8) that each lead a flak shell onto you every 3.2–4 s; then the inner ring round the
+     Wacht (lances, Squalls, Hailstorms, warded tanks, a mammoth, two flak towers). The storm
+     darkens the ground only, with rain and lightning over everything (`stwFlash`, the new
+     `Sfx.thunder`). Three lulls carry the briefs (`STW.LULL1`/`2`/`3`). Boss: **Gyrfalcon in
+     the Aurora Mk2** (`MK2`, 5,600 HP, the bar dull until his line ends), one on one over the
+     ruined Wacht. Saker and Barbary come in on his wing and Tinker and Juno take them off
+     screen ("He's yours, Lead"); Barbary ejects and Gyrfalcon sends Saker home. Attacks: gun
+     bursts, a tracking lance, stormcall (rings of lightning on and round you), plasma orbs,
+     missiles, a strafing vector and a sweeping beam; from 66% twin lances from the wingtips
+     that close like scissors, and dives into the cloud (he climbs away, lightning falls while
+     he's gone, then he swoops back behind an edge warning, twice from 33%); from 33% the
+     tempest (a ring of nine strikes round you, then one on you). Hammer kicks out a supply
+     pallet every 34 s (missiles, repair, bombs, missiles). Beaten, he ejects over the Wacht
+     and tells his command on the open channel to take the terms; Varga stands Hammer down
+     and the storm breaks (about 29 s from the ejection to *Mission complete*). After the
+     debrief the **epilogue** plays once (`SCENES.epilogue`, `ending: true`, its own music):
+     the surrender card, the peace map, Varga, the flyover at Harrow with Four's slot empty
+     (a new `flyover` shot), Gyrfalcon on the apron, Tinker, and the credits (a new `credits`
+     shot, with the pilot file's sortie count). The hub then reads *Campaign complete* with
+     *Watch the ending*.
+   - Test pilots (Normal, upgraded kits): boss only from full armor, strong pulse won with 2
+     armor left, medium pulse lost (Mk2 at 22%), medium airburst + plasma won (48 left),
+     strong and medium tracking railgun won (37 left), about 115–185 s. Full sorties: strong
+     pulse won (68 at worst, 5 radars), strong and medium airburst + plasma won (6–7 radars).
+     **Hand test:** whether the twin lances and tempest read in the rain, the length of the
+     ending, and the epilogue. Knobs: `MK2.HP`/`RATE`/`LANCE`/`TWIN`/`SWEEP`/`CALL`/`TEMPEST`/
+     `SWOOP`/`AWAY_CALL`, `stwSupply` (pallet order and gap), Stormeye's lead and gap in
+     `updateStormeye`.
+   - **Balance note across Act V:** with airburst + plasma + air strike the strong test
+     pilot finished Overture, Seawall, Ringrail and Hohenwacht without taking a hit. The
+     plasma orb swallowing enemy fire is the likely cause; worth a hand look.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

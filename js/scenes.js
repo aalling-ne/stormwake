@@ -1910,6 +1910,112 @@ const SCENES = {
       },
     ],
   },
+  stormwake: {
+    mission: 'stormwake', title: 'Stormwake',
+    shots: [
+      {
+        type: 'talk', who: 'varga', set: 'ops',
+        lines: [
+          ['varga', "The storm came in off the Nordsee an hour after the Crown fell. Every Directorate squadron is on the ground, from here to the Nordmark."],
+          ['varga', "They think it's grounded us too. It hasn't. Hammer goes in tonight, under the cloud, bombing on radar. The target is the Wacht."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "One thing they have was built to fly in weather like this: the Mk2. It's what the Mk1 was meant to be. Sealed against the storm, and the cooling finally works."],
+          ['sand', "It won't overheat and limp home this time, Kestrel. And it can call the lightning down. If Gyrfalcon is flying it tonight, you'll have to bring him down."],
+        ],
+      },
+      {
+        type: 'map', view: 'ring', front: 'cap5', caption: 'OPERATION STORMWAKE',
+        fx: [
+          { at: 0.2, mark: 'wacht', color: '#e3c24e' },
+          { line: 0, at: 0.6, route: [[187, -53.6], [184.3, -51.2], [181.5, -48.6], [178.8, -46.6], [176.8, -45.7]], dur: 2.4,
+            stops: [[1, 'HARBOUR', 'right'], [2, 'RADAR BELT', 'right'], [3, 'INNER RING', 'right'], [4, 'THE WACHT', 'left']] },
+        ],
+        lines: [
+          ['varga', "Kestrel goes in five minutes ahead of Hammer. In from the sea over Sturmhaven, through their radar belt and the inner ring, to the Wacht."],
+          ['varga', "Their guns have radar that sees through cloud. Every dish you kill is a gun that can't see Hammer. Hohenwacht has until Hammer is over the city to take the terms."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Three jets on the line tonight, and I keep counting four. Thirty years of this, and I still keep counting."],
+          ['bram', "She's sealed against the rain as well as I can do it, Lead. Bring her back and I'll never ask you for anything again."],
+        ],
+      },
+      {
+        type: 'talk', who: 'juno', set: 'apron',
+        lines: [
+          ['juno', "Pip would have loved this. One last sortie, in a thunderstorm, with the whole war on it. He'd have been unbearable."],
+          ['juno', "...I'm all right, Lead. Tinker made sure of it. Let's go and finish this."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "Last one, Lead. Whatever happens tonight, there's no more after this."],
+          ['tinker', "I'll be on your wing the whole way. Same as always."],
+        ],
+      },
+    ],
+  },
+  // after the last mission: the war's end, the flyover at Harrow, the credits
+  epilogue: {
+    mission: 'stormwake', title: 'Epilogue', ending: true, music: 'ending',
+    shots: [
+      {
+        type: 'card', view: 'ring', front: 'cap6', kicker: 'Hohenwacht · The next morning', title: 'STORMWAKE', sub: 'The war is over',
+        lines: [[null, "The storm blew itself out over the Nordsee before dawn. At six, in a room in the Wacht with no glass left in its windows, the Directorate signed the Republic's terms."]],
+      },
+      {
+        type: 'map', view: 'north', front: ['cap5', 'cap6', 1.2], caption: 'THE WAR IS OVER',
+        fx: [
+          { at: 0.3, mark: 'hohenwacht', color: '#e3c24e' },
+        ],
+        lines: [
+          [null, "Over the next week the Directorate's armies laid down their arms, from the Nordmark to the Kessel. The Aurora program was shut down, and its files went to a Republic commission."],
+          [null, "Doctor Sand gave evidence for eleven days. Captain Dravik, called Gyrfalcon, was found in a field outside the Wacht with a broken arm. He asked to be the one to ground the Directorate's air force, and he was."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops',
+        lines: [
+          ['varga', "High Command wants a parade through Hohenwacht. I told them Kestrel had somewhere else to be."],
+          ['varga', "Harrow tower has cleared you for one more flight, Lead. Low over the field. Everyone's outside."],
+        ],
+      },
+      {
+        type: 'flyover',
+        lines: [
+          ['control', "Kestrel flight, Harrow tower. You're cleared low over the field. ...Take your time."],
+          ['tinker', "Kestrel, close it up. Leave Four's slot open."],
+          ['juno', "...For Pip."],
+        ],
+      },
+      {
+        type: 'talk', who: 'ace', set: 'apron',
+        lines: [
+          ['ace', "They let me out onto the apron to watch. I asked to. Your Major Varga said yes, which I didn't expect."],
+          ['ace', "Your number four should have been in that formation, Kestrel. I hope they paint his bird on every jet you ever fly."],
+          ['ace', "When they let me fly again, I'd like it to be on the same side as you. I think I've had enough of the other."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "So that's it. No more sorties. I don't know what I'm meant to do with my mornings now, Lead."],
+          ['tinker', "Bram says the jets are going to a museum. I told him over my dead body. ...Come on. Last one to the mess buys."],
+        ],
+      },
+      {
+        type: 'credits',
+        lines: [[null, 'Thank you for flying with Kestrel.']],
+      },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -2518,6 +2624,84 @@ const SETTINGS = {
   },
 };
 
+// Harrow Field from above, for the epilogue's flyover: the runway up the
+// middle, the apron and hangars on the right with the crowd out in front.
+function paintHarrow(g) {
+  // grass, mown in stripes, with darker patches
+  g.fillStyle = '#3c4a2c'; g.fillRect(0, 0, SCENE_W, SCENE_H);
+  g.fillStyle = '#435233';
+  for (let x = 0; x < SCENE_W; x += 24) g.fillRect(x, 0, 12, SCENE_H);
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = shash(i, 1) < 0.5 ? '#34402a' : '#4c5433';
+    g.fillRect(Math.floor(shash(i, 2) * SCENE_W), Math.floor(shash(i, 3) * SCENE_H), 3 + Math.floor(shash(i, 4) * 8), 2 + Math.floor(shash(i, 5) * 4));
+  }
+  // trees and the perimeter road on the left
+  g.fillStyle = '#5a5a52'; g.fillRect(104, 0, 4, SCENE_H);
+  for (let i = 0; i < 26; i++) {
+    const x = 6 + Math.floor(shash(i, 6) * 80), y = Math.floor(shash(i, 7) * SCENE_H);
+    g.fillStyle = '#1e2a1c'; g.fillRect(x + 2, y + 3, 11, 9);
+    g.fillStyle = '#2e3d24'; g.fillRect(x, y, 11, 9);
+    g.fillStyle = '#3c4a2c'; g.fillRect(x + 2, y + 1, 4, 3);
+  }
+  // the windsock's mast
+  g.fillStyle = '#88867b'; g.fillRect(62, 56, 2, 8);
+  // the runway, with its edge lines and centre dashes
+  g.fillStyle = '#4a4a44'; g.fillRect(172, 0, 56, SCENE_H);
+  g.fillStyle = '#3e3e39';
+  for (let i = 0; i < 40; i++) g.fillRect(172 + Math.floor(shash(i, 8) * 52), Math.floor(shash(i, 9) * SCENE_H), 4, 2);
+  g.fillStyle = '#a09c8d'; g.fillRect(175, 0, 1, SCENE_H); g.fillRect(224, 0, 1, SCENE_H);
+  g.fillStyle = '#d3cbb4';
+  for (let y = 4; y < SCENE_H; y += 22) g.fillRect(199, y, 2, 11);
+  // the taxiway and its links to the apron
+  g.fillStyle = '#4f4f48'; g.fillRect(252, 0, 14, SCENE_H);
+  g.fillStyle = '#c79a2e'; for (let y = 0; y < SCENE_H; y += 8) g.fillRect(258, y, 1, 4);
+  g.fillStyle = '#4f4f48'; g.fillRect(228, 30, 24, 10); g.fillRect(228, 196, 24, 10); g.fillRect(266, 60, 18, 10); g.fillRect(266, 160, 18, 10);
+  // the apron and the hangars
+  g.fillStyle = '#5f5f57'; g.fillRect(284, 36, 116, 168);
+  g.fillStyle = '#56564f'; for (let y = 36; y < 204; y += 14) g.fillRect(284, y, 116, 1);
+  for (const [y, h] of [[48, 56], [120, 56]]) {
+    g.fillStyle = '#1b1d1a'; g.fillRect(338, y + 4, 62, h);
+    g.fillStyle = '#664c34'; g.fillRect(334, y, 62, h);
+    g.fillStyle = '#7a5c40'; for (let x = 338; x < 396; x += 6) g.fillRect(x, y, 2, h);
+    g.fillStyle = '#2a2018'; g.fillRect(334, y + h - 3, 4, 3); g.fillRect(334, y, 4, 3);
+  }
+  // a third jet's empty stand, and the fuel bowser beside it
+  g.fillStyle = '#c79a2e'; g.fillRect(300, 186, 22, 1); g.fillRect(300, 186, 1, 12); g.fillRect(321, 186, 1, 12);
+  g.fillStyle = '#1b1d1a'; g.fillRect(306, 26, 14, 14); g.fillStyle = '#a09c8d'; g.fillRect(304, 24, 14, 14); g.fillStyle = '#8fb8c9'; g.fillRect(306, 26, 10, 3);
+  // the crowd along the apron's edge
+  const coats = ['#a09c8d', '#664c34', '#38545a', '#8e2b26', '#4c5433', '#d3cbb4', '#c79a2e'];
+  for (let i = 0; i < 150; i++) {
+    g.fillStyle = coats[Math.floor(shash(i, 12) * coats.length)];
+    g.fillRect(285 + Math.floor(shash(i, 10) * 10), 44 + Math.floor(shash(i, 11) * 150), 2, 2);
+  }
+}
+
+// The closing credits, in order. Names come from the cast, so they match the
+// radio. The sortie count comes from the pilot file.
+function creditRows() {
+  const H = (text) => ({ text: text.toUpperCase(), color: '#c75b26', gap: 14 });
+  const N = (text, gap = 11) => ({ text, color: '#d3cbb4', gap });
+  const gap = (n) => ({ text: '', gap: n });
+  const name = id => CAST[id].name;
+  const s = Store.load();
+  return [
+    { text: 'STORMWAKE', color: '#d3cbb4', scale: 3, gap: 30 },
+    { text: 'THE WAR IS OVER', color: '#e3c24e', gap: 40 },
+    H('Kestrel Squadron'),
+    N('Kestrel One · You'), N('Kestrel Two · ' + name('tinker')), N('Kestrel Three · ' + name('juno')),
+    { text: 'Kestrel Four · ' + name('pip') + ', in memory', color: '#e3c24e', gap: 30 },
+    H('Harrow Field'),
+    N(name('varga') + ' · Commanding officer'), N(name('bram') + ' · Crew chief'), N('Harrow Control', 30),
+    H('The Republic'),
+    N(name('holm')), N(name('sefa')), N(name('marrick')), N(name('dustoff')), N(name('brask')), N(name('hammer') + ' · Hammer Lead'), N(name('sand'), 30),
+    H('The Directorate air force'),
+    N(name('ace')), N(name('saker')), N('Falcon Wing: Lanner, Merlin, Laggar and Barbary'), N('and Hobby', 40),
+    { text: 'SORTIES FLOWN · ' + fmt(s.sorties | 0), color: '#e3c24e', gap: 30 },
+    gap(20),
+    { text: 'THANK YOU FOR FLYING', color: '#d3cbb4', scale: 2, gap: 20 },
+  ];
+}
+
 // ---------------------------------------------------------------------------
 // Scene player
 // ---------------------------------------------------------------------------
@@ -2561,7 +2745,11 @@ const Scene = {
     $('scene-end').classList.remove('on');
     $('scene-next').hidden = false;
     $('btn-scene-skip').style.visibility = '';
+    // the ending has nothing left to launch
+    $('btn-scene-launch').hidden = !!def.ending;
+    $('btn-scene-hangar').hidden = !!def.ending;
     UI.show('scene');
+    if (def.music) Sfx.music(def.music);
     if (document.activeElement) document.activeElement.blur();
     this.resize();
     this.goShot(0, true);
@@ -2577,7 +2765,8 @@ const Scene = {
     c.shot = i; c.t = 0; c.line = 0; c.lineT = [0];
     const sh = c.def.shots[i];
     $('scene-prog').textContent = `${i + 1}/${c.def.shots.length}`;
-    this.canvas.setAttribute('aria-label', sh.type === 'talk' ? `${CAST[sh.who].name}, ${CAST[sh.who].role}` : sh.type === 'map' ? `War map: ${(sh.caption || '').toLowerCase()}` : sh.title);
+    this.canvas.setAttribute('aria-label', sh.type === 'talk' ? `${CAST[sh.who].name}, ${CAST[sh.who].role}` : sh.type === 'map' ? `War map: ${(sh.caption || '').toLowerCase()}`
+      : sh.type === 'flyover' ? 'Kestrel flight passes low over Harrow Field, with the fourth slot empty' : sh.type === 'credits' ? 'Credits' : sh.title);
     this.startLine();
   },
 
@@ -2630,7 +2819,7 @@ const Scene = {
     $('scene-next').hidden = true;
     $('btn-scene-skip').style.visibility = 'hidden';   // keeps its space: nothing moves
     $('scene-end').classList.add('on');
-    setTimeout(() => { if (this.cur === c) $('btn-scene-launch').focus({ preventScroll: true }); }, 220);
+    setTimeout(() => { if (this.cur === c) $(c.def.ending ? 'btn-scene-base' : 'btn-scene-launch').focus({ preventScroll: true }); }, 220);
   },
 
   finish(action) {
@@ -2684,6 +2873,8 @@ const Scene = {
     g.clearRect(0, 0, SCENE_W, SCENE_H);
     if (sh.type === 'map') this.drawMap(g, sh, c);
     else if (sh.type === 'talk') this.drawTalk(g, sh, c);
+    else if (sh.type === 'flyover') this.drawFlyover(g, sh, c);
+    else if (sh.type === 'credits') this.drawCredits(g, sh, c);
     else this.drawCard(g, sh, c);
     pixelize(g, SCENE_W, SCENE_H);
     if (c.fade > 0) this.dissolve(g, this.pctx, 1 - c.fade, 'shot');
@@ -2715,6 +2906,56 @@ const Scene = {
     if (c.t > 1.1) {
       g.fillStyle = '#8e2b26'; g.fillRect(SCENE_W / 2 - 60, 128, 120, 2);
       Font.draw(g, sh.sub.toUpperCase(), SCENE_W / 2, 138, '#e3c24e', { align: 'center' });
+    }
+  },
+
+  // The epilogue: Kestrel low over Harrow Field, Four's slot left open.
+  drawFlyover(g, sh, c) {
+    g.drawImage(this.layer('flyover', paintHarrow), 0, 0);
+    const t = c.t;
+    // the windsock stirs; the crowd waves
+    const sw = Math.sin(t * 1.3) * 2;
+    g.fillStyle = '#c75b26'; g.fillRect(64, 58, 10 + Math.round(sw), 3); g.fillStyle = '#d3cbb4'; g.fillRect(68 + Math.round(sw / 2), 58, 2, 3);
+    for (let i = 0; i < 60; i++) {
+      if ((Math.floor(t * 3 + shash(i, 9) * 7)) % 4) continue;
+      const x = 285 + Math.floor(shash(i, 10) * 10), y = 44 + Math.floor(shash(i, 11) * 150);
+      g.fillStyle = '#efe3c2'; g.fillRect(x, y - 1, 1, 1);
+    }
+    // the flight: one pass every 9 s, the first straight away
+    const k = (t + 6.2) % 9;
+    const y0 = 300 - k * 95;
+    if (y0 > -110) {
+      const slots = [['player', 200, 0], ['wing', 168, 26], ['k3', 232, 26]];
+      for (const [id, x, dy] of slots) {
+        const v = SPR[id].get(0, 1), img = v.img, y = y0 + dy;
+        g.globalAlpha = 0.35;
+        g.drawImage(SPR[id].variant(v, 'shadow'), Math.round(x - img.width / 2 + 12), Math.round(y - img.height / 2 + 10));
+        g.globalAlpha = 1;
+      }
+      for (const [id, x, dy] of slots) {
+        const img = SPR[id].get(0, 1).img, y = y0 + dy;
+        // contrail and engine glow behind
+        for (let j = 1; j < 10; j++) { g.fillStyle = j < 3 ? '#efb055' : 'rgba(211,203,180,' + (0.3 - j * 0.03) + ')'; g.fillRect(x - 1, Math.round(y + 16 + j * 4), 2, 3); }
+        g.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2));
+      }
+    }
+  },
+
+  // The credits roll over the map of the peace, and stop on the last line.
+  drawCredits(g, sh, c) {
+    g.drawImage(this.layer('credits', lg => {
+      lg.drawImage(WarMap.base('north', 'cap6'), 0, 0);
+      lg.fillStyle = 'rgba(14,15,13,0.93)'; lg.fillRect(0, 0, SCENE_W, SCENE_H);
+    }), 0, 0);
+    const rows = creditRows();
+    let total = 0;
+    for (const r of rows) total += r.gap;
+    const lastY = total - rows[rows.length - 1].gap;
+    const scroll = Math.min(c.t * 16, SCENE_H + 10 + lastY - SCENE_H / 2);
+    let y = SCENE_H + 10 - scroll;
+    for (const r of rows) {
+      if (y > -30 && y < SCENE_H + 4 && r.text) Font.draw(g, r.text, SCENE_W / 2, Math.round(y), r.color, { align: 'center', scale: r.scale || 1 });
+      y += r.gap;
     }
   },
 

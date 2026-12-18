@@ -357,6 +357,7 @@ function paintAct3(g, c) {
     }
     for (const rv of m.rivers) {
       if (!near(rv.d, rv.hw + 20)) continue;
+      if (rv.d + rv.hw < m.road0 || rv.d - rv.hw > m.road1) continue;   // no road there, so no bridge
       const rx = m.roadX(rv.d), top = -(rv.d + rv.hw + 10), h = rv.hw * 2 + 20;
       g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(rx + 17, top + 10, 8, h - 20);
       g.fillStyle = '#5c5d55'; g.fillRect(rx - 17, top, 34, h);

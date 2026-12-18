@@ -788,4 +788,60 @@ const TRACKS = {
         'C5:2 Eb5:2 G5:4 C6:4 G5:4 | Ab5:4 G5:2 F5:2 Eb5:8 | Eb5:2 G5:2 Bb5:4 Eb6:8 | D6:4 Bb5:4 F5:8 | ' +
         'C6:4 Bb5:2 Ab5:2 G5:4 Eb5:4 | C5:2 Eb5:2 Ab5:4 C6:8 | Ab5:4 F5:2 Ab5:2 C6:8 | B5:2 G5:2 D5:4 G5:8' }] },
   },
+  // ---- 36 · Stormwake: the last night. D minor, the storm in the drums. At
+  // the Wacht the tune drops out and Gyrfalcon's call comes in over it all,
+  // with the choir.
+  stormwake: {
+    bpm: 146, prog: 'Dm Bb F C Dm Bb Gm A', echo: 0.16, vol: 0.85,
+    parts: [
+      { kind: 'bass', pat: 'r.rrr.rrr.rro.rr', len: 0.8 },
+      { kind: 'drum', inst: 'kick', pat: 'x..x..x.x..x..x.', gain: 0.85 },
+      { kind: 'drum', inst: 'snare', pat: rep('....x.......x...', 7) + '....x.x.xxXXxxXX', gain: 0.5 },
+      { kind: 'drum', inst: 'timp', pat: 'X.......X.......', gain: 0.7, on: 'x.xx' },
+      { kind: 'drum', inst: 'hat', pat: H16, gain: 0.18, on: '.xxx' },
+      CRASH,
+      { kind: 'pad', cut: 1100 },
+      { kind: 'arp', pat: '0120012001200120', inst: 'pluck', gain: 0.28, on: '.xxx' },
+      { kind: 'stab', pat: 'X.......X.....X.', inst: 'brass', gain: 0.4, on: 'x.xx' },
+      { id: 'tune', kind: 'mel', inst: 'brass', gain: 0.75, on: '.xxx', notes:
+        'A5:4 D6:4 E6:2 F6:2 E6:4 | D6:6 C6:2 Bb5:4 A5:4 | C6:4 F6:4 A5:8 | G5:2 A5:2 C6:4 E6:8 | ' +
+        'D6:4 A5:2 Bb5:2 C6:4 D6:4 | F6:6 E6:2 D6:4 Bb5:4 | G5:4 Bb5:4 D6:4 C6:2 Bb5:2 | C#6:4 E6:4 A5:8' },
+      { id: 'tune2', kind: 'mel', inst: 'saw', gain: 0.34, oct: -12, on: '..xx', notes:
+        'A5:4 D6:4 E6:2 F6:2 E6:4 | D6:6 C6:2 Bb5:4 A5:4 | C6:4 F6:4 A5:8 | G5:2 A5:2 C6:4 E6:8 | ' +
+        'D6:4 A5:2 Bb5:2 C6:4 D6:4 | F6:6 E6:2 D6:4 Bb5:4 | G5:4 Bb5:4 D6:4 C6:2 Bb5:2 | C#6:4 E6:4 A5:8' },
+    ],
+    // the Mk2: his chords and his call, the choir and toms under it
+    boss: { bpm: 154, prog: 'Dm Bb C A Dm Bb Gm7 A7', drop: ['tune', 'tune2'], add: [{ kind: 'pad', wave: 'choir', cut: 1200 },
+      { kind: 'drum', inst: 'tom', pat: '............xxxx', gain: 0.6 },
+      { kind: 'mel', inst: 'saw', gain: 0.7, vib: 10, notes:
+        'D5:2 A5:6 G5:1 F5:1 E5:2 D5:4 | F5:2 D5:2 Bb4:4 C5:2 D5:2 F5:4 | E5:2 G5:6 F5:1 E5:1 D5:2 C5:4 | C#5:4 E5:4 A5:8 | ' +
+        'D6:4 A5:2 F5:2 D5:4 A4:4 | Bb4:2 D5:2 F5:2 Bb5:6 A5:2 G5:2 | G5:4 F5:2 E5:2 D5:4 Bb4:4 | A4:2 C#5:2 E5:2 G5:2 A5:8' },
+      { kind: 'mel', inst: 'brass', gain: 0.55, oct: -12, on: 'x.x.', notes:
+        'D5:2 A5:6 G5:1 F5:1 E5:2 D5:4 | F5:2 D5:2 Bb4:4 C5:2 D5:2 F5:4 | E5:2 G5:6 F5:1 E5:1 D5:2 C5:4 | C#5:4 E5:4 A5:8 | ' +
+        'D6:4 A5:2 F5:2 D5:4 A4:4 | Bb4:2 D5:2 F5:2 Bb5:6 A5:2 G5:2 | G5:4 F5:2 E5:2 D5:4 Bb4:4 | A4:2 C#5:2 E5:2 G5:2 A5:8' },
+      { kind: 'mel', inst: 'bell', gain: 0.4, on: '.x.x', notes:
+        'D5:2 A5:6 G5:1 F5:1 E5:2 D5:4 | F5:2 D5:2 Bb4:4 C5:2 D5:2 F5:4 | E5:2 G5:6 F5:1 E5:1 D5:2 C5:4 | C#5:4 E5:4 A5:8 | ' +
+        'D6:4 A5:2 F5:2 D5:4 A4:4 | Bb4:2 D5:2 F5:2 Bb5:6 A5:2 G5:2 | G5:4 F5:2 E5:2 D5:4 Bb4:4 | A4:2 C#5:2 E5:2 G5:2 A5:8' }] },
+  },
+
+  // ---- The ending: Harrow, the morning after. D major and slow; a flute,
+  // bells, the horns holding long notes underneath.
+  ending: {
+    bpm: 72, prog: 'D A Bm G D A G A', echo: 0.35, vol: 1.1, noBoss: true,
+    parts: [
+      { kind: 'bass', pat: 'r-------o-------', gain: 0.5 },
+      { kind: 'drum', inst: 'timp', pat: 'X...............', gain: 0.4, on: '..xx' },
+      { kind: 'drum', inst: 'shaker', pat: '..x...x...x...x.', gain: 0.4, on: '.xxx' },
+      { kind: 'pad', cut: 900, gain: 0.9 },
+      { kind: 'arp', pat: '0..1..2..1..0...', inst: 'pluck', gain: 0.5 },
+      { kind: 'mel', inst: 'flute', gain: 0.6, notes:
+        'F#5:4 A5:4 D6:8 | E6:4 C#6:4 A5:8 | B5:4 D6:4 F#6:6 E6:2 | D6:4 B5:4 G5:8 | ' +
+        'A5:4 F#5:4 D5:4 F#5:4 | E5:4 A5:4 C#6:8 | B5:2 A5:2 G5:4 B5:4 D6:4 | C#6:8 E6:4 A5:4' },
+      { kind: 'mel', inst: 'bell', gain: 0.35, oct: 12, on: '.x.x', notes:
+        'F#5:4 A5:4 D6:8 | E6:4 C#6:4 A5:8 | B5:4 D6:4 F#6:6 E6:2 | D6:4 B5:4 G5:8 | ' +
+        'A5:4 F#5:4 D5:4 F#5:4 | E5:4 A5:4 C#6:8 | B5:2 A5:2 G5:4 B5:4 D6:4 | C#6:8 E6:4 A5:4' },
+      { kind: 'mel', inst: 'brass', gain: 0.32, oct: -12, on: '..xx', notes:
+        'D5:16 | C#5:16 | B4:16 | G4:16 | D5:16 | E5:16 | D5:16 | C#5:16' },
+    ],
+  },
 };

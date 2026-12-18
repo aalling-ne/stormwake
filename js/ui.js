@@ -56,6 +56,7 @@ const UI = {
     $('btn-scene').addEventListener('click', () => {
       const id = currentMissionId();
       if (id) { Sfx.ui(); Scene.play(campaignEntry(id).scene, { mode: Mode.get() }); }
+      else if (Progress.done()) { Sfx.ui(); Scene.play('epilogue', { mode: 'campaign' }); }
     });
     $('btn-restart').addEventListener('click', () => {
       const b = $('btn-restart');
@@ -141,7 +142,9 @@ const UI = {
   autoScene() {
     if (Mode.free()) return false;
     const e = Progress.entry();
-    if (!e || Progress.seen(e.scene)) return false;
+    // the war won: the ending plays once, the first time back at base
+    if (!e) return Progress.done() && !Progress.seen('epilogue') && Scene.play('epilogue', { mode: 'campaign' });
+    if (Progress.seen(e.scene)) return false;
     return Scene.play(e.scene, { mode: 'campaign' });
   },
 
@@ -180,18 +183,20 @@ const UI = {
     $('btn-restart').classList.remove('armed');
     $('btn-restart').textContent = 'Restart campaign';
     if (!id) {
-      // every built mission is flown
-      $('brief-kicker').textContent = 'Campaign · Stand down';
-      $('brief-title').textContent = 'End of the line, for now';
-      $('brief-story').textContent = "The Merrow coast is free, Anvil cut the Kessel line, and Gyrfalcon went home with empty racks. That's every mission built so far; the rest of the war is still being written. Fly any mission in Freeplay, or start the campaign over.";
+      // the campaign is won
+      $('brief-kicker').textContent = 'Campaign complete · The war is over';
+      $('brief-title').textContent = 'Stormwake';
+      $('brief-story').textContent = `Hohenwacht took the terms under the storm, and the Directorate signed at dawn. Kestrel flew ${fmt(s.sorties)} sortie${s.sorties === 1 ? '' : 's'} from the Merrow coast to the Wacht. Watch the ending again, fly any mission in Freeplay, or start the campaign over.`;
       $('brief-note').hidden = true;
       body.forEach(k => { $(k).hidden = true; });
-      $('btn-sortie').hidden = true; $('btn-scene').hidden = true;
+      $('btn-sortie').hidden = true;
+      $('btn-scene').hidden = false; $('btn-scene').textContent = 'Watch the ending';
       $('btn-restart').hidden = false; $('btn-restart').className = 'launch';
       setTimeout(() => $('btn-restart').focus({ preventScroll: true }), 0);
       return;
     }
     body.forEach(k => { $(k).hidden = false; });
+    $('btn-scene').textContent = 'Replay briefing';
     $('btn-restart').className = 'ghost';
     const M = MISSIONS[id], hb = M.hub, e = campaignEntry(id), n = missionNumber(id);
     $('brief-kicker').textContent = free
@@ -488,7 +493,7 @@ const UI = {
       if (!started) { title = cur ? 'New pilot' : 'Empty'; kicker = `Starts at ${CAMPAIGN[0].act} · Mission 1`; }
       else {
         title = e ? MISSIONS[e.mission].name : 'Campaign complete';
-        kicker = e ? `${e.act} · Mission ${idx + 1} of ${CAMPAIGN.length}` : 'Every built mission flown';
+        kicker = e ? `${e.act} · Mission ${idx + 1} of ${CAMPAIGN.length}` : 'The war is over';
         const kit = (c.owned || []).length + (c.ups || []).length + Object.values(c.frame || {}).reduce((a, t) => a + (t | 0), 0);
         const when = raw.savedAt ? new Date(raw.savedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '-';
         stats = `<dl class="file-stats">${stat('Credits', '¢ ' + fmt(raw.credits | 0))}${stat('Sorties flown', fmt(raw.sorties | 0))}` +
@@ -733,7 +738,7 @@ const UI = {
     let html = '';
     if (free) html = '<p>Freeplay: campaign progress is unchanged.</p>';
     else if (prog && prog.next) html = `<p>Mission ${missionNumber(r.mission.id)} of ${CAMPAIGN.length} complete. Next: <b>${esc(MISSIONS[prog.next.mission].name)}</b>.</p>`;
-    else if (prog) html = '<p>Campaign complete: that was the last mission built so far.</p>';
+    else if (prog) html = '<p><b>Campaign complete.</b> The war is over. Continue for the ending.</p>';
     else if (!r.won) html = `<p>${esc(r.mission.name)} is still on the board. Fly it again when you're ready.</p>`;
     // what this sortie's pay put within reach at the Quartermaster
     const reach = free ? [] : Upgrades.buyables().filter(b => b.price > before && b.price <= s.credits).sort((a, b) => b.price - a.price).slice(0, 5);

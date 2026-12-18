@@ -944,6 +944,31 @@ const MISSIONS = {
       ],
     },
   },
+  stormwake: {
+    id: 'stormwake', name: 'Operation Stormwake', banner: 'OPERATION STORMWAKE', sub: 'Under the storm',
+    diff: 1, end: STW.BOSS, zones: STORMWAKE_ZONES, objectives: STORMWAKE_OBJECTIVES,
+    generate: generateStormwake, place: placeStormwake, script: stormwakeScript,
+    init: stormwakeInit, update: stormwakeUpdate, jumped: stormwakeJumped, startBoss: stormwakeStartBoss, bar: stormwakeBar,
+    drawGround: stormwakeDrawGround, drawSky: stormwakeDrawSky, drawAir: stormwakeDrawAir,
+    win: { who: 'tinker', text: "Let's go home, Lead.", sub: 'Hohenwacht accepts the terms. The war is over.' },
+    debrief: {
+      lost: ['bram', "Rescue found you in Sturmhaven harbour hanging onto a buoy, Lead. The jet's on the bottom. Hammer turned back. We go again the moment you can stand."],
+      failed: ['varga', "Hammer couldn't go in blind, so I turned them round. The storm won't last forever, Kestrel, and neither will this chance."],
+      all: ['varga', "Every dish down, Gyrfalcon out of the sky, and not one bomb dropped on Hohenwacht. ...It's over, Kestrel. It's really over."],
+      some: ['varga', "Gyrfalcon is down, Hohenwacht took the terms, and Hammer never had to drop. ...It's over, Kestrel."],
+    },
+    hub: {
+      act: 'Act V', tab: 'Stormwake',
+      where: 'Hohenwacht · 0200 hours · A storm off the Nordsee',
+      story: "The storm came in off the Nordsee an hour after the Crown fell, and it has grounded every Directorate squadron from here to the Nordmark. Hohenwacht still refuses terms. Tonight Hammer goes in under the cloud to bomb the Wacht, and Kestrel goes in five minutes ahead of them: over Sturmhaven harbour, through the radar belt and the inner ring, to the Wacht. Hohenwacht has until Hammer is over the city to take the terms.",
+      objectives: [
+        'Clear the way in over Sturmhaven',
+        'Knock out the Stormeye radar sites',
+        'Get through the inner ring to the Wacht',
+        'Bring down whatever comes up to meet you',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and
