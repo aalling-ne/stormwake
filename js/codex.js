@@ -67,6 +67,9 @@ const CODEX_UNITS = [
   { kind: 'wtank', also: [], group: 'armor', name: 'Palisade', des: 'KP-9', role: 'Warded heavy tank', hp: 100,
     attacks: [['Heavy cannon', '2 aimed shells in quick succession, 8 each']],
     note: 'Carries its own ward (50) that soaks up damage first and recharges after a few seconds left alone.' },
+  { kind: 'setorch', also: [], group: 'armor', name: 'Brand', des: 'KP-12', role: 'Torch half-track', hp: 40,
+    attacks: [['Pintle gun', 'Bursts of 3 rounds, 5 each']],
+    note: 'Drives off up the road setting the fields alight either side of it. Its flame tank is for the valley, not for you.' },
   { kind: 'rrcart', also: [], group: 'armor', name: 'Ferret', des: 'KP-11', role: 'Armored rail trolley', hp: 44,
     attacks: [['Quad gun', 'Bursts of 4 rounds, 5 each']],
     note: 'Runs down the ring railway at you, firing as it comes.' },
@@ -174,6 +177,9 @@ const CODEX_UNITS = [
     note: 'Runs down the fjord and slows to aim. Kill it before its marker closes.' },
 
   // ============================== INFANTRY ==============================
+  { kind: 'sesapper', also: [], group: 'infantry', name: 'Pioneers', des: 'ST-7', role: 'Demolition team', hp: 26,
+    attacks: [],
+    note: 'Wires bridges and dams for demolition. On a bridge they light a fuse; on a dam they wire a charge and leave it armed. Shoot the detonator before it blows.' },
   { kind: 'hsap', also: [], group: 'infantry', name: 'Sappers', des: 'ST-5', role: 'Saboteur team', hp: 10,
     attacks: [['Demolition charge', 'Plants a timed charge on a building, 100 (at our units)']],
     note: 'Three men on foot, dropped by parachute or already in the yard. Kill them before the timer runs out.' },

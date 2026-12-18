@@ -391,7 +391,7 @@ function mk1Attack(e, dt) {
   const G = Game, A = G.ace;
   e.atkT -= dt;
   if (e.atkT > 0 || e.burst > 0) return;
-  e.atkT = (A.hp / A.max < 0.7 ? MK1.RATE2 : MK1.RATE) / G.diff;
+  e.atkT = (A.rate || (A.hp / A.max < 0.7 ? MK1.RATE2 : MK1.RATE)) / G.diff;
   const kind = MK1_PATTERN[e.atk++ % MK1_PATTERN.length], p = G.player;
   if (kind === 'lance') {
     // a lance: the line starts off to one side of you and creeps across

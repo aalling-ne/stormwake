@@ -1717,6 +1717,56 @@ const SCENES = {
       },
     ],
   },
+
+  // ---- 32 · Scorched Earth
+  scorched: {
+    mission: 'scorched', title: 'Scorched Earth',
+    shots: [
+      {
+        type: 'map', view: 'hohen', front: 'cap3', caption: 'THEATER · AFTER RINGRAIL', show: ['vorn'],
+        fx: [
+          { at: 0.3, mark: 'vorn', color: '#e08236' },
+          { line: 1, at: 0.2, arrow: [[160.5, -32.5], [163, -35], [165, -37]], side: 'enemy', dur: 1.5 },
+        ],
+        lines: [
+          ['varga', "The ring is cut. Hohenwacht's southern armies are pulling back up the Vorn valley, and they're burning it as they go."],
+          ['varga', "Holm means to follow them. He can't if the bridges go. And if they blow the Vorn dams, the flood takes his bridgehead with it."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "Two dams, the upper and the lower. The Bureau signed the demolition order last night."],
+          ['sand', "The water wouldn't stop at Holm. There are three towns of their own below the lower dam. They know that. They signed it anyway."],
+        ],
+      },
+      {
+        type: 'talk', who: 'pip', set: 'apron',
+        lines: [
+          ['pip', "Bram says if I scratch the sparrow he's painting a pigeon over it."],
+          ['pip', "Juno told me not to scratch it, then. I think that was a joke, Lead. I've never heard her make one before."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'ops',
+        lines: [
+          ['sand', "One more thing. Last night's intercepts: the Aurora Mk1 has flown again. Repaired, more or less."],
+          ['sand', "And Saker is back on Falcon Wing's roster. If anyone covers those pioneers, it will be them."],
+        ],
+      },
+      {
+        type: 'map', view: 'vorn', front: 'cap3', caption: 'OPERATION SCORCHED EARTH', show: ['vorn'],
+        fx: [
+          { at: 0.2, route: [[155, -27.5], [157.5, -30], [160.5, -33], [163, -35.5], [165, -37]], dur: 2.5, stops: [[1, 'BRIDGES', 'left'], [2, 'DEPOTS', 'left'], [4, 'LOWER DAM', 'right']] },
+          { line: 0, at: 1.2, arrow: [[160.5, -33], [164.5, -33.5], [168, -36]], dur: 1.2 },
+        ],
+        lines: [
+          ['varga', "Juno and Pip take the upper dam. Lead, you and Tinker fly the valley: the bridges, the torch crews, then the lower dam."],
+          ['varga', "Nobody drowns today. Not ours, and not theirs. Wheels up at 0830."],
+        ],
+      },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

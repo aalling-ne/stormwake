@@ -1,0 +1,917 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Operation Scorched Earth (Act V, mission 32). Hohenwacht's southern armies
+// fall back up the Vorn valley and burn it behind them: torch crews firing
+// the farms and depots, pioneers wiring the bridges Holm needs to follow.
+// Save the bridges, stop the torch crews, and hold the lower Vorn dam; Juno
+// and Pip break off for the upper one.
+// Boss: no boss to kill. Pioneer teams walk out along the dam crest and wire
+// charges into its face, three charges breach it, and Gyrfalcon (in the
+// repaired Aurora Mk1) and Saker cover them. Two against two, you and Tinker.
+// Wear the Mk1 down and it has to vent; wear Saker down and he sends her
+// home. When the last team is gone he has nothing left to fight for.
+// ---------------------------------------------------------------------------
+
+const SE = {
+  BR1: 2700, BR2: 4100, BR3: 5500, SPLIT: 6150, DEPOT0: 8000, BR4: 9100, LULL: 10600, RES0: 12100, BOSS: 15600,
+  BR_FUSE: 8.5,        // seconds from a bridge's pioneers coming into view to the bang
+  TEAMS: 20, FIRST: 3, EVERY: 4.8, MAX: 5,
+  WIRE: 9.5, TEAM_HP: 44,            // seconds a team needs at its site to wire a charge
+  FUSE: 4.5,           // then the charge's fuse: shoot the detonator
+  DAM_HITS: 3,         // charges the dam can take
+  GYR_HP: 3400, GYR_RATE: 0.88, VENT: 6,
+  SAKER_HP: 1700, SAKER_FLOOR: 0.25,
+};
+SE.DAM = SE.BOSS + 610;          // where the crest sits once the ground stops (about y 270)
+SE.GEN_END = SE.DAM + 900;
+SE.SPILL = 300;
+SE.SITES = [70, 160, 240, 360, 440, 530];
+const SE_BRIDGES = [SE.BR1, SE.BR2, SE.BR3, SE.BR4];
+const SE_RIVER_HW = 30;
+const SE_STOPS = [[-1e9, [70, 66, 52]], [SE.DEPOT0, [64, 58, 46]], [SE.RES0, [62, 63, 56]], [1e9, [60, 62, 56]]];
+
+// the Vorn: winding down the west of the valley, straightening out of the
+// spillway at the foot of the dam
+const seRiverX = d => lerp(205 + 44 * Math.sin(d * 0.0008 + 0.6) + 16 * Math.sin(d * 0.0021 + 1.3), SE.SPILL, smooth(SE.DAM - 1500, SE.DAM - 350, d));
+
+function generateScorched(seed) {
+  const m = act3Map(seed, {
+    salt: 0x5c0a7ed, stops: SE_STOPS, end: SE.GEN_END,
+    road: { x: 452, amp: 18, from: -200, to: SE.DAM - 80 },
+    canal: { fn: seRiverX, hw: SE_RIVER_HW + 8, from: -300, to: SE.DAM - 60, selfDrawn: true },
+    streets: SE_BRIDGES,
+    fields: [[300, 2200], [2900, 5300], [8200, 10300]],
+    houses: [[500, 1800], [3300, 3800], [9400, 9900]],
+    lots: [[8150, 8750, 490, 590, 'g'], [9750, 10350, 10, 130, 'g']],
+    rocks: [[SE.RES0, SE.DAM - 140, 12, 14, 32]],
+    craters: [[2000, 10500, 22]],
+    trees: { step: 56, dense: 0.35, skip: [[SE.DAM - 160, SE.GEN_END, 1], [8150, 8750, 0.8]] },
+  });
+  // what the retreat has already set alight: barns, stacks, hayricks
+  const R = makeRng(seed ^ 0x5c0b1a2e);
+  m.seBlazes = [];
+  for (let d = 1300; d < SE.RES0; d += R.range(140, 280)) {
+    const rx = seRiverX(d), x = R() < 0.5 ? R.range(20, Math.max(30, rx - 60)) : R.range(rx + 60, m.roadX(d) - 50);
+    if (Math.abs(x - rx) < SE_RIVER_HW + 34 || Math.abs(x - m.roadX(d)) < 44) continue;
+    m.seBlazes.push({ x, d, r: R.range(12, 24) });
+  }
+  m.paintExtra = paintScorchedExtra;
+  return m;
+}
+
+// points along the river's banks for a polygon (pad: past the water's edge)
+function seRiverPath(g, lo, hi, pad) {
+  g.beginPath();
+  const xs = [];
+  for (let d = lo; d < hi; d += 10) xs.push(d);
+  xs.push(hi);
+  xs.forEach((d, i) => { const x = seRiverX(d) - SE_RIVER_HW - pad - 4 * Math.sin(d * 0.013); i ? g.lineTo(x, -d) : g.moveTo(x, -d); });
+  for (let i = xs.length - 1; i >= 0; i--) { const d = xs[i]; g.lineTo(seRiverX(d) + SE_RIVER_HW + pad + 4 * Math.sin(d * 0.011 + 2), -d); }
+  g.closePath();
+}
+
+function paintScorchedExtra(g, c) {
+  const { m, near, d0, d1 } = c;
+  // scorch under the fires the retreat set
+  for (const b of m.seBlazes) if (b.d > d0 - 60 && b.d < d1 + 60) decalScorch(b.r * 1.3, b.r, b.d * 7)(g, b.x, -b.d);
+  // the river: muddy banks, dark water, ripples
+  const lo = Math.max(-300, d0 - 60), hi = Math.min(SE.DAM - 60, d1 + 60);
+  if (hi > lo) {
+    seRiverPath(g, lo, hi, 10); g.fillStyle = '#4a4733'; g.fill();
+    seRiverPath(g, lo, hi, 4); g.fillStyle = '#3b3a2b'; g.fill();
+    seRiverPath(g, lo, hi, 0); g.fillStyle = '#22353e'; g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.16)';
+    for (let d = lo; d < hi; d += 10) g.fillRect(seRiverX(d) - 9, -d - 10, 18, 11);
+    const R = makeRng(hashSeed(m.seed, Math.floor(d0), 31));
+    g.strokeStyle = 'rgba(123,149,140,0.3)'; g.lineWidth = 2;
+    for (let i = 0; i < 22; i++) {
+      const d = R.range(lo, hi), x = seRiverX(d) + R.range(-20, 20), len = R.range(6, 16);
+      g.beginPath(); g.moveTo(x, -d); g.quadraticCurveTo(x + len / 2, -d - 3, x + len, -d); g.stroke();
+    }
+  }
+  // the bridges over it: stone piers, a deck carrying the lane west
+  for (const bd of SE_BRIDGES) {
+    if (!near(bd, 40)) continue;
+    const rx = seRiverX(bd), x0 = rx - SE_RIVER_HW - 16, x1 = rx + SE_RIVER_HW + 16;
+    g.fillStyle = '#4a463e'; for (const px of [rx - 15, rx + 15]) g.fillRect(px - 5, -bd - 20, 10, 40);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x0 + 6, -bd - 8, x1 - x0, 26);
+    g.fillStyle = '#5c5d55'; g.fillRect(x0, -bd - 15, x1 - x0, 30);
+    g.fillStyle = '#2f302b'; g.fillRect(x0, -bd - 11, x1 - x0, 22);
+    g.fillStyle = '#a09c8d'; g.fillRect(x0, -bd - 15, x1 - x0, 2); g.fillRect(x0, -bd + 13, x1 - x0, 2);
+    g.fillStyle = '#88867b'; for (let x = x0 + 4; x < x1 - 4; x += 10) { g.fillRect(x, -bd - 17, 3, 2); g.fillRect(x, -bd + 15, 3, 2); }
+  }
+  // the lower Vorn dam: the reservoir behind it, the crest road, the face,
+  // the spillway down the middle, a gatehouse at each end
+  if (near(SE.DAM, 1000)) {
+    const top = -(SE.DAM + 12), face0 = -(SE.DAM - 6), face1 = -(SE.DAM - 74), wt = -(d1 + 80);
+    if (wt < top) {
+      g.fillStyle = '#213847'; g.fillRect(-40, wt, 680, top - wt);
+      const R = makeRng(hashSeed(m.seed, Math.floor(d1), 47));
+      g.strokeStyle = 'rgba(140,170,170,0.22)'; g.lineWidth = 2;
+      for (let i = 0; i < 40; i++) {
+        const x = R.range(0, 600), y = R.range(wt, top - 14), len = R.range(10, 26);
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y - 3, x + len, y); g.stroke();
+      }
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(-40, top - 16, 680, 16);
+      g.fillStyle = 'rgba(220,230,225,0.12)'; g.fillRect(-40, top - 6, 680, 3);
+    }
+    // the face, weathered concrete in courses, streaked under the crest
+    const gr = g.createLinearGradient(0, face0, 0, face1);
+    gr.addColorStop(0, '#858275'); gr.addColorStop(1, '#58554c');
+    g.fillStyle = gr; g.fillRect(-40, face0, 680, face1 - face0);
+    g.fillStyle = 'rgba(0,0,0,0.2)';
+    for (let x = 22; x < 600; x += 46) g.fillRect(x, face0, 2, face1 - face0);
+    for (const y of [face0 + 22, face0 + 45]) g.fillRect(-40, y, 680, 1);
+    const R2 = makeRng(0x5ca1);
+    g.fillStyle = 'rgba(30,32,28,0.22)';
+    for (let i = 0; i < 30; i++) g.fillRect(R2.range(0, 600), face0 + 2, R2.range(2, 5), R2.range(12, 50));
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(-40, face1, 680, 6);
+    // the spillway: a chute of white water, and the plunge pool under it
+    const sx = SE.SPILL;
+    g.fillStyle = '#3e3d36'; g.fillRect(sx - 27, face0, 54, face1 - face0 + 8);
+    g.fillStyle = '#5c7f86'; g.fillRect(sx - 22, face0, 44, face1 - face0 + 8);
+    g.fillStyle = 'rgba(232,238,234,0.55)';
+    for (let i = 0; i < 26; i++) g.fillRect(sx - 20 + R2.range(0, 38), face0 + R2.range(0, 50), 2, R2.range(8, 20));
+    g.fillStyle = 'rgba(225,232,228,0.4)'; g.beginPath(); g.ellipse(sx, face1 + 14, 40, 14, 0, 0, TAU); g.fill();
+    // the crest: parapets either side of the road
+    g.fillStyle = '#9a978a'; g.fillRect(-40, top, 680, face0 - top);
+    g.fillStyle = '#4f4e48'; g.fillRect(-40, top + 4, 680, 10);
+    g.save(); g.setLineDash([12, 12]); g.strokeStyle = 'rgba(199,154,46,0.55)'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(-40, top + 9); g.lineTo(640, top + 9); g.stroke(); g.restore();
+    g.fillStyle = '#b5b1a2';
+    for (let x = 0; x < 600; x += 16) { g.fillRect(x, top, 9, 2); g.fillRect(x, face0 - 2, 9, 2); }
+    g.fillStyle = '#2a2c28'; for (let x = 40; x < 600; x += 80) g.fillRect(x, top - 3, 2, 3);
+    // the gatehouses
+    for (const gx of [26, 574]) {
+      g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(gx - 14, top - 18, 34, 24);
+      g.fillStyle = '#6a5c4a'; g.fillRect(gx - 18, top - 22, 34, 24);
+      g.fillStyle = '#7d6c57'; g.fillRect(gx - 18, top - 22, 34, 4);
+      g.fillStyle = '#2a2c28'; for (let i = 0; i < 3; i++) g.fillRect(gx - 14 + i * 10, top - 12, 5, 5);
+    }
+    // the road up to the east end
+    g.strokeStyle = '#4f4e48'; g.lineWidth = 26; g.lineCap = 'butt';
+    const rx = m.roadX(SE.DAM - 80);
+    g.beginPath(); g.moveTo(rx, -(SE.DAM - 80)); g.quadraticCurveTo(rx, -(SE.DAM + 4), Math.min(640, rx + 120), -(SE.DAM + 4)); g.stroke();
+  }
+}
+
+const SE_ZONES = [
+  [0, 'The Vorn valley'], [SE.BR1 - 400, 'The Vorn bridges'], [SE.DEPOT0 - 300, 'The burning depots'],
+  [SE.RES0 - 300, 'The reservoir road'], [SE.BOSS - 200, 'The lower Vorn dam'],
+];
+const SCORCHED_OBJECTIVES = [
+  { id: 'bridges', label: 'Save the Vorn bridges', bonus: 2500, total: 4, need: 3 },
+  { id: 'torches', label: 'Stop the torch crews', bonus: 2000, need: 6 },
+  { id: 'dam', label: 'Hold the lower Vorn dam', bonus: 3000, total: 1 },
+];
+
+// ---------------------------------------------------------------------------
+// The retreat: pioneer teams (wiring the bridges, then the dam), the charges
+// they leave armed, and torch crews firing the valley from half-tracks.
+// ---------------------------------------------------------------------------
+GROUND_TYPES.sesapper = { spr: 'seSapper', hp: 26, r: 12, score: 450, credits: 70, size: 18, sh: 1, update: updateSeSapper, onKill: o => seSapperDown(o) };
+GROUND_TYPES.secharge = { spr: 'seCharge', hp: 20, r: 10, score: 400, credits: 60, size: 14, sh: 0, update: updateSeCharge, onKill: o => seChargeCut(o) };
+GROUND_TYPES.setorch = { spr: 'seTorch', turret: 'seTorchGun', hp: 40, rect: [10, 19], score: 700, credits: 110, size: 28, sh: 3, turn: 2.4, ml: 10, wreck: 16, update: updateSeTorch, fire: fireSeTorch };
+
+// fires: the ones already burning, and the ones the torch crews set
+function seLight(G, x, d, r, life) {
+  G.seFires.push({ x, d, r, t: 0, life, ph: rand(0, TAU), fx: 0 });
+  Terrain.decal(x, d, r * 1.5, decalScorch(r * 1.2, r));
+}
+function seFiresTick(G, dt) {
+  const L = G.seFires;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const f = L[i];
+    f.t += dt;
+    const y = groundY(f.d);
+    if (f.t > f.life || y > H + 60) { L[i] = L[L.length - 1]; L.pop(); continue; }
+    if (y < -40) continue;
+    f.fx -= dt;
+    if (f.fx <= 0) {
+      f.fx = 0.07;
+      const k = clamp(f.t / 0.5, 0, 1) * clamp((f.life - f.t) / 2, 0, 1);
+      FX.add({ kind: 'glow', spr: chance(0.55) ? SPR.glowO : SPR.glowY, x: f.x + rand(-f.r, f.r) * 0.7, y: y + rand(-f.r, f.r) * 0.5, vy: rand(-30, -10), size: rand(6, 12) * k, grow: 14, life: rand(0.25, 0.45), alpha: 0.85 * k, ground: true, layer: 'low' });
+      if (chance(0.35)) FX.add({ kind: 'smoke', x: f.x + rand(-f.r, f.r) * 0.5, y: y - 4, vx: rand(-8, 8), vy: rand(-26, -8), size: f.r * 0.5, grow: 26, life: rand(1.2, 1.9), alpha: 0.42 * k, layer: 'high' });
+    }
+  }
+}
+function drawSeFires(ctx, G) {
+  ctx.globalCompositeOperation = 'lighter';
+  for (const f of G.seFires) {
+    const y = groundY(f.d);
+    if (y < -40 || y > H + 40) continue;
+    const k = clamp(f.t / 0.5, 0, 1) * clamp((f.life - f.t) / 2, 0, 1), fl = 0.8 + 0.2 * Math.sin(G.t * 15 + f.ph);
+    const s = f.r * 2.6 * fl * k;
+    ctx.globalAlpha = 0.5 * k;
+    ctx.drawImage(SPR.glowO.img, f.x - s / 2, y - s / 2, s, s);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// a torch crew's half-track drives off up the valley road, firing the
+// fields either side of it as it goes, and its gunner shoots back
+function updateSeTorch(o, dt) {
+  const G = Game;
+  if (o.sy < -30 || o.sy > H + 30) return true;
+  o.lightT = (o.lightT ?? rand(0.3, 0.9)) - dt;
+  if (o.lightT <= 0) {
+    o.lightT = rand(0.9, 1.4);
+    const side = chance(0.5) ? -1 : 1, x = o.x + side * rand(36, 84), d = o.d - rand(0, 24);
+    if (Math.abs(x - seRiverX(d)) > SE_RIVER_HW + 12 && x > 10 && x < W - 10) seLight(G, x, d, rand(12, 18), rand(16, 26));
+    for (let k = 0; k < 7; k++) FX.add({ kind: 'glow', spr: k % 2 ? SPR.glowY : SPR.glowO, x: o.sx + side * 9, y: o.sy + rand(-4, 4), vx: side * rand(90, 170), vy: rand(-20, 20), drag: 2.2, size: rand(5, 9), life: rand(0.25, 0.42), alpha: 0.9, ground: true, layer: 'low' });
+  }
+  if (!G.flags.seTorchSeen && o.sy > 60 && o.sy < H - 200) {
+    G.flags.seTorchSeen = true;
+    G.say('tinker', "Half-track on the road, Lead, setting the fields alight as it goes! That's a torch crew!", 'chatter');
+  }
+  return true;
+}
+function fireSeTorch(o, dt, aim) {
+  o.fireT -= dt;
+  if (o.burst > 0) {
+    o.burstT -= dt;
+    if (o.burstT <= 0) {
+      o.burst--; o.burstT = 0.11; o.muzzle = 0.05;
+      eShot(o.sx + dirX(o.trot) * 10, o.sy + dirY(o.trot) * 10, o.trot + rand(-0.06, 0.06), 220, SPR.bOrange, 5);
+      Sfx.eshot();
+    }
+    return;
+  }
+  if (o.fireT > 0 || Math.abs(angleDiff(o.trot, aim)) > 0.3) return;
+  o.fireT = rand(2.0, 2.8) / Game.diff; o.burst = 3; o.burstT = 0;
+}
+
+// pioneers: at a bridge they crouch over the charges; on the dam they walk
+// out along the crest, climb down to a site and wire it
+function updateSeSapper(o, dt) {
+  o.anim = (o.anim || 0) + dt;
+  if (o.team) seTeamTick(o, dt);
+  else if (o.br !== undefined && chance(dt * 3)) FX.add({ kind: 'spark', spr: SPR.glowY, x: o.sx + rand(-4, 4), y: o.sy + rand(-4, 4), vx: rand(-30, 30), vy: rand(-30, 30), size: 1.5, life: 0.2, alpha: 0.9 });
+  return false;
+}
+function seSapperDown(o) {
+  if (o.team && o.site && o.site.team === o) { o.site.team = null; o.site.prog = 0; }
+}
+
+// --- the bridges -------------------------------------------------------------
+function seBridgesTick(G, dt) {
+  for (const br of G.seBr || []) {
+    if (br.state === 'saved' || br.state === 'blown') continue;
+    const live = br.crews.filter(o => !o.dead);
+    if (!live.length) { seBridgeSaved(G, br); continue; }
+    if (br.state === 'wait') {
+      if (groundY(br.d) > 70 && G.state === 'play') {
+        br.state = 'lit'; br.fuse = SE.BR_FUSE;
+        if (!G.flags.seBridgeSeen) {
+          G.flags.seBridgeSeen = true;
+          G.say('tinker', "Pioneers on the bridge, Lead! They're lighting the fuse. Get them before it burns down!", 'chatter');
+        }
+      }
+    } else if (G.state === 'play') {
+      br.fuse -= dt;
+      if (br.fuse <= 0) seBridgeBlown(G, br);
+    }
+  }
+}
+function seBridgeSaved(G, br) {
+  br.state = 'saved';
+  G.objectiveHit('bridges');
+  const n = G.seBr.filter(b => b.state === 'saved').length;
+  const lines = [
+    ['varga', "Bridge is standing. Holm's engineers will kiss you, Kestrel."],
+    ['tinker', "That's two bridges. Keep it up, Lead!"],
+    ['juno', "Three saved. Holm can follow them all the way up the valley now."],
+    ['varga', "Every bridge on the Vorn still standing. Well flown."],
+  ];
+  const [who, text] = lines[Math.min(n, 4) - 1];
+  if (G.state === 'play') G.later(0.4, () => G.say(who, text, 'chatter'));
+}
+function seBridgeBlown(G, br) {
+  br.state = 'blown';
+  for (const o of br.crews) if (!o.dead) killGround(o, true, true);
+  const y = groundY(br.d);
+  for (let i = -2; i <= 2; i++) G.later(0.08 * (i + 2), () => explosion(br.x + i * 18, groundY(br.d) + rand(-6, 6), 40, { ground: true }));
+  for (let i = 0; i < 14; i++) FX.add({ kind: 'smoke', spr: SPR.steam, x: br.x + rand(-30, 30), y: y + rand(-12, 12), vx: rand(-40, 40), vy: rand(-90, -20), drag: 1.2, size: rand(6, 10), grow: 24, life: rand(0.8, 1.4), alpha: 0.55, layer: 'high' });
+  Terrain.decal(br.x, br.d, 60, decalSeBridgeGap(br.x));
+  G.shake(12); Sfx.explode(50);
+  G.showNotice('BRIDGE LOST', 'The Vorn bridge is down', PC.redHi);
+  const lost = G.seBr.filter(b => b.state === 'blown').length;
+  G.later(0.6, () => G.say(lost > 1 ? 'varga' : 'juno', lost > 1 ? "Another bridge gone. Holm can't afford many more of those, Kestrel." : "Bridge is down! We were too slow on that one.", 'chatter'));
+}
+// the middle of the deck dropped into the river
+function decalSeBridgeGap(x) {
+  return (g, cx, y) => {
+    g.fillStyle = '#22353e'; g.fillRect(x - 20, y - 16, 40, 32);
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x - 20, y - 16, 40, 4);
+    g.fillStyle = '#4a4a43'; for (const [dx, dy, w, h] of [[-16, -8, 10, 7], [6, 2, 12, 6], [-4, 8, 8, 5], [10, -10, 6, 5]]) g.fillRect(x + dx, y + dy, w, h);
+    g.fillStyle = '#1b1d1a'; g.fillRect(x - 22, y - 15, 2, 30); g.fillRect(x + 20, y - 15, 2, 30);
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The lower Vorn dam: the demolition (the fight's "boss bar")
+// ---------------------------------------------------------------------------
+function seDamInit(G) {
+  G.seDam = {
+    sites: SE.SITES.map(x => ({ x, d: SE.DAM - 38, team: null, charge: null, blown: false, prog: 0, leakT: 0 })),
+    spawned: 0, hits: 0, nextT: 0, on: false, done: false, armedSaid: false, cutSaid: false,
+  };
+}
+function seTeamSpawn(G) {
+  const D = G.seDam;
+  const free = D.sites.filter(s => !s.blown && !s.team && !s.charge);
+  if (!free.length) return false;
+  const s = pick(free), left = s.x < 300;
+  const o = makeGround('sesapper', left ? -18 : W + 18, SE.DAM + 3, { team: true, site: s, phase: 'walk', active: true, hp: SE.TEAM_HP, rot: left ? Math.PI / 2 : -Math.PI / 2 });
+  G.ground.push(o);
+  s.team = o;
+  D.spawned++;
+  return true;
+}
+function seTeamTick(o, dt) {
+  const G = Game, s = o.site;
+  if (o.phase === 'walk') {
+    const dx = s.x - o.x;
+    if (Math.abs(dx) > 2) { o.x += Math.sign(dx) * Math.min(Math.abs(dx), 64 * dt); o.rot = dx > 0 ? Math.PI / 2 : -Math.PI / 2; }
+    else { o.x = s.x; o.phase = 'down'; }
+  } else if (o.phase === 'down') {
+    o.d = Math.max(s.d, o.d - 40 * dt); o.rot = Math.PI;
+    if (o.d <= s.d) { o.phase = 'wire'; s.prog = 0; }
+  } else if (o.phase === 'wire') {
+    if (G.state === 'play') s.prog += dt / SE.WIRE;
+    if (chance(dt * 6)) FX.add({ kind: 'spark', spr: SPR.glowY, x: o.sx + rand(-6, 6), y: o.sy + rand(-6, 6), vx: rand(-40, 40), vy: rand(-40, 40), size: 1.5, life: 0.2, alpha: 0.9 });
+    if (s.prog >= 1) { seArm(G, s); o.phase = 'run'; s.team = null; }
+  } else if (o.phase === 'run') {
+    // back up onto the crest and away along it as fast as they can
+    if (o.d < SE.DAM + 3) { o.d = Math.min(SE.DAM + 3, o.d + 60 * dt); o.rot = 0; }
+    else {
+      const dir = o.x < 300 ? -1 : 1;
+      o.x += dir * 90 * dt; o.rot = dir * Math.PI / 2;
+      if (o.x < -30 || o.x > W + 30) { o.dead = true; o.gone = true; }
+    }
+  }
+  o.sx = o.x; o.sy = groundY(o.d);
+}
+function seArm(G, s) {
+  s.prog = 0;
+  s.charge = makeGround('secharge', s.x, s.d, { site: s, fuse: SE.FUSE, active: true });
+  G.ground.push(s.charge);
+  Sfx.lock(0.4);
+  if (!G.seDam.armedSaid) {
+    G.seDam.armedSaid = true;
+    G.say('tinker', "Charge armed on the face! Shoot the detonator before the fuse runs out!", 'chatter');
+  }
+}
+function updateSeCharge(o, dt) {
+  const G = Game;
+  if (G.state === 'play') o.fuse -= dt;
+  if (o.fuse <= 0) seDetonate(G, o.site, o);
+  return false;
+}
+function seChargeCut(o) {
+  const G = Game, D = G.seDam;
+  if (o.site) o.site.charge = null;
+  if (D && !D.cutSaid) { D.cutSaid = true; G.later(0.3, () => G.say('varga', "Fuse cut. Good shooting, Kestrel.", 'chatter')); }
+}
+function seDetonate(G, s, o) {
+  const D = G.seDam;
+  killGround(o, true, true);
+  s.charge = null; s.blown = true;
+  D.hits++;
+  const y = groundY(s.d);
+  explosion(s.x, y, 80, { ground: true });
+  for (let i = 0; i < 4; i++) G.later(0.1 * (i + 1), () => explosion(s.x + rand(-26, 26), groundY(s.d) + rand(-20, 16), 40, { ground: true }));
+  for (let i = 0; i < 24; i++) FX.add({ kind: 'smoke', spr: SPR.steam, x: s.x + rand(-20, 20), y: y + rand(-14, 14), vx: rand(-60, 60), vy: rand(-140, -30), drag: 1.0, size: rand(8, 14), grow: 30, life: rand(1.0, 1.8), alpha: 0.6, layer: 'high' });
+  Terrain.decal(s.x, s.d, 50, decalSeDamCrack());
+  G.shake(18); Sfx.moab();
+  if (D.hits >= SE.DAM_HITS) { seDamBreach(G); return; }
+  G.showNotice('CHARGE DETONATED', `The dam can take ${SE.DAM_HITS - D.hits} more`, PC.redHi);
+  if (D.hits === 1) G.later(0.8, () => G.say('varga', "A charge went off on the face! The dam's holding, Kestrel. Don't let another one go.", 'chatter'));
+  else G.later(0.8, () => G.say('sand', "It's cracked right through the upper courses. One more and the whole face comes away!", 'chatter'));
+}
+// a blown site: a crater in the concrete, cracks, water seeping through
+function decalSeDamCrack() {
+  const crater = decalCrater(26);
+  return (g, x, y) => {
+    crater(g, x, y);
+    g.strokeStyle = 'rgba(20,20,18,0.7)'; g.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const a = rand(0, TAU); let px = x, py = y;
+      g.beginPath(); g.moveTo(px, py);
+      for (let k = 0; k < 4; k++) { px += Math.cos(a + rand(-0.5, 0.5)) * rand(8, 14); py += Math.sin(a + rand(-0.5, 0.5)) * rand(6, 12); g.lineTo(px, py); }
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(92,127,134,0.55)'; g.fillRect(x - 4, y, 8, 34);
+  };
+}
+function seDamBreach(G) {
+  if (G.state !== 'play') return;
+  G.seDam.done = true;
+  G.outcome = 'lost'; G.state = 'dead'; G.endT = 6;
+  G.failReason = 'The lower Vorn dam breached';
+  G.radio.queue.length = 0; G.radio.cur = null;
+  G.player.invuln = 99;
+  G.say('varga', "The dam's breached. The water's through... Kestrel, get clear of the valley. Come home.", 'brief');
+  G.later(0.9, () => G.showBanner('MISSION FAILED', 'The lower Vorn dam is breached', 3.6, PC.redHi));
+  Sfx.music(null);
+  G.seFlood = 0.01;
+}
+// the face giving way: white water pouring through the breach
+function seFloodTick(G, dt) {
+  if (!G.seFlood) return;
+  G.seFlood += dt;
+  const y = groundY(SE.DAM - 40);
+  for (let i = 0; i < 6; i++) {
+    const x = rand(0, W);
+    FX.add({ kind: 'smoke', spr: SPR.steam, x, y: y + rand(-30, 20), vx: rand(-30, 30), vy: rand(60, 220), drag: 0.4, size: rand(10, 18), grow: 30, life: rand(1.0, 1.8), alpha: 0.6, layer: 'high' });
+  }
+}
+
+function seDamTick(G, dt) {
+  const D = G.seDam;
+  if (!D || !D.on || D.done) return;
+  // water spraying from the sites already blown
+  for (const s of D.sites) {
+    if (!s.blown) continue;
+    s.leakT -= dt;
+    if (s.leakT <= 0) {
+      s.leakT = 0.06;
+      const y = groundY(s.d);
+      FX.add({ kind: 'smoke', spr: SPR.steam, x: s.x + rand(-5, 5), y: y + rand(0, 8), vx: rand(-20, 20), vy: rand(40, 110), drag: 0.6, size: rand(4, 7), grow: 14, life: rand(0.6, 1.0), alpha: 0.5, layer: 'low' });
+    }
+  }
+  if (G.state !== 'play') return;
+  D.nextT -= dt;
+  const working = G.ground.filter(o => o.team && !o.dead && o.phase !== 'run').length;
+  if (D.spawned < SE.TEAMS && D.nextT <= 0 && working < SE.MAX) {
+    if (seTeamSpawn(G)) D.nextT = SE.EVERY;
+    else D.nextT = 0.5;
+  }
+  if (D.spawned >= SE.TEAMS && working === 0 && !D.sites.some(s => s.charge)) seDamSaved(G);
+}
+
+// the last team gone: the dam stands, and Gyrfalcon has nothing left to fight for
+function seDamSaved(G) {
+  const D = G.seDam;
+  D.done = true;
+  G.objectiveHit('dam');
+  G.say('enemy', "Pioneer command, lower dam... there are no teams left. The demolition has failed.", 'chatter');
+  const A = G.ace, gyr = A && A.duel && !A.duel.dead && A.duel.state !== 'retreat' ? A.duel : null;
+  const sak = G.seSaker && !G.seSaker.dead && !G.seSaker.out ? G.seSaker : null;
+  if (gyr) {
+    G.later(2.4, () => {
+      G.say('ace', sak ? "Then there's nothing left here worth fighting for. Saker, form on me. We're going home." : "Then there's nothing left here worth fighting for. Another day, Kestrel.", 'brief');
+      if (sak) { G.say('saker', "And Kestrel?", 'brief'); G.say('ace', "Kestrel will keep.", 'brief'); }
+    });
+    G.later(3.4, () => { if (!gyr.dead) seGyrLeave(gyr); if (sak && !sak.dead) seSakerLeave(sak); });
+  } else if (sak) {
+    G.later(2.4, () => G.say('saker', "No charges, no dam, no Gyrfalcon. All right, Kestrel. All right.", 'brief'));
+    G.later(3.0, () => { if (!sak.dead) seSakerLeave(sak); });
+  }
+  G.later(gyr || sak ? 7 : 2, () => G.say('juno', "Lead, Three. Upper dam's standing too. We'll see you at home.", 'chatter'));
+  const done = () => {
+    if (G.state !== 'play') return;
+    const left = (gyr && !gyr.dead) || (sak && !sak.dead);
+    if (G.briefActive() || left) G.later(0.3, done); else G.onBossKilled();
+  };
+  G.later(4, done);
+}
+
+// ---------------------------------------------------------------------------
+// Gyrfalcon in the repaired Mk1 (prototype.js's Mk1, flown a little slower:
+// he has a wingman this time). Worn down a third at a time, it vents.
+// ---------------------------------------------------------------------------
+function seGyrSpawn(G) {
+  spawnMk1(G);
+  const e = G.ace.duel;
+  if (e) e.ai = seGyrAI;
+}
+function seGyrAI(e, dt) {
+  if (e.state !== 'vent') { mk1AI(e, dt); return; }
+  const G = Game;
+  e.st += dt;
+  e.ghosts.length = 0;
+  aceSteer(e, clamp(e.x, 120, W - 120), 92, 240, 700, dt);
+  e.rot = turnToward(e.rot, Math.PI, 3 * dt);
+  e.bank = lerp(e.bank, clamp(e.vx / 380, -1, 1), 1 - Math.exp(-8 * dt));
+  // heat bleeding off the nozzles
+  if (chance(dt * 34)) {
+    const k = chance(0.5) ? -1 : 1, c = Math.cos(e.rot), s = Math.sin(e.rot);
+    FX.add({ kind: 'smoke', spr: SPR.steam, x: e.x + c * 14 * k, y: e.y + s * 14 * k, vx: c * k * rand(40, 90), vy: rand(-30, 10), size: 5, grow: 20, life: 0.8, alpha: 0.5, layer: 'high' });
+  }
+  if (chance(dt * 10)) FX.add({ kind: 'glow', spr: SPR.glowO, x: e.x + rand(-10, 10), y: e.y + rand(-8, 8), size: rand(4, 7), life: 0.15, alpha: 0.8, layer: 'high' });
+  aceFlares(e, dt);
+  if (e.st > SE.VENT && G.state === 'play') { e.state = 'fight'; e.st = 0; e.invuln = false; e.atkT = 0.9; e.wpT = 0; }
+}
+function seGyrHit(e) {
+  const G = Game, A = G.ace;
+  if (e.state === 'retreat' || e.state === 'vent' || A.down) return;
+  if (A.hp <= 0) { A.hp = 0; seGyrDriven(G, e); return; }
+  const k = A.hp / A.max;
+  if (!A.v1 && k <= 2 / 3) { A.v1 = true; seVent(G, e, 1); }
+  else if (!A.v2 && k <= 1 / 3) { A.v2 = true; seVent(G, e, 2); }
+}
+function seVent(G, e, n) {
+  e.state = 'vent'; e.st = 0; e.invuln = true; e.beam = null; e.burst = 0;
+  Sfx.woosh(0.6);
+  if (n === 1) {
+    G.say('tinker', "He's venting! Hit the sappers while he cools down, Lead!", 'chatter');
+    G.later(2.4, () => G.say('ace', "You're pushing it hard, Kestrel. Good. So am I.", 'chatter'));
+  } else {
+    G.say('ace', "Too hot again. Saker, cover me!", 'chatter');
+  }
+}
+function seGyrDriven(G, e) {
+  const A = G.ace;
+  A.down = true;
+  G.reward(e.x, e.y, 6000, 800);
+  const sak = G.seSaker && !G.seSaker.dead && !G.seSaker.out;
+  G.say('ace', sak ? "Enough. Whatever is in this valley isn't worth the Mk1. Saker, you have the lead." : "Enough. Whatever is in this valley isn't worth the Mk1. Or you, Kestrel.", 'chatter');
+  G.later(2.2, () => G.say('sand', "That's the cooling loop gone for good. He's done for today.", 'chatter'));
+  seGyrLeave(e);
+}
+function seGyrLeave(e) {
+  const G = Game;
+  if (e.state === 'retreat') return;
+  e.state = 'retreat'; e.st = 0; e.invuln = true; e.beam = null; e.burst = 0; e.vy = Math.min(e.vy, -40);
+  G.ptOrbs.length = 0;
+}
+
+// ---------------------------------------------------------------------------
+// Saker, flying Falcon Wing's lead jet again (Overture's Falcon AI, on her
+// own: loose fighting, then a pass from the side, a strafing lane, a run up
+// from behind). Worn down to a quarter, Gyrfalcon sends her home.
+// ---------------------------------------------------------------------------
+AIR_TYPES.sesaker = Object.assign({}, AIR_TYPES.falcon, { hp: SE.SAKER_HP, onKill: null, onDamage: seSakerDamage });
+
+function seSakerSpawn(G) {
+  const x0 = G.player.x < W / 2 ? 450 : 150;
+  const e = spawnAir('sesaker', bezPath([x0, -90], [x0, 220], [x0 < 300 ? 220 : 380, 170], 2.0), {
+    ai: falconAI, draw: falconDraw, i: 0, lead: true, name: 'Saker', hp: SE.SAKER_HP, mhp: SE.SAKER_HP, spr: 'falconLead', duel: null, smokeT: 0,
+    fs: 'enter', st: 0, pt: 0, dur: 2.0, shots: [], si: 0, vx: 0, vy: 300, rot: Math.PI, bank: 0, invuln: true,
+    trailT: 0, flareCD: 0, burst: 0, burstT: 0, shotT: rand(1.4, 2.2), shotK: 0, jinkCD: 1, wpT: 0, tx: 300, ty: 170, streamT: 0, shadowOff: [16, 28],
+  });
+  G.seSaker = e;
+  G.fw = { list: [e], k: 0, man: null, manT: 5, rage: 1.35, warns: [], lanes: null, total: SE.SAKER_HP, said: {} };
+  G.fwFloor = new Set();
+  Sfx.flyby();
+}
+function seSakerDamage(e, dmg) {
+  const floor = e.mhp * SE.SAKER_FLOOR;
+  if (e.out || e.hp - dmg > floor) return;
+  e.hp = floor + dmg;
+  seSakerDriven(Game, e);
+}
+function seSakerDriven(G, e) {
+  G.reward(e.x, e.y, 4000, 600);
+  const gyr = G.ace && G.ace.duel && !G.ace.duel.dead && G.ace.duel.state !== 'retreat';
+  G.say('saker', "I'm hit... I can still hold it...", 'chatter');
+  if (gyr) {
+    G.later(1.6, () => G.say('ace', "Saker, go home. That's an order. I'll be along.", 'chatter'));
+    G.later(4.2, () => G.say('saker', "...Understood. Good hunting.", 'chatter'));
+  } else G.later(1.8, () => G.say('saker', "No. Not today. Breaking off.", 'chatter'));
+  seSakerLeave(e);
+}
+function seSakerLeave(e) {
+  const G = Game;
+  e.out = true; e.invuln = true; e.stream = false; e.burst = 0;
+  if (G.fw) { G.fw.list = []; G.fw.man = null; G.fw.lanes = null; G.fw.warns.length = 0; }
+  // (off the screen between passes: she just doesn't come back)
+  if (e.fs === 'ready' || e.fs === 'out' || (e.fs === 'pass' && e.pt < 0)) { e.dead = true; return; }
+  e.fs = 'leave'; e.ai = seSakerLeaveAI;
+}
+function seSakerLeaveAI(e, dt) {
+  e.vy = Math.max(-560, e.vy - 420 * dt); e.vx *= Math.exp(-2 * dt);
+  e.x += e.vx * dt; e.y += e.vy * dt;
+  e.rot = turnToward(e.rot, 0, 3 * dt);
+  e.bank = lerp(e.bank, Math.sin(e.t * 7) * 0.4, 1 - Math.exp(-6 * dt));
+  aceTrail(e, dt);
+  if (e.hp <= e.mhp * SE.SAKER_FLOOR + 1 && chance(dt * 20)) smokePuff(e.x - dirX(e.rot) * 22 + rand(-3, 3), e.y - dirY(e.rot) * 22, rand(5, 8), { alpha: 0.6, layer: 'high' });
+  if (e.y < -140) e.dead = true;
+}
+
+// thin health bars under the two of them
+function seDrawAceBars(ctx, G) {
+  if (!G.bossOn) return;
+  const bar = (x, y, k, col, marks = []) => {
+    ctx.fillStyle = 'rgba(14,15,13,0.75)'; ctx.fillRect(x - 20, y, 40, 5);
+    ctx.fillStyle = col; ctx.fillRect(x - 19, y + 1, Math.round(38 * clamp(k, 0, 1)), 3);
+    ctx.fillStyle = 'rgba(14,15,13,0.9)'; for (const m of marks) ctx.fillRect(x - 19 + Math.round(38 * m), y, 1, 5);
+  };
+  const A = G.ace, g = A && A.duel;
+  if (g && !g.dead && g.state !== 'retreat' && g.state !== 'enter') bar(g.x, g.y + 36, A.hp / A.max, g.state === 'vent' ? PC.amber : PC.redHi, [1 / 3, 2 / 3]);
+  const s = G.seSaker;
+  if (s && !s.dead && !s.out && s.fs !== 'enter' && fwOn(s)) bar(s.x, s.y + 38, (s.hp - s.mhp * SE.SAKER_FLOOR) / (s.mhp * (1 - SE.SAKER_FLOOR)), PC.redHi);
+}
+
+// ---------------------------------------------------------------------------
+// Placement and script
+// ---------------------------------------------------------------------------
+function placeScorched(m, seed) {
+  const R = makeRng(seed ^ 0x5c0e27);
+  const { add, reserve, place, finish } = groundPlacer(m);
+  const HARD = { aa: 18, bunker: 30, flak: 45, sam: 20, atgun: 44 };
+  const put = (kind, x, d, opts = {}) => place(kind, x, d + R.range(-14, 14), Object.assign(HARD[kind] ? { hp: HARD[kind] } : {}, opts));
+  const guns = L => L.forEach(([kind, x, d, opts]) => put(kind, x, d, opts));
+  const column = (d0, kinds, dir, speed) => kinds.forEach((k, i) =>
+    add(k, 0, d0 + i * 54 * -dir, { road: true, dir, speed, lane: i % 2 ? 6 : -6 }));
+  const torch = d => add('setorch', 0, d, { road: true, dir: 1, speed: 22, lane: R() < 0.5 ? -5 : 5, tag: 'torches' });
+  const bridge = (i, d) => {
+    const rx = seRiverX(d);
+    reserve(rx, d, 70);
+    for (const s of [-1, 1]) add('sesapper', rx + s * (SE_RIVER_HW - 4), d + R.range(-4, 4), { br: i, side: s, rot: s > 0 ? -Math.PI / 2 : Math.PI / 2 });
+    put('bunker', rx + 90, d + 110);
+  };
+  // --- the lower valley and its bridges
+  guns([['aa', 330, 2520], ['flak', 540, 2650], ['sam', 70, 3000], ['lance', 330, 3300], ['ftower', 540, 3600], ['aa', 70, 3850],
+    ['flak', 340, 4500], ['sam', 540, 4750], ['lance', 70, 5050], ['ftower', 330, 5300], ['aa', 540, 5750]]);
+  SE_BRIDGES.slice(0, 3).forEach((d, i) => bridge(i, d));
+  [2560, 3500, 4600, 5600].forEach(torch);
+  column(3050, ['tank', 'truck', 'htank'], 1, 18);
+  // --- the depots, burning
+  for (const [x, d] of [[520, 8250], [565, 8370], [520, 8490], [565, 8610], [40, 9850], [100, 9960], [40, 10070], [100, 10180]]) add('fuel', x, d);
+  add('warehouse', 545, 8700, { rot: 0 });
+  guns([['ftower', 340, 8050], ['aa', 70, 8350], ['sam', 340, 8800], ['flak', 70, 9450], ['flakturm', 340, 9650], ['aa', 540, 9950], ['ftower', 330, 10350]]);
+  bridge(3, SE.BR4);
+  [8200, 8950, 9700, 10250].forEach(torch);
+  column(8700, ['wtank', 'truck', 'htank', 'ripsaw'], 1, 18);
+  // --- the reservoir road: the valley narrows, and it's dug in
+  guns([['flak', 330, 12480], ['lance', 80, 12650], ['ftower', 540, 12850], ['sam', 340, 13100], ['aa', 90, 13300], ['flakturm', 500, 13600],
+    ['lance', 330, 13950], ['ftower', 90, 14200], ['aa', 540, 14450], ['sam', 330, 14650]]);
+  column(13250, ['wtank', 'aegis', 'htank'], -1, 16);
+  // --- the dam: flak on both gatehouses
+  for (const x of [26, 574]) add('flak', x, SE.DAM + 26, { hp: 70 });
+  return finish();
+}
+
+function scorchedScript() {
+  const S = [];
+  const brief = (d, who, text) => S.push({ d, say: [who, text, 'brief'] });
+  const chat = (d, who, text) => S.push({ d, say: [who, text, 'chatter'] });
+  const wave = (d, w) => S.push({ d, wave: w });
+
+  S.push({ d: 0, banner: true });
+  brief(30, 'varga', "Kestrel, they're falling back up the Vorn valley and burning everything behind them. Farms, depots, bridges.");
+  brief(40, 'varga', "Holm needs those bridges to follow. Save what you can, stop the torch crews, and get to the dams before their pioneers do.");
+  brief(50, 'juno', "They'd burn their own valley to slow us down?");
+  brief(60, 'pip', "Then we'd better be quicker than their engineers.");
+  // --- the lower valley
+  chat(1700, 'enemy', "Pioneer battalion, Vorn valley: fire everything you can't carry. The bridges go the moment our last column is across.");
+  wave(2000, { type: 'cross', left: true, n: 8 });
+  wave(2200, { type: 'sabre', xs: [150, 300, 450] });
+  wave(2450, { type: 'swarm', n: 10, x: 420 });
+  wave(2700, { type: 'kite', xs: [150, 300, 450] });
+  wave(2950, { type: 'uturn', left: false, n: 8 });
+  wave(3200, { type: 'strike', kind: 'run', n: 2, plane: 'sabre' });
+  wave(3400, { type: 'vulture', xs: [200, 400] });
+  wave(3650, { type: 'sabre', xs: [150, 300, 450], missile: true });
+  wave(3850, { type: 'hover', xs: [180, 420], drop: 'repair' });
+  wave(4100, { type: 'swarm', n: 12, x: 300 });
+  wave(4350, { type: 'kite', xs: [150, 300, 450] });
+  wave(4550, { type: 'transport', x: 440, drop: 'ammoMain', escorts: true });
+  wave(4750, { type: 'cross', left: false, n: 8 });
+  wave(4950, { type: 'sabre', xs: [150, 300, 450] });
+  wave(5200, { type: 'strike', kind: 'run', n: 3, plane: 'sabre' });
+  wave(5450, { type: 'vulture', xs: [200, 400] });
+  // --- a lull: Three and Four break for the upper dam
+  brief(SE.SPLIT, 'varga', "Three, Four: the upper dam is reporting pioneers on the crest as well. Break off and take it. Lead, the lower dam is yours.");
+  brief(SE.SPLIT + 10, 'juno', "Upper Vorn dam, copy. Pip, on me.");
+  brief(SE.SPLIT + 20, 'pip', "Save some for us, Lead!");
+  S.push({ d: SE.SPLIT + 420, fn: seSplit });
+  // --- the depots
+  chat(7250, 'enemy', "Depot six, depot six: light it all. Leave the Republic nothing.");
+  wave(7350, { type: 'sabre', xs: [150, 300, 450] });
+  wave(7550, { type: 'swarm', n: 10, x: 300 });
+  wave(7800, { type: 'kite', xs: [150, 300, 450] });
+  wave(8000, { type: 'cross', left: true, n: 8 });
+  wave(8200, { type: 'strike', kind: 'run', n: 2, plane: 'sabre' });
+  wave(8400, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
+  wave(8600, { type: 'vulture', xs: [200, 400] });
+  wave(8800, { type: 'uturn', left: false, n: 8 });
+  wave(9000, { type: 'sabre', xs: [150, 300, 450], missile: true });
+  wave(9200, { type: 'swarm', n: 12, x: 420 });
+  wave(9450, { type: 'hover', xs: [180, 420], drop: 'repair' });
+  wave(9650, { type: 'kite', xs: [150, 300, 450] });
+  wave(9850, { type: 'strike', kind: 'run', n: 3, plane: 'sabre' });
+  wave(10000, { type: 'cross', left: false, n: 8 });
+  // --- a lull: what the dam holds back
+  brief(SE.LULL, 'sand', "Kestrel, the lower Vorn dam holds back the whole reservoir. Charges in the right places and it all comes down this valley: Holm's bridgehead, and three towns of their own.");
+  brief(SE.LULL + 10, 'varga', "Then nobody gets a charge into the right place. Push on to the dam.");
+  // --- the reservoir road
+  wave(11450, { type: 'sabre', xs: [150, 300, 450] });
+  wave(11650, { type: 'swarm', n: 12, x: 300 });
+  wave(11900, { type: 'kite', xs: [150, 300, 450] });
+  wave(12100, { type: 'strike', kind: 'run', n: 3, plane: 'sabre' });
+  wave(12300, { type: 'vulture', xs: [200, 400] });
+  wave(12500, { type: 'uturn', left: true, n: 8 });
+  wave(12700, { type: 'transport', x: 440, drop: 'ammoMain', escorts: true });
+  wave(12900, { type: 'sabre', xs: [150, 300, 450], missile: true });
+  wave(13100, { type: 'cross', left: true, n: 8 });
+  wave(13300, { type: 'kite', xs: [150, 300, 450] });
+  wave(13500, { type: 'hover', xs: [180, 420], drop: 'repair' });
+  wave(13700, { type: 'swarm', n: 12, x: 420 });
+  wave(13900, { type: 'strike', kind: 'run', n: 3, plane: 'sabre' });
+  wave(14100, { type: 'vulture', xs: [200, 400] });
+  wave(14300, { type: 'sabre', xs: [150, 300, 450] });
+  wave(14500, { type: 'uturn', left: false, n: 8 });
+  // --- the dam
+  chat(14650, 'enemy', "Pioneer battalion, lower dam: all teams to the crest. Falcon Leader is coming to cover you.");
+  brief(14780, 'tinker', "Dam's coming up, Lead. Pioneers on the crest... and something fast coming down from the north.");
+  S.push({ d: SE.BOSS, boss: true });
+  return S.sort((a, b) => a.d - b.d);
+}
+
+function seSplit(G) {
+  for (const f of G.ovFlight || []) if (f.state === 'form' || f.state === 'join') { f.state = 'leave'; f.vx = 40; }
+  Sfx.flyby();
+}
+
+// ---------------------------------------------------------------------------
+// Mission hooks
+// ---------------------------------------------------------------------------
+function scorchedInit(G) {
+  aceInit(G);
+  const A = G.ace;
+  A.hp = A.max = SE.GYR_HP;
+  A.full = true; A.onHit = seGyrHit; A.burstN = 5; A.rate = SE.GYR_RATE;
+  G.ptOrbs = [];
+  act4Init(G);
+  wingInit(G);
+  // (she can't be knocked out of the two-on-two)
+  if (G.wing) G.wing.floor = Math.ceil(G.wing.max * 0.4);
+  ovFlightInit(G);
+  G.seFires = G.map.seBlazes.map(b => ({ x: b.x, d: b.d, r: b.r, t: rand(0, 2), life: Infinity, ph: rand(0, TAU), fx: 0 }));
+  G.seBr = SE_BRIDGES.map((d, i) => ({ i, d, x: seRiverX(d), crews: [], state: 'wait', fuse: 0 }));
+  for (const o of G.ground) if (o.kind === 'sesapper' && o.br !== undefined) G.seBr[o.br].crews.push(o);
+  G.seSaker = null; G.seFlood = 0;
+  seDamInit(G);
+}
+
+function scorchedUpdate(G, dt) {
+  act4Update(G, dt);
+  ovFlightTick(G, dt);
+  seFiresTick(G, dt);
+  seBridgesTick(G, dt);
+  seDamTick(G, dt);
+  seFloodTick(G, dt);
+  fwUpdate(G, dt);
+  updatePtOrbs(G, dt);
+  mk1Hazards(G);
+  const F = G.fw;
+  if (F && F.lanes) for (const x of F.lanes.xs) G.hazards.push({ lane: true, x, y: 0, ang: Math.PI, hw: 30 });
+}
+
+function scorchedJumped(G, d) {
+  for (const br of G.seBr) if (br.d < d + 100) { br.state = 'saved'; for (const o of br.crews) if (!o.dead) killGround(o, true, true); }
+  if (d > SE.SPLIT + 400) for (const f of G.ovFlight || []) f.state = 'gone';
+}
+
+function scorchedStartBoss(G) {
+  G.targetScroll = 0;
+  const D = G.seDam;
+  G.later(0.8, () => {
+    G.showBanner('WARNING', 'Pioneers on the lower Vorn dam', 3.4, PC.redHi);
+    D.on = true;
+    for (let i = 0; i < SE.FIRST; i++) G.later(i * 0.9, () => seTeamSpawn(G));
+    D.nextT = SE.FIRST * 0.9 + SE.EVERY;
+    G.say('varga', "Teams on the crest, Kestrel. Kill every one before it finishes wiring. Three charges and the dam goes.", 'brief');
+  });
+  // the two of them, down from the north
+  const arrive = () => {
+    if (G.state !== 'play') return;
+    if (G.briefActive()) { G.later(0.3, arrive); return; }
+    seSakerSpawn(G);
+    G.later(0.6, () => seGyrSpawn(G));
+    G.say('saker', "Kestrel One. I owe you a jet.", 'brief');
+    G.say('ace', "Kestrel. My orders are to see this dam come down. I like them no better than you do. But they are mine.", 'brief');
+    G.say('tinker', "That's the Mk1 again, Lead! And Saker's flying his wing!", 'brief');
+    G.say('sand', "They've patched the Mk1's cooling loop, not fixed it. Push it hard and he'll have to stop and vent.", 'brief');
+    G.later(26, () => {
+      if (G.state !== 'play' || D.done) return;
+      G.say('juno', "Lead, Three. Upper dam is clear. Their pioneers ran when they saw us.", 'chatter');
+      G.later(3.4, () => G.say('pip', "Nobody up here now but us and a lot of very unhappy engineers!", 'chatter'));
+    });
+    loopWaves(G, [
+      { type: 'sabre', xs: [150, 300, 450], missile: true }, { type: 'hover', xs: [180, 420], drop: 'repair' },
+      { type: 'kite', xs: [150, 450] }, { type: 'transport', x: 160, drop: 'ammoMain', escorts: true },
+      { type: 'cross', left: true, n: 6 }, { type: 'transport', x: 440, drop: 'ammoSpecial', escorts: true },
+    ], 10, () => !D.done, 12);
+  };
+  G.later(4.0, arrive);
+}
+
+function scorchedBar(G) {
+  const D = G.seDam;
+  if (!D || !D.on || D.done) return null;
+  const working = G.ground.filter(o => o.team && !o.dead && o.phase !== 'run').length;
+  const left = SE.TEAMS - D.spawned + working;
+  return ['PIONEER TEAMS', left / SE.TEAMS, `DAM ${SE.DAM_HITS - D.hits}/${SE.DAM_HITS}`];
+}
+
+// for the test pilot: what a pilot would go for first at the dam and the bridges
+function scorchedBotAim(G) {
+  const p = G.player;
+  let best = null, bs = Infinity;
+  for (const o of G.ground) {
+    if (o.dead || !o.active || o.sy < 40 || o.sy > p.y - 80) continue;
+    let s;
+    if (o.kind === 'secharge') s = o.fuse * 10 - 200;
+    else if (o.kind === 'sesapper') {
+      if (o.team) s = o.phase === 'wire' ? (1 - o.site.prog) * 60 - 100 : o.phase === 'run' ? 300 : 40;
+      else { const br = G.seBr[o.br]; s = br && br.state === 'lit' ? br.fuse * 8 - 60 : 200; }
+    } else continue;
+    s += Math.abs(o.sx - p.x) * 0.2;
+    if (s < bs) { bs = s; best = [o.sx, o.sy]; }
+  }
+  return bs < 250 ? best : null;
+}
+
+// bridge fuses and dam sites: a spark running along the fuse, a ring that
+// fills as a team wires, the armed charge blinking down
+function scorchedDrawGround(ctx, G) {
+  drawSeFires(ctx, G);
+  for (const br of G.seBr || []) {
+    if (br.state !== 'lit') continue;
+    const live = br.crews.filter(o => !o.dead);
+    if (!live.length) continue;
+    const y = groundY(br.d), k = 1 - br.fuse / SE.BR_FUSE, on = Math.floor(G.t * (k > 0.6 ? 12 : 6)) % 2 === 0;
+    ctx.fillStyle = 'rgba(232,74,58,0.55)';
+    for (let x = br.x - SE_RIVER_HW + 4; x < br.x + SE_RIVER_HW - 4; x += 6) ctx.fillRect(x, y - 1, 3, 2);
+    // the spark burning in from both ends toward the charge in the middle
+    for (const s of [-1, 1]) {
+      const sx = br.x + s * (SE_RIVER_HW - 4) * (1 - k);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(SPR.glowY.img, sx - 6, y - 6, 12, 12);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.strokeStyle = on ? PC.redHi : PC.yellow; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(br.x, y, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke();
+    for (const o of live) { ctx.strokeStyle = on ? PC.redHi : 'rgba(232,74,58,0.4)'; ctx.strokeRect(o.sx - 11, o.sy - 11, 22, 22); }
+  }
+  const D = G.seDam;
+  if (!D || !D.on) return;
+  for (const s of D.sites) {
+    const y = groundY(s.d);
+    if (s.team && s.team.phase === 'wire') {
+      const k = clamp(s.prog, 0, 1), on = Math.floor(G.t * (k > 0.7 ? 12 : 5)) % 2 === 0;
+      ctx.strokeStyle = 'rgba(14,15,13,0.7)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(s.x, y, 17, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = k > 0.7 && on ? PC.redHi : PC.amber; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(s.x, y, 17, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke();
+      // the wire run back up to the crest
+      ctx.fillStyle = 'rgba(30,30,26,0.8)'; ctx.fillRect(s.x + 6, groundY(SE.DAM + 3), 1, y - groundY(SE.DAM + 3));
+    } else if (s.charge && !s.charge.dead) {
+      const k = clamp(s.charge.fuse / SE.FUSE, 0, 1), on = Math.floor(G.t * (k < 0.4 ? 16 : 8)) % 2 === 0;
+      ctx.strokeStyle = on ? PC.redHi : PC.yellow; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(s.x, y, 10 + 14 * k, 0, TAU); ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = on ? 0.9 : 0.4;
+      ctx.drawImage(SPR.glowO.img, s.x - 10, y - 10, 20, 20);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+}
+function scorchedDrawSky(ctx, G) { ovDrawFlight(ctx, G, true); }
+function scorchedDrawAir(ctx, G) {
+  act4DrawAir(ctx, G);
+  fwDrawLanes(ctx, G);
+  ovDrawFlight(ctx, G, false);
+  drawMk1Beams(ctx, G);
+  seDrawAceBars(ctx, G);
+}
+function scorchedDrawHud(ctx, G) { fwDrawWarns(ctx, G); }
+
+// --- art ----------------------------------------------------------------------
+function buildScorchedSprites() {
+  const P = (w, h, fn) => new PSprite(w, h, fn);
+  // a pioneer team: three men round a cable drum and a crate of charges
+  SPR.seSapper = P(26, 22, g => {
+    fillStroke(g, '#6b5a3a', '#1b1d1a', 1); g.beginPath(); g.rect(-3, -9, 8, 6); g.fill(); g.stroke();
+    g.fillStyle = '#8a7650'; g.fillRect(-2, -8, 6, 1);
+    fillStroke(g, '#5a4632', '#1b1d1a', 1); g.beginPath(); g.arc(5, 4, 4, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#2a2c28'; g.beginPath(); g.arc(5, 4, 1.5, 0, TAU); g.fill();
+    for (const [x, y] of [[-8, -2], [-3, 6], [9, -6]]) {
+      g.fillStyle = '#3e4632'; g.fillRect(x - 3, y - 2, 6, 5);
+      fillStroke(g, '#4d5a3c', '#1b1d1a', 1); g.beginPath(); g.arc(x, y - 2, 2.6, 0, TAU); g.fill(); g.stroke();
+    }
+  });
+  // the armed charge: a crate on the face with its detonator lamp
+  SPR.seCharge = P(16, 14, g => {
+    fillStroke(g, '#6b5a3a', '#1b1d1a', 1); g.beginPath(); g.rect(-6, -5, 12, 10); g.fill(); g.stroke();
+    g.fillStyle = '#3b2d21'; g.fillRect(-6, -1, 12, 2);
+    g.fillStyle = '#e84a3a'; g.fillRect(-1, -4, 3, 3);
+  });
+  // a torch crew's half-track: tracks behind, wheels in front, a flame tank on the back
+  SPR.seTorch = P(24, 42, g => {
+    g.fillStyle = '#1b1d1a'; g.fillRect(-11, -2, 5, 20); g.fillRect(6, -2, 5, 20); g.fillRect(-10, -18, 4, 7); g.fillRect(6, -18, 4, 7);
+    fillStroke(g, '#5a5640', '#1b1d1a', 1); g.beginPath(); g.moveTo(-6, -19); g.lineTo(6, -19); g.lineTo(9, -8); g.lineTo(9, 18); g.lineTo(-9, 18); g.lineTo(-9, -8); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#6e6a50'; g.fillRect(-5, -17, 10, 4);
+    fillStroke(g, '#7a4c34', '#1b1d1a', 1); g.beginPath(); g.rect(-6, 4, 12, 11); g.fill(); g.stroke();
+    g.fillStyle = '#a3421f'; g.fillRect(-6, 7, 12, 2);
+    g.fillStyle = '#2a2c28'; g.fillRect(-1, 15, 2, 4);
+  });
+  SPR.seTorchGun = P(12, 16, g => {
+    g.fillStyle = '#2a2c28'; g.fillRect(-1, -8, 2, 7);
+    fillStroke(g, '#4f4e3a', '#1b1d1a', 1); g.beginPath(); g.arc(0, 1, 4, 0, TAU); g.fill(); g.stroke();
+  });
+}

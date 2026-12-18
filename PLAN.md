@@ -135,7 +135,7 @@ site on the Tann peninsula.
 | 29 | Overture (long haul, **built**) | The great offensive opens. Kestrel flies as a full flight. Cover Hammer flight's heavies to the river; Falcon Wing waits at Falkenhorst. | Extra wingmen; escorting bombers; a four-jet ace formation as the boss. |
 | 30 | Seawall (**built**) | Landing on the north coast at Sturmhaven, Hohenwacht's port, Cape Merrow in reverse, with Brask's fleet back after *Lighthouse*. Kestrel flies in as four; halfway, Juno and Pip break off to cover the second beach and you and Tinker hold the main one. Scene: Hobby didn't get out at Falkenhorst ("...I had that one"). | Boss: *Lindwurm*, a ground-effect sea skimmer racing in low over the waves with rocket racks aimed at the landing craft. |
 | 31 | Ringrail (**built**) | All four on the capital's ring railway; first sight of Hohenwacht. Moments for Pip on the radio and in the scene. | Boss: three armored trains on the ring at once, from different directions. |
-| 32 | Scorched Earth | Demolition teams wiring the dams and bridges the advance needs. Three and Four take the other dam. | Boss: Gyrfalcon (repaired Mk1) and Saker, 2v2 against you and Tinker, while demolition crews keep working below. Once the charges are cleared he breaks off: nothing left to fight for. |
+| 32 | Scorched Earth (**built**) | Demolition teams wiring the dams and bridges the advance needs. Three and Four take the other dam. | Boss: Gyrfalcon (repaired Mk1) and Saker, 2v2 against you and Tinker, while demolition crews keep working below. Once the charges are cleared he breaks off: nothing left to fight for. |
 | 33 | Cloudbreak (long haul) | High above the clouds: a super-bomber with Aurora's one finished strategic bomb heads for the Nordheim bridgehead. | Boss: the bomber, with Gyrfalcon, Saker and two new Falcons fighting a 4v4 around it. Pip is shot down mid-fight, no chute (scripted, unavoidable, with the attacks easing first so it reads). Gyrfalcon is disappointed, not vindictive: a pilot with promise, gone. When the bomber falls he calls his wing home. |
 | 34 | Last Light | Night attack on the flak towers and searchlight belt around Hohenwacht. Kestrel as three; Juno flying angry, Tinker talks her down. | Boss: a great flak tower, with searchlights that lock on and call fire. |
 | 35 | Hohenwacht | Daylight assault into the capital: Holm's tanks in the streets, Marrick's bridges, Dunmore's paratroopers. Every act's cast comes back. | Boss: *the Crown*, an Aurora lance array on the command fortress, the thing keeping the bombers out. Afterward the storm rolls in and the Directorate refuses terms. |
@@ -854,4 +854,23 @@ fighters making a run, boats, or marked missiles that you shoot down.
      medium pulse and strong airburst all win, reaching the boss with most of their armor; the
      pulse pilots leave a signal tower and the viaduct standing. Knobs: `RG.CAR`/`RG.ENGINE`,
      the car cooldowns in `RG_CAR`, `RG.SPEED`, the boss `loopWaves` in `ringrailStartBoss`.
+   - **Scorched Earth (mission 32, built Dec 2026), `js/scorched.js`.** You and Tinker fly up the
+     Vorn valley while Juno and Pip split off for the upper dam (`seSplit`). Four bridges
+     (`G.seBr`): two pioneer crews and a guard bunker at each; the fuse lights as it comes in
+     view and burns 8.5 s (`SE.BR_FUSE`); kill both crews to save it (3 of 4 needed). Eight Brand
+     torch half-tracks (`setorch`) drive up the road lighting fires (6 of 8 needed). Lulls: the
+     split, Sand on the demolition order, Tinker at the reservoir. Boss: hold the lower dam.
+     20 pioneer teams (`SE.TEAMS`, 44 HP) walk the crest, climb down to one of six sites, wire for
+     9.5 s, arm a 4.5 s charge (`secharge`, 20 HP, shootable); three detonations breach the dam
+     and fail the sortie. Gyrfalcon in the repaired Mk1 (3,400, attack rate 0.88 s; vents at 2/3
+     and 1/3, invulnerable 6 s) and Saker (`sesaker`, 1,700, floored at 25%) fight two on two.
+     The fight ends when the last team is down (`seDamSaved`) or Gyrfalcon is beaten; either way
+     he sends Saker home. Gatehouse flak and loop waves of sabres and kites every 10 s.
+   - Test pilots (Normal, upgraded kits), boss only from full armor: pulse kit wins with 40–52
+     armor at worst (about 100 s), airburst 67 (drove Gyrfalcon off, 89 s), tracking railgun 27,
+     medium pulse pilot 75–97. Full sorties: strong pulse wins with 54 at worst (bridges 4/3,
+     torches 8/6); medium pulse wins with 7. **Hand test:** the bots prioritize the pioneers
+     (`scorchedBotAim`) and never let a charge go off, so a human splitting attention with the
+     aces may find the demolition harder. Knobs: `SE.TEAMS`/`EVERY`/`MAX`/`WIRE`/`FUSE`/
+     `TEAM_HP`, `SE.GYR_HP`/`GYR_RATE`, `SE.SAKER_HP`, the `G.fw` rage in `seSakerSpawn`.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

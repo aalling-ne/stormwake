@@ -682,4 +682,30 @@ const TRACKS = {
         'E5:4 A5:4 C6:4 B5:2 A5:2 | C6:6 A5:2 F5:4 A5:4 | G5:4 C6:4 E6:4 D6:2 C6:2 | D6:6 B5:2 G5:8 | ' +
         'E6:4 C6:2 A5:2 E5:4 A5:4 | F5:4 A5:4 C6:4 F6:4 | E6:4 D6:2 C6:2 B5:4 G#5:4 | E5:4 G#5:4 B5:8' }] },
   },
+
+  // ---- 32 · Scorched Earth: the Vorn valley burning. C minor, smouldering
+  // and martial; at the dam Gyrfalcon's call comes in over it, a step down.
+  scorched: {
+    bpm: 132, prog: 'Cm Ab Bb G Cm Ab Fm G', echo: 0.18, vol: 0.85,
+    parts: [
+      { kind: 'bass', pat: 'r..r..r.r..r.ro.', len: 0.8 },
+      { kind: 'drum', inst: 'kick', pat: 'x..x....x..x....', gain: 0.8 },
+      { kind: 'drum', inst: 'snare', pat: rep(BB, 7) + '....x...x.xxxxxx', gain: 0.45, on: '.xxx' },
+      { kind: 'drum', inst: 'timp', pat: 'X.......X..X....', gain: 0.55 },
+      { kind: 'drum', inst: 'shaker', pat: H16, gain: 0.25, on: 'x.xx' },
+      CRASH,
+      { kind: 'pad', cut: 900 },
+      { kind: 'arp', pat: '0..1..2.0..1..2.', inst: 'pluck', gain: 0.3 },
+      { kind: 'mel', inst: 'brass', gain: 0.5, oct: -12, on: 'x.x.', notes:
+        'G4:8 C5:8 | Ab4:8 C5:8 | Bb4:8 D5:8 | B4:8 D5:8 | G4:8 Eb5:8 | Ab4:8 Eb5:8 | F4:8 Ab4:8 | G4:8 B4:8' },
+      { kind: 'mel', inst: 'brass', gain: 0.75, on: '.xxx', notes:
+        'C5:4 Eb5:4 G5:6 F5:2 | Eb5:4 C5:4 Ab4:8 | Bb4:4 D5:4 F5:6 Eb5:2 | D5:4 B4:4 G4:8 | ' +
+        'C5:4 G5:4 C6:6 Bb5:2 | Ab5:4 G5:2 F5:2 Eb5:8 | F5:4 Ab5:4 C6:4 Ab5:4 | G5:4 F5:2 D5:2 B4:8' },
+    ],
+    // the dam: faster, choir and toms, and his theme on a saw
+    boss: { bpm: 148, add: [{ kind: 'pad', wave: 'choir', cut: 1200 }, { kind: 'drum', inst: 'tom', pat: '............xxxx', gain: 0.6 },
+      { kind: 'mel', inst: 'saw', gain: 0.55, vib: 10, on: 'x.xx', notes:
+        'C5:2 G5:6 F5:1 Eb5:1 D5:2 C5:4 | Eb5:2 C5:2 Ab4:4 Bb4:2 C5:2 Eb5:4 | D5:2 F5:6 Eb5:1 D5:1 C5:2 Bb4:4 | B4:4 D5:4 G5:8 | ' +
+        'C6:4 G5:2 Eb5:2 C5:4 G4:4 | Ab4:2 C5:2 Eb5:2 Ab5:6 G5:2 F5:2 | F5:4 Eb5:2 D5:2 C5:4 Ab4:4 | G4:2 B4:2 D5:2 F5:2 G5:8' }] },
+  },
 };

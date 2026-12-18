@@ -839,6 +839,29 @@ const MISSIONS = {
       ],
     },
   },
+  scorched: {
+    id: 'scorched', name: 'Operation Scorched Earth', banner: 'OPERATION SCORCHED EARTH', sub: 'The Vorn valley and its dams',
+    diff: 1, end: SE.BOSS, zones: SE_ZONES, objectives: SCORCHED_OBJECTIVES,
+    generate: generateScorched, place: placeScorched, script: scorchedScript,
+    init: scorchedInit, update: scorchedUpdate, jumped: scorchedJumped, startBoss: scorchedStartBoss, bar: scorchedBar, botAim: scorchedBotAim,
+    drawGround: scorchedDrawGround, drawSky: scorchedDrawSky, drawAir: scorchedDrawAir, drawHud: scorchedDrawHud,
+    win: { who: 'varga', text: "Both Vorn dams are standing, Kestrel, and Holm's bridges with them. Three towns downstream will never know how close it was. Come home.", sub: 'The Vorn dams are standing.' },
+    debrief: {
+      lost: ['bram', "They pulled you out of the valley, Lead. The water didn't get you, at least. We'll go again."],
+      all: ['varga', "Every bridge on the Vorn standing, the torch crews stopped, both dams whole. Holm crossed at dawn without getting his boots wet. And Gyrfalcon went home without the thing he came for."],
+      some: ['varga', "The dams held. That's what mattered. Holm will make do with the bridges he has."],
+    },
+    hub: {
+      act: 'Act V', tab: 'Scorched Earth',
+      where: 'The Vorn valley · 0900 hours · Smoke, light wind',
+      story: "Hohenwacht's southern armies are falling back up the Vorn valley and burning it behind them. Holm needs the valley's bridges to follow, and if the Vorn dams are blown the flood takes his bridgehead and three of the Directorate's own towns. Juno and Pip take the upper dam. You and Tinker save the bridges, stop the torch crews, and hold the lower dam against its pioneers.",
+      objectives: [
+        'Save the Vorn bridges',
+        'Stop the torch crews',
+        'Hold the lower Vorn dam',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and
