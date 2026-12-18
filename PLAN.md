@@ -263,7 +263,10 @@ kits, in Act IV missions:
   (was 3.6 at 24; same DPS and heat per second), the precise gun for big targets. The airburst
   is the late war's easy-aim gun: fuse 52, reach 58 (was 28 / 34), *Fragmentation sleeves*
   now +25% (was +40%). The fuse now locks onto the first thing in reach and bursts at its
-  closest pass, so the burst lands beside the target and catches the pack round it. Strong
+  closest pass, so the burst lands beside the target and catches the pack round it. Ground
+  targets set it off too (from their edge; not armored ones, wrecks or sinking hulls), so it
+  bursts over a column it passes beside. Bosses still need a hit. With ground fusing: Aurora
+  boss 86–95 s, full Shieldwall sortie won. Strong
   pilot, upgraded kits with arc and Hammerfall: Falcon Wing airburst 72 s, rail 83–93 s,
   pulse 87–89 s; Aurora Mk0 rail 68–78 s, airburst 80–105 s, pulse 100 s.
 - **Splitter missiles (Act IV main):** with a weak gun (to see the main weapon on its own) it

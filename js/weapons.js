@@ -651,34 +651,37 @@ function fireGun(p) {
 // ---- airburst shells ----
 // The fuse: a shell bursts the moment it passes close to an aircraft or a
 // missile (a direct hit bursts it too: Game.collide).
-// The fuse: the first thing a shell comes within reach of, it locks onto,
-// then it waits for its closest pass to that (the gap starting to open
-// again) and bursts there, so the burst lands right beside the target and
-// catches the pack round it, not on the fuse's outer edge. Right on top of
-// anything, or if what it locked onto dies first, it goes at once.
+// The fuse: the first thing a shell comes within reach of (an aircraft, a
+// missile or a ground target), it locks onto, then it waits for its closest
+// pass to that (the gap starting to open again) and bursts there, so the
+// burst lands right beside the target and catches the pack round it, not on
+// the fuse's outer edge. Right on top of anything, or if what it locked onto
+// dies first, it goes at once. Ground targets count from their edge, and
+// only ones a burst can hurt (not armored, not sinking, not a wreck).
+const abGround = o => !o.dead && o.active && o.sinking === undefined && !o.armored && !deckArmored(o) && o.vstate !== 'wreck' && o.sy > 0 && o.sy < H;
+const abGroundGap = (o, x, y) => o.def.rect
+  ? Math.hypot(Math.max(0, Math.abs(x - o.sx) - o.def.rect[0]), Math.max(0, Math.abs(y - o.sy) - o.def.rect[1]))
+  : Math.max(0, Math.hypot(x - o.sx, y - o.sy) - o.def.r);
 function airburstFuse(b) {
   const f = b.burst.fuse;
-  const reach = o => (o.missile ? f + 6 : o.def.r * 0.6 + f);
-  const live = o => !o.dead && (o.missile || (o.y >= -10 && !(o.def.stealth && !(o.reveal > 0.3)) && !(o.def.bossAir && (!Game.bossOn || o.invuln))));
+  const live = o => o.ground ? abGround(o.ground)
+    : !o.dead && (o.missile || (o.y >= -10 && !(o.def.stealth && !(o.reveal > 0.3)) && !(o.def.bossAir && (!Game.bossOn || o.invuln))));
+  // how near, as a fraction of the fuse's reach for it (under 1: in reach)
+  const near = o => o.ground ? abGroundGap(o.ground, b.x, b.y) / f
+    : Math.sqrt(dist2(b.x, b.y, o.x, o.y)) / (o.missile ? f + 6 : o.def.r * 0.6 + f);
   if (b.fzE) {
     const o = b.fzE;
     if (!live(o)) return true;
-    const m = Math.sqrt(dist2(b.x, b.y, o.x, o.y)) / reach(o);
+    const m = near(o);
     if (m < 0.3 || m > b.fz) return true;
     b.fz = m;
     return false;
   }
   let best = null, bm = 1;
-  for (const e of Game.air) {
-    if (!live(e)) continue;
-    const m = Math.sqrt(dist2(b.x, b.y, e.x, e.y)) / reach(e);
-    if (m < bm) { bm = m; best = e; }
-  }
-  for (const ms of Game.eBullets) {
-    if (!ms.missile || ms.dead) continue;
-    const m = Math.sqrt(dist2(b.x, b.y, ms.x, ms.y)) / reach(ms);
-    if (m < bm) { bm = m; best = ms; }
-  }
+  const consider = o => { if (!live(o)) return; const m = near(o); if (m < bm) { bm = m; best = o; } };
+  for (const e of Game.air) consider(e);
+  for (const ms of Game.eBullets) if (ms.missile) consider(ms);
+  for (const g of Game.ground) if (abGround(g)) consider({ ground: g });
   if (!best) return false;
   if (bm < 0.3) return true;
   b.fzE = best; b.fz = bm;
