@@ -751,6 +751,38 @@ const MISSIONS = {
       ],
     },
   },
+  overture: {
+    id: 'overture', name: 'Operation Overture', banner: 'OPERATION OVERTURE', sub: 'The Nordheim line',
+    diff: 1, end: OV.BOSS, zones: OVERTURE_ZONES, objectives: OVERTURE_OBJECTIVES,
+    generate: generateOverture, place: placeOverture, script: overtureScript,
+    init: overtureInit, update: overtureUpdate, jumped: overtureJumped, startBoss: overtureStartBoss, bar: overtureBar,
+    drawGround: overtureDrawGround, drawSky: overtureDrawSky, drawAir: overtureDrawAir, drawHud: overtureDrawHud,
+    lostLines: {
+      escort: [
+        ['control', "Kestrel, Harrow. Hammer flight is gone. All three of them."],
+        ['hammer', "We've lost one! I count four chutes... Kestrel, we need you on them, now!"],
+        ['hammer', "Another one's going in... no chutes. Close it up, Hammer! Keep going!"],
+      ],
+    },
+    win: { who: 'varga', text: "Falcon Wing is finished and Nordheim is open. That's the overture, Kestrel. Now the rest of it. Bring them home.", sub: 'The Nordheim line is broken.' },
+    debrief: {
+      lost: ['bram', "We dragged you out of the mud south of Nordheim, Lead. The guns are still going. So are we, once you're patched up."],
+      all: ['varga', "The line's broken, Nordheim has fallen and Falcon Wing will never fly again. Our tanks are across the Nord by noon. The road to Hohenwacht is open."],
+      some: ['varga', "Falcon Wing is gone and the line is broken, even with some of their guns still firing in Nordheim. Our tanks are across the Nord. The road to Hohenwacht is open."],
+    },
+    hub: {
+      act: 'Act V', tab: 'Overture',
+      where: 'The Nordheim line · 0500 hours · Dawn, frost',
+      story: "The great offensive. At dawn every gun the Republic owns opens up on the Nordheim line, and Kestrel flies as a full flight for the first time. Break the line, see Hammer flight's heavies to the river, and silence Nordheim's guns. Past the city is Falkenhorst, home of Gyrfalcon's own squadron.",
+      objectives: [
+        'Break the Nordheim line',
+        'Cover Hammer flight to the river',
+        "Silence Nordheim's flak towers and lances",
+        'Wreck Falkenhorst airfield',
+        'Destroy Falcon Wing',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and

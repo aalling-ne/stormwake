@@ -1525,6 +1525,77 @@ const SCENES = {
       },
     ],
   },
+  // ---- Act V opens: the great offensive
+  overture: {
+    mission: 'overture', title: 'Overture',
+    shots: [
+      {
+        type: 'card', view: 'capital', front: 'north4', kicker: 'End of Act IV', title: 'STORMWAKE', sub: 'Three weeks after Tann',
+        lines: [['varga', "Tann is gone, Kestrel. All that's left of Aurora in the north is what the Gyrfalcon flew away with."]],
+      },
+      {
+        type: 'map', view: 'capital', front: 'north4', caption: 'THEATER · THE NORDMARK',
+        fx: [
+          { at: 0.3, arrow: [[128, -30], [131, -36], [136, -41]], side: 'us', dur: 1.2 },
+          { at: 0.45, arrow: [[150, -23], [150, -31], [150, -37]], side: 'us', dur: 1.2 },
+          { at: 0.6, arrow: [[176, -12], [175, -20], [172, -27]], side: 'us', dur: 1.2 },
+          { at: 0.6, mark: 'nordheim', color: '#e08236' },
+          { line: 1, at: 0.4, ping: 'hohenwacht' },
+        ],
+        lines: [
+          ['varga', "Every gun, tank and aircraft the Republic has left is massing on one line, from the Vessa shore to the eastern hills. In front of it, Nordheim."],
+          ['varga', "Behind Nordheim, the road to Hohenwacht. Their capital. We go at dawn, all of us, all along the front. Command is calling it Overture."],
+        ],
+      },
+      {
+        type: 'talk', who: 'juno', set: 'apron',
+        lines: [
+          ['juno', "Lieutenant Vance, Lead. Juno. I've spent two years at Harrow teaching children to fly, and the Major says it's time I flew with grown-ups again."],
+          ['juno', "Kestrel Three. I'll fly the outside of your four, with Pip on my wing where I can keep an eye on him."],
+        ],
+      },
+      {
+        type: 'talk', who: 'pip', set: 'apron',
+        lines: [
+          ['pip', "Sub-Lieutenant Kasza, sir! Ma'am. Lead. Everyone calls me Pip."],
+          ['pip', "I've read every report on Kestrel. Every single one. I won't let you down, Lead."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "A full flight, Lead. Four Shrikes. Six years I've waited to say that."],
+          ['tinker', "Juno taught me to land in a crosswind, so be nice to her. And the kid's keen. Too keen. I'll watch him."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "The Mk1 never went back to Tann, Kestrel. The Gyrfalcon flew it straight to Hohenwacht, and the Bureau's best people went after it."],
+          ['sand', "Whatever they finish there, it won't be another prototype. It will be the real thing."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "The last of the doctor's drawings are on the racks, Lead. Plasma, rails, the lot."],
+          ['bram', "And the heavy bomber group has given us a channel. Call them down if you've the credits. They hit like the end of the world."],
+        ],
+      },
+      {
+        type: 'map', view: 'capital', front: 'north4', caption: 'OPERATION OVERTURE', show: ['falkenhorst'],
+        fx: [
+          { at: 0.3, route: [[150, -22], [150, -30], [151, -40], [158, -45]], dur: 3, stops: [[1, 'THE LINE', 'left'], [2, 'NORDHEIM', 'left'], [3, 'FALKENHORST', 'right']] },
+          { at: 0.6, unit: 'armor', p: [146, -22], side: 'us' },
+          { line: 1, at: 0.3, unit: 'air', p: [176, -44], side: 'enemy' },
+        ],
+        lines: [
+          ['varga', "Break the line ahead of the tanks. Hammer flight's heavies carpet the river at Nordheim, and you get them there. Then the city's guns."],
+          ['varga', "Past the city is Falkenhorst. Falcon Wing's field: the Gyrfalcon's own squadron. Wheels up at 0500, Kestrel."],
+        ],
+      },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

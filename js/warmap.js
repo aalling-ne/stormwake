@@ -111,6 +111,9 @@ const THEATER = {
     northlight:{ x: 41, y: -42, name: 'Northlight chain', kind: 'radar', lab: [6, -4, 'left'], min: 2.5 },
     ulmen:     { x: 98, y: -36, name: 'Ulmen', kind: 'works', lab: [6, -4, 'left'] },
     tann:      { x: 116, y: -57, name: 'Tann', kind: 'works', lab: [7, -4, 'left'] },
+    // Act V: the road to the capital
+    hohenwacht:{ x: 176, y: -44, name: 'Hohenwacht', kind: 'capital', lab: [7, -4, 'left'] },
+    falkenhorst:{ x: 158, y: -45, name: 'Falkenhorst', kind: 'airfield', lab: [-7, -4, 'right'], min: 3, opt: true },
   },
   // big lettering: x, y (world), text, colour, minimum scale, maximum scale
   regions: [
@@ -186,6 +189,8 @@ const MAP_VIEWS = {
   grauwald: { x: 100, y: -36, s: 4 },
   nordmark: { x: 48, y: -62, s: 3.5 },
   fjord: { x: 26, y: -50, s: 5 },
+  // Act V
+  capital: { x: 100, y: -58, s: 4 },
 };
 
 const WarMap = (() => {
@@ -498,6 +503,12 @@ const WarMap = (() => {
       case 'light':
         box(x - 1, y - 3, 3, 6, col);
         g.fillStyle = '#efb055'; g.fillRect(x, y - 2, 1, 1);
+        break;
+      case 'capital':
+        // a walled square with the seat of government in it
+        box(x - 4, y - 4, 9, 9, col);
+        g.fillStyle = ink; g.fillRect(x - 2, y - 2, 5, 5);
+        g.fillStyle = '#e3c24e'; g.fillRect(x - 1, y - 1, 3, 3);
         break;
       case 'works':
         box(x - 4, y - 2, 9, 4, col);

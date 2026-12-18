@@ -20,6 +20,11 @@ const CAST = {
   dustoff: { name: 'WO Ansel Pike', role: 'Pilot · Dustoff One, 4th Air Rescue', color: '#d3cbb4', bg: ['#2c444c', '#131c22'], voice: 360 },
   sand:    { name: 'Dr. Mirela Sand', role: 'Aurora engineer · defector', color: '#b9a8d0', bg: ['#3a3446', '#0e0f0d'], voice: 470 },
   brask:   { name: 'Cdr. Teo Brask', role: 'Skarnfjord task force · RNS Halvard', color: '#8fb8c9', bg: ['#2c3a4c', '#0e0f0d'], voice: 230 },
+  // Act V
+  juno:    { name: 'Lt. Mara "Juno" Vance', role: 'Kestrel Three · Kestrel Squadron', color: '#8fb8c9', bg: ['#2c444c', '#131c22'], voice: 560 },
+  pip:     { name: 'Sub-Lt. Lev "Pip" Kasza', role: 'Kestrel Four · Kestrel Squadron', color: '#e3c24e', bg: ['#4c5433', '#131c22'], voice: 420 },
+  hammer:  { name: 'Maj. Oren Hale', role: 'Hammer Lead · 2nd Heavy Bomber Group', color: '#b0915f', bg: ['#4c3a2a', '#1b1d1a'], voice: 190 },
+  saker:   { name: 'Capt. Adela Renz "Saker"', role: 'Falcon Wing · Directorate air force', color: '#e3c24e', bg: ['#3a1512', '#0e0f0d'], voice: 380 },
 };
 
 // ---------------------------------------------------------------------------
@@ -580,6 +585,121 @@ const PORTRAIT_ART = {
     g.fillStyle = '#c79a2e'; g.beginPath(); g.ellipse(32, 20.6, 2.4, 2, 0, 0, TAU); g.fill();
     g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(32, 23.4, 11.5, 2.4, 0, 0, Math.PI); g.fill();
     g.fillStyle = '#c79a2e'; g.fillRect(25, 22.8, 14, 0.8);
+  },
+
+  // Juno (Kestrel Three): an instructor until last week. Olive flight helmet
+  // with the visor up, auburn hair cropped short at the sides, a light-blue
+  // stripe on the helmet for her element. Level, unhurried.
+  juno(g, o) {
+    const skin = '#c99a76', shade = '#9a7254', hair = '#7a3a22';
+    PA.body(g, '#56603a', 27, 18);
+    g.fillStyle = '#424f2e'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 8, 47); g.lineTo(32 + s * 2, 53); g.lineTo(32 + s * 10, 56); g.closePath(); g.fill(); }
+    g.fillStyle = '#2a2018'; g.fillRect(31.5, 51, 1, 13);
+    // kestrel patch, and an instructor's bar under it
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.arc(15.5, 57, 3.6, 0, TAU); g.fill();
+    g.fillStyle = '#8fb8c9'; g.beginPath(); g.moveTo(12.8, 56.4); g.lineTo(15.5, 58); g.lineTo(18.2, 56.4); g.lineTo(15.5, 57.2); g.closePath(); g.fill();
+    g.fillStyle = '#c79a2e'; g.fillRect(12.5, 61.4, 6, 1.2);
+    PA.neck(g, skin, shade);
+    g.fillStyle = '#d3cbb4'; g.beginPath(); g.ellipse(32, 47.4, 8.5, 2.6, 0, 0, TAU); g.fill();
+    PA.head(g, skin, shade, 10.6, 12.8);
+    PA.eyes(g, o, { tilt: 0.05, white: '#ebe2c8', iris: '#38545a', brow: hair, browH: 1.0, lid: shade });
+    PA.nose(g, shade, 30, 0.9);
+    PA.mouth(g, o, { lip: '#7e2f1b', smile: 0.2, w: 4.4 });
+    // cropped hair showing under the helmet rim
+    g.fillStyle = hair;
+    g.beginPath(); g.moveTo(21.4, 31); g.quadraticCurveTo(21, 24, 24, 21); g.lineTo(24.6, 27); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(42.6, 31); g.quadraticCurveTo(43, 24, 40, 21); g.lineTo(39.4, 27); g.closePath(); g.fill();
+    // flight helmet, visor raised, element stripe
+    g.fillStyle = '#5c5f4a'; g.beginPath(); g.ellipse(32, 23, 14, 12.6, 0, Math.PI * 0.95, Math.PI * 2.05); g.fill();
+    g.fillRect(18.2, 22, 4, 12); g.fillRect(41.8, 22, 4, 12);
+    g.fillStyle = '#8fb8c9'; g.fillRect(30.4, 10.6, 3.2, 11);
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.ellipse(32, 17.2, 11.5, 3.4, 0, Math.PI, TAU); g.fill();
+    g.fillStyle = '#2c444c'; g.fillRect(21.5, 16, 21, 2.2);
+    g.fillStyle = 'rgba(235,233,224,0.45)'; g.fillRect(24, 16.4, 4, 0.9);
+    g.fillStyle = '#383a35'; g.beginPath(); g.arc(19.6, 30, 2.2, 0, TAU); g.arc(44.4, 30, 2.2, 0, TAU); g.fill();
+  },
+
+  // Pip (Kestrel Four): the youngest pilot on the station. A leather flying
+  // cap with goggles pushed up, fair hair escaping, freckles, a wide grin.
+  pip(g, o) {
+    const skin = '#dcae88', shade = '#b0845e', hair = '#d9b86a';
+    PA.body(g, '#56603a', 27, 18);
+    g.fillStyle = '#7a5434'; g.beginPath(); g.ellipse(32, 48.5, 13, 4.6, 0, 0, TAU); g.fill();   // sheepskin collar
+    g.fillStyle = '#d3cbb4'; g.beginPath(); g.ellipse(32, 47.4, 11, 2.8, 0, 0, TAU); g.fill();
+    g.fillStyle = '#2a2018'; g.fillRect(31.5, 51, 1, 13);
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.arc(48.5, 57, 3.6, 0, TAU); g.fill();
+    g.fillStyle = '#e3c24e'; g.beginPath(); g.moveTo(45.8, 56.4); g.lineTo(48.5, 58); g.lineTo(51.2, 56.4); g.lineTo(48.5, 57.2); g.closePath(); g.fill();
+    PA.neck(g, skin, shade, 27.5, 9);
+    PA.head(g, skin, shade, 10.4, 12.6);
+    PA.eyes(g, o, { tilt: -0.18, white: '#ebe2c8', iris: '#5d8aa0', brow: '#a08048', browH: 1.0, browY: 3.6 });
+    PA.nose(g, shade, 30.2, 0.8);
+    PA.mouth(g, o, { lip: '#7e2f1b', smile: 1.0, w: 5.8 });
+    if (!o.talk) { g.fillStyle = '#ebe2c8'; g.fillRect(30, 38, 4, 0.7); }
+    // freckles
+    g.fillStyle = '#b0845e'; for (const [x, y] of [[26, 33], [27.6, 34.2], [25, 34.6], [38, 33], [36.4, 34.2], [39, 34.6]]) g.fillRect(x, y, 0.9, 0.9);
+    // hair sticking out under the cap
+    g.fillStyle = hair;
+    for (const [x, y, r] of [[22, 26, 2.4], [24, 22.6, 2.2], [41.6, 25, 2.2], [26.6, 21, 2]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+    // leather cap with ear flaps
+    g.fillStyle = '#6a4a2e'; g.beginPath(); g.ellipse(32, 23, 13.6, 12.2, 0, Math.PI * 0.95, Math.PI * 2.05); g.fill();
+    g.fillRect(19, 22, 4.4, 15); g.fillRect(40.6, 22, 4.4, 15);
+    g.fillStyle = '#7f5c3a'; g.beginPath(); g.ellipse(28, 14.6, 6, 2.6, -0.2, 0, TAU); g.fill();
+    g.strokeStyle = '#3b2d21'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(32, 11); g.lineTo(32, 20); g.stroke();
+    // goggles pushed up on the cap
+    g.fillStyle = '#383a35'; g.fillRect(20.6, 17.4, 22.8, 2.4);
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(32 + s * 5, 18.4, 4.2, 3.2, 0, 0, TAU); fillStroke(g, '#5d8aa0', '#1b1d1a', 0.8); }
+    g.fillStyle = 'rgba(235,233,224,0.6)'; g.fillRect(25.4, 16.8, 2, 1); g.fillRect(35.4, 16.8, 2, 1);
+    // chin strap hanging loose
+    g.strokeStyle = '#3b2d21'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(21, 36); g.quadraticCurveTo(22, 42, 25, 43); g.stroke();
+  },
+
+  // Hammer Lead: a bomber pilot. Leather helmet, goggles up, an oxygen mask
+  // hanging off one side, sheepskin jacket, a heavy moustache. Unflappable.
+  hammer(g, o) {
+    const skin = '#b88a66', shade = '#8a6446';
+    PA.body(g, '#5c4330', 28, 18);
+    g.fillStyle = '#d3cbb4'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 4, 46); g.lineTo(32 + s * 15, 49); g.lineTo(32 + s * 11, 60); g.lineTo(32 + s * 6, 56); g.closePath(); g.fill(); }
+    g.fillStyle = '#2a2018'; g.fillRect(31, 52, 2, 12);
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.arc(16, 58, 3.6, 0, TAU); g.fill();
+    g.fillStyle = '#d9b13c'; g.beginPath(); g.arc(16, 58, 1.8, 0, TAU); g.fill();
+    PA.neck(g, skin, shade);
+    PA.head(g, skin, shade, 11.4, 13);
+    PA.eyes(g, o, { tilt: 0.08, brow: '#3b2d21', browH: 1.5, lid: shade });
+    PA.nose(g, shade, 30, 1.6);
+    PA.mouth(g, o, { y: 39.2, w: 4.6, lip: '#5a2116' });
+    g.fillStyle = '#3b2d21';
+    g.beginPath(); g.moveTo(25, 38.4); g.quadraticCurveTo(28, 35, 32, 36.4); g.quadraticCurveTo(36, 35, 39, 38.4); g.quadraticCurveTo(35.5, 38.6, 32, 37.6); g.quadraticCurveTo(28.5, 38.6, 25, 38.4); g.fill();
+    // leather helmet and flaps
+    g.fillStyle = '#5c4330'; g.beginPath(); g.ellipse(32, 23, 14.2, 12.6, 0, Math.PI * 0.95, Math.PI * 2.05); g.fill();
+    g.fillRect(18.2, 22, 4.6, 16); g.fillRect(41.2, 22, 4.6, 16);
+    g.fillStyle = '#6a4a2e'; g.beginPath(); g.ellipse(27, 14.6, 6, 2.6, -0.2, 0, TAU); g.fill();
+    g.fillStyle = '#383a35'; g.fillRect(20.6, 17.2, 22.8, 2.4);
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(32 + s * 5, 18.2, 4, 3, 0, 0, TAU); fillStroke(g, '#2c3f4a', '#1b1d1a', 0.8); }
+    // the oxygen mask, unclipped and hanging by his left cheek
+    g.fillStyle = '#494b44'; g.beginPath(); g.roundRect(41, 33, 7, 8, 2); g.fill();
+    g.strokeStyle = '#1b1d1a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(45, 41); g.quadraticCurveTo(48, 48, 44, 55); g.stroke();
+  },
+
+  // Saker: Falcon Wing, Gyrfalcon's second. Black helmet with a gold stripe,
+  // visor up, a gold scarf, hard eyes. Formal on the radio.
+  saker(g, o) {
+    const skin = '#d2a986', shade = '#a8805e';
+    PA.body(g, '#1b1d1a', 27, 18);
+    g.fillStyle = '#2b2c26'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 6, 47); g.lineTo(32 + s * 2, 56); g.lineTo(32 + s * 12, 58); g.closePath(); g.fill(); }
+    g.fillStyle = '#c79a2e'; g.beginPath(); g.moveTo(44, 53); g.lineTo(49, 55); g.lineTo(44, 57); g.closePath(); g.fill();   // the falcon flash
+    PA.neck(g, skin, shade, 28, 8);
+    g.fillStyle = '#d9b13c'; g.beginPath(); g.ellipse(32, 48, 10.5, 3.4, 0, 0, TAU); g.fill();
+    g.fillRect(25, 48, 4, 9);
+    PA.head(g, skin, shade, 10.2, 12.8);
+    PA.eyes(g, o, { tilt: 0.22, white: '#d3cbb4', iris: '#5a2116', brow: '#2a2018', lid: shade, y: 30.4 });
+    PA.nose(g, shade, 30.4, 0.8);
+    PA.mouth(g, o, { lip: '#7e2f1b', smile: -0.25, w: 4.2 });
+    g.fillStyle = '#2c2e29'; g.beginPath(); g.ellipse(32, 25, 14.5, 14.6, 0, Math.PI * 0.92, Math.PI * 2.08); g.fill();
+    g.fillRect(17.4, 24, 4.8, 15); g.fillRect(41.8, 24, 4.8, 15);
+    g.fillStyle = '#c79a2e'; g.fillRect(30.2, 10.6, 3.6, 13);
+    g.fillStyle = '#8e2b26'; g.beginPath(); g.ellipse(32, 14.6, 9.6, 2.8, 0, 0, TAU); g.fill();   // visor, raised
+    g.fillStyle = '#383a35'; g.beginPath(); g.roundRect(39.4, 36, 7, 6.6, 2); g.fill();
+    g.strokeStyle = '#1b1d1a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(43, 42.6); g.quadraticCurveTo(46, 50, 41, 56); g.stroke();
   },
 
   // anonymous Directorate voice: gas mask

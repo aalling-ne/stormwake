@@ -598,4 +598,35 @@ const TRACKS = {
     boss: { bpm: 140, add: [CRASH, { kind: 'pad', wave: 'choir', cut: 1100 }, { kind: 'drum', inst: 'timp', pat: 'X.......x...x...' },
       { kind: 'stab', pat: 'X.....X.....X.X.', inst: 'brass', gain: 0.4 }, { kind: 'drum', inst: 'tom', pat: '............xxx.', gain: 0.6 }] },
   },
+  // ---- 29 · Overture: the great offensive. E minor, a march that keeps
+  // gathering: snare and timpani under the barrage, then the brass tune,
+  // then everything. Falcon Wing brings Gyrfalcon's call in on the horns.
+  overture: {
+    bpm: 132, prog: 'Em C G D Em C Am B', echo: 0.14, vol: 0.85,
+    parts: [
+      { kind: 'bass', pat: 'r.rrr.rrr.rrr.or', len: 0.85 },
+      { kind: 'drum', inst: 'kick', pat: 'x...x...x...x.x.', gain: 0.85 },
+      { kind: 'drum', inst: 'snare', pat: rep('x.x.x..xx.x.x.xx', 7) + 'x.xxx.xxX.X.XXXX', gain: 0.45 },
+      { kind: 'drum', inst: 'timp', pat: 'X.......x.......', gain: 0.7, on: 'x..x' },
+      { kind: 'drum', inst: 'hat', pat: H8, gain: 0.3, on: '.xxx' },
+      CRASH,
+      { kind: 'pad', cut: 1300 },
+      { kind: 'arp', pat: '0121012101210121', inst: 'pluck', gain: 0.28, on: '.xxx' },
+      { kind: 'stab', pat: 'X.....X...X.....', inst: 'brass', gain: 0.45, on: 'xx.x' },
+      // the horns state it low, then the full tune over the top
+      { kind: 'mel', inst: 'brass', gain: 0.55, oct: -12, on: 'x...', notes:
+        'B4:8 G4:8 | C5:8 E5:8 | D5:8 B4:8 | A4:8 F#4:8 | B4:8 E5:8 | E5:8 G5:8 | A4:8 C5:8 | B4:8 D#5:8' },
+      { kind: 'mel', inst: 'brass', gain: 0.8, on: '.xxx', notes:
+        'E5:2 G5:2 B5:4 B5:2 A5:2 G5:4 | C6:6 B5:2 A5:4 G5:4 | B5:4 D6:4 G5:8 | A5:2 F#5:2 D5:4 F#5:4 A5:4 | ' +
+        'E6:6 D6:2 B5:4 G5:4 | C6:4 B5:2 A5:2 G5:4 E5:4 | A5:4 C6:4 E6:4 D6:2 C6:2 | D#6:4 B5:4 F#5:8' },
+      { kind: 'mel', inst: 'saw', gain: 0.38, oct: -12, on: '..xx', notes:
+        'E5:2 G5:2 B5:4 B5:2 A5:2 G5:4 | C6:6 B5:2 A5:4 G5:4 | B5:4 D6:4 G5:8 | A5:2 F#5:2 D5:4 F#5:4 A5:4 | ' +
+        'E6:6 D6:2 B5:4 G5:4 | C6:4 B5:2 A5:2 G5:4 E5:4 | A5:4 C6:4 E6:4 D6:2 C6:2 | D#6:4 B5:4 F#5:8' },
+    ],
+    // Falcon Wing: faster, choir and toms, and the falcon call on the horns
+    boss: { bpm: 146, add: [{ kind: 'pad', wave: 'choir', cut: 1200 }, { kind: 'drum', inst: 'tom', pat: '............xxx.', gain: 0.6 },
+      { kind: 'mel', inst: 'brass', gain: 0.6, oct: -12, on: 'x.x.', notes:
+        'E5:2 B5:6 A5:1 G5:1 F#5:2 E5:4 | G5:2 E5:2 C5:4 D5:2 E5:2 G5:4 | F#5:2 A5:6 G5:1 F#5:1 E5:2 D5:4 | D#5:4 F#5:4 B5:8 | ' +
+        'E6:4 B5:2 G5:2 E5:4 B4:4 | C5:2 E5:2 G5:2 C6:6 B5:2 A5:2 | A5:4 G5:2 F#5:2 E5:4 C5:4 | B4:2 D#5:2 F#5:2 A5:2 B5:8' }] },
+  },
 };

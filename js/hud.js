@@ -143,7 +143,7 @@ function drawBottomBar(ctx, G, p) {
       for (let i = 0; i < 10; i++) { ctx.fillStyle = i < Math.ceil(f * 10) ? c : '#383a35'; ctx.fillRect(47 + i * 4, sy + 4, 3, 4); }
     } else Font.draw(ctx, 'TINKER  RTB', 9, sy + 3, Math.floor(G.t * 3) % 2 ? PC.amber : PC.ash);
   }
-  const pr = G.objectives.find(o => o.protect && o.hud && (!o.until || !G.flags[o.until]));
+  const pr = G.objectives.find(o => o.protect && o.hud && (!o.until || !G.flags[o.until]) && (!o.from || G.flags[o.from]));
   if (pr) {
     const ok = pr.count >= pr.need, txt = `${pr.hud} ${pr.count}/${pr.total}`;
     const bw = Font.width(txt) + 14, bx = Math.round((LW - bw) / 2);

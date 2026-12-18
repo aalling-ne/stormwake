@@ -131,7 +131,7 @@ site on the Tann peninsula.
 
 | # | Mission | What happens | New things |
 | --- | --- | --- | --- |
-| 29 | Overture | The great offensive opens. Kestrel flies as a full flight. | Extra wingmen. |
+| 29 | Overture (long haul, **built**) | The great offensive opens. Kestrel flies as a full flight. Cover Hammer flight's heavies to the river; Falcon Wing waits at Falkenhorst. | Extra wingmen; escorting bombers; a four-jet ace formation as the boss. |
 | 30 | Seawall | Amphibious landing on the northern coast, Merrow in reverse. | Protect the landing craft. |
 | 31 | Ringrail | The capital's ring railway: three armored trains at once. | |
 | 32 | Scorched Earth | Stop demolition teams blowing the dams and bridges the advance needs. | Keep structures alive. |
@@ -702,5 +702,37 @@ fighters making a run, boats, or marked missiles that you shoot down.
      `js/codex.js` lists every regular enemy type (no bosses or boss parts) with its name,
      designation, HP and attacks; new regular enemies need an entry there, or they won't be
      recorded or listed.
-6. **Next:** Act V. New bosses start tough: high health and plenty of attacks.
+6. **Act V in progress.** New bosses start tough: high health and plenty of attacks.
+   - **Overture (mission 29, built Dec 2026), `js/overture.js`.** The Act V opener and the scene
+     that opens the act ("End of Act IV" / STORMWAKE, the war map's new *capital* view with
+     Hohenwacht and Falkenhorst). Kestrel flies as four: Juno (Three) and Pip (Four) fly the
+     outside of the finger-four off the side Tinker isn't on. They can't be hit and are never
+     targeted, sidestep rounds like Tinker, and fire light guns (`ovFlightGuns`). After the drop
+     they take Hammer home, and they're back for the climb-out after the boss. About 5 minutes to the
+     boss (`OV.BOSS` 22300, a little longer than Iron Tide). Sections: the start line under the
+     barrage (light bursts, `ovBarrage`, and boxes of heavies going over high, `ovStreamTick`),
+     the Nordheim line (three trench belts drawn by `paintOvertureExtra`), Hammer flight (three
+     heavy bombers in the escort slots, 200 armor each, `OV_HAMMER_HP`; fighter strikes from the
+     top, Sabre pairs cutting across from the side, `ovSideRun`, and Lancer missiles; the bombers'
+     gunners shoot back), the drop (each live bomber carpets its own lane on the climb-out,
+     silently destroying what's under it: it took 6 of the river guns in a test), Nordheim (3
+     flak towers, lances, rocket artillery, warded columns), Falkenhorst (Sabres scrambling off
+     the runway). Three repair drops before the boss.
+     Boss: *Falcon Wing*, Gyrfalcon's squadron home without him: Saker (1,800 armor, red spine)
+     and Lanner, Merlin and Hobby (1,350 each), `FW` and `AIR_TYPES.falcon`. They come in from
+     behind, spread across the top and fight as a formation: strafing dives down marked lanes
+     (gaps between the lanes are safe), a wheel round you with aimed bursts, pincer passes from
+     both sides, and a pair up from behind while the rest dive (`hammer`). Each one lost makes the
+     rest faster (`F.rage`). Saker ejects. Score: `TRACKS.overture` (E minor march), with the
+     falcon call on horns in the boss version.
+     **Needs a hand test.** Simulated pilots, Normal, upgraded Act IV kits:
+     - Full sorties: the pulse kit (pulse + arc + Hammerfall) wins (strong and medium, 26–48 armor
+       left; the boss takes about 90 s) and keeps all three bombers. The tracker kit (tracker +
+       volley + Hammerfall) wins for the strong pilot (about 150 s at the boss) and loses for the
+       medium one; it usually loses one bomber's worth of armor. An Act III gun (rotary + volley +
+       JDAM) loses all three bombers and then the boss.
+     - Boss-only from full armor: pulse kit 2 of 2 (80–84 s), tracker kit 1 of 2.
+     - Pilots reach the boss with 78–160 armor. The Falcon Wing wheel deals most of the damage.
+     Knobs: `FW.HP`/`FW.LEAD`, the gaps between moves in `fwEnd`, `FW.LANE_WARN`, the strike list
+     in `overtureScript`, `OV_HAMMER_HP`.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.
