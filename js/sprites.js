@@ -684,6 +684,68 @@ function ballSprite(rim, core, r) {
   }, { dither: 0 });
 }
 
+// A boss part shot away: a scorch on the hull, the mounting plate torn open
+// round a burned-out hole, bent stubs of whatever stood there.
+function drawPartWreckSpr(g, k) {
+  const h = (i, j) => { const s = Math.sin((i + 1) * 12.9898 + (j + k * 7) * 78.233) * 43758.5453; return s - Math.floor(s); };
+  const sc = g.createRadialGradient(0, 0, 2, 0, 0, 16);
+  sc.addColorStop(0, 'rgba(14,15,13,0.85)'); sc.addColorStop(0.65, 'rgba(14,15,13,0.45)'); sc.addColorStop(1, 'rgba(14,15,13,0)');
+  g.fillStyle = sc; g.beginPath(); g.arc(0, 0, 16, 0, TAU); g.fill();
+  // the torn plate
+  const N = 11;
+  g.beginPath();
+  for (let i = 0; i < N; i++) {
+    const a = i / N * TAU + h(i, 1) * 0.3, r = 8 + h(i, 2) * 4 * (i % 2 ? 1 : 0.55);
+    i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath(); g.fillStyle = '#3b3a35'; g.fill(); g.strokeStyle = '#0b0c0a'; g.lineWidth = 1; g.stroke();
+  // heat-blued edge and the burned inside
+  g.beginPath();
+  for (let i = 0; i < N; i++) {
+    const a = i / N * TAU + h(i, 3) * 0.4, r = 5 + h(i, 4) * 2.2;
+    i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath(); g.fillStyle = '#1b1d1a'; g.fill(); g.strokeStyle = '#5a2116'; g.lineWidth = 0.8; g.stroke();
+  g.fillStyle = '#0b0c0a'; g.beginPath(); g.arc(h(5, 5) * 1.5 - 0.7, h(6, 6) * 1.5 - 0.7, 3, 0, TAU); g.fill();
+  // bent stubs
+  for (let i = 0; i < 3; i++) {
+    const a = h(i, 7) * TAU, a2 = a + (h(i, 8) - 0.5) * 0.9;
+    const x0 = Math.cos(a) * 4, y0 = Math.sin(a) * 4, x1 = x0 + Math.cos(a2) * (5 + h(i, 9) * 4), y1 = y0 + Math.sin(a2) * (5 + h(i, 9) * 4);
+    g.strokeStyle = '#0b0c0a'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    g.strokeStyle = '#6b6a62'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  }
+  // a couple of rivets left on the plate, and soot streaks
+  g.fillStyle = '#88867b';
+  for (let i = 0; i < 4; i++) { const a = h(i, 10) * TAU; g.fillRect(Math.cos(a) * 9 - 0.7, Math.sin(a) * 9 - 0.7, 1.4, 1.4); }
+  g.strokeStyle = 'rgba(14,15,13,0.6)'; g.lineWidth = 1.5;
+  for (let i = 0; i < 2; i++) { const a = h(i, 11) * TAU; g.beginPath(); g.moveTo(Math.cos(a) * 6, Math.sin(a) * 6); g.lineTo(Math.cos(a) * 14, Math.sin(a) * 14); g.stroke(); }
+}
+
+// Draw a knocked-out boss part in place of its sprite: the wreck, sized to
+// the part (r is its radius in world units), turned with the hull, with an
+// ember that glows and fades and now and then a spark off the torn metal.
+// seed varies the shape and the timing between parts.
+function drawPartWreck(ctx, x, y, r, rot = 0, seed = 0) {
+  const t = Game.t || 0, k = ((seed | 0) % 3 + 3) % 3;
+  drawSpr(ctx, SPR.partWreck[k], x, y, rot + seed * 0.7, Math.max(0.45, r / 12));
+  ctx.globalCompositeOperation = 'lighter';
+  const f = 0.45 + 0.3 * Math.sin(t * 5.3 + seed * 2.1) + 0.15 * Math.sin(t * 13.7 + seed);
+  ctx.globalAlpha = clamp(f, 0.1, 1);
+  const gs = r * 1.1;
+  ctx.drawImage(SPR.glowO.img, x - gs / 2, y - gs / 2, gs, gs);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = f > 0.6 ? '#efb055' : '#a3421f'; ctx.fillRect(x - 1, y - 1, 2, 2);
+  // sparks: short-lived flecks flying off the edge
+  for (let j = 0; j < 2; j++) {
+    const ph = (t * (1.9 + j * 0.7) + seed * 0.37 + j * 0.5) % 1;
+    if (ph > 0.16) continue;
+    const a = Math.floor(t * (1.9 + j * 0.7) + seed + j * 3) * 2.399, d = r * (0.6 + ph * 4);
+    ctx.fillStyle = ph < 0.06 ? '#fff6d6' : '#efb055';
+    ctx.fillRect(x + Math.cos(a) * d - 0.75, y + Math.sin(a) * d - 0.75, 1.5, 1.5);
+  }
+}
+
 function buildSprites() {
   const P = (w, h, fn, o) => new PSprite(w, h, fn, o);
   SPR.player = P(60, 68, drawShrike);
@@ -750,6 +812,9 @@ function buildSprites() {
   SPR.turbine = P(96, 56, drawTurbineHall);
   SPR.cooling = P(78, 78, drawCoolingTower);
   SPR.xformer = P(26, 24, drawTransformer);
+
+  // a boss part knocked out (see drawPartWreck), three ways round
+  SPR.partWreck = [0, 1, 2].map(k => P(34, 34, g => drawPartWreckSpr(g, k)));
 
   SPR.glowW = glowSprite('255,246,214');
   SPR.glowY = glowSprite('247,216,138');

@@ -740,7 +740,7 @@ function highwaterDrawGround(ctx, G) {
   const fo = f ? f.o : G.ground.find(q => q.kind === 'vfort');
   if (fo && !fo.dead && fo.sy > -120 && fo.sy < H + 120) {
     for (const q of fo.parts) {
-      if (q.dead) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.ellipse(q.sx, q.sy, 10, 8, 0, 0, TAU); ctx.fill(); continue; }
+      if (q.dead) { drawPartWreck(ctx, q.sx, q.sy, 11, 0, q.wseed ??= Math.random() * 9); continue; }
       if (q.kind === 'vmast') {
         drawSpr(ctx, SPR.vmastBase, q.sx, q.sy);
         drawSpr(ctx, SPR.vmastDish, q.tx + 3, q.ty + 4, q.trot, 1, 0.3, 1, 'shadow');

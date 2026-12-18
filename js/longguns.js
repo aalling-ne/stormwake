@@ -903,7 +903,7 @@ function longGunsDrawGround(ctx, G) {
   drawSpr(ctx, SPR.ostara, o.sx, o.sy);
   if (o.flash > 0) drawSpr(ctx, SPR.ostara, o.sx, o.sy, 0, 1, 0.22, 1, 'white');
   for (const q of o.parts) {
-    if (q.dead) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.ellipse(q.sx, q.sy, 8, 7, 0, 0, TAU); ctx.fill(); continue; }
+    if (q.dead) { drawPartWreck(ctx, q.sx, q.sy, 10, 0, q.wseed ??= Math.random() * 9); continue; }
     const s = q.kind === 'oflak' ? SPR.flakTurret : SPR.samLauncher;
     drawSpr(ctx, s, q.sx, q.sy, q.trot);
     if (q.flash > 0) drawSpr(ctx, s, q.sx, q.sy, q.trot, 1, 0.7, 1, 'white');

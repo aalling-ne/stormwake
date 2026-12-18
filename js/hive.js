@@ -609,7 +609,7 @@ const HIVE = {
         ctx.fillStyle = '#0e0f0d'; ctx.fillRect(Math.min(x0, x1), y - 4, Math.abs(x1 - x0), 8);
         ctx.fillStyle = '#4a4942'; ctx.fillRect(Math.min(x0, x1), y - 2, Math.abs(x1 - x0), 3);
       }
-      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.arc(x, y, q.pylon ? 6 : 9, 0, TAU); ctx.fill(); ctx.fillStyle = '#5a2116'; ctx.fillRect(x - 2, y - 2, 4, 4); continue; }
+      if (!q.alive) { drawPartWreck(ctx, x, y, q.pylon ? 8 : 10, 0, q.i || 0); continue; }
       drawSpr(ctx, SPR.hvPod, x, y, 0);
       if (q.flash > 0) drawSpr(ctx, SPR.hvPod, x, y, 0, 1, 0.7, 1, 'white');
       const ex = x + Math.sin(b.t * 2.6 + q.i * 1.7) * 3, ey = y + 6;
@@ -620,7 +620,7 @@ const HIVE = {
     }
     for (const q of b.guns) {
       const x = b.x + q.ox, y = b.y + q.oy;
-      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fill(); continue; }
+      if (!q.alive) { drawPartWreck(ctx, x, y, 10, q.rot, q.ox * 0.05 + 4); continue; }
       drawSpr(ctx, SPR.nwGun, x, y, q.rot, 0.8);
       if (q.flash > 0) drawSpr(ctx, SPR.nwGun, x, y, q.rot, 0.8, 0.7, 1, 'white');
       if (q.muzzle > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(SPR.glowY.img, x + dirX(q.rot) * 16 - 8, y + dirY(q.rot) * 16 - 8, 16, 16); ctx.globalCompositeOperation = 'source-over'; }

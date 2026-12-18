@@ -425,16 +425,12 @@ const ZENITH = {
     }
     for (const q of b.engines) {
       const [x, y] = zenPartXY(b, q);
-      if (!q.alive) {
-        ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.ellipse(x, y, 11, 9, 0, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#5a2116'; ctx.fillRect(x - 4, y - 3, 8, 6);
-        continue;
-      }
+      if (!q.alive) { drawPartWreck(ctx, x, y, 12, 0, 1 + (q.i || 0)); continue; }
       if (q.flash > 0) { ctx.globalAlpha = 0.6; ctx.fillStyle = '#fff6d6'; ctx.beginPath(); ctx.ellipse(x, y, 11, 8, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
     }
     for (const q of [...b.guns, ...b.flak]) {
       const [x, y] = zenPartXY(b, q), sc2 = q.kind === 'gun' ? 0.5 : 0.6;
-      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.ellipse(x, y, 7, 6, 0, 0, TAU); ctx.fill(); continue; }
+      if (!q.alive) { drawPartWreck(ctx, x, y, 8, q.rot, q.wseed ??= Math.random() * 9); continue; }
       drawSpr(ctx, SPR.bossTurret, x, y, q.rot, sc2);
       if (q.flash > 0) drawSpr(ctx, SPR.bossTurret, x, y, q.rot, sc2, 0.7, 1, 'white');
       if (q.muzzle > 0) {
@@ -445,13 +441,13 @@ const ZENITH = {
     }
     for (const q of b.pods) {
       const [x, y] = zenPartXY(b, q);
-      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.fillRect(x - 6, y - 10, 12, 18); continue; }
+      if (!q.alive) { drawPartWreck(ctx, x, y, 10, 0, q.wseed ??= Math.random() * 9); continue; }
       drawSpr(ctx, SPR.cbPod, x, y);
       if (q.flash > 0) drawSpr(ctx, SPR.cbPod, x, y, 0, 1, 0.7, 1, 'white');
       if (q.muzzle > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(SPR.glowO.img, x - 9, y + 4, 18, 18); ctx.globalCompositeOperation = 'source-over'; }
     }
     const L = b.lance, [lx, ly] = zenPartXY(b, L);
-    if (!L.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.arc(lx, ly, 8, 0, TAU); ctx.fill(); }
+    if (!L.alive) drawPartWreck(ctx, lx, ly, 10, 0, 5);
     else {
       drawSpr(ctx, SPR.cbLance, lx, ly);
       if (L.flash > 0) drawSpr(ctx, SPR.cbLance, lx, ly, 0, 1, 0.7, 1, 'white');

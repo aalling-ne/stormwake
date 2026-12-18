@@ -24,16 +24,20 @@ const SWL = {
   FLEET: 300, OUTER0: 2300, FORT: 3950, SPLIT: 5550, RED0: 7300, LAND: 8900, WALL1: 10300,
   WAVE2: 9750, TOWN0: 11100, TOWN1: 15100, BAT0: 15500, BAT1: 18500, BOSS: 19700,
   LC_HP: 100, DD_HP: 150,
+  LEAD_UP: 170,       // where the lead destroyer sits on screen while the first wave goes in
+  LAND_SCROLL: 34,    // the scroll while it does
 };
 SWL.GEN_END = SWL.BOSS + 1700;
 // the coast: the sea on your left all the way up, then Sturmhaven bay
-// the sea: a chain of overlapping ellipses keeps the shore between x 250 and
-// 275 the whole way up, wide enough for the destroyers' lane
+// the sea: a chain of overlapping ellipses keeps the shore between x 282 and
+// 307 the whole way up, room for the fleet to steer round what's in its way
 const SW_LAKES = [];
-for (let d = -600, i = 0; d < SWL.BOSS; d += 1200, i++) SW_LAKES.push({ x: -120 + (i % 3) * 6, d, rx: 393 - (i % 2) * 6, ry: 1700 });
-SW_LAKES[4].isl = [{ x: 128, d: SWL.FORT, rx: 54, ry: 66 }];
-SW_LAKES.push({ x: -18, d: 9400, rx: 290, ry: 1600 });            // Red beach
+for (let d = -600, i = 0; d < SWL.BOSS; d += 1200, i++) SW_LAKES.push({ x: -120 + (i % 3) * 6, d, rx: 425 - (i % 2) * 6, ry: 1700 });
+// the sea fort's rock: the fleet splits round it, a destroyer each side
+const SW_ISLE = { x: 138, d: SWL.FORT, rx: 42, ry: 62 };
+SW_LAKES.push({ x: -18, d: 9400, rx: 322, ry: 1600 });            // Red beach
 SW_LAKES.push({ x: 150, d: SWL.BOSS + 520, rx: 330, ry: 1000 });  // Sturmhaven bay
+for (const L of SW_LAKES) L.isl = [SW_ISLE];   // every lake that reaches the rock knows it's land
 const SW_STOPS = [[-1e9, [74, 82, 72]], [SWL.TOWN0, [78, 80, 72]], [SWL.BAT0, [72, 78, 70]], [1e9, [70, 76, 70]]];
 const SW_LANE = [62, 104, 176, 210];   // the fleet's lanes (x)
 
@@ -42,7 +46,7 @@ function generateSeawall(seed) {
     salt: 0x5ea3a1e0, stops: SW_STOPS, end: SWL.GEN_END,
     road: { x: 440, amp: 22, from: SWL.RED0 - 200, to: SWL.BOSS - 200 },
     lakes: SW_LAKES,
-    lots: [[SWL.TOWN0 + 200, SWL.TOWN0 + 700, 300, 380, 's'], [SWL.TOWN0 + 1800, SWL.TOWN0 + 2300, 290, 370, 's'], [SWL.TOWN1 - 900, SWL.TOWN1 - 400, 300, 380, 's'],
+    lots: [[SWL.TOWN0 + 200, SWL.TOWN0 + 700, 340, 420, 's'], [SWL.TOWN0 + 1800, SWL.TOWN0 + 2300, 330, 410, 's'], [SWL.TOWN1 - 900, SWL.TOWN1 - 400, 340, 420, 's'],
       [SWL.BAT0 + 600, SWL.BAT0 + 1100, 340, 560, 'c'], [SWL.BAT0 + 1700, SWL.BAT0 + 2200, 340, 560, 'c']],
     houses: [[SWL.TOWN0, SWL.TOWN1]],
     rocks: [[SWL.OUTER0, SWL.SPLIT, 12, 22, 46], [SWL.BAT1 - 600, SWL.BOSS - 300, 4, 20, 40]],
@@ -56,8 +60,23 @@ function generateSeawall(seed) {
     if (m.rocks.some(k => dist2(k.x, k.d, x, d) < (k.r + r) ** 2)) continue;
     m.rocks.push(makeBlob(R, x, d, r, 12, 0.7));
   }
+  // a rocky point at each end of Red beach, the sand running in between
+  m.swBoulders = [];
+  const point = (a, b) => {
+    for (let d = a; d < b; d += R.range(14, 26)) {
+      const f = 1 - Math.abs((d - (a + b) / 2) / ((b - a) / 2)), sx = swShoreX(m, d);
+      for (let n = 0; n < 1 + (f > 0.4) + (f > 0.75); n++) {
+        const r = R.range(6, 10) + f * R.range(3, 8), x = sx + R.range(-34, 16) * (0.5 + f * 0.6), dd = d + R.range(-8, 8);
+        if (m.swBoulders.some(k => dist2(k.x, k.d, x, dd) < (k.r + r - 3) ** 2)) continue;
+        m.swBoulders.push({ x, d: dd, r, a: R.range(0, TAU), s: R.range(0, 1), wet: x < sx + 2 });
+      }
+    }
+  };
+  point(SWL.RED0 - 200, SWL.RED0 + 230);
+  point(SWL.WALL1 - 230, SWL.WALL1 + 200);
+  const onBoulder = (x, d, r) => m.swBoulders.some(k => dist2(k.x, k.d, x, d) < (k.r + r) ** 2);
   const was = m.reserved;
-  m.reserved = (x, d, r) => was(x, d, r) || d > SWL.BOSS - 120 && x < 470;
+  m.reserved = (x, d, r) => was(x, d, r) || onBoulder(x, d, r) || d > SWL.BOSS - 120 && x < 470;
   return m;
 }
 
@@ -86,11 +105,19 @@ function paintSeawallExtra(g, c) {
     for (let i = pts.length - 1; i >= 0; i--) g.lineTo(pts[i][0] + o1, -pts[i][1]);
     g.closePath(); g.fillStyle = col; g.fill();
   };
-  // Red beach: sand, the surf, the obstacles, the wall
+  // Red beach: sand, the surf, the obstacles, the wall. The sand widens in
+  // from nothing at each end, behind a rocky point.
+  const kk = d => smooth01(SWL.RED0, SWL.RED0 + 300, d) * (1 - smooth01(SWL.WALL1 - 300, SWL.WALL1, d));
+  const stripK = (pts, o0, o1, col) => {
+    g.beginPath();
+    pts.forEach(([x, d], i) => (i ? g.lineTo(x + o0 * kk(d), -d) : g.moveTo(x + o0 * kk(d), -d)));
+    for (let i = pts.length - 1; i >= 0; i--) g.lineTo(pts[i][0] + o1 * kk(pts[i][1]), -pts[i][1]);
+    g.closePath(); g.fillStyle = col; g.fill();
+  };
   if (near((SWL.RED0 + SWL.WALL1) / 2, (SWL.WALL1 - SWL.RED0) / 2 + 60)) band(SWL.RED0, SWL.WALL1, pts => {
-    strip(pts, -14, 52, '#9c8a62');
-    strip(pts, -6, 46, '#b39d6c');
-    strip(pts, 8, 30, 'rgba(196,170,116,0.55)');
+    stripK(pts, -14, 52, '#9c8a62');
+    stripK(pts, -6, 46, '#b39d6c');
+    stripK(pts, 8, 30, 'rgba(196,170,116,0.55)');
     // surf
     g.strokeStyle = 'rgba(235,226,200,0.45)'; g.lineWidth = 2;
     g.beginPath(); pts.forEach(([x, d], i) => { const y = -d, xx = x - 10 + Math.sin(d * 0.05) * 3; i ? g.lineTo(xx, y) : g.moveTo(xx, y); }); g.stroke();
@@ -99,20 +126,52 @@ function paintSeawallExtra(g, c) {
     // hedgehogs in the shallows
     g.strokeStyle = '#2a2c28'; g.lineWidth = 1.6;
     for (const [x, d] of pts) {
-      if (((d / 8) | 0) % 3) continue;
+      if (((d / 8) | 0) % 3 || kk(d) < 0.5) continue;
       const hx = x + 14 + Math.sin(d) * 6, y = -d;
       g.beginPath(); g.moveTo(hx - 4, y - 4); g.lineTo(hx + 4, y + 4); g.moveTo(hx + 4, y - 4); g.lineTo(hx - 4, y + 4); g.stroke();
     }
-    // the Seawall: a long concrete wall with a walkway, its face toward the sea
-    strip(pts, 54, 70, '#3b3a35');
-    strip(pts, 56, 66, '#8a887c');
-    strip(pts, 63, 66, '#5c5d55');
-    g.fillStyle = '#2a2c28';
-    for (const [x, d] of pts) if (((d / 8) | 0) % 6 === 0) g.fillRect(x + 55, -d - 2, 3, 4);
-    // a belt of wire behind it
-    g.fillStyle = 'rgba(30,28,24,0.8)';
-    for (const [x, d] of pts) if (((d / 8) | 0) % 2) g.fillRect(x + 82 + Math.sin(d * 0.3) * 2, -d, 1, 5);
+    // the Seawall: a long concrete wall with a walkway, its face toward the
+    // sea, ending in a squat bastion at each end
+    const wp = pts.filter(([, d]) => d > SWL.RED0 + 190 && d < SWL.WALL1 - 190);
+    if (wp.length > 1) {
+      strip(wp, 54, 70, '#3b3a35');
+      strip(wp, 56, 66, '#8a887c');
+      strip(wp, 63, 66, '#5c5d55');
+      g.fillStyle = '#2a2c28';
+      for (const [x, d] of wp) if (((d / 8) | 0) % 6 === 0) g.fillRect(x + 55, -d - 2, 3, 4);
+      // a belt of wire behind it
+      g.fillStyle = 'rgba(30,28,24,0.8)';
+      for (const [x, d] of wp) if (((d / 8) | 0) % 2) g.fillRect(x + 82 + Math.sin(d * 0.3) * 2, -d, 1, 5);
+    }
+    for (const bd of [SWL.RED0 + 190, SWL.WALL1 - 190]) {
+      if (bd < pts[0][1] - 20 || bd > pts[pts.length - 1][1] + 20) continue;
+      const bx = swShoreX(m, bd) + 62, by = -bd;
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(bx - 13 + 4, by - 13 + 4, 28, 26);
+      g.fillStyle = '#3b3a35'; g.fillRect(bx - 14, by - 13, 28, 26);
+      g.fillStyle = '#8a887c'; g.fillRect(bx - 12, by - 11, 24, 22);
+      g.fillStyle = '#5c5d55'; g.fillRect(bx - 12, by - 11, 24, 3);
+      g.fillStyle = '#1b1d1a'; g.fillRect(bx - 11, by - 2, 4, 4);
+    }
   });
+  // the rocky points, over the end of the sand
+  for (const k of m.swBoulders || []) {
+    if (!near(k.d, k.r + 8)) continue;
+    const y = -k.d, poly = (r, ox, oy) => {
+      g.beginPath();
+      for (let i = 0; i < 7; i++) {
+        const a = k.a + i / 7 * TAU, rr = r * (0.78 + 0.27 * Math.abs(Math.sin(i * 2.3 + k.s * 9)));
+        i ? g.lineTo(k.x + ox + Math.cos(a) * rr, y + oy + Math.sin(a) * rr * 0.85) : g.moveTo(k.x + ox + Math.cos(a) * rr, y + oy + Math.sin(a) * rr * 0.85);
+      }
+      g.closePath();
+    };
+    if (k.wet) { g.fillStyle = 'rgba(235,226,200,0.28)'; poly(k.r + 4, 0, 1); g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,0.4)'; poly(k.r, 3, 3); g.fill();
+    g.fillStyle = '#3b3a35'; poly(k.r, 0, 0); g.fill();
+    g.fillStyle = '#5c5d55'; poly(k.r * 0.8, -1, -1); g.fill();
+    g.fillStyle = '#88867b'; poly(k.r * 0.38, -k.r * 0.3, -k.r * 0.3); g.fill();
+    g.strokeStyle = '#1b1d1a'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(k.x - k.r * 0.2, y - k.r * 0.5); g.lineTo(k.x + k.r * 0.15, y + k.r * 0.3); g.stroke();
+  }
   // Sturmhaven: stone quays all along the harbor, bollards, a mole
   if (near((SWL.TOWN0 + SWL.BAT1) / 2, (SWL.BAT1 - SWL.TOWN0) / 2 + 60)) band(SWL.TOWN0 - 200, SWL.BAT1, pts => {
     strip(pts, -6, 18, '#5c5d55');
@@ -262,14 +321,14 @@ function swFleetInit(G) {
   const ship = (name, x, offD) => {
     const e = {
       escort: true, fleet: true, kind: 'dd', name, tag: 'fleet', noStrike: true, hp: SWL.DD_HP, max: SWL.DD_HP, i: F.list.length,
-      lane: x - 300, offD, lift: 0, spr: 'rDestroyer', x, y: H + 200, sx: x, sy: H + 200, d: F.anchor + offD, rot: 0, t: rand(0, 6),
+      lane: x - 300, home: x, pri: F.list.length, vx: 0, offD, lift: 0, spr: 'rDestroyer', x, y: H + 200, sx: x, sy: H + 200, d: F.anchor + offD, rot: 0, t: rand(0, 6),
       flash: 0, smokeT: 0, aaT: rand(0, 1), guns: [Math.PI * 0.2, -Math.PI * 0.2], dead: false, leaving: false, beamR: 18,
       update: updateSwShip, draw: drawLhShip,
     };
     F.list.push(e); G.escorts.push(e);
   };
   ship('Halvard', 70, 0); ship('Torsk', 205, -70);
-  swSpawnWave(G, 'craft', -170);
+  swSpawnWave(G, 'craft', -190);
 }
 // a wave of six landing craft, two abreast, astern of the destroyers
 function swSpawnWave(G, tag, off0, catchUp = 0) {
@@ -277,7 +336,7 @@ function swSpawnWave(G, tag, off0, catchUp = 0) {
   for (let i = 0; i < 6; i++) {
     const lane = i % 2 ? 168 : 106, offD = off0 - Math.floor(i / 2) * 82;
     const e = {
-      escort: true, fleet: true, kind: 'lc', tag, hp: SWL.LC_HP, max: SWL.LC_HP, i, lane, offD, lag: catchUp, lift: 0, spr: 'rLanding',
+      escort: true, fleet: true, kind: 'lc', tag, hp: SWL.LC_HP, max: SWL.LC_HP, i, lane, home: lane, pri: 2 + i + (tag === 'wave2' ? 10 : 0), vx: 0, offD, lag: catchUp, lift: 0, spr: 'rLanding',
       x: lane, y: H + 80, sx: lane, sy: H + 80, d: F.anchor + offD - catchUp, rot: 0, t: rand(0, 6), st: 'sail', flash: 0, smokeT: 0,
       dead: false, leaving: false, beamR: 12, update: updateSwCraft, draw: drawSwCraft,
     };
@@ -286,8 +345,149 @@ function swSpawnWave(G, tag, off0, catchUp = 0) {
 }
 
 function updateSwShip(e, dt) {
-  // Lighthouse's destroyers, sailing up this coast instead
-  updateLhShip(e, dt);
+  // Lighthouse's destroyers, steering their own way up this coast
+  const G = Game, F = G.swFleet;
+  if (e.adrift) { e.y = groundY(e.d); e.sx = e.x; e.sy = e.y; return; }
+  e.d = F.anchor + e.offD;
+  // while the first wave goes in, the destroyers stand off to seaward
+  e.home = F.standOff ? (e.pri ? 150 : 52) : e.pri ? 205 : 70;
+  swSteer(G, e, dt);
+  e.rot += 0.015 * Math.cos(e.t * 0.22 + e.i * 1.7);
+  e.y = groundY(e.d); e.sx = e.x; e.sy = e.y;
+  lhShipTail(G, F, e, dt);
+}
+
+// ---------------------------------------------------------------------------
+// Steering. Each hull keeps its station in the formation when it can. A few
+// times a second it looks up its lane ahead; if land, a rock, an enemy boat
+// or one of its own ships is in the way it picks the nearest clear line and
+// eases across to it, at a boat's pace. The destroyers have right of way,
+// then the craft in order, so two hulls never want the same water.
+// ---------------------------------------------------------------------------
+const SWS = { LOOK: 560, VMAX: 26, ACC: 15, CLEAR: 10, EDGE: 12, PLAN: 0.3, MAXX: 345 };
+const swHull = e => (e.kind === 'dd' ? [22, 78] : [13, 24]);
+const swOnIsle = (x, d) => ((x - SW_ISLE.x) / SW_ISLE.rx) ** 2 + ((d - SW_ISLE.d) / SW_ISLE.ry) ** 2 < 1;
+// The sea, one row every 30 down the map, sampled every 3 across: it never
+// changes, so each row is worked out once and kept on the map
+function swWaterRow(m, k) {
+  const c = m.swWater || (m.swWater = new Map());
+  let r = c.get(k);
+  if (!r) {
+    const w = new Uint8Array(201), dry = new Uint16Array(202), d = k * 30;
+    for (let i = 0; i <= 200; i++) { w[i] = m.inLake(i * 3, d) && !swOnIsle(i * 3, d) ? 1 : 0; dry[i + 1] = dry[i] + 1 - w[i]; }
+    r = { w, dry };
+    c.set(k, r);
+  }
+  return r;
+}
+const swWet = (r, x) => x >= 0 && x <= 600 && r.w[Math.round(x / 3)] === 1;
+// any land at all between a and b on this row
+const swDryIn = (r, a, b) => a < 0 || b > 600 || r.dry[Math.round(b / 3) + 1] - r.dry[Math.round(a / 3)] > 0;
+// what a plan has to steer round, gathered once for the whole sweep across:
+// the shore row by row, rocks and anything afloat, and our own hulls alongside
+function swPlanCtx(G, e, hw, hl) {
+  const m = G.map, d0 = e.d - hl - 10, d1 = e.d + hl + SWS.LOOK, near = e.d + hl + 150;
+  // something right ahead is a must-avoid; something far up the lane just a nudge
+  const pen = d => (d < near ? 5000 : 260 + 500 * (1 - (d - near) / (d1 - near)));
+  const rows = [], obs = [], fleet = [];
+  // the last figure: how soon the bow gets there. Anything it reaches before it
+  // could finish a sideways run can't be cut across in front of
+  const bow = e.d + hl, v = Math.max(40, G.swFleet.v), eta = d => Math.max(0, d - bow) / v;
+  for (let k = Math.floor(d0 / 30); k * 30 <= d1; k++) rows.push([swWaterRow(m, k), pen(Math.max(d0, k * 30)), eta(k * 30)]);
+  for (const L of [m.rocks, m.swBoulders || []]) for (const k of L) {
+    if (k.d + k.r < d0 || k.d - k.r > d1) continue;
+    obs.push([k.x, k.r * 0.9, pen(clamp(k.d, d0, d1)), eta(k.d - k.r)]);
+  }
+  // enemy boats and wrecks, anything afloat
+  for (const o of G.ground) {
+    if (o.dead || !o.def.water) continue;
+    const rw = o.def.rect ? o.def.rect[0] : o.def.r || 12, rl = o.def.rect ? o.def.rect[1] : rw;
+    if (o.d + rl < d0 || o.d - rl > d1) continue;
+    obs.push([o.x, rw, pen(clamp(o.d, d0, d1)), eta(o.d - rl)]);
+  }
+  for (const q of G.escorts) {
+    if (q === e || !q.fleet || q.dead || q.adrift || q.pri === undefined) continue;
+    if (q.kind === 'lc' && q.st !== 'sail') continue;
+    const [qw, ql] = swHull(q);
+    if (Math.abs(q.d - e.d) > hl + ql + 16) continue;
+    fleet.push([q, qw]);
+  }
+  return { rows, obs, fleet };
+}
+function swCost(e, x, hw, c) {
+  if (x - hw < SWS.EDGE) return 1e9;
+  let cost = Math.abs(x - e.home);
+  const xa = x - hw - SWS.CLEAR, xb = x + hw + SWS.CLEAR, lo = Math.min(e.x, x), hi = Math.max(e.x, x);
+  const run = (hi - lo) / (SWS.VMAX * 0.7) + 1.2;   // how long the sideways run takes, near enough
+  for (const [r, p, t] of c.rows) {
+    if (!swWet(r, xa) || !swWet(r, x) || !swWet(r, xb) || (t < run && swDryIn(r, lo - hw, hi + hw))) cost += p;
+  }
+  // in the way where it ends up, or (if it'd get there first) across the line
+  // it'd have to cut; backing away from something already alongside is fine
+  for (const [ox, ow, p, t] of c.obs) {
+    if (Math.abs(ox - x) < hw + ow + SWS.CLEAR || (t < run && ox > lo && ox < hi)) cost += p;
+  }
+  // keep the formation's order across (a hull that belongs to seaward stays to
+  // seaward), and keep clear of where a hull with right of way is going
+  for (const [q, qw] of c.fleet) {
+    const gap = hw + qw + 12;
+    // a hull that gives way to this one has read where it wants to go and is
+    // already clearing it: follow it over, never into where it still is
+    const qt = q.pri > e.pri ? q.tx ?? q.x : q.x;
+    if (q.home < e.home ? x < Math.max(q.x, qt) + gap : q.home > e.home ? x > Math.min(q.x, qt) - gap : Math.abs(q.x - x) < gap || Math.abs(qt - x) < gap) cost += 4000;
+    if (q.pri < e.pri && (Math.abs((q.tx ?? q.x) - x) < gap || (q.want != null && Math.abs(q.want - x) < gap))) cost += 4000;
+  }
+  return cost;
+}
+// A torpedo boat's line on this coast: as near the one it wants as it can get
+// without running through Brask's hulls in the water just ahead of it.
+// Coming down, it reads the whole column below it (it can launch from beside a
+// lane, it needn't sit in one), so it never boxes a hull in against the shore
+// or an anchored freighter.
+function swBoatLine(G, o, want, lo, hi, up) {
+  const d0 = up ? o.d - 40 : o.d - 600, d1 = up ? o.d + 260 : o.d + 40;
+  let best = clamp(want, lo, hi), bc = 1e9;
+  for (let x = lo; x <= hi; x += 8) {
+    let c = Math.abs(x - want) * 0.3;
+    for (const q of G.escorts) {
+      if (!q.fleet || q.dead || q.adrift || (q.kind === 'lc' && q.st !== 'sail')) continue;
+      const [qw, ql] = swHull(q);
+      if (q.d + ql < d0 || q.d - ql > d1) continue;
+      // where it is, and the lane it's turning into
+      if (Math.abs(q.x - x) < qw + 22) c += 1000;
+      if (q.tx != null && Math.abs(q.tx - x) < qw + 22) c += 1000;
+      if (q.want != null && Math.abs(q.want - x) < qw + 22) c += 600;
+    }
+    if (c < bc) { bc = c; best = x; }
+  }
+  return best;
+}
+
+function swPlan(G, e) {
+  const [hw, hl] = swHull(e), ctx = swPlanCtx(G, e, hw, hl);
+  const sweep = (c, from) => {
+    let best = from, bc = swCost(e, best, hw, c) - 8;   // a little loyalty to the line it's on
+    for (let x = SWS.EDGE + hw; x <= SWS.MAXX; x += 6) {
+      const k = swCost(e, x, hw, c);
+      if (k < bc) { bc = k; best = x; }
+    }
+    return best;
+  };
+  // where it would go if the hulls that give way to it weren't there: they
+  // read this and clear that lane early, so it isn't boxed in when it needs it
+  const ahead = ctx.fleet.filter(([q]) => q.pri < e.pri);
+  e.want = ahead.length < ctx.fleet.length ? sweep({ rows: ctx.rows, obs: ctx.obs, fleet: ahead }, e.want ?? e.tx ?? e.x) : null;
+  e.tx = sweep(ctx, e.tx ?? e.x);
+}
+function swSteer(G, e, dt) {
+  e.planT = (e.planT ?? Math.random() * SWS.PLAN) - dt;
+  if (e.planT <= 0) { e.planT = SWS.PLAN; swPlan(G, e); }
+  // full rudder until it's time to ease off, so it's on its new line in time
+  const dx = (e.tx ?? e.x) - e.x, ax = Math.abs(dx);
+  const want = Math.sign(dx) * Math.min(SWS.VMAX, Math.sqrt(2 * SWS.ACC * ax) * 0.85, ax * 2);
+  e.vx = approach(e.vx || 0, want, SWS.ACC, dt);
+  e.x += e.vx * dt;
+  e.rot = Math.atan2(e.vx, Math.max(40, G.swFleet.v)) * 0.9;
 }
 
 function updateSwCraft(e, dt) {
@@ -295,16 +495,17 @@ function updateSwCraft(e, dt) {
   if (e.st === 'sail') {
     e.lag = Math.max(0, (e.lag || 0) - 60 * dt);
     e.d = F.anchor + e.offD - e.lag;
-    e.x = e.lane + 5 * Math.sin(e.t * 0.5 + e.i * 1.3);
-    e.rot = 0.04 * Math.cos(e.t * 0.5 + e.i * 1.3);
-    // the first wave turns in for Red beach
-    if (e.tag === 'craft' && G.flags.swLand && e.y < H - 60) {
-      e.st = 'turn'; e.bx = swShoreX(m, e.d + 40) - 10; e.bd = e.d + 40;
-    }
+    swSteer(G, e, dt);
+    e.rot += 0.03 * Math.cos(e.t * 0.5 + e.i * 1.3);
+    // the first wave turns in for Red beach, a ripple down the column
+    if (e.tag === 'craft' && G.flags.swLand && !G.swSpotsDone) swAssignSpots(G);
+    if (e.turnAt !== undefined && G.t >= e.turnAt) { e.st = 'turn'; e.tv = 0; }
   } else if (e.st === 'turn') {
-    e.d = approach(e.d, e.bd, 34, dt);
-    e.x = approach(e.x, e.bx, 52, dt);
-    e.rot = turnToward(e.rot, headingOf(e.bx - e.x + 0.01, -(e.bd - e.d) - 6), 2 * dt);
+    // a wide curve in toward the sand, picking up speed
+    e.tv = Math.min(1, e.tv + dt * 0.7);
+    e.d = approach(e.d, e.bd, 30 + 26 * e.tv, dt);
+    e.x = approach(e.x, e.bx, 20 + 38 * e.tv, dt);
+    e.rot = turnToward(e.rot, headingOf(e.bx - e.x + 0.01, -(e.bd - e.d) - 10), 1.4 * dt);
     if (Math.abs(e.x - e.bx) < 2) { e.st = 'beach'; e.bt = 0; Sfx.thud && Sfx.thud(); }
   } else if (e.st === 'beach') {
     // the ramp drops and they go up the sand
@@ -330,6 +531,23 @@ function updateSwCraft(e, dt) {
   if (e.st !== 'landed' && e.st !== 'beach' && e.y < H + 60) wake(e, 24, 0.55);
   if (e.y > H + 160 && e.st === 'landed') { e.dead = true; e.gone = true; }
   if (e.hp < e.max * 0.55 && chance(dt * 6)) smokePuff(e.x + rand(-4, 4), e.y + rand(-8, 8), rand(5, 8), { alpha: 0.5, ground: true, layer: 'low' });
+}
+// Each boat of the first wave gets its own stretch of Red beach: a line of
+// spots down the sand, centred on where the column is, the outer boat of each
+// pair further up so no two paths cross.
+function swAssignSpots(G) {
+  G.swSpotsDone = true;
+  const m = G.map, GAP = 54;
+  const L = G.escorts.filter(e => e.kind === 'lc' && e.tag === 'craft' && friendAlive(e) && e.st === 'sail')
+    .map(e => ({ e, d: e.d + 60 + (e.i % 2 ? 0 : 75) })).sort((a, b) => b.d - a.d);
+  if (!L.length) return;
+  L.forEach((q, k) => { q.s = k ? Math.min(q.d, L[k - 1].s - GAP) : q.d; });
+  // centre the line on the column, but never behind a boat
+  const up = Math.max(L.reduce((a, q) => a + q.d - q.s, 0) / L.length, ...L.map(q => q.e.d + 30 - q.s));
+  L.forEach((q, k) => {
+    const bd = q.s + up;
+    Object.assign(q.e, { bd, bx: swShoreX(m, bd) - 8, turnAt: G.t + Math.floor(q.e.i / 2) * 0.35 });
+  });
 }
 function swMarine(G, e) {
   const n = 2 + (Math.random() * 2 | 0);
@@ -388,8 +606,8 @@ function placeSeawall(m, seed) {
   for (const d of [2500, 3000, 3500, 4600, 5100]) put('swgun', onShore(d, 46), d, { tag: 'coast' });
   guns([['aa', 470, 2650], ['flak', 400, 2950], ['sam', 520, 3300], ['aa', 380, 4100], ['bunker', 470, 4500], ['flak', 520, 4950], ['aa', 400, 5250]]);
   // the sea fort, on its rock in the lane
-  add('ftower', 128, SWL.FORT, { hp: 70, tag: 'coast' }); reserve(128, SWL.FORT, 40);
-  add('flak', 104, SWL.FORT - 44, { hp: 45 }); add('flak', 152, SWL.FORT + 40, { hp: 45 });
+  add('ftower', SW_ISLE.x, SWL.FORT, { hp: 70, tag: 'coast' }); reserve(SW_ISLE.x, SWL.FORT, 40);
+  add('flak', SW_ISLE.x - 18, SWL.FORT - 40, { hp: 45 }); add('flak', SW_ISLE.x + 18, SWL.FORT + 38, { hp: 45 });
   // torpedo boats coming down the coast at the craft
   boats(2800, 2, 320); boats(4300, 3, 240);
   add('flakraft', 150, 3100); add('flakraft', 90, 4900);
@@ -406,13 +624,15 @@ function placeSeawall(m, seed) {
   boats(SWL.RED0 + 600, 2, 400);
 
   // --- Sturmhaven: flak on the roofs, guns on the quays, gunboats in the harbor
-  guns([['aa', 330, SWL.TOWN0 + 300], ['flak', 480, SWL.TOWN0 + 550], ['ftower', 360, SWL.TOWN0 + 900], ['sam', 520, SWL.TOWN0 + 1200], ['aa', 300, SWL.TOWN0 + 1500],
-    ['lance', 500, SWL.TOWN0 + 1800], ['flak', 340, SWL.TOWN0 + 2100], ['aa', 520, SWL.TOWN0 + 2400], ['ftower', 330, SWL.TOWN0 + 2700], ['hailstorm', 500, SWL.TOWN0 + 3000],
-    ['sam', 340, SWL.TOWN0 + 3300], ['flak', 520, SWL.TOWN0 + 3600], ['lance', 340, SWL.TOWN0 + 3850]]);
+  guns([['aa', 370, SWL.TOWN0 + 300], ['flak', 480, SWL.TOWN0 + 550], ['ftower', 390, SWL.TOWN0 + 900], ['sam', 520, SWL.TOWN0 + 1200], ['aa', 360, SWL.TOWN0 + 1500],
+    ['lance', 500, SWL.TOWN0 + 1800], ['flak', 380, SWL.TOWN0 + 2100], ['aa', 520, SWL.TOWN0 + 2400], ['ftower', 370, SWL.TOWN0 + 2700], ['hailstorm', 500, SWL.TOWN0 + 3000],
+    ['sam', 380, SWL.TOWN0 + 3300], ['flak', 520, SWL.TOWN0 + 3600], ['lance', 380, SWL.TOWN0 + 3850]]);
   for (const d of [SWL.TOWN0 + 380, SWL.TOWN0 + 1300, SWL.TOWN0 + 2200, SWL.TOWN0 + 3100]) put('swgun', onShore(d, 40), d, { tag: 'coast' });
-  for (const [x, d] of [[200, SWL.TOWN0 + 700], [120, SWL.TOWN0 + 1600], [210, SWL.TOWN0 + 2600], [140, SWL.TOWN0 + 3400]]) add('boat', x, d, { moored: true });
-  add('freighter', 70, SWL.TOWN0 + 1100, { rot: 0.05 }); add('freighter', 60, SWL.TOWN0 + 2900, { rot: -0.04 });
-  add('flakraft', 190, SWL.TOWN0 + 2000); add('flakraft', 170, SWL.TOWN0 + 3700);
+  // gunboats tied up along the quays, freighters and flak rafts out in the
+  // roads: the fleet edges round them, never boxed in where the harbor narrows
+  for (const d of [SWL.TOWN0 + 700, SWL.TOWN0 + 1600, SWL.TOWN0 + 2600, SWL.TOWN0 + 3400]) add('boat', swShoreX(m, d) - 24, d, { moored: true });
+  add('freighter', 34, SWL.TOWN0 + 1100, { rot: 0.05 }); add('freighter', 30, SWL.TOWN0 + 2900, { rot: -0.04 });
+  add('flakraft', 34, SWL.TOWN0 + 2000); add('flakraft', 30, SWL.TOWN0 + 3700);
   boats(SWL.TOWN0 + 1000, 2, 900); boats(SWL.TOWN1 - 400, 2, 300);
   column(SWL.TOWN0 + 1200, ['htank', 'truck', 'wtank', 'tank']);
   column(SWL.TOWN0 + 2900, ['aegis', 'htank', 'tank', 'truck']);
@@ -420,9 +640,9 @@ function placeSeawall(m, seed) {
   // --- Batterie Sturm: the two turrets, their flak and their magazines
   const tur = (x, d) => { add('swturret', x, d, { tag: 'battery' }); reserve(x, d, 46); };
   tur(430, SWL.BAT0 + 850); tur(470, SWL.BAT0 + 2000);
-  for (const [x, d] of [[360, SWL.BAT0 + 650], [520, SWL.BAT0 + 1050], [370, SWL.BAT0 + 1800], [540, SWL.BAT0 + 2200]]) put('fuel', x, d);
-  guns([['ftower', 330, SWL.BAT0 + 300], ['flak', 540, SWL.BAT0 + 500], ['sam', 330, SWL.BAT0 + 1300], ['aa', 520, SWL.BAT0 + 1450], ['flak', 330, SWL.BAT0 + 1650],
-    ['ftower', 540, SWL.BAT0 + 2500], ['sam', 360, SWL.BAT0 + 2600], ['bunker', 470, SWL.BAT0 + 2800]]);
+  for (const [x, d] of [[390, SWL.BAT0 + 650], [530, SWL.BAT0 + 1050], [395, SWL.BAT0 + 1800], [545, SWL.BAT0 + 2200]]) put('fuel', x, d);
+  guns([['ftower', 370, SWL.BAT0 + 300], ['flak', 540, SWL.BAT0 + 500], ['sam', 370, SWL.BAT0 + 1300], ['aa', 520, SWL.BAT0 + 1450], ['flak', 370, SWL.BAT0 + 1650],
+    ['ftower', 540, SWL.BAT0 + 2500], ['sam', 390, SWL.BAT0 + 2600], ['bunker', 480, SWL.BAT0 + 2800]]);
   for (const d of [SWL.BAT0 + 400, SWL.BAT0 + 1500, SWL.BAT0 + 2500]) put('swgun', onShore(d, 40), d, { tag: 'coast' });
   boats(SWL.BAT0 + 1200, 3, 280);
   column(SWL.BAT0 + 1600, ['wtank', 'htank', 'aegis', 'htank']);
@@ -475,8 +695,13 @@ function seawallScript() {
   wave(7850, { type: 'strike', kind: 'run', n: 2, plane: 'sabre' });
   wave(8100, { type: 'kite', xs: [150, 300, 450] });
   wave(8350, { type: 'strike', kind: 'lancer', at: ['escort'], xs: [320, 480] });
+  // the fleet comes up the screen ahead of the landing, so you see it go in
+  fn(SWL.LAND - 1100, G => { G.swFleet.leadY = SWL.LEAD_UP; G.swFleet.standOff = true; });
   chat(SWL.LAND - 380, 'brask', "First wave, turn in. Red beach, all boats. Kestrel, they're on their own once the ramps go down. Keep the wall's heads down.");
-  fn(SWL.LAND - 300, G => { G.flags.swLand = true; G.showNotice('FIRST WAVE', 'Cover the craft onto Red beach', PC.amber); });
+  fn(SWL.LAND - 300, G => {
+    G.flags.swLand = true; G.swLandT = G.t; G.targetScroll = SWL.LAND_SCROLL;
+    G.showNotice('FIRST WAVE', 'Cover the craft onto Red beach', PC.amber);
+  });
   wave(SWL.LAND, { type: 'uturn', left: false, n: 8 });
   wave(SWL.LAND + 250, { type: 'hover', xs: [170, 430] });
   chat(SWL.LAND + 500, 'pip', "Lead, Four! Gold's battery is down! We've got Marines on the beach up here!");
@@ -542,7 +767,7 @@ function swSplit(G) {
 function swWave2(G) {
   if (G.flags.swWave2) return;
   G.flags.swWave2 = true;
-  swSpawnWave(G, 'wave2', -170, 420);
+  swSpawnWave(G, 'wave2', -190, 420);
   UI.updateObjectives(G);
 }
 
@@ -720,7 +945,7 @@ const LINDWURM = {
     if (b.flash > 0) drawSpr(ctx, s, b.x, b.y, b.rot, 1, 0.16, 1, 'white');
     for (const q of b.parts) {
       const [x, y] = lwLocal(b, q.ox, q.oy);
-      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.arc(x, y, q.r * 0.7, 0, TAU); ctx.fill(); ctx.fillStyle = '#5a2116'; ctx.fillRect(x - 2, y - 2, 4, 4); continue; }
+      if (!q.alive) { drawPartWreck(ctx, x, y, q.r, b.rot, q.ox * 0.1 + q.oy * 0.03); continue; }
       const spr = q.id === 'nose' ? SPR.bossTurret : q.id.startsWith('eng') ? SPR.lwEngine : SPR.lwRack;
       const rot = q.id === 'nose' ? q.rot : b.rot, sc = q.id === 'nose' ? 0.5 : 1;
       drawSpr(ctx, spr, x, y, rot, sc);
@@ -1040,7 +1265,7 @@ function buildSeawallSprites() {
 function seawallInit(G) {
   act4Init(G);
   wingInit(G);
-  G.swMarines = []; G.swMines = []; G.swCrossed = 0; G.swBayT = 0; G.swBayGo = false;
+  G.swMarines = []; G.swMines = []; G.swCrossed = 0; G.swBayT = 0; G.swBayGo = false; G.swSpotsDone = false; G.swLandT = undefined;
   ovFlightInit(G);
   swFleetInit(G);
   G.flags.swFleet = true;
@@ -1062,6 +1287,7 @@ function seawallUpdate(G, dt) {
     const left = G.escorts.filter(e => e.kind === 'lc' && e.tag === 'craft' && friendAlive(e) && e.st !== 'landed').length;
     if (G.flags.swLand && !left) {
       G.flags.swLanded6 = true;
+      swLandDone(G);
       const ob = G.objectives.find(o => o.id === 'craft');
       if (ob && ob.count >= ob.need) G.later(0.5, () => G.say('brask', "First wave's ashore on Red! The Marines are over the wall, Kestrel!", 'chatter'));
     }
@@ -1074,11 +1300,19 @@ function seawallUpdate(G, dt) {
   }
 }
 
+// the first wave is ashore (or gone): back to work
+function swLandDone(G) {
+  const F = G.swFleet;
+  if (F) { F.leadY = SW_LEAD_Y; F.standOff = false; }
+  if (G.state === 'play' && !G.boss) G.targetScroll = SCROLL_SPEED;
+}
+
 function seawallJumped(G, d) {
   // the fleet where it'd be: the first wave ashore past Red beach, the second
   // wave with you past the town
   const F = G.swFleet;
   if (F) F.anchor = G.rcam + (H - SW_LEAD_Y);
+  if (F && d >= SWL.LAND - 1100 && d < SWL.LAND) { F.leadY = SWL.LEAD_UP; F.standOff = true; F.anchor = G.rcam + (H - SWL.LEAD_UP); }
   if (d >= SWL.LAND) {
     G.flags.swLand = true; G.flags.swLanded6 = true;
     for (const e of G.escorts) if (e.kind === 'lc' && e.tag === 'craft') { e.dead = true; e.gone = true; e.st = 'landed'; }
@@ -1086,9 +1320,9 @@ function seawallJumped(G, d) {
   if (d >= SWL.SPLIT + 200) for (const f of G.ovFlight || []) f.state = 'gone';
   if (d >= SWL.WAVE2 + 100 && !G.flags.swWave2) {
     G.flags.swWave2 = true;
-    swSpawnWave(G, 'wave2', -170, 0);
+    swSpawnWave(G, 'wave2', -190, 0);
   }
-  for (const e of G.escorts) if (e.fleet) e.d = F.anchor + (e.offD || 0);
+  for (const e of G.escorts) if (e.fleet) { e.d = F.anchor + (e.offD || 0); e.tx = undefined; e.want = null; e.planT = 0; }
 }
 
 function seawallStartBoss(G) {

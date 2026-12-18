@@ -916,7 +916,7 @@ const THRESHER = {
     if (b.state === 'dying') { thrJets(ctx, b); return; }
     for (const q of b.pods) {
       const x = b.x + q.ox, y = b.y + q.oy + 4;
-      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.fillRect(x - 5, y - 8, 10, 14); ctx.fillStyle = '#5a2116'; ctx.fillRect(x - 2, y - 3, 4, 4); continue; }
+      if (!q.alive) { drawPartWreck(ctx, x, y, 9, 0, q.ox * 0.05 + q.oy * 0.03); continue; }
       drawSpr(ctx, SPR.thrPod, x, y);
       if (q.flash > 0) drawSpr(ctx, SPR.thrPod, x, y, 0, 1, 0.7, 1, 'white');
       if (q.muzzle > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(SPR.glowY.img, x - 8, y + 6, 16, 16); ctx.globalCompositeOperation = 'source-over'; }

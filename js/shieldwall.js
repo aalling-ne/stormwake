@@ -427,7 +427,7 @@ const AEGIS = {
     // the flank guns on their pads
     for (const q of b.guns) {
       const x = b.x + q.ox, y = b.y + q.oy;
-      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.arc(x, y, 10, 0, TAU); ctx.fill(); continue; }
+      if (!q.alive) { drawPartWreck(ctx, x, y, 11, q.rot, q.ox * 0.05); continue; }
       drawSpr(ctx, SPR.nwGun, x, y, q.rot, 0.85);
       if (q.flash > 0) drawSpr(ctx, SPR.nwGun, x, y, q.rot, 0.85, 0.7, 1, 'white');
       if (q.muzzle > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(SPR.glowY.img, x + dirX(q.rot) * 18 - 8, y + dirY(q.rot) * 18 - 8, 16, 16); ctx.globalCompositeOperation = 'source-over'; }

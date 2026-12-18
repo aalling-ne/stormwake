@@ -830,6 +830,26 @@ fighters making a run, boats, or marked missiles that you shoot down.
      marked rockets round you (14 each), one marked missile per rack at a crossing boat each run,
      and flak mines in its wake (more below half, when it may come straight back the other way).
      Each lost engine slows it 13%. Bombs and rockets reach it (`seawallOnBlast`).
+   - **Seawall pass after hand test (Dec 2026).** The sea is wider (shore x 282–330), the fort's
+     rock is a real island (`SW_ISLE`, in every lake's `isl`), and every hull steers:
+     - `swPlan` sweeps x every 0.3 s against `swPlanCtx`, which is gathered once a plan: the sea
+       from a grid cached on the map (`swWaterRow`, one row per 30 d), rocks and rocky points,
+       anything afloat, and our own hulls alongside. Slides are smooth (`SWS.VMAX` 26, `ACC` 15).
+     - Formation order across holds (a hull never cuts through its neighbour). A hull that gives
+       way publishes where it wants to go (`e.want`) so the one with right of way isn't boxed in.
+     - Anything the bow would reach before it could finish a sideways run can't be cut across in
+       front of (`run` vs `eta` in `swCost`); backing away from it is fine.
+     - Torpedo boats (`swBoatLine`) keep out of the hulls' lanes and target lines from 600 out,
+       and boats leaving off the top are now removed (they used to hang at the top edge).
+     - Sturmhaven's gunboats are moored at the quays; its freighters and flak rafts anchor out
+       to seaward, so the narrow stretches never box the column in.
+     - The first wave stands off up the screen (`SWL.LEAD_UP`, scroll slows to `LAND_SCROLL`),
+       then turns in as a line mid-screen (`swAssignSpots`). Red beach tapers in at both ends
+       with rocky points (`m.swBoulders`). `dev/swaudit.js` counts hull contacts: 0 in 14 runs of
+       the first half and 6 of the second.
+   - Destroyed boss parts in eight fights draw `drawPartWreck` (torn plate, embers) instead of
+     dark discs: Seawall, Cloudbreak, Highwater, Hive, Long Guns, Shieldwall, Thunderhead,
+     Tripwire.
    - Test pilots (Normal, Act V airframe): pulse-laser kit wins with 53–100 armor at worst, boss
      about 140 s; medium pilot wins with 59–73. The tracking railgun kit takes over 5 minutes on
      the Lindwurm: **hand test**. Knobs: `LWM.HULL`, `LWM.SALVO` and the salvo size in

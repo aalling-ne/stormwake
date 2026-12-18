@@ -425,13 +425,13 @@ const COLOSSUS = {
     if (b.flash > 0) drawSpr(ctx, SPR.colossus, b.x, b.y, 0, 1, 0.16, 1, 'white');
     for (const q of b.engines) {
       const x = b.x + q.ox, y = b.y + q.oy;
-      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.ellipse(x, y, 7, 10, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#5a2116'; ctx.fillRect(x - 3, y - 4, 6, 7); continue; }
+      if (!q.alive) { drawPartWreck(ctx, x, y, 11, 0, q.ox * 0.05 + q.oy * 0.03); continue; }
       drawSpr(ctx, SPR.colEngine, x, y);
       if (q.flash > 0) drawSpr(ctx, SPR.colEngine, x, y, 0, 1, 0.7, 1, 'white');
     }
     for (const q of [...b.turrets, b.nose]) {
       const x = b.x + q.ox, y = b.y + q.oy, sc = q === b.nose ? 0.55 : 0.62;
-      if (!q.alive) { ctx.fillStyle = '#0e0f0d'; ctx.beginPath(); ctx.ellipse(x, y, 8, 7, 0, 0, TAU); ctx.fill(); continue; }
+      if (!q.alive) { drawPartWreck(ctx, x, y, 9, q.rot, q.ox * 0.05 + q.oy * 0.03 + 1); continue; }
       drawSpr(ctx, SPR.bossTurret, x, y, q.rot, sc);
       if (q.flash > 0) drawSpr(ctx, SPR.bossTurret, x, y, q.rot, sc, 0.7, 1, 'white');
       if (q.muzzle > 0) {
