@@ -441,8 +441,9 @@ const Game = {
     if (this.mission.night) drawNight(ctx, this);
     // (light in the sky over the dark ground: Northlight's aurora and radar beams)
     if (this.mission.drawSky) this.mission.drawSky(ctx, this);
-    // impact rings are a warning, so they sit above the darkness
+    // impact rings are a warning, so they sit above the darkness (as does the Scythe's guide)
     drawMarks(ctx);
+    drawScytheGuide(ctx);
     if (this.boss) drawBoss(ctx, this.boss);
     drawEscorts(ctx);
     for (const e of this.air) drawAir(ctx, e);

@@ -1829,6 +1829,24 @@ function scytheCut(c, xa, xb) {
   }
 }
 
+// Where the Scythe will cut: a faint line across the ground ahead of the jet,
+// about a third of the screen wide, fading out toward its ends (dimmer while
+// it has no charge)
+function drawScytheGuide(ctx) {
+  const p = Game.player, s = p.special;
+  if (!p.alive || p.departing || !s || s.def.kind !== 'scythe') return;
+  const y = Math.round(p.y - s.def.ahead), half = W / 4.8, n = 20, a0 = s.ammo > 0 ? 0.36 : 0.13;
+  ctx.fillStyle = PC.amber;
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n * 2 - 1;
+    ctx.globalAlpha = a0 * (1 - Math.abs(u) ** 3);
+    ctx.fillRect(p.x - half + i * (2 * half / n), y - 1, 2 * half / n + 0.5, 2);
+  }
+  ctx.globalAlpha = a0;
+  ctx.fillRect(p.x - 1, y - 4, 2, 8);
+  ctx.globalAlpha = 1;
+}
+
 // The beam from the jet's belly to where it's cutting, and the cut itself:
 // a white-hot line behind it that cools to orange and fades.
 function drawScythes(ctx) {
