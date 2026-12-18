@@ -120,12 +120,17 @@ function placeOverture(m, seed) {
   herd(160, OV.LINE0 + 3600, ['wtank', 'wtank', 'htank'], 'line');
   guns([['ripsaw', 470, OV.LINE0 + 3800, { tag: 'line' }], ['flak', 120, OV.LINE0 + 3950], ['sam', 400, OV.LINE0 + 4100]]);
   column(OV.LINE0 + 2600, ['tank', 'truck', 'htank', 'truck']);
+  // super-heavies: a pair between the first belts, then their counterattack
+  // behind the third, Mammoths abreast rolling down at you
+  placeMammoth(place, 230, OV.LINE0 + 1250); placeMammoth(place, 380, OV.LINE0 + 1290, true);
+  armorLine(place, R, OV.LINE1 - 700, 5, { warded: [1, 3], advance: true });
 
   // --- behind the line, under Hammer: their reserves on the road north
   guns([['flak', 100, 6900], ['aa', 500, 7300], ['sam', 90, 7800], ['flak', 480, 8300], ['aa', 120, 8800], ['hailstorm', 470, 9200], ['flak', 110, 9700], ['aa', 480, 10100]]);
   column(7000, ['htank', 'truck', 'tank', 'truck', 'htank']);
   column(8600, ['wtank', 'truck', 'aegis', 'tank']);
   herd(440, 9400, ['tank', 'htank', 'tank']);
+  placeMammoth(place, 170, 9000); placeMammoth(place, 310, 9060, true);
 
   // --- the river line (Hammer's target): a deep belt of guns and dumps on the near bank, all dug in
   // (`dug`: your rounds and rockets do 40% of their damage). Hammer's carpet takes them whole.
@@ -157,6 +162,8 @@ function placeOverture(m, seed) {
   column(12900, ['wtank', 'tank', 'aegis', 'htank', 'truck']);
   column(14600, ['htank', 'truck', 'wtank', 'tank']);
   column(16300, ['wtank', 'aegis', 'htank', 'truck', 'tank']);
+  // the city's armoured reserve, drawn up across the avenues
+  armorLine(place, R, 15000, 4, { warded: [0, 3] });
 
   // --- Falkenhorst: Sabres on the runway, hangars and jets to the west, shelters to the east
   for (let i = 0, d = OV.RW0 + 450; d < OV.RW1 - 250; d += 270, i++)
@@ -200,6 +207,7 @@ function overtureScript() {
   wave(3400, { type: 'uturn', left: false, n: 6 });
   wave(3700, { type: 'sabre', xs: [150, 300, 450], missile: true });
   wave(4000, { type: 'transport', x: 160, drop: 'ammoMain', escorts: true });
+  wave(4150, { type: 'gunbox', n: 2, x: 300 });
   wave(4300, { type: 'swarm', n: 8, x: 420 });
   wave(4650, { type: 'lancer', xs: [160, 300, 440] });
   chat(4800, 'enemy', 'Second belt is falling back! The jets are on top of us! Where is our air cover?');
@@ -246,6 +254,7 @@ function overtureScript() {
   wave(13350, { type: 'sabre', xs: [150, 300, 450] });
   wave(13650, { type: 'hover', xs: [170, 300, 430] });
   wave(13950, { type: 'swarm', n: 9, x: 420 });
+  wave(14100, { type: 'gunbox', n: 2, x: 300 });
   wave(14250, { type: 'uturn', left: false, n: 6 });
   wave(14550, { type: 'kite', xs: [200, 400] });
   chat(14700, 'enemy', 'Falcon Wing, Falcon Wing, this is Nordheim. We need you over the city. Where are you?');

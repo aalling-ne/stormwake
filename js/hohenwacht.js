@@ -131,6 +131,8 @@ function placeHohenwacht(m, seed) {
   ]);
   // the flak tower Brask's guns take out
   add('flakturm', 300, 9250, { brask: true }); reserve(300, 9250, 52);
+  // super-heavies: the Ring's armour drawn up across the boulevard
+  armorLine(place, R, 8750, 5, { warded: [1, 3] });
 
   // --- the government quarter (lull 2 clear: d 11700 to 12800)
   guns([
@@ -141,6 +143,7 @@ function placeHohenwacht(m, seed) {
     ['aa', 80, 15400], ['flak', 520, 15600], ['tank', 300, 15800], ['aa', 500, 16100], ['flak', 100, 16300],
   ]);
   for (const [x, d] of [[300, 13650], [120, 14850]]) { add('flakturm', x, d, {}); reserve(x, d, 52); }
+  placeMammoth(place, 220, 15300, true); placeMammoth(place, 430, 15350);
 
   // --- the last approach to the Wacht (lull 3 clear: d 16500 to 17400)
   guns([
@@ -149,6 +152,8 @@ function placeHohenwacht(m, seed) {
     ['sam', 500, 18950], ['flak', 300, 19050],
   ]);
   add('flakturm', 150, 18250, {}); reserve(150, 18250, 52);
+  // the Wacht's last guard, abreast across the square
+  armorLine(place, R, 18150, 4, { warded: [0, 3] });
   return finish();
 }
 
@@ -768,6 +773,7 @@ function hohenwachtScript() {
   wave(2150, { type: 'sabre', xs: [150, 450] });
   wave(2500, { type: 'kite', xs: [200, 400] });
   chat(2600, 'tinker', "Bridges ahead, Lead. Marrick's pontoons, either side of the blown span.");
+  wave(2650, { type: 'gunbox', n: 2, x: 300 });
   wave(2800, { type: 'transport', x: 300, drop: 'repair', escorts: true });
   fn(HO.HOLD, hoHoldBegin);
   wave(3700, { type: 'sabre', xs: [150, 300, 450] });
@@ -789,6 +795,7 @@ function hohenwachtScript() {
   wave(7400, { type: 'strike', kind: 'bomber', minY: 500, maxY: 700, wait: 3, hp: 100 });
   wave(7800, { type: 'kite', xs: [150, 450] });
   wave(8200, { type: 'transport', x: 160, drop: 'repair', escorts: true });
+  wave(8350, { type: 'gunbox', n: 3, x: 300 });
   fn(HO.BRASK, hoBrask);
   wave(8800, { type: 'strike', kind: 'bomber', minY: 500, maxY: 700, wait: 3, hp: 100 });
   wave(9200, { type: 'cross', left: false, n: 8 });
@@ -811,6 +818,7 @@ function hohenwachtScript() {
   wave(12650, { type: 'cross', left: true, n: 6 });
   wave(12850, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [170, 430] });
   wave(13050, { type: 'sabre', xs: [150, 450] });
+  wave(13150, { type: 'gunbox', n: 2, x: 300 });
   wave(13250, { type: 'strike', kind: 'bomber', minY: 300, maxY: 640, wait: 4, hp: 100 });
   fn(HO.DROP2, G => { hoDrop(G, HO.PLAZA2); G.say('sefa', "Second wave's jumping! Into the north square, the lot of you!", 'chatter'); });
   wave(13650, { type: 'kite', xs: [150, 450] });

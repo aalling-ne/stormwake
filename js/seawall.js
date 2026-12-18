@@ -646,6 +646,10 @@ function placeSeawall(m, seed) {
   for (const d of [SWL.BAT0 + 400, SWL.BAT0 + 1500, SWL.BAT0 + 2500]) put('swgun', onShore(d, 40), d, { tag: 'coast' });
   boats(SWL.BAT0 + 1200, 3, 280);
   column(SWL.BAT0 + 1600, ['wtank', 'htank', 'aegis', 'htank']);
+  // super-heavies: a pair dug in behind Red beach, and the point's armour
+  // drawn up across its neck, as wide as the land allows
+  placeMammoth(place, 430, SWL.RED0 + 2150); placeMammoth(place, 535, SWL.RED0 + 2200, true);
+  armorLine(place, R, SWL.BAT0 + 2350, 3, { x0: Math.max(360, swShoreX(m, SWL.BAT0 + 2350) + 70), x1: 560, warded: [1] });
   // the Lindwurm's pen above the bay
   add('shed', 540, SWL.BOSS + 640, { rot: Math.PI * 0.5 });
   return finish();
@@ -689,6 +693,7 @@ function seawallScript() {
   brief(SWL.SPLIT + 20, 'pip', "See you on the beach, Lead! ...not on the beach. Over it. You know what I mean.");
   fn(SWL.SPLIT + 30, G => swSplit(G));
   // --- Red beach
+  wave(7100, { type: 'gunbox', n: 2, x: 300 });
   wave(7300, { type: 'cross', left: true, n: 8 });
   chat(7450, 'enemy', 'Seawall, all casemates! Landing craft off Red sector! Hold them in the surf!');
   wave(7600, { type: 'sabre', xs: [150, 300, 450], missile: true });
@@ -728,6 +733,7 @@ function seawallScript() {
   brief(14080, 'tinker', "Lead, two big turrets on the point ahead. That's Batterie Sturm. They'll be ranging on the boats.");
   brief(14090, 'varga', "Then silence them, Kestrel. The second wave doesn't reach the bay until they're quiet.");
   wave(15200, { type: 'kite', xs: [150, 300, 450] });
+  wave(15350, { type: 'gunbox', n: 2, x: 330 });
   wave(15500, { type: 'strike', kind: 'run', n: 3, plane: 'sabre' });
   wave(15800, { type: 'sabre', xs: [150, 300, 450], missile: true });
   wave(16050, { type: 'strike', kind: 'lancer', at: ['escort'], xs: [300, 470] });

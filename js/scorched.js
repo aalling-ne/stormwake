@@ -629,6 +629,9 @@ function placeScorched(m, seed) {
   SE_BRIDGES.slice(0, 3).forEach((d, i) => bridge(i, d));
   [2560, 3500, 4600, 5600].forEach(torch);
   column(3050, ['tank', 'truck', 'htank'], 1, 18);
+  // super-heavies: the valley's armour drawn up across both banks above the
+  // third bridge, then the depots' guard
+  armorLine(place, R, SE.BR3 - 150, 5, { warded: [1, 3] });
   // --- the depots, burning
   for (const [x, d] of [[520, 8250], [565, 8370], [520, 8490], [565, 8610], [40, 9850], [100, 9960], [40, 10070], [100, 10180]]) add('fuel', x, d);
   add('warehouse', 545, 8700, { rot: 0 });
@@ -636,10 +639,12 @@ function placeScorched(m, seed) {
   bridge(3, SE.BR4);
   [8200, 8950, 9700, 10250].forEach(torch);
   column(8700, ['wtank', 'truck', 'htank', 'ripsaw'], 1, 18);
+  armorLine(place, R, 10400, 4, { warded: [0, 3] });
   // --- the reservoir road: the valley narrows, and it's dug in
   guns([['flak', 330, 12480], ['lance', 80, 12650], ['ftower', 540, 12850], ['sam', 340, 13100], ['aa', 90, 13300], ['flakturm', 500, 13600],
     ['lance', 330, 13950], ['ftower', 90, 14200], ['aa', 540, 14450], ['sam', 330, 14650]]);
   column(13250, ['wtank', 'aegis', 'htank'], -1, 16);
+  placeMammoth(place, 210, 14050, true); placeMammoth(place, 430, 14100);
   // --- the dam: flak on both gatehouses
   for (const x of [26, 574]) add('flak', x, SE.DAM + 26, { hp: 70 });
   return finish();
@@ -665,6 +670,7 @@ function scorchedScript() {
   wave(2950, { type: 'uturn', left: false, n: 8 });
   wave(3200, { type: 'strike', kind: 'run', n: 2, plane: 'sabre' });
   wave(3400, { type: 'vulture', xs: [200, 400] });
+  wave(3600, { type: 'gunbox', n: 2, x: 300 });
   wave(3650, { type: 'sabre', xs: [150, 300, 450], missile: true });
   wave(3850, { type: 'hover', xs: [180, 420], drop: 'repair' });
   wave(4100, { type: 'swarm', n: 12, x: 300 });
@@ -706,6 +712,7 @@ function scorchedScript() {
   wave(12300, { type: 'vulture', xs: [200, 400] });
   wave(12500, { type: 'uturn', left: true, n: 8 });
   wave(12700, { type: 'transport', x: 440, drop: 'ammoMain', escorts: true });
+  wave(12850, { type: 'gunbox', n: 3, x: 300 });
   wave(12900, { type: 'sabre', xs: [150, 300, 450], missile: true });
   wave(13100, { type: 'cross', left: true, n: 8 });
   wave(13300, { type: 'kite', xs: [150, 300, 450] });

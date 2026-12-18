@@ -970,6 +970,7 @@ function cloudbreakScript() {
   wave(16100, { type: 'spark' });
   wave(16300, { type: 'picket', left: false, y: 215 });
   wave(16600, { type: 'uturn', left: false, n: 8 });
+  wave(16850, { type: 'gunbox', n: 2, x: 300 });
   wave(16900, { type: 'lancer', xs: [150, 450] });
   wave(17200, { type: 'kite', xs: [150, 450] });
   wave(17500, { type: 'transport', x: 440, drop: 'ammoMain', escorts: true });
@@ -978,6 +979,7 @@ function cloudbreakScript() {
   wave(18200, { type: 'cross', left: true, n: 8 });
   wave(18500, { type: 'swarm', n: 10, x: 420 });
   wave(18750, { type: 'kite', xs: [150, 300, 450] });
+  wave(18900, { type: 'picket', left: true, y: 170 });
   wave(19000, { type: 'sine', x: 300, n: 6 });
   // --- the bomber
   chat(19900, 'enemy', "Zenith to Falcon Leader: fighters closing from astern.");

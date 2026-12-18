@@ -117,6 +117,8 @@ function placeStormwake(m, seed) {
     ['flak', 500, 3760], ['sam', 280, 3900], ['aa', 90, 4000], ['bunker', 420, 4060],
   ]);
   add('flakturm', 300, 3340, {});
+  // super-heavies: the harbour's armour abreast behind the waterfront
+  armorLine(place, R, 4350, 5, { warded: [1, 3] });
 
   // --- the radar belt (lull 1 clear: d 5200 to 6000)
   const eyes = [[140, 6120], [460, 6300], [300, 6650], [110, 7000], [490, 7300], [250, 7650], [450, 8000], [150, 8350]];
@@ -128,6 +130,7 @@ function placeStormwake(m, seed) {
     ['sam', 90, 7700], ['llsquall', 340, 7800], ['aa', 500, 7850], ['flak', 230, 7950], ['lance', 300, 8150],
     ['flak', 480, 8200], ['sam', 300, 8300], ['aa', 90, 8450],
   ]);
+  armorLine(place, R, 8650, 4, { warded: [0, 2], advance: true });
 
   // --- the inner ring round the Wacht (lull 2 clear: d 9600 to 10400)
   guns([
@@ -138,6 +141,7 @@ function placeStormwake(m, seed) {
     ['flak', 120, 12250], ['sam', 400, 12300],
   ]);
   add('flakturm', 150, 10750, {}); add('flakturm', 450, 11700, {});
+  placeMammoth(place, 180, 11100, true); placeMammoth(place, 420, 11060, true);
   return finish();
 }
 
@@ -722,6 +726,7 @@ function stormwakeScript() {
   wave(1950, { type: 'kite', xs: [200, 400] });
   chat(2050, 'enemy', "Sturmhaven to all batteries. Aircraft over the harbour. In this? They're mad.");
   wave(2150, { type: 'swarm', n: 10 });
+  wave(2250, { type: 'gunbox', n: 2, x: 300 });
   wave(2450, { type: 'kite', xs: [150, 300, 450] });
   wave(2750, { type: 'swarm', n: 8, from: 'right', y: 240 });
   wave(3000, { type: 'transport', x: 300, drop: 'repair', escorts: true });
@@ -742,6 +747,7 @@ function stormwakeScript() {
   chat(5900, 'enemy', "Stormeye stations, you have them. Lay it on them.");
   wave(5850, { type: 'swarm', n: 8, from: 'right', y: 220 });
   wave(6100, { type: 'sabre', xs: [150, 300, 450] });
+  wave(6250, { type: 'gunbox', n: 3, x: 300 });
   wave(6400, { type: 'swarm', n: 10, from: 'left', y: 280 });
   wave(6650, { type: 'kite', xs: [200, 400] });
   wave(6900, { type: 'transport', x: 160, drop: 'ammoMain', escorts: true });
@@ -761,6 +767,7 @@ function stormwakeScript() {
   chat(10000, 'enemy', "All guns round the Wacht. They're coming straight for us.");
   wave(9950, { type: 'kite', xs: [150, 450] });
   wave(10200, { type: 'sabre', xs: [150, 300, 450] });
+  wave(10300, { type: 'gunbox', n: 3, x: 300 });
   wave(10450, { type: 'swarm', n: 12, from: 'left', y: 240 });
   wave(10700, { type: 'kite', xs: [150, 300, 450] });
   wave(10950, { type: 'transport', x: 440, drop: 'repair', escorts: true });

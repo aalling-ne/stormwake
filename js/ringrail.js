@@ -267,6 +267,8 @@ function placeRingrail(m, seed) {
     ['sam', 430, 5300], ['ftower', side(5600, 120), 5600], ['aa', 140, 5800]]);
   tower(RRL.TOWER2);
   column(4200, ['tank', 'htank', 'truck', 'ripsaw']);
+  // super-heavies out in the fields, abreast across the line, coming at you
+  armorLine(place, R, RRL.TOWER2 + 250, 5, { warded: [2], advance: true });
   // --- the outskirts: the first sight of the city
   guns([['ftower', 360, 8900], ['sam', 140, 9150], ['flak', 400, 9400], ['aa', 130, 9600], ['lance', 380, 9800], ['ftower', 140, 9950]]);
   column(9000, ['wtank', 'truck', 'htank', 'ripsaw']);
@@ -280,6 +282,7 @@ function placeRingrail(m, seed) {
   tower(RRL.TOWER3);
   add('flakturm', 470, 13000);
   column(11500, ['wtank', 'aegis', 'htank', 'truck']);
+  placeMammoth(place, 160, 10950, true); placeMammoth(place, 440, 11000);
   // --- the ring yards: parked trains (the tank wagons go up together), sheds, flak
   parked(RRL.YARD0 + 500, -76, ['tankcar', 'tankcar', 'tankcar', 'boxcar']);
   parked(RRL.YARD0 + 900, 38, ['boxcar', 'flatcar', 'tankcar', 'tankcar', 'tankcar']);
@@ -292,6 +295,8 @@ function placeRingrail(m, seed) {
   add('wtower', clamp(m.railX(RRL.YARD0 + 2700) + 130, 40, W - 40), RRL.YARD0 + 2700);
   tower(RRL.TOWER4);
   guns([['ftower', 520, RRL.YARD0 + 1000], ['sam', 520, RRL.YARD0 + 1500], ['aa', 520, RRL.YARD0 + 2300], ['ftower', 520, RRL.YARD0 + 3200]]);
+  // the yards' guard: Mammoths drawn up across the throat of the yard
+  armorLine(place, R, RRL.YARD1 + 300, 4, { warded: [0, 3] });
   // --- the Kreuz
   guns([['flak', 120, RRL.FORK - 400], ['ftower', 480, RRL.FORK - 200], ['sam', 300, RRL.FORK + 100], ['aa', 470, RRL.FORK + 400]]);
   return finish();
@@ -344,6 +349,7 @@ function ringrailScript() {
   wave(9500, { type: 'uturn', left: true, n: 8 });
   chat(9650, 'tinker', "Viaduct coming up, Lead. Put the middle span in the river and nothing crosses for a month.");
   wave(9800, { type: 'vulture', xs: [200, 400] });
+  wave(9950, { type: 'gunbox', n: 2, x: 300 });
   wave(10050, { type: 'cross', left: true, n: 8 });
   wave(10300, { type: 'hover', xs: [180, 420], drop: 'repair' });
   wave(10500, { type: 'sabre', xs: [150, 300, 450], missile: true });
@@ -362,6 +368,7 @@ function ringrailScript() {
   wave(14000, { type: 'swarm', n: 12, x: 420 });
   chat(14150, 'enemy', 'Ring yards, Ring yards! Get the tank trains out! Move them, move them!');
   wave(14200, { type: 'rrtrain', dir: -1, cars: ['tankcar', 'tankcar', 'tankcar', 'rrflak', 'tankcar'] });
+  wave(14300, { type: 'gunbox', n: 3, x: 300 });
   wave(14400, { type: 'kite', xs: [150, 300, 450] });
   wave(14600, { type: 'strike', kind: 'run', n: 3, plane: 'sabre' });
   wave(14800, { type: 'rrcart', x: 0 });

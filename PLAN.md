@@ -1014,4 +1014,28 @@ fighters making a run, boats, or marked missiles that you shoot down.
    - **Balance note across Act V:** with airburst + plasma + air strike the strong test
      pilot finished Overture, Seawall, Ringrail and Hohenwacht without taking a hit. The
      plasma orb swallowing enemy fire is the likely cause; worth a hand look.
+   - **Heavies through Act V (Dec 2026), `js/act5.js`.** After the Ringrail and Scorched Earth
+     hand tests: Act V guns left few ground targets worth a special, and limited main racks
+     rarely ran dry. Every Act V mission now has:
+     - **Mammoth lines** (`armorLine`): 4–5 super-heavies abreast across the whole width
+       (x 70–530, `A5.X0`/`X1`), one or two of them warded (`A5.WARD` 100, the Act IV ward
+       rules), some rolling down at you (`advance`). Two or three lines a mission, plus warded
+       pairs (`placeMammoth`). These Mammoths don't mark friendlies for shelling (`noMark`).
+       The first line in view brings a Tinker line that points at the air strike if you carry
+       it (`act5Tick`, `G.flags.a5LineSeen`).
+     - **Bastion gunships** (Cloudbreak's `gunbox`, 380 HP each, tail and nose guns and dorsal
+       flak) in two or three of each mission's quieter air stretches; Cloudbreak gets a third
+       box and an extra picket.
+     - Lines and pairs: Overture LINE0+1250 pair, LINE1-700 (5, advancing), 9000 pair,
+       15000 (4); Seawall Red beach pair, the battery shore (3); Ringrail TOWER2+250 (5,
+       advancing), 10950 pair, YARD1+300 (4); Scorched BR3-150 (5), 10400 (4), 14050 pair;
+       Last Light 4650 (5), 8050 pair, 16050 (4); Hohenwacht 8750 (5), 15300 pair, 18150 (4);
+       Stormwake 4350 (5), 8650 (4, advancing), two warded in the inner ring.
+     - Nothing new enters during a brief (`Bot.lulls`, all eight missions).
+     - Test pilots, full sorties on Normal: strong airburst + splitter + air strike won 12 of 16
+       over two runs of all eight (every loss at a boss; 7 of 8 with the heavies off), destroying 3–12 Mammoths a mission and nearly every
+       gunship; it reached each boss with about the same armor as with the heavies switched off
+       (mostly full). Medium tracking railgun + volley + Hammerfall reached every boss with
+       110–160 armor and lost at five bosses, as it does without them. The bots fire their racks
+       as soon as they can, so how much ammo a careful player spends is for the hand test.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

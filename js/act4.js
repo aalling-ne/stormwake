@@ -52,7 +52,9 @@ function tickWards(G, dt) {
       // its projector's gone (or it drove out of reach): the borrowed ward goes
       o.wardBy = null; if (!o.ownWard) { o.wardMax = 0; o.ward = 0; }
     }
-    if (o.def.ward && !o.ownWard) { o.ownWard = true; o.wardMax = o.def.ward; o.ward = o.def.ward; o.wardT = 9; }
+    // its own ward: the type's (a warded tank), or one fitted to this unit (an Act V Mammoth)
+    const own = o.def.ward || o.wardHp;
+    if (own && !o.ownWard) { o.ownWard = true; o.wardMax = own; o.ward = own; o.wardT = 9; }
     if (!o.wardMax && !o.wardBy && o.kind !== 'aegis' && !isBossPart(o) && !o.def.noWard) {
       const by = projs.find(q => dist2(o.x, o.d, q.x, q.d) < WARD.PROJ_R * WARD.PROJ_R);
       if (by) { o.wardBy = by; o.wardMax = WARD.PROJ_HP; o.ward = WARD.PROJ_HP; o.wardT = 9; }
@@ -398,6 +400,7 @@ function act4Init(G) {
 function act4Update(G, dt) {
   G.hazards = [];
   tickWards(G, dt);
+  act5Tick(G);
   for (const o of G.ground) {
     if (o.kind !== 'lance' || o.dead || !o.active) continue;
     if ((o.lm === 'aim' && o.lt < (o.aimDur || LANCE.AIM) * 0.5) || o.lm === 'lock' || o.lm === 'fire') {

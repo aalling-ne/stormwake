@@ -185,6 +185,8 @@ function placeLastLight(m, seed) {
     ['flak', 400, 5100], ['aa', 220, 5500], ['sam', 480, 5900], ['flak', 120, 6100],
   ]);
   tower(470, 4050);
+  // super-heavies: the outer belt's armour drawn up across the approach
+  armorLine(place, R, 4650, 5, { warded: [1, 3] });
 
   // --- the middle belt (lull 1 is clear, d 6400 to 7400)
   for (const [x, d] of [[520, 7700], [100, 7950], [320, 8350], [500, 8800], [300, 9900], [520, 10300], [90, 10650]]) lamp(x, d);
@@ -195,6 +197,7 @@ function placeLastLight(m, seed) {
   ]);
   for (const [x, d] of [[200, 7800], [420, 9300], [300, 10550]]) place('llsquall', x, d, {});
   tower(130, 8450); tower(470, 10600);
+  placeMammoth(place, 260, 8050, true); placeMammoth(place, 400, 8100);
   // the cone: the master light Juno goes for, and the lamps that catch her
   add('llmaster', LL.CONE_X, LL.CONE_D + 40, { tag: 'lights' }); reserve(LL.CONE_X, LL.CONE_D + 40, 20);
   for (const [dx, dd] of [[-50, -20], [56, -30], [-20, -70], [44, 26]]) {
@@ -214,6 +217,7 @@ function placeLastLight(m, seed) {
   ]);
   for (const [x, d] of [[420, 14900], [160, 16200], [460, 17300], [260, 18300], [100, 19000]]) place('llsquall', x, d, {});
   tower(480, 15400); tower(120, 17600);
+  armorLine(place, R, 16050, 4, { warded: [0, 3] });
   return finish();
 }
 
@@ -790,6 +794,7 @@ function lastLightScript() {
   chat(2200, 'tinker', "Searchlights, Lead. One catches you, every gun on the ground fires faster. Break out sideways or shoot the lamp.");
   wave(2700, { type: 'sabre', xs: [150, 450] });
   wave(3300, { type: 'owl', offs: [-70, 70] });
+  wave(3450, { type: 'gunbox', n: 2, x: 300 });
   wave(3700, { type: 'transport', x: 300, drop: 'repair', escorts: true });
   fn(4200, G => {
     // Juno goes after an Owl and comes back
@@ -812,6 +817,7 @@ function lastLightScript() {
   wave(7000, { type: 'owl', offs: [-80, 80] });
   wave(7500, { type: 'sabre', xs: [150, 300, 450] });
   wave(8000, { type: 'transport', x: 440, drop: 'ammoMain', escorts: true });
+  wave(8150, { type: 'gunbox', n: 2, x: 300 });
   wave(8400, { type: 'cross', left: true, n: 8 });
   fn(LL.CONE, llConeBegin);
   wave(9700, { type: 'owl', offs: [-60, 60] });
@@ -833,6 +839,7 @@ function lastLightScript() {
   chat(14000, 'juno', "Tower at eleven o'clock, Lead. I'll take the left guns.");
   wave(14300, { type: 'sabre', xs: [150, 450] });
   wave(14900, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
+  wave(15000, { type: 'gunbox', n: 3, x: 300 });
   wave(15300, { type: 'owl', offs: [0, -90, 90] });
   wave(15800, { type: 'kite', xs: [150, 300, 450] });
   wave(16300, { type: 'cross', left: true, n: 8 });

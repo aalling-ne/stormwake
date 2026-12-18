@@ -480,7 +480,8 @@ function updateMammoth(o, dt) {
   if (o.sy < 30 || o.sy > H - 200 || G.state !== 'play' || !p.alive) return false;
   o.scd = (o.scd === undefined ? rand(2, 4) : o.scd) - dt;
   if (o.scd <= 0) {
-    const t = pickStrikeTarget(o.sx, o.sy, { kinds: ['ground'], minY: Math.max(480, o.sy + 80), maxY: H - 40 });
+    // Act V's (noMark) only ever fight you
+    const t = o.noMark ? null : pickStrikeTarget(o.sx, o.sy, { kinds: ['ground'], minY: Math.max(480, o.sy + 80), maxY: H - 40 });
     o.scd = t ? rand(11, 13) : 1.5;
     if (t) {
       o.strike = addStrike('shell', o, t, { dmg: STRIKE_KILL, dur: 5 });

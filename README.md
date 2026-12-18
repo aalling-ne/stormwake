@@ -201,6 +201,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/undercroft.js` | Operation Undercroft: the terraced hillside, blast doors, air shafts, and the *Argus* laser |
 | `js/vossberg.js` | Operation Vossberg Falls: the city, Gyrfalcon's last passes, Dr. Sand's staff car, and the *Citadel* |
 | `js/act4.js` | The Act IV kit the missions share: the Nordmark terrain, wards and ward projectors, lances and their beams (`drawBeam`, `burnLine`), mite swarm drones and kite laser fighters |
+| `js/act5.js` | The Act V heavies: Mammoth lines abreast (`armorLine`, `placeMammoth`, some warded) and Tinker's call-out for them |
 | `js/blackarchive.js` | Operation Black Archive: the Grauwald valley road, the convoy, and the *Furies* |
 | `js/thinice.js` | Operation Thin Ice: Lake Vessa, breakable ice, the column, and the *Narwhal* |
 | `js/northlight.js` | Operation Northlight: the radar chain and its sweeps, stealth night fighters, and the *Wraith* |
