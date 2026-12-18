@@ -5,7 +5,7 @@
 //   main    - air-to-air, held fire: missiles, flak, an arc projector, drones
 //   special - anti-ground, one drop per press: bombs, rockets, guided bombs.
 //             (The EMP burst hits everything.)
-// Systems (flares, fire suppression, point defence) aren't picked: once bought
+// Systems (flares, ECM, point defence) aren't picked: once bought
 // they're always fitted. Late-war kit (`tier` 4 or 5) is only in stock from
 // Act IV or V of the campaign; freeplay has all of it.
 // Upgrades (upgrades.js) change these numbers for a sortie: the jet flies
@@ -148,18 +148,18 @@ const WEAPONS = {
     // (each `dmg`) once aircraft come within `splitAt` of its nose, or after `splitT`
     split: {
       kind: 'split', name: 'Splitter missiles', short: 'SPLITTER', tag: 'Each one breaks into five seekers', tier: 4, stores: 'each', spr: 'pSplit',
-      desc: "A heavy carrier missile that flies straight ahead. As soon as aircraft come within reach of its nose, or once it has flown a short way, it breaks open into five small seekers that fan out and share their targets, so a whole formation gets one each, and each one's blast catches anything close by. Sixteen carriers. Aircraft only.",
+      desc: "A heavy carrier missile that flies straight ahead. As soon as aircraft come within reach of its nose, or once it has flown a short way, it breaks open into five small seekers that fan out and share their targets, so a whole formation gets one each, and each one's blast catches anything close by. Twelve carriers. Aircraft only.",
       quip: "One goes out, five come down on them. Point it at the crowd, not the straggler.",
       shopQuip: "Splitters are on the rails. Point at the pack and let the little ones sort out who gets what.",
-      ammo: 16, refire: 0.45, subs: 5, dmg: 45, splash: 30, splashDmg: 14, blast: 14, splitAt: 240, splitT: 1.0,
+      ammo: 12, refire: 0.45, subs: 5, dmg: 45, splash: 30, splashDmg: 14, blast: 14, splitAt: 240, splitT: 1.0,
       speed0: 200, accel: 1400, maxSpeed: 620, ignite: 0.06, drift: 12, driftRate: 7,
       sub: { speed0: 300, accel: 1600, maxSpeed: 700, turn: 6, cone: Math.PI, range: 600 },   // (they'll turn round for a target behind them)
     },
     drones: {
       kind: 'drones', name: 'Hunter drones', short: 'DRONES', tag: 'Two gun drones fly with you', tier: 5,
-      desc: 'Launches a pair of small gun drones that fly off your wingtips for 16 seconds. They pick their own targets, aircraft and incoming missiles first, and shoot them down. Three launches a sortie.',
+      desc: 'Launches a pair of small gun drones that fly off your wingtips for 16 seconds. They pick their own targets, aircraft and incoming missiles first, and shoot them down. Three launches, and the rack readies another every 75 seconds.',
       quip: "They fly themselves. Better than some pilots I've patched up. Bring them home if you can.",
-      ammo: 3, refire: 1, life: 16, rate: 0.1, dmg: 2.4, cone: 40 * DEG, range: 520,
+      ammo: 3, recharge: 75, refire: 1, life: 16, rate: 0.1, dmg: 2.4, cone: 40 * DEG, range: 520,
       empty: 'NO DRONES',
     },
     // a slow orb: `hitDmg` to each aircraft it touches, `dps` while it's inside,
@@ -349,7 +349,7 @@ function weaponStats(slot, w) {
       ];
       case 'drones': return [
         ['Firepower', ((w.count || 2) * w.dmg / w.rate) / 90, `${Math.round((w.count || 2) * w.dmg / w.rate)} per second, ${w.count === 3 ? 'three drones' : 'both drones'}`],
-        ['Ammo', w.ammo / 6, `${w.ammo} launches of ${w.life}s`],
+        ['Ammo', w.ammo / 6, `${w.ammo} launches of ${w.life}s, one more every ${w.recharge}s`],
         ['Guidance', 1, 'Pick their own targets'],
         ['Defence', 0.8, 'Shoot down incoming missiles'],
       ];
@@ -395,13 +395,13 @@ function weaponStats(slot, w) {
     case 'strike': return [
       ['Damage', w.dmg / 250, `${Math.round(w.dmg)} a bomb, about ${w.planes * 11} bombs`],
       ['Coverage', 1, 'The whole screen'],
-      ['Ammo', w.ammo / 10, `${w.ammo} calls`],
+      ['Ammo', w.ammo / 10, `${w.ammo} calls` + (w.recharge ? `, one more every ${w.recharge}s` : '')],
       ['Delay', 0.4, `Arrives ${w.delay}s after the call`],
     ];
     case 'emp': return [
       ['Damage', w.dmg / 120, `${w.dmg} to everything on screen`],
       ['Shield', w.stun / 5, `Enemy fire fizzles for ${w.stun}s`],
-      ['Ammo', w.ammo / 10, `${w.ammo} bursts`],
+      ['Ammo', w.ammo / 10, `${w.ammo} bursts` + (w.recharge ? `, one more every ${w.recharge}s` : '')],
     ];
   }
   return [
@@ -424,7 +424,9 @@ function armPlayer(p, l) {
   p.sys = {};
   for (const id of Object.keys(SYSTEMS)) if (l[id]) p.sys[id] = systemDef(id, l);
   p.flares = l.flares ? { n: p.sys.flares.count, max: p.sys.flares.count, cd: 0, t: 0 } : null;
-  p.firesup = l.firesup ? { on: false, puffT: 0 } : null;
+  // fire suppression: an airframe tier (its cap: 25 or 40% of your armor)
+  const fsCap = frameVal(l.frame, 'firesup');
+  p.firesup = fsCap ? { on: false, puffT: 0, cap: fsCap, rate: 1, delay: firesupDelay(fsCap) } : null;
   p.pdl = l.pdl ? { cd: 0 } : null;
   p.ecm = l.ecm ? p.sys.ecm : null;
   p.lastHit = -99;
@@ -527,7 +529,7 @@ function updateSystems(p, dt) {
   // creeps back up to it (and no further)
   const fs = p.firesup;
   if (fs) {
-    const S = p.sys.firesup, cap = p.maxArmor * S.cap / 100;
+    const S = fs, cap = p.maxArmor * S.cap / 100;
     fs.on = p.armor < cap && Game.t - p.lastHit > S.delay && Game.state === 'play';
     if (fs.on) {
       p.armor = Math.min(cap, p.armor + S.rate * dt);
@@ -625,12 +627,14 @@ function fireGun(p) {
   else if (g.trk) fireTracker(p, g);
   else {
     const a0 = g.track ? p.gunAng : 0;
+    // a turret gun fires from its barrel's muzzle, wherever it's swung to
+    const T = gunTurret(g), m = T ? turretMuzzle(p, T) : null;
     for (const ox0 of g.barrels) {
       // the rotary's barrels come round past the muzzle, scattering a little
       const ox = g.spread ? ox0 + rand(-1.5, 1.5) : ox0;
       // converged mounts: the barrels toe in so both streams meet ahead
       const a = a0 + (g.converge ? -ox / g.converge : 0) + (g.spread ? rand(-g.spread, g.spread) : 0);
-      const b = { x: p.x + ox, y: p.y - 34, vx: Math.sin(a) * g.speed, vy: -Math.cos(a) * g.speed, rot: a, dmg: g.dmg, spr: g.shell ? SPR.shell : g.homing ? SPR.smartRound : g.airburst ? SPR.burstShell : SPR.tracer, pierce: g.pierce || 0 };
+      const b = { x: m ? m.x + ox : p.x + ox, y: m ? m.y : p.y - 34, vx: Math.sin(a) * g.speed, vy: -Math.cos(a) * g.speed, rot: a, dmg: g.dmg, spr: g.shell ? SPR.shell : g.homing ? SPR.smartRound : g.airburst ? SPR.burstShell : SPR.tracer, pierce: g.pierce || 0 };
       if (g.homing) Object.assign(b, { age: 0, spd: g.speed, lock: null, seek: { delay: g.seekDelay, turn: g.seekTurn, cone: g.seekCone, max: g.seekMax } });
       if (g.airburst) b.burst = g.airburst;
       G.pBullets.push(b);
@@ -850,7 +854,7 @@ function steerSmartRound(b, dt) {
 // the first thing it meets (with penetrators, goes on into the next).
 function fireTracker(p, g) {
   const G = Game, a = p.gunAng, dx = Math.sin(a), dy = -Math.cos(a);
-  const x0 = p.x + dx * 6, y0 = p.y - 34 + dy * 6, targets = G.shotTargets(), skip = new Set();
+  const m = turretMuzzle(p, GUN_TURRET.tracker), x0 = m.x, y0 = m.y, targets = G.shotTargets(), skip = new Set();
   let n = g.pierce || 0, x = x0, y = y0, any = false;
   for (let s = 0; s < 1400; s += 5) {
     x = x0 + dx * s; y = y0 + dy * s;
@@ -2227,7 +2231,7 @@ function drawBeams(ctx) {
 function drawTrackerLaser(ctx) {
   const G = Game, p = G.player;
   if (!p || !p.alive || !p.gun || !p.gun.trk || G.state === 'complete' || p.departing) return;
-  const a = p.gunAng, dx = Math.sin(a), dy = -Math.cos(a), x0 = p.x + dx * 6, y0 = p.y - 34 + dy * 6;
+  const a = p.gunAng, dx = Math.sin(a), dy = -Math.cos(a), m = turretMuzzle(p, GUN_TURRET.tracker), x0 = m.x, y0 = m.y;
   const t = p.autoTarget;
   const on = t && Math.abs(angleDiff(headingOf(t.x - x0, t.y - y0), a)) < 0.05;
   const len = on ? Math.hypot(t.x - x0, t.y - y0) : 1400;

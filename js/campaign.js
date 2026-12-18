@@ -73,7 +73,6 @@ const SHOP = [
   { id: 'rockets', price: 4500 },
   { id: 'flares', price: 5000, system: true },
   { id: 'bombs', price: 5500 },
-  { id: 'firesup', price: 6000, system: true },
   { id: 'auto', price: 6500 },
   // Act II
   { id: 'flak', price: 9000, act: 2 },
@@ -111,32 +110,24 @@ const SYSTEMS = {
     count: 6,
     rows() { return [['Per sortie', this.count / 10, `${this.count} flares`], ['Use', 0.5, 'Press F or Shift']]; },
   },
-  firesup: {
-    name: 'Fire suppression', short: 'FIRE SUP', tag: 'Patches armor back up to 25%',
-    desc: 'Extinguishers in the fuel bays and self-sealing lines. When your armor is below 25%, it slowly climbs back up to 25%, starting a few seconds after the last hit. It never takes you above 25%. Always on once fitted.',
-    quip: "Won't fix a wing that isn't there. It'll keep a small fire from turning into a big one, though.",
-    shopQuip: "Plumbed in. Next time you're on fire, give it a few seconds and she'll put herself out.",
-    cap: 25, rate: 1, delay: 3,
-    rows() { return [['Repairs up to', this.cap / 100, `${this.cap}% armor, no higher`], ['Rate', this.rate / 3, `${this.rate}% a second, ${this.delay}s after a hit`]]; },
-  },
   ecm: {
     name: 'ECM pod', short: 'ECM', tag: 'Jams guided missiles at launch', tier: 3,
-    desc: "A jamming pod under the belly. Every guided missile fired at you has a one-in-three chance of losing its lock the moment it leaves the rail: it wanders off on its own and burns out. It won't fool the marked missiles they send after ground units. Always on once fitted.",
+    desc: "A jamming pod under the belly. Every guided missile fired at you has a one-in-four chance of losing its lock the moment it leaves the rail: it wanders off on its own and burns out. It won't fool the marked missiles they send after ground units. Always on once fitted.",
     quip: "Hums like a fridge and makes their seekers see ghosts. Don't ask me how; Tinker wired it.",
-    shopQuip: "ECM's bolted on. One in three of their seekers won't know where you are. The other two will.",
-    chance: 1 / 3, wing: false,
+    shopQuip: "ECM's bolted on. One in four of their seekers won't know where you are. The other three will.",
+    chance: 1 / 4, wing: false,
     rows() {
-      return [['Jams', this.chance, this.chance >= 0.5 ? 'One guided missile in two' : 'One guided missile in three'],
+      return [['Jams', this.chance * 2, this.chance > 0.3 ? 'One guided missile in three' : 'One guided missile in four'],
         ['Covers', this.wing ? 1 : 0.5, this.wing ? 'You and Tinker' : 'You only']];
     },
   },
   pdl: {
     name: 'Point-defence laser', short: 'PD LASER', tag: 'Shoots down missiles near you', tier: 5,
-    desc: 'A small laser turret on the spine. Every 0.8 seconds it can snap at the nearest guided missile that gets close to you and burn it out of the air. It won\'t stop a swarm on its own, but it takes the edge off. Always on once fitted.',
+    desc: 'A small laser turret on the spine. Every 2 seconds it can snap at the nearest guided missile that gets close to you and burn it out of the air. It won\'t stop a swarm on its own, but it takes the edge off. Always on once fitted.',
     quip: "Fire control off their own air-defence sites. It's twitchy, but so am I.",
     shopQuip: "Turret's on the spine. It'll handle the odd missile; you handle the rest.",
-    reload: 0.8, reach: 200,
-    rows() { return [['Rate', 0.5, `One missile every ${this.reload}s`], ['Reach', this.reach / 300, 'Close in']]; },
+    reload: 2.0, reach: 200,
+    rows() { return [['Rate', 0.7 / this.reload, `One missile every ${this.reload}s`], ['Reach', this.reach / 300, 'Close in']]; },
   },
 };
 const shopItem = id => SHOP.find(s => s.id === id);
@@ -241,6 +232,9 @@ const Progress = {
   //       `freeUps` and `freeFrame`.
   //   v3  the ammo pass: Deep rails becomes Shrapnel warheads and Ammo bays
   //       becomes Arming speed; whatever was bought carries over.
+  //   v4  fire suppression moves from the systems to the airframe: owning it
+  //       is tier 1, either of its two old upgrades tier 2; switched off
+  //       stays switched off.
   migrate() {
     const s = Store.load();
     if (s.freeLoadout === undefined) {
@@ -273,12 +267,31 @@ const Progress = {
       if (c) { c.ups = ren(c.ups); c.off = ren(c.off); reFrame(c.frame); reFrame(c.fit); }
       s3.freeUps = ren(s3.freeUps); reFrame(s3.freeFrame);
       if (s3.virt) { s3.virt.ups = ren(s3.virt.ups); reFrame(s3.virt.frame); }
+      if ((s3.version | 0) < 4) {
+        const FS = ['firesup_halon', 'firesup_quick'], up2 = L => (L || []).some(id => FS.includes(id));
+        const noFs = L => (L || []).filter(id => id !== 'firesup' && !FS.includes(id));
+        if (c) {
+          c.frame = c.frame || {};
+          if ((c.owned || []).includes('firesup')) c.frame.firesup = Math.max(c.frame.firesup | 0, 1 + up2(c.ups));
+          if ((c.off || []).includes('firesup')) { c.fit = c.fit || {}; c.fit.firesup = 0; }
+          c.owned = noFs(c.owned); c.ups = noFs(c.ups); c.off = noFs(c.off);
+        }
+        // (freeplay and the simulator had it fitted unless it was switched off)
+        s3.freeFrame = s3.freeFrame || {};
+        if (!(s3.freeOff || []).includes('firesup')) s3.freeFrame.firesup = 1 + up2(s3.freeUps);
+        s3.freeOff = noFs(s3.freeOff); s3.freeUps = noFs(s3.freeUps);
+        if (s3.virt) {
+          s3.virt.frame = s3.virt.frame || {};
+          if (!(s3.virt.off || []).includes('firesup')) s3.virt.frame.firesup = 1 + up2(s3.virt.ups);
+          s3.virt.off = noFs(s3.virt.off); s3.virt.ups = noFs(s3.virt.ups);
+        }
+      }
       s3.version = SAVE_VERSION;
       Store.save(s3);
     }
   },
 };
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4;
 
 // Systems fitted to the jet this sortie: the campaign fits what's bought,
 // freeplay everything, either one minus what's switched off in the hangar.

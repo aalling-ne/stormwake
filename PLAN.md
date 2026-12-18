@@ -235,7 +235,7 @@ game now. Every act from II on brings new stock.
 
 | Act | Guns | Main weapon | Special weapon | Systems | Total |
 | --- | --- | --- | --- | --- | --- |
-| I | Double gun ¢1,500, heavy gun ¢3,500, auto-gun ¢6,500 | Scatter rockets ¢4,000, heatseekers ¢4,500 | Rocket pods ¢4,500, unguided bombs ¢5,500 | Flares ¢5,000, fire suppression ¢6,000 | ¢41,000 |
+| I | Double gun ¢1,500, heavy gun ¢3,500, auto-gun ¢6,500 | Scatter rockets ¢4,000, heatseekers ¢4,500 | Rocket pods ¢4,500, unguided bombs ¢5,500 | Flares ¢5,000, fire suppression ¢6,000 (now an airframe upgrade) | ¢41,000 |
 | II | | Flak cannon ¢9,000, micro-missiles ¢12,000 | JDAM ¢10,000, MOAB ¢15,000 | | ¢46,000 |
 | III | Smart gun ¢23,000, rotary cannon ¢24,000 | Volley missiles ¢25,000 | Napalm ¢22,000 | ECM pod ¢26,000 | ¢120,000 |
 | IV | Pulse laser ¢34,000, tracking railgun ¢36,000 | Splitter missiles ¢38,000, arc projector ¢42,000 | Scythe beam ¢39,000, Hammerfall ¢40,000 | | ¢229,000 |
@@ -286,7 +286,7 @@ Act III items (built):
 - **Rotary cannon (gun):** takes a second to spin up, then out-damages everything before the rail cannon; heats fast (about 10 seconds at full speed).
 - **Volley missiles (main):** hold to paint up to four aircraft, let go to fire a missile at each. 16 missiles, 72 damage.
 - **Napalm (special):** canisters that lay a strip of fire; ground units in it burn for 4 seconds.
-- **ECM pod (system):** one guided missile in three fired at you loses its lock at launch.
+- **ECM pod (system):** one guided missile in four fired at you loses its lock at launch (one in three upgraded).
 
 The **pulse laser** moved from Act I (¢9,000) to Act IV (¢34,000) and was rebuilt to match: it
 hits the first thing in line instantly for 4.6 damage, about 16 pulses a second (about 77 damage
@@ -376,8 +376,8 @@ Built as in the tables below, except:
 | Flak cannon (¢9,000) | Wide fuse: bursts on targets 40% farther away, ¢3,600 | Heavy shells: +25% damage and radius, ¢6,300 |
 | Micro-missiles (¢12,000) | Deep magazine: 42 → 56, ¢4,800 | Triple pods: three at a time, ¢7,200 |
 | Arc projector (¢42,000) | Extra jumps: up to 6, ¢16,800 | Fast capacitors: a charge every 2 s instead of 3, ¢25,200 |
-| Hunter drones (¢60,000) | Endurance: 16 s → 24 s, ¢24,000 | Third drone, ¢42,000 |
-| Splitter missiles (¢38,000, Act IV) | Six-way heads: six seekers instead of five, ¢16,000 | Dense warheads: +25% damage, ¢19,000 |
+| Hunter drones (¢60,000; 3 launches, one back every 75 s) | Endurance: 16 s → 24 s, ¢24,000 | Third drone, ¢42,000 |
+| Splitter missiles (¢38,000, Act IV; 12 carriers) | Six-way heads: six seekers instead of five, ¢16,000 | Dense warheads: +25% damage, ¢19,000 |
 | Plasma projector (¢58,000, Act V) | Fourth cell: 4 charges, ¢24,000 | Dense plasma: 30% bigger and hotter, ¢32,000 |
 
 **Special weapons**
@@ -391,18 +391,21 @@ Built as in the tables below, except:
 | MOAB (¢15,000) | Fourth MOAB, ¢10,500 | Shockwave: also wipes enemy shots in the blast, ¢6,000 |
 | Napalm (¢22,000) | Sticky gel: burns 6 s instead of 4, ¢8,800 | Extra canisters, ¢13,200 |
 | Hammerfall (¢40,000) | Bigger canisters: 12 bomblets instead of 8, ¢20,000 | Fifth canister, ¢28,000 |
-| EMP burst (¢55,000) | Long pulse: guns silenced 6 s instead of 3.5, ¢22,000 | Fourth burst, ¢38,500 |
+| EMP burst (¢55,000) | Long pulse: guns silenced 6 s instead of 3.5, ¢22,000 | Capacitor bank: another burst every 75 s, ¢38,500 |
 | Scythe beam (¢39,000, Act IV) | Return stroke: sweeps back along the line, ¢20,000 | Charge coupler: a charge every 5 s instead of 7, ¢15,000 |
-| Air strike (¢56,000, Act V) | Standing order: 3 calls, ¢32,000 | Heavy payload: +30% damage and radius, ¢22,000 |
+| Air strike (¢56,000, Act V) | Standing order: another call every 90 s, ¢32,000 | Heavy payload: +30% damage and radius, ¢22,000 |
 
 **Systems**
 
 | System (base) | Upgrade 1 | Upgrade 2 |
 | --- | --- | --- |
 | Flares (¢5,000) | Big magazine: 6 → 10 flares, ¢2,000 | Auto-dispense: pops a flare by itself when a missile closes in, ¢3,500 |
-| Fire suppression (¢6,000) | Halon II: climbs back to 40% instead of 25%, ¢3,600 | Quick start: begins 1.5 s after a hit instead of 3, ¢2,000 |
-| ECM pod (¢26,000) | Better jamming: one missile in two, ¢13,000 | Covers Tinker too, ¢10,400 |
-| Point-defence laser (¢45,000) | Twin emitter: a shot every 0.5 s instead of 0.8, ¢27,000 | Long reach: range 200 → 300, ¢18,000 |
+| ECM pod (¢26,000) | Better jamming: one missile in three instead of one in four, ¢13,000 | Covers Tinker too, ¢10,400 |
+| Point-defence laser (¢45,000) | Twin emitter: a shot every 1.4 s instead of 2, ¢27,000 | Long reach: range 200 → 300, ¢18,000 |
+
+The EMP's and air strike's extra-ammo upgrades became recharges (Dec 2026): the upgrade keeps
+its id and price, so a pilot who bought it has the recharge. Fire suppression moved to the
+airframe (below).
 
 ### Airframe upgrades (built)
 
@@ -415,6 +418,7 @@ Built as below, except:
 - The HUD shows armor as a percentage of the maximum, so plating reads as 100% when full.
 - Ammo bays (bigger racks) became **Arming speed** in the ammo pass: the same prices and acts, and a pilot who bought a tier keeps it.
 - The repair kit is R (gamepad Back); on touch it fires by itself below 30% armor.
+- Fire suppression moved here from the systems (Dec 2026, save v4): owning it is tier I, owning either of its two old upgrades is tier II, and switched off stays switched off.
 - Tinker's micro-missile pod fires a stock pair every 6 seconds when the smart seeker finds an aircraft ahead of her; unlimited, and shares targets with the player's missiles.
 
 | Upgrade | Effect | Price by tier | Tiers arrive in |
@@ -425,6 +429,7 @@ Built as below, except:
 | Heat exchanger I / II | +15% / +30% gun heat capacity: every gun fires exactly that much longer before it overheats (it used to cut heat per round, which stretched the rotary cannon from 10 s to 16 s and 45 s) | ¢9,000 / ¢32,000 | II / III |
 | Salvage contract I / II | +15% / +30% kill pay | ¢15,000 / ¢50,000 | II / III |
 | Field repair kit | Once a sortie, a key restores 35 armor | ¢14,000 | II |
+| Fire suppression I / II | Below the cap, armor climbs back 1 point a second up to 25% (from 3 s after a hit) / 40% (from 1.5 s after) | ¢6,000 / ¢5,600 | I / I |
 | Pickup magnet | Crates and credits drift to you from 150 px away | ¢5,000 | I |
 | Threat radar | Arrows on the screen edge for missiles and aircraft about to come on screen | ¢7,000 | II |
 | Tinker: micro-missile pod | She fires a micro-missile pair every 6 s, unlimited | ¢18,000 | II |
@@ -511,10 +516,9 @@ Systems are fitted to the jet and don't take a weapon rack. Every owned system i
 
 - **Flare dispenser** (built): six flares a sortie. A flare breaks the lock of every guided missile
   chasing you or your wingman. Marked strike missiles ignore it.
-- **Fire suppression** (built): below 25% armor, armor climbs back 1 point a second, starting
-  3 seconds after the last hit, up to 25%.
+- **Fire suppression** moved to the airframe upgrades (above).
 - **Point-defence laser** (built, Act V): zaps the nearest guided missile within 200 units every
-  0.8 seconds.
+  2 seconds (1.4 upgraded).
 - **ECM pod** (built, Act III): see above.
 
 ## Friendlies and strikes (built)
@@ -1087,6 +1091,14 @@ fighters making a run, boats, or marked missiles that you shoot down.
      0.8 s after the last ring. Strikes off the screen are left out rather than piled on its
      edge; the outer rings scorch every other strike. Sand's tip now says to stay in the
      middle. The test pilot only sees a tempest strike in its last 0.6 s.
+   - **After hand test (Dec 2026).** Every lightning strike does 45 (stormcall was 14, the
+     tempest's strike on you 18), and the strike on you comes 1.6 s after the inner ring
+     (`MK2.TEMPEST.EYE` 2.35 → 3.15), twice the time to get out. Test pilots, boss only,
+     Veteran, upgraded Act V kits: strong pulse won (min armor 45), strong airburst won (41),
+     strong rail cannon won (100), medium pulse lost once and won once (52), medium tracker
+     lost. Lightning landed at most once a fight; most damage was bullets and beams.
+     The credits roll on past the end: every line goes off the top except THANK YOU FOR
+     FLYING, which stops in the middle and stays.
      Epilogue edits: the flyover is the missing man formation (above), Tinker's line is
      "Form up, Kestrel.", and the narration says "callsign Gyrfalcon".
    - **Sweep warning (Dec 2026), `drawSweepWarn` in act4.js.** Gyrfalcon's wide sweep (Mk1 in

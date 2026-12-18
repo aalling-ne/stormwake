@@ -43,6 +43,7 @@ const UI = {
 
   init() {
     this.screens = { hub: $('hub'), scene: $('scene'), hangar: $('hangar'), shop: $('shop'), files: $('files'), codex: $('codex'), game: $('game'), debrief: $('debrief') };
+    document.addEventListener('pointermove', e => this.aimBayTurret(e));
     $('btn-files').addEventListener('click', () => { Sfx.ui(); this.show('files'); });
     $('btn-files-back').addEventListener('click', () => { Sfx.ui(); this.show('hub'); });
     $('btn-codex').addEventListener('click', () => { Sfx.ui(); this.show('codex'); });
@@ -381,9 +382,37 @@ const UI = {
       em.textContent = ok ? 'Equipped' : it ? priceTag(o.dataset.id) : 'Locked';
       em.className = ok ? '' : 'price';
     });
-    drawHangarJet($('hangar-jet'), l);
+    const tg = weaponDef('gun', l.gun, l), T = this.bayTurret;
+    T.ang = tg.track ? clamp(T.ang, -tg.track, tg.track) : 0; T.want = clamp(T.want, -(tg.track || 0), tg.track || 0);
+    drawHangarJet($('hangar-jet'), l, T.ang); T.drawn = T.ang;
     $('bay-loadout').textContent = Loadout.summary(l);
     this.markPinned();
+  },
+
+  // The auto-gun's and tracking railgun's turret follows the pointer in the
+  // bay, inside the gun's real traverse and at its real slew rate.
+  bayTurret: { ang: 0, want: 0, drawn: 0, raf: 0, last: 0 },
+  aimBayTurret(e) {
+    if (this.current !== 'hangar') return;
+    const l = Loadout.get(), g = weaponDef('gun', l.gun, l);
+    if (!g.track) return;
+    const r = $('hangar-jet').getBoundingClientRect();
+    if (!r.width) return;
+    const px = r.left + r.width / 2, py = r.top + r.height * (HANGAR_JET_Y + 2 * GUN_TURRET.auto.y) / 190;
+    const T = this.bayTurret;
+    // a pointer behind the turret swings it hard over to that side
+    T.want = clamp(Math.atan2(e.clientX - px, Math.max(py - e.clientY, 1)), -g.track, g.track);
+    if (!T.raf && Math.abs(T.want - T.ang) > 0.002) { T.last = performance.now(); T.raf = requestAnimationFrame(t => this.stepBayTurret(t)); }
+  },
+  stepBayTurret(t) {
+    const T = this.bayTurret, l = Loadout.get(), g = weaponDef('gun', l.gun, l);
+    T.raf = 0;
+    if (this.current !== 'hangar' || !g.track) return;
+    const dt = Math.min(0.05, Math.max(0, (t - T.last) / 1000)); T.last = t;
+    T.ang = turnToward(T.ang, T.want, (g.slew || 6) * dt);
+    const settled = Math.abs(T.want - T.ang) < 1e-4;
+    if (Math.abs(T.ang - T.drawn) > 0.015 || settled && T.ang !== T.drawn) { drawHangarJet($('hangar-jet'), l, T.ang); T.drawn = T.ang; }
+    if (!settled) T.raf = requestAnimationFrame(t2 => this.stepBayTurret(t2));
   },
 
   // detail card for the weapon under the cursor / focus, or the last one picked
@@ -769,6 +798,25 @@ const UI = {
 // ---------------------------------------------------------------------------
 const HUB_PIXEL = 3;
 
+// Pip's sparrow, seen from above with its wings out, head toward the nose.
+function drawNoseSparrow(g, x, y, k = 1) {
+  g.save(); g.translate(x, y); g.scale(k, k);
+  g.lineWidth = 0.14; g.strokeStyle = '#2a1e12';
+  // wings, dark-tipped
+  both(s => {
+    polyS(g, [[0.15, -0.2], [1.15, -0.45], [1.05, -0.05], [0.8, 0.3], [0.2, 0.3]], s); fillStroke(g, '#7a4f2a', '#2a1e12', 0.14);
+    polyS(g, [[0.8, -0.38], [1.15, -0.45], [1.05, -0.05], [0.85, 0.08]], s); g.fillStyle = '#4a301a'; g.fill();
+  });
+  // tail fan
+  polyS(g, [[-0.22, 0.6], [0.22, 0.6], [0.32, 1.15], [0, 1.0], [-0.32, 1.15]]); fillStroke(g, '#5a3a1e', '#2a1e12', 0.14);
+  // body, chestnut cap, beak
+  g.beginPath(); g.ellipse(0, 0.12, 0.34, 0.72, 0, 0, TAU); fillStroke(g, '#9a6a3c', '#2a1e12', 0.14);
+  g.beginPath(); g.arc(0, -0.62, 0.34, 0, TAU); fillStroke(g, '#8a4e28', '#2a1e12', 0.14);
+  g.fillStyle = '#d8c8a0'; g.fillRect(-0.12, -0.42, 0.24, 0.5);
+  polyS(g, [[-0.12, -0.9], [0.12, -0.9], [0, -1.12]]); g.fillStyle = '#d9b13c'; g.fill();
+  g.restore();
+}
+
 function drawHubBg() {
   const c = $('hub-bg');
   const w = window.innerWidth, h = window.innerHeight;
@@ -846,8 +894,9 @@ function drawHubBg() {
   }
   g.globalCompositeOperation = 'source-over';
 
-  // the jet, drawn from its vector art at the backdrop's resolution
-  const spr = makeSprite(60, 68, drawShrike, size / k);
+  // the jet, drawn from its vector art at the backdrop's resolution; once the
+  // war's won, a little sparrow rides on the nose ahead of the cockpit
+  const spr = makeSprite(60, 68, Progress.done() ? g => { drawShrike(g); drawNoseSparrow(g, -1.65, -24.9, 1.15); } : drawShrike, size / k);
   const shadow = silhouette(spr.img, '#000');
   const jw = 60 * size, jh = 68 * size;
   g.save(); g.translate(jx + size * 3, jy + size * 4); g.rotate(rot); g.globalAlpha = 0.5;

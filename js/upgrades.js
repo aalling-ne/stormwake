@@ -84,18 +84,17 @@ const UPGRADES = [
   { id: 'hammer_fifth', item: 'hammer', name: 'Fifth canister', tag: '5 canisters instead of 4', price: 28000, mod: w => { w.ammo += 1; } },
   { id: 'scythe_back', item: 'scythe', name: 'Return stroke', tag: 'Sweeps back along the same line: two cuts a press', price: 20000, mod: w => { w.twice = true; } },
   { id: 'scythe_coupler', item: 'scythe', name: 'Charge coupler', tag: 'A new charge every 5s instead of 7s', price: 15000, mod: w => { w.recharge = 5; } },
-  { id: 'strike_third', item: 'strike', name: 'Standing order', tag: '3 calls a sortie instead of 2', price: 32000, mod: w => { w.ammo += 1; } },
+  // (ids kept from the extra-ammo upgrades these replaced, so anyone who bought one has the new one)
+  { id: 'strike_third', item: 'strike', name: 'Standing order', tag: 'The bomber wing readies another flight every 90s', price: 32000, mod: w => { w.recharge = 90; } },
   { id: 'strike_heavy', item: 'strike', name: 'Heavy payload', tag: '+30% damage and blast radius per bomb', price: 22000, mod: w => { w.dmg *= 1.3; w.radius *= 1.3; w.blast *= 1.15; } },
   { id: 'emp_long', item: 'emp', name: 'Long pulse', tag: 'Enemy fire fizzles for 6s instead of 3.5s', price: 22000, mod: w => { w.stun = 6; } },
-  { id: 'emp_fourth', item: 'emp', name: 'Fourth burst', tag: '4 bursts instead of 3', price: 38500, mod: w => { w.ammo += 1; } },
+  { id: 'emp_fourth', item: 'emp', name: 'Capacitor bank', tag: 'Builds up another burst every 75s', price: 38500, mod: w => { w.recharge = 75; } },
   // ---- systems
   { id: 'flares_mag', item: 'flares', name: 'Big magazine', tag: '10 flares instead of 6', price: 2000, mod: s => { s.count = 10; } },
   { id: 'flares_auto', item: 'flares', name: 'Auto-dispense', tag: 'Pops a flare by itself when a missile closes in', price: 3500, mod: s => { s.auto = true; } },
-  { id: 'firesup_halon', item: 'firesup', name: 'Halon II', tag: 'Repairs back up to 40% instead of 25%', price: 3600, mod: s => { s.cap = 40; } },
-  { id: 'firesup_quick', item: 'firesup', name: 'Quick start', tag: 'Starts 1.5s after a hit instead of 3s', price: 2000, mod: s => { s.delay = 1.5; } },
-  { id: 'ecm_better', item: 'ecm', name: 'Better jamming', tag: 'Jams one missile in two instead of one in three', price: 13000, mod: s => { s.chance = 0.5; } },
+  { id: 'ecm_better', item: 'ecm', name: 'Better jamming', tag: 'Jams one missile in three instead of one in four', price: 13000, mod: s => { s.chance = 1 / 3; } },
   { id: 'ecm_wing', item: 'ecm', name: 'Wide field', tag: "Covers the missiles fired at Tinker too", price: 10400, mod: s => { s.wing = true; } },
-  { id: 'pdl_twin', item: 'pdl', name: 'Twin emitter', tag: 'A shot every 0.5s instead of 0.8s', price: 27000, mod: s => { s.reload = 0.5; } },
+  { id: 'pdl_twin', item: 'pdl', name: 'Twin emitter', tag: 'A shot every 1.4s instead of 2s', price: 27000, mod: s => { s.reload = 1.4; } },
   { id: 'pdl_reach', item: 'pdl', name: 'Long reach', tag: 'Reaches 300 instead of 200', price: 18000, mod: s => { s.reach = 300; } },
 ];
 
@@ -151,6 +150,18 @@ const AIRFRAME = [
     rows(v) { return [['Repair', v / 50, v ? '+35 armor, once a sortie' : 'None'], ['Use', v ? 0.5 : 0, 'Press R or Back']]; },
   },
   {
+    // (a system until Dec 2026: its two upgrades became the second tier)
+    id: 'firesup', name: 'Fire suppression', tag: 'Patches armor back up', base: 0,
+    desc: 'Extinguishers in the fuel bays and self-sealing lines. When your armor is below the cap, it slowly climbs back up to it, starting a few seconds after the last hit. It never takes you above the cap. The first tier repairs up to 25%, 3 seconds after a hit; the second (Halon II and quick-start valves) up to 40%, 1.5 seconds after.',
+    quip: "Won't fix a wing that isn't there. It'll keep a small fire from turning into a big one, though.",
+    tiers: [{ price: 6000, act: 1, v: 25 }, { price: 5600, act: 1, v: 40 }],
+    tierText: v => (v >= 40 ? 'Repairs up to 40%, 1.5s after a hit' : 'Repairs up to 25%, 3s after a hit'),
+    rows(v) {
+      return [['Repairs up to', v / 40, v ? `${v}% armor, no higher` : 'None'],
+        ['Rate', v ? 0.5 : 0, v ? `1% a second, ${firesupDelay(v)}s after a hit` : 'None']];
+    },
+  },
+  {
     id: 'magnet', name: 'Pickup magnet', tag: 'Crates come to you', base: 120,
     desc: 'A homing beacon the crates and credit drops lock onto. They drift to you from much farther away, and faster.',
     quip: "Stole it off one of their supply crates. Now ours come to you instead of theirs.",
@@ -192,6 +203,7 @@ const AIRFRAME = [
   },
 ];
 const frameLine = id => AIRFRAME.find(a => a.id === id);
+const firesupDelay = cap => (cap >= 40 ? 1.5 : 3);
 const isFrame = id => !!frameLine(id);
 // the value an airframe upgrade gives at the tier in `frame` (or its base)
 function frameVal(frame, id, base) {

@@ -218,11 +218,11 @@ const MK2 = {
   TWIN: { AIM: 1.1, LOCK: 0.3, FIRE: 1.2, HOLD: 0.35, HW: 6, DMG: 9, OPEN: 0.62, SHUT: 0.1, TURN: 1.2 },
   SWEEP: { WIND: 0.7, FIRE: 1.0, SPAN: 0.9, HW: 6, DMG: 8 },
   // stormcall: rings marked on and round you, and the lightning follows
-  CALL: { R: 44, DMG: 14, DUR: 1.15, N: [4, 6, 7] },
+  CALL: { R: 44, DMG: 45, DUR: 1.15, N: [4, 6, 7] },   // (every strike of his hits hard: 45)
   // tempest: rings of strikes round you that close in, the widest first, a
   // beat apart (stay in the middle), then one on you (get out). RINGS:
   // [radius, strike radius, seconds to strike]
-  TEMPEST: { RINGS: [[280, 36, 0.85], [200, 36, 1.2], [120, 44, 1.55]], RIPPLE: 0.08, EYE: 2.35, EYE_R: 54 },
+  TEMPEST: { RINGS: [[280, 36, 0.85], [200, 36, 1.2], [120, 44, 1.55]], RIPPLE: 0.08, EYE: 3.15, EYE_R: 54 },
   SWOOP: [[20, 24], [15, 18]],  // seconds between climbs into the cloud, phases 2 and 3
   AWAY_CALL: 2.4,               // while he's up there, a strike on you this often
   PHASE: [0.66, 0.33],
@@ -445,7 +445,7 @@ function stwTempest(G) {
       G.stwBolts.push({ x, y, r, dmg: C.DMG, t: 0, dur: at + T.RIPPLE * i / n, hit: -1, tp: true, noDecal: n > 12 && i % 2 });
     }
   }
-  G.stwBolts.push({ x: p.x, y: p.y, r: T.EYE_R, dmg: 18, t: 0, dur: T.EYE, hit: -1, tp: true });
+  G.stwBolts.push({ x: p.x, y: p.y, r: T.EYE_R, dmg: C.DMG, t: 0, dur: T.EYE, hit: -1, tp: true });
   Sfx.warn();
   stwTip(G, 'stwTempestTip', 'sand', "The storm's closing in on you! Stay in the middle till the last ring strikes, Kestrel. Then get out!");
 }

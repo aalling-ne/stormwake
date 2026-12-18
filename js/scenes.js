@@ -2807,7 +2807,7 @@ const Scene = {
     if (c.shot !== last) this.goShot(last);
     const sh = c.def.shots[last];
     while (c.line < sh.lines.length - 1) { c.line++; this.startLine(); }
-    c.t = Math.max(c.t, 30);
+    c.t = Math.max(c.t, 60);   // (past the end of the credits roll)
     c.chars = c.text.length; c.typing = false; this.syncText();
     this.end();
   },
@@ -2946,7 +2946,8 @@ const Scene = {
     }
   },
 
-  // The credits roll over the map of the peace, and stop on the last line.
+  // The credits roll over the map of the peace and on off the top; the last
+  // line stops in the middle and stays there on its own.
   drawCredits(g, sh, c) {
     g.drawImage(this.layer('credits', lg => {
       lg.drawImage(WarMap.base('north', 'cap6'), 0, 0);
@@ -2956,12 +2957,13 @@ const Scene = {
     let total = 0;
     for (const r of rows) total += r.gap;
     const lastY = total - rows[rows.length - 1].gap;
-    const scroll = Math.min(c.t * 16, SCENE_H + 10 + lastY - SCENE_H / 2);
-    let y = SCENE_H + 10 - scroll;
-    for (const r of rows) {
-      if (y > -30 && y < SCENE_H + 4 && r.text) Font.draw(g, r.text, SCENE_W / 2, Math.round(y), r.color, { align: 'center', scale: r.scale || 1 });
+    const roll = c.t * 16, stop = Math.min(roll, SCENE_H + 10 + lastY - SCENE_H / 2);
+    let y = SCENE_H + 10;
+    rows.forEach((r, i) => {
+      const ry = y - (i === rows.length - 1 ? stop : roll);
+      if (ry > -30 && ry < SCENE_H + 4 && r.text) Font.draw(g, r.text, SCENE_W / 2, Math.round(ry), r.color, { align: 'center', scale: r.scale || 1 });
       y += r.gap;
-    }
+    });
   },
 
   drawTalk(g, sh, c) {

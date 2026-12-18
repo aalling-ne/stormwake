@@ -196,18 +196,47 @@ function drawRBomberSpr(g) {
   g.fillStyle = '#c4aa74'; g.fillRect(-4.6, 14, 9.2, 2);
 }
 
-function drawGunMount(g, id) {
+// The auto-gun and the tracking railgun sit in a chin turret at the nose
+// tip, clear of the canopy; their barrels are drawn apart from the jet so
+// they can swing to where the gun is really aiming. y: the turret's pivot
+// below the jet's centre; len: pivot to muzzle.
+const GUN_TURRET = { auto: { y: -30, len: 10.5 }, tracker: { y: -30, len: 13.5 } };
+function gunTurret(g) { return g.trk ? GUN_TURRET.tracker : g.track ? GUN_TURRET.auto : null; }
+// where a turret gun's rounds leave the muzzle
+function turretMuzzle(p, T, a = p.gunAng) { return { x: p.x + Math.sin(a) * T.len, y: p.y + T.y - Math.cos(a) * T.len }; }
+
+// a turret's barrel, pointing up from its pivot
+function drawGunBarrel(g, id) {
+  if (id === 'auto') {
+    g.fillStyle = '#1b1d1a'; g.fillRect(-0.75, -10.5, 1.5, 9);
+    g.fillStyle = '#383a35'; g.fillRect(-1.1, -10.8, 2.2, 1.4);
+  } else if (id === 'tracker') {
+    both(s => { g.fillStyle = '#383a35'; g.fillRect(1.1 * s - 0.6, -13.5, 1.2, 12); });
+    g.fillStyle = '#5d8aa0'; g.fillRect(-1.8, -10.5, 3.6, 1.2); g.fillRect(-1.8, -6.5, 3.6, 1.2);
+    g.fillStyle = '#8fb8c9'; g.fillRect(-0.5, -14.5, 1, 1.6);
+  }
+}
+
+// aim: the turret barrel's angle; null leaves it off (drawn on its own)
+function drawGunMount(g, id, aim = 0) {
   const barrel = (x, y0, y1, w) => { g.fillStyle = '#1b1d1a'; g.fillRect(x - w / 2, y1, w, y0 - y1); };
+  // the nose drawn on out into the barrel: radome grey tapering to its bore
+  const fair = (y0, w0, y1, w1) => {
+    g.beginPath(); g.moveTo(-w0, y0); g.lineTo(-w1, y1); g.lineTo(w1, y1); g.lineTo(w0, y0); g.closePath();
+    g.fillStyle = linGrad(g, 0, y0, 0, y1, ['#33352f', '#1f211d']); g.fill();
+  };
+  const turret = (r, T) => {
+    g.beginPath(); g.arc(0, T.y, r, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
+    g.fillStyle = '#7d7e74'; g.fillRect(-r * 0.5, T.y - r * 0.6, r * 0.5, r * 0.35);
+    if (aim !== null) { g.save(); g.translate(0, T.y); g.rotate(aim); drawGunBarrel(g, id); g.restore(); }
+  };
   switch (id) {
-    case 'single': barrel(0, -30, -37, 1.4); break;
+    case 'single': fair(-28, 2.4, -34, 0.75); barrel(0, -33.5, -38, 1.4); break;
     case 'double': both(s => barrel(5 * s, -14, -26, 1.4)); break;
-    case 'auto':
-      g.beginPath(); g.arc(0, -24, 3.2, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
-      g.save(); g.translate(0, -24); g.rotate(0.22); g.fillStyle = '#1b1d1a'; g.fillRect(-0.7, -10, 1.4, 8); g.restore();
-      break;
+    case 'auto': turret(2.6, GUN_TURRET.auto); break;
     case 'heavy':
-      barrel(0, -28, -40, 2.6);
-      g.fillStyle = '#383a35'; g.fillRect(-2, -41, 4, 2.2);
+      fair(-27, 2.6, -35, 1.3); barrel(0, -34.5, -40, 2.6);
+      g.fillStyle = '#383a35'; g.fillRect(-1.7, -41.4, 3.4, 2);
       break;
     case 'pulse':
       g.strokeStyle = '#5d8aa0'; g.lineWidth = 0.8;
@@ -216,31 +245,23 @@ function drawGunMount(g, id) {
       g.fillStyle = '#ebe2c8'; g.fillRect(-0.6, -35.6, 1.2, 1.2);
       break;
     case 'rotary':
-      // a drum of six short barrels under the nose
-      g.beginPath(); g.roundRect(-3, -30, 6, 7, 1.6); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
-      g.fillStyle = '#1b1d1a'; for (const x of [-2, 0, 2]) g.fillRect(x - 0.5, -38, 1, 8);
-      g.fillStyle = '#383a35'; g.fillRect(-2.8, -36, 5.6, 1.2);
+      // a drum of six short barrels at the nose tip, ahead of the canopy
+      g.beginPath(); g.roundRect(-2.6, -33.5, 5.2, 5.6, 1.4); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
+      g.fillStyle = '#1b1d1a'; for (const x of [-1.8, 0, 1.8]) g.fillRect(x - 0.5, -41, 1, 8);
+      g.fillStyle = '#383a35'; g.fillRect(-2.5, -38.6, 5, 1.2);
       break;
     case 'smart':
       // one barrel with a guidance-uplink blister beside it
-      barrel(0, -28, -38, 1.6);
+      fair(-28, 2.4, -34, 0.85); barrel(0, -33.5, -38, 1.6);
       g.beginPath(); g.ellipse(2.6, -27, 1.6, 2.6, 0, 0, TAU); fillStroke(g, '#5f8f4a', '#1b1d1a', 0.4);
       g.fillStyle = '#8fbf5c'; g.fillRect(2.1, -28.6, 1, 1.2);
       break;
-    case 'tracker':
-      // a turret ball under the nose, its short rail barrel swung off-centre
-      g.beginPath(); g.arc(0, -25, 3.6, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
-      g.save(); g.translate(0, -25); g.rotate(-0.18);
-      both(s => { g.fillStyle = '#383a35'; g.fillRect(1.1 * s - 0.6, -15, 1.2, 12); });
-      g.fillStyle = '#5d8aa0'; g.fillRect(-1.8, -11, 3.6, 1.2); g.fillRect(-1.8, -7, 3.6, 1.2);
-      g.fillStyle = '#8fb8c9'; g.fillRect(-0.5, -16, 1, 1.6);
-      g.restore();
-      break;
+    case 'tracker': turret(2.9, GUN_TURRET.tracker); break;
     case 'burst':
       // a big-bore barrel with a fuse-setter ring and a muzzle brake
-      barrel(0, -28, -40, 2.4);
-      g.fillStyle = '#c79a2e'; g.fillRect(-2.2, -33, 4.4, 1.4);
-      g.fillStyle = '#383a35'; g.fillRect(-2.8, -42, 5.6, 2.4);
+      fair(-27, 2.6, -35, 1.25); barrel(0, -34.5, -40, 2.4);
+      g.fillStyle = '#c79a2e'; g.fillRect(-1.7, -36.4, 3.4, 1.2);
+      g.fillStyle = '#383a35'; g.fillRect(-1.8, -42, 3.6, 2.2);
       g.beginPath(); g.roundRect(2, -31, 2.6, 4, 0.8); fillStroke(g, '#5c5d55', '#1b1d1a', 0.4);
       break;
     case 'rail':
@@ -283,10 +304,11 @@ const SPECIAL_STORES = {
 };
 
 // st: how many stores are still on the jet ({ main: 0..2, special: 0..2 }),
-// or null for a full load.
-function drawShrikeLoaded(g, l, st) {
+// or null for a full load. aim: a turret gun's barrel angle, or null to leave
+// the barrel off (in flight it's drawn on its own, see drawPlayer).
+function drawShrikeLoaded(g, l, st, aim = 0) {
   drawShrike(g);
-  drawGunMount(g, l.gun);
+  drawGunMount(g, l.gun, aim);
   const mainN = st ? st.main : 2, specN = st ? st.special : 2;
   MAIN_STORES[l.main](g, mainN);
   if (specN) SPECIAL_STORES[l.special](g, specN);
@@ -308,13 +330,15 @@ function playerSprite(p) {
   const specN = s.def.recharge ? 2 : s.def.stores === 'each' || s.def.kind === 'napalm' || s.def.kind === 'bomb' && !s.def.moab ? Math.min(2, s.ammo) : s.ammo > 0 ? 2 : 0;
   const key = `${l.gun}|${l.main}|${l.special}|${mainN}|${specN}|${!!l.flares}|${!!l.pdl}|${!!l.ecm}`;
   let spr = LOADED_SPR.get(key);
-  if (!spr) { spr = new PSprite(60, 82, g => drawShrikeLoaded(g, l, { main: mainN, special: specN })); LOADED_SPR.set(key, spr); }
+  if (!spr) { spr = new PSprite(60, 82, g => drawShrikeLoaded(g, l, { main: mainN, special: specN }, null)); LOADED_SPR.set(key, spr); }
   return spr;
 }
 
 function buildWeaponSprites() {
   const P = (w, h, fn, o) => new PSprite(w, h, fn, o);
   SPR.glowC = glowSprite('143,184,201');
+  SPR.gunBarrel = {};
+  for (const id of ['auto', 'tracker']) SPR.gunBarrel[id] = P(8, 32, g => drawGunBarrel(g, id), { steps: 128 });
   SPR.shell = P(10, 30, g => {
     g.fillStyle = '#a3421f'; g.fillRect(-3, -14, 6, 28);
     g.fillStyle = '#e08236'; g.fillRect(-3, -14, 6, 20);
@@ -623,8 +647,31 @@ function drawWeaponIcon(c, id) {
 }
 
 // The jet on the hangar floor with the chosen loadout bolted on.
-function drawHangarJet(c, l) {
+// aim: a turret gun's barrel angle (it follows the pointer in the bay)
+let HANGAR_BAY = null;
+const HANGAR_JET_Y = 99;   // the jet's centre on the bay canvas, drawn at 2x
+function drawHangarJet(c, l, aim = 0) {
   const w = 150, h = 190;
+  if (c.width !== w) c.width = w;
+  if (c.height !== h) c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!HANGAR_BAY) HANGAR_BAY = drawHangarBay(w, h);
+  g.drawImage(HANGAR_BAY, 0, 0);
+
+  const j = document.createElement('canvas');
+  j.width = w; j.height = h;
+  const jg = j.getContext('2d', { willReadFrequently: true });
+  jg.translate(w / 2, HANGAR_JET_Y); jg.scale(2, 2);
+  jg.lineJoin = 'round'; jg.lineCap = 'round';
+  drawShrikeLoaded(jg, l, null, aim);
+  pixelize(jg, w, h, { alpha: 110, dither: 8, outline: PC.ink });
+  g.globalAlpha = 0.5; g.drawImage(silhouette(j, '#000000'), 5, 7); g.globalAlpha = 1;
+  g.drawImage(j, 0, 0);
+}
+
+// the empty bay behind the jet (drawn once)
+function drawHangarBay(w, h) {
+  const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true });
   const R = makeRng(77);
@@ -657,14 +704,5 @@ function drawHangarJet(c, l) {
   g.fillStyle = lg; g.fillRect(0, 0, w, h);
   pixelize(g, w, h, { dither: 14 });
   Font.draw(g, 'K-01', w / 2, h - 23, '#c79a2e', { align: 'center' });
-
-  const j = document.createElement('canvas');
-  j.width = w; j.height = h;
-  const jg = j.getContext('2d', { willReadFrequently: true });
-  jg.translate(w / 2, 99); jg.scale(2, 2);
-  jg.lineJoin = 'round'; jg.lineCap = 'round';
-  drawShrikeLoaded(jg, l, null);
-  pixelize(jg, w, h, { alpha: 110, dither: 8, outline: PC.ink });
-  g.globalAlpha = 0.5; g.drawImage(silhouette(j, '#000000'), 5, 7); g.globalAlpha = 1;
-  g.drawImage(j, 0, 0);
+  return c;
 }
