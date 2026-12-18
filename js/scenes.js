@@ -1977,7 +1977,7 @@ const SCENES = {
         ],
         lines: [
           [null, "Over the next week the Directorate's armies laid down their arms, from the Nordmark to the Kessel. The Aurora program was shut down, and its files went to a Republic commission."],
-          [null, "Doctor Sand gave evidence for eleven days. Captain Dravik, called Gyrfalcon, was found in a field outside the Wacht with a broken arm. He asked to be the one to ground the Directorate's air force, and he was."],
+          [null, "Doctor Sand gave evidence for eleven days. Captain Dravik, callsign Gyrfalcon, was found in a field outside the Wacht with a broken arm. He asked to be the one to ground the Directorate's air force, and he was."],
         ],
       },
       {
@@ -1991,7 +1991,7 @@ const SCENES = {
         type: 'flyover',
         lines: [
           ['control', "Kestrel flight, Harrow tower. You're cleared low over the field. ...Take your time."],
-          ['tinker', "Kestrel, close it up. Leave Four's slot open."],
+          ['tinker', "Form up, Kestrel."],
           ['juno', "...For Pip."],
         ],
       },
@@ -2762,11 +2762,11 @@ const Scene = {
     const c = this.cur;
     c.from = {};
     if (!cut) { this.pctx.drawImage(this.lo, 0, 0); c.fade = 1; }
-    c.shot = i; c.t = 0; c.line = 0; c.lineT = [0];
+    c.shot = i; c.t = 0; c.line = 0; c.lineT = [0]; c.flyT = null; c.flySnd = false;
     const sh = c.def.shots[i];
     $('scene-prog').textContent = `${i + 1}/${c.def.shots.length}`;
     this.canvas.setAttribute('aria-label', sh.type === 'talk' ? `${CAST[sh.who].name}, ${CAST[sh.who].role}` : sh.type === 'map' ? `War map: ${(sh.caption || '').toLowerCase()}`
-      : sh.type === 'flyover' ? 'Kestrel flight passes low over Harrow Field, with the fourth slot empty' : sh.type === 'credits' ? 'Credits' : sh.title);
+      : sh.type === 'flyover' ? 'Kestrel flight passes low over Harrow Field in the missing man formation, one slot empty' : sh.type === 'credits' ? 'Credits' : sh.title);
     this.startLine();
   },
 
@@ -2909,7 +2909,8 @@ const Scene = {
     }
   },
 
-  // The epilogue: Kestrel low over Harrow Field, Four's slot left open.
+  // The epilogue: Kestrel low over Harrow Field in the missing man formation,
+  // once, after Tinker forms them up.
   drawFlyover(g, sh, c) {
     g.drawImage(this.layer('flyover', paintHarrow), 0, 0);
     const t = c.t;
@@ -2921,11 +2922,15 @@ const Scene = {
       const x = 285 + Math.floor(shash(i, 10) * 10), y = 44 + Math.floor(shash(i, 11) * 150);
       g.fillStyle = '#efe3c2'; g.fillRect(x, y - 1, 1, 1);
     }
-    // the flight: one pass every 9 s, the first straight away
-    const k = (t + 6.2) % 9;
+    // the flight: one pass, a beat after Tinker's line has typed out. A
+    // finger-four with its third slot empty: lead, Tinker on the left,
+    // Juno out on the far right, and the gap between them.
+    if (c.flyT == null && c.line >= 1 && !c.typing) c.flyT = t + 0.5;
+    const k = c.flyT == null ? -1 : t - c.flyT;
+    if (k >= 1.2 && !c.flySnd) { c.flySnd = true; Sfx.flyby(); }   // (as they go over)
     const y0 = 300 - k * 95;
-    if (y0 > -110) {
-      const slots = [['player', 200, 0], ['wing', 168, 26], ['k3', 232, 26]];
+    if (k >= 0 && y0 > -110) {
+      const slots = [['player', 184, 0], ['wing', 152, 26], ['k3', 248, 52]];
       for (const [id, x, dy] of slots) {
         const v = SPR[id].get(0, 1), img = v.img, y = y0 + dy;
         g.globalAlpha = 0.35;

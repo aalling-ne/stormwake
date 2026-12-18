@@ -219,8 +219,10 @@ const MK2 = {
   SWEEP: { WIND: 0.7, FIRE: 1.0, SPAN: 0.9, HW: 6, DMG: 8 },
   // stormcall: rings marked on and round you, and the lightning follows
   CALL: { R: 44, DMG: 14, DUR: 1.15, N: [4, 6, 7] },
-  // tempest: a ring of strikes round you, then one on you (stay in, get out)
-  TEMPEST: { N: 9, R: 128, RING: 1.25, EYE: 2.05, EYE_R: 54 },
+  // tempest: rings of strikes round you that close in, the widest first, a
+  // beat apart (stay in the middle), then one on you (get out). RINGS:
+  // [radius, strike radius, seconds to strike]
+  TEMPEST: { RINGS: [[280, 36, 0.85], [200, 36, 1.2], [120, 44, 1.55]], RIPPLE: 0.08, EYE: 2.35, EYE_R: 54 },
   SWOOP: [[20, 24], [15, 18]],  // seconds between climbs into the cloud, phases 2 and 3
   AWAY_CALL: 2.4,               // while he's up there, a strike on you this often
   PHASE: [0.66, 0.33],
@@ -431,16 +433,21 @@ function stwCall(G, n) {
   stwTip(G, 'stwCallTip', 'sand', "He's calling the lightning down! The Mk2 seeds a charge where you are, and the storm follows it. Get out of the rings!");
 }
 function stwTempest(G) {
-  const p = G.player, T = MK2.TEMPEST;
+  const p = G.player, T = MK2.TEMPEST, C = MK2.CALL;
   if (!p.alive) return;
-  const a0 = rand(0, TAU);
-  for (let i = 0; i < T.N; i++) {
-    const a = a0 + i * TAU / T.N;
-    stwBolt(G, p.x + Math.cos(a) * T.R, p.y + Math.sin(a) * T.R, T.RING + i * 0.02);
+  for (const [R, r, at] of T.RINGS) {
+    // close enough together that there's no slipping between two of them
+    const n = Math.ceil(TAU * R / (2 * r + 6)), a0 = rand(0, TAU);
+    for (let i = 0; i < n; i++) {
+      const a = a0 + i * TAU / n, x = p.x + Math.cos(a) * R, y = p.y + Math.sin(a) * R;
+      // (any off the screen are left out, not piled up along its edge)
+      if (x < -r || x > W + r || y < 20 - r || y > H + r) continue;
+      G.stwBolts.push({ x, y, r, dmg: C.DMG, t: 0, dur: at + T.RIPPLE * i / n, hit: -1, tp: true, noDecal: n > 12 && i % 2 });
+    }
   }
-  stwBolt(G, p.x, p.y, T.EYE, T.EYE_R, 18);
+  G.stwBolts.push({ x: p.x, y: p.y, r: T.EYE_R, dmg: 18, t: 0, dur: T.EYE, hit: -1, tp: true });
   Sfx.warn();
-  stwTip(G, 'stwTempestTip', 'sand', "He's ringing you in! Stay inside till the ring strikes, Kestrel. Then get out of the middle!");
+  stwTip(G, 'stwTempestTip', 'sand', "The storm's closing in on you! Stay in the middle till the last ring strikes, Kestrel. Then get out!");
 }
 
 function stwBoltTick(G, dt) {
@@ -459,7 +466,7 @@ function stwBoltTick(G, dt) {
         const a = rand(0, TAU), sp = rand(110, 280);
         FX.add({ kind: 'glow', spr: SPR.glowW, x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 3, size: rand(3, 6), life: rand(0.25, 0.5), alpha: 1, layer: 'high' });
       }
-      Terrain.decal(b.x, worldD(b.y), b.r * 0.6, decalScorch(b.r * 0.4, b.r * 0.35));
+      if (!b.noDecal) Terrain.decal(b.x, worldD(b.y), b.r * 0.6, decalScorch(b.r * 0.4, b.r * 0.35));
       // a fork from the cloud straight down onto the mark
       const pts = [];
       let x = b.x + rand(-60, 60), y = b.y - rand(240, 320);
@@ -859,7 +866,8 @@ function stormwakeUpdate(G, dt) {
   G.stwFlashT -= dt;
   if (G.stwFlashT <= 0 && G.stwStorm > 0.5) { G.stwFlashT = rand(6, 11); stwFlash(G, rand(0.5, 0.9)); }
   // for the test pilot: G.hazards is rebuilt in act4Update, so these go in after it
-  for (const b of G.stwBolts) if (b.hit < 0) G.hazards.push({ x: b.x, y: b.y, r: b.r + 12 });
+  // (the tempest's rings only once they're about to strike: as a pilot sees them, closing in)
+  for (const b of G.stwBolts) if (b.hit < 0 && (!b.tp || b.dur - b.t < 0.6)) G.hazards.push({ x: b.x, y: b.y, r: b.r + 12 });
   const e = G.ace && G.ace.duel;
   if (e && !e.dead && e.beam) {
     const b = e.beam, [ex, ey] = mk2Eye(e);

@@ -1046,14 +1046,15 @@ fighters making a run, boats, or marked missiles that you shoot down.
      missiles, a strafing vector and a sweeping beam; from 66% twin lances from the wingtips
      that close like scissors, and dives into the cloud (he climbs away, lightning falls while
      he's gone, then he swoops back behind an edge warning, twice from 33%); from 33% the
-     tempest (a ring of nine strikes round you, then one on you). Hammer kicks out a supply
+     tempest (rings of strikes closing in round you, then one on you). Hammer kicks out a supply
      pallet every 34 s (missiles, repair, repair, missiles; the second repair pallet also
      carries special ammo if you have the EMP). Beaten, he ejects over the Wacht
      and tells his command on the open channel to take the terms; Varga stands Hammer down
      and the storm breaks (about 29 s from the ejection to *Mission complete*). After the
      debrief the **epilogue** plays once (`SCENES.epilogue`, `ending: true`, its own music):
-     the surrender card, the peace map, Varga, the flyover at Harrow with Four's slot empty
-     (a new `flyover` shot), Gyrfalcon on the apron, Tinker, and the credits (a new `credits`
+     the surrender card, the peace map, Varga, the flyover at Harrow in the missing man
+     formation (a new `flyover` shot; one pass, a beat after Tinker's "Form up, Kestrel": a
+     finger-four with the third slot empty, then Juno's "...For Pip"), Gyrfalcon on the apron, Tinker, and the credits (a new `credits`
      shot, with the pilot file's sortie count). The hub then reads *Campaign complete* with
      *Watch the ending*.
    - Test pilots (Normal, upgraded kits): boss only from full armor, strong pulse won with 2
@@ -1069,6 +1070,15 @@ fighters making a run, boats, or marked missiles that you shoot down.
      and each strike now whites out its whole ring, with a bigger glow and a stronger screen
      flash. Hammer's pallets: the special-ammo pallet now drops armor instead (`'spare'` in
      `stwSupply`), plus special ammo beside it if you carry the EMP.
+   - **Tempest closes in (Dec 2026).** A single ring let you just fly out of it. Now three
+     rings mark at once round you (radius 280, 200, 120; `MK2.TEMPEST.RINGS`), spaced so you
+     can't slip between two strikes, and strike widest first, a beat apart (0.85, 1.2,
+     1.55 s, each rippling round over 0.08 s); the strike on you comes at 2.35 s, as before
+     0.8 s after the last ring. Strikes off the screen are left out rather than piled on its
+     edge; the outer rings scorch every other strike. Sand's tip now says to stay in the
+     middle. The test pilot only sees a tempest strike in its last 0.6 s.
+     Epilogue edits: the flyover is the missing man formation (above), Tinker's line is
+     "Form up, Kestrel.", and the narration says "callsign Gyrfalcon".
    - **Sweep warning (Dec 2026), `drawSweepWarn` in act4.js.** Gyrfalcon's wide sweep (Mk1 in
      Prototype, Scorched Earth and Cloudbreak, Mk2 in Stormwake) and the Zenith's tail lance
      showed both ends the same way, so its direction was hard to read. Now: the start line,
