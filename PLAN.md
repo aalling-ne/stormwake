@@ -751,7 +751,9 @@ fighters making a run, boats, or marked missiles that you shoot down.
      Hohenwacht and Falkenhorst). Kestrel flies as four: Juno (Three) and Pip (Four) fly the
      outside of the finger-four off the side Tinker isn't on. They can't be hit and are never
      targeted, sidestep rounds like Tinker, and fire light guns (`ovFlightGuns`). After the drop
-     they take Hammer home, and they're back for the climb-out after the boss. About 5 minutes to the
+     they take Hammer home, and they come back up from behind before the boss (`ovReturn`:
+     Juno, Pip and Varga, all briefs, then Saker's challenge and the Falcons). Tinker can't be
+     knocked out of this mission (`G.wing.floor`, 40% of her armor). About 5 minutes to the
      boss (`OV.BOSS` 22300, a little longer than Iron Tide). Sections: the start line under the
      barrage (light bursts, `ovBarrage`, and boxes of heavies going over high, `ovStreamTick`),
      the Nordheim line (three trench belts drawn by `paintOvertureExtra`), Hammer flight (three
@@ -768,6 +770,23 @@ fighters making a run, boats, or marked missiles that you shoot down.
      both sides, and a pair up from behind while the rest dive (`hammer`). Each one lost makes the
      rest faster (`F.rage`). Saker ejects. Score: `TRACKS.overture` (E minor march), with the
      falcon call on horns in the boss version.
+     The 4v4 (Dec 2026): between set pieces Three and Four each break off after a Falcon
+     (`ovDuelAssign`; Juno favours Merlin, Pip Hobby; two duels with four Falcons left, one with
+     two or three, none against the last). That Falcon weaves about its own patch of sky away
+     from you and fires back at its Shrike with rounds that hit no one (`fwDuel`,
+     `G.ovDuelShots`); it never shoots at you. Their rounds wear it down to 30% (`FW.FLOOR`) and
+     skip it after that (`G.fwFloor`, also on their formation guns), so the kill is always
+     yours; at the floor it smokes and they call it. A set piece from off the screen lets them
+     chase theirs out first; they're back in their slots when the warnings go up (the wheel
+     calls them back at once). The first free spell is 8 s, then the gaps are 15% shorter than
+     before. I tried the Falcons at +15% armor first: the pulse kit then lost 1 of 3 and took
+     126–143 s, because with two Falcons tied up there's less in front of you to shoot, so the
+     armor stayed at 1,350 / 1,800.
+     After the 4v4, strong pilot, boss-only from 144 armor, upgraded kits: pulse kit won 3 of 3
+     (105–114 s, 19–55 armor left), airburst won (85 s, 52 left), rail won (83 s, 65 left),
+     tracker + volley lost (Falcons at about 30%). Medium pilot, pulse kit: won 1 of 2 (108 s).
+     A full sortie with the pulse kit won (boss 123 s, 54 armor at the lowest, all three bombers
+     home); Three and Four wore three of the four Falcons down to the floor.
      **Needs a hand test.** Simulated pilots, Normal, upgraded Act IV kits:
      - Full sorties: the pulse kit (pulse + arc + Hammerfall) wins (strong and medium, 26–48 armor
        left; the boss takes about 90 s) and keeps all three bombers. The tracker kit (tracker +
@@ -777,5 +796,6 @@ fighters making a run, boats, or marked missiles that you shoot down.
      - Boss-only from full armor: pulse kit 2 of 2 (80–84 s), tracker kit 1 of 2.
      - Pilots reach the boss with 78–160 armor. The Falcon Wing wheel deals most of the damage.
      Knobs: `FW.HP`/`FW.LEAD`, the gaps between moves in `fwEnd`, `FW.LANE_WARN`, the strike list
-     in `overtureScript`, `OV_HAMMER_HP`.
+     in `overtureScript`, `OV_HAMMER_HP`; for the 4v4, `FW.WING_DMG` (their round, 10 a second),
+     `FW.FLOOR`, the duel cap in `ovDuelAssign`, and the first free spell (`manT` in `fwArrive`).
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

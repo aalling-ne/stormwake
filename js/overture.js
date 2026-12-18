@@ -393,9 +393,11 @@ function ovFlightTick(G, dt) {
       f.vy += ((clamp(sy, 100, H - 30) - f.y) * 10 - f.vy * 6) * dt;
       f.x += f.vx * dt; f.y += f.vy * dt;
       if (Math.abs(f.y - sy) < 30) f.state = 'form';
+    } else if (f.state === 'duel') {
+      ovDuelTick(G, f, dt);
     }
     if (f.state !== 'leave' && f.state !== 'depart') f.bank = lerp(f.bank, clamp((f.x - ox) / Math.max(dt, 1e-4) / 420, -1, 1), 1 - Math.exp(-10 * dt));
-    if (f.state === 'form' || f.state === 'join') shrikeDownwash(f, dt);
+    if (f.state === 'form' || f.state === 'join' || f.state === 'duel') shrikeDownwash(f, dt);
   }
 }
 function ovFlightGuns(f, dt) {
@@ -407,8 +409,129 @@ function ovFlightGuns(f, dt) {
   if (!ok) for (const o of G.ground) if (o.active && !o.dead && o.sinking === undefined && !wingHold(o) && o.sy > f.y - 320 && o.sy < f.y - 60 && Math.abs(o.sx - f.x) < 20) { ok = true; break; }
   if (!ok) return;
   f.fireCD = 0.16;
-  G.pBullets.push({ x: f.x, y: f.y - 32, vx: 0, vy: -980, rot: 0, dmg: 1.0, spr: SPR.tracer, wing: true });
+  G.pBullets.push({ x: f.x, y: f.y - 32, vx: 0, vy: -980, rot: 0, dmg: 1.0, spr: SPR.tracer, wing: true, skip: G.fwFloor || undefined });
   f.muzzle = 0.04;
+}
+
+// ---------------------------------------------------------------------------
+// The 4v4: between Falcon Wing's set pieces, Three and Four each break off
+// after a Falcon and dogfight it round the top of the screen. That one fights
+// them instead of you. Their rounds wear it down to FW.FLOOR of its armor and
+// no further (they skip anything in G.fwFloor): the kill is yours. When a set
+// piece starts, everyone goes back to their slots.
+// ---------------------------------------------------------------------------
+const OV_DUEL_LINES = {
+  juno: { first: n => `Four on four. I like those odds. I've got ${n}!`, again: n => `Back on ${n}.`, swap: n => `Switching to ${n}.`,
+    floor: n => `${n}'s smoking, Lead! Finish the job!`, kill: n => `Splash ${n}. Nice shooting, Lead.` },
+  pip: { first: n => `${n}'s mine! ...okay. ${n}'s mine.`, again: n => `Here we go again, ${n}!`, swap: n => `${n}! You're with me now!`,
+    floor: n => `${n}'s hurting! All yours, Lead!`, kill: n => `Hey, I had that one! ...nice shot, Lead.` },
+};
+const ovPilot = f => f.i ? 'pip' : 'juno';
+
+function ovDuelAssign(G, F, live) {
+  const L = G.ovFlight;
+  if (!L || !G.player.alive) return;
+  const cap = live.length >= 4 ? 2 : live.length >= 2 ? 1 : 0;
+  let n = L.filter(f => f.state === 'duel').length;
+  for (const f of L) {
+    if (n >= cap) return;
+    if (f.state !== 'form') continue;
+    const free = live.filter(e => !e.duel && e.fs === 'loose' && !G.fwFloor.has(e) && e.y > -120);
+    if (!free.length) return;
+    // each has a favourite (Juno: Merlin, Pip: Hobby); Saker only if nothing else is left
+    const pref = f.i ? [3, 2, 1, 0] : [2, 3, 1, 0];
+    free.sort((a, b) => pref.indexOf(a.i) - pref.indexOf(b.i));
+    const e = f.foe && free.includes(f.foe) ? f.foe : free[0];
+    // its own patch of sky: away from you, and from the other pair
+    const other = L.find(q => q !== f && q.state === 'duel' && q.foe);
+    e.zx = other ? (other.foe.zx < W / 2 ? 450 : 150) : (G.player.x < W / 2 ? 450 : 150);
+    e.duel = f; e.wpT = 0; e.dshotT = rand(0.7, 1.2); e.dburst = 0;
+    const who = ovPilot(f), Lines = OV_DUEL_LINES[who];
+    // (the second of a pair speaks up a beat later)
+    if (!f.foe) G.later(n ? 2.6 : 0, () => G.say(who, Lines.first(e.name), 'chatter'));
+    else if (f.foe !== e) G.say(who, Lines.swap(e.name), 'chatter');
+    else if (chance(0.3) && G.t > (f.againT || 0)) { G.say(who, Lines.again(e.name), 'chatter'); f.againT = G.t + 30; }
+    f.state = 'duel'; f.foe = e; f.fireCD = 0.3;
+    n++;
+  }
+}
+// back to the slots (a set piece is starting)
+function ovDuelRelease(G) {
+  for (const f of G.ovFlight || []) {
+    if (f.state !== 'duel') continue;
+    f.state = 'join';
+    if (f.foe) f.foe.duel = null;
+  }
+}
+
+// on its tail: under it and a little behind, jinking, guns when it's in front
+function ovDuelTick(G, f, dt) {
+  const e = f.foe, p = G.player;
+  if (!e || e.dead || e.duel !== f) { f.state = 'join'; if (e && e.duel === f) e.duel = null; return; }
+  const jig = Math.sin(f.t * 1.9 + f.i * 2) * 26;
+  let tx = clamp(e.x + (e.vx || 0) * 0.22 + jig, 26, W - 26), ty = clamp(e.y + 150 + f.i * 12, 170, H - 60);
+  // never parked on top of Lead
+  const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+  if (d < 95) { tx += dx / (d || 1) * (95 - d); ty += dy / (d || 1) * (95 - d); }
+  f.vx += ((tx - f.x) * 14 - f.vx * 6.5) * dt;
+  f.vy += ((ty - f.y) * 14 - f.vy * 6.5) * dt;
+  f.x = clamp(f.x + f.vx * dt, 20, W - 20); f.y = clamp(f.y + f.vy * dt, 120, H - 30);
+  f.fireCD -= dt;
+  if (f.fireCD > 0 || G.state !== 'play' || !fwOn(e) || G.fwFloor.has(e)) return;
+  const ax = e.x - f.x, ay = e.y - f.y;
+  if (ay > -60) return;
+  const a = headingOf(ax, ay);
+  if (Math.abs(angleDiff(0, a)) > 0.5) return;
+  f.fireCD = 0.1;
+  const r = a + rand(-0.05, 0.05);
+  G.pBullets.push({ x: f.x + dirX(r) * 30, y: f.y + dirY(r) * 30, vx: dirX(r) * 980, vy: dirY(r) * 980, rot: r, dmg: FW.WING_DMG, spr: SPR.tracer, wing: true, skip: G.fwFloor });
+  f.muzzle = 0.04;
+}
+
+// the Falcon it's after: weaves about its own patch of sky, breaks when the
+// Shrike lines up under it, and fires back at it (rounds that fly only at
+// the Shrike and hit no one). It leaves you alone.
+function fwDuel(e, dt) {
+  const G = Game, F = G.fw, f = e.duel;
+  e.wpT -= dt;
+  if (e.wpT <= 0) {
+    e.tx = clamp(e.zx + rand(-110, 110), 50, W - 50);
+    e.ty = rand(100, 320);
+    e.wpT = rand(0.7, 1.3);
+  }
+  if (Math.abs(f.x - e.x) < 30 && f.y > e.y && chance(dt * 1.4)) {
+    const dir = e.x < 120 ? 1 : e.x > W - 120 ? -1 : (chance(0.5) ? -1 : 1);
+    e.tx = clamp(e.x + dir * rand(120, 170), 50, W - 50); e.vx += dir * 160; e.wpT = rand(0.6, 1.0);
+  }
+  fwJink(e);
+  fwSteer(e, e.tx, e.ty, 360 * F.rage, 1100, dt);
+  const want = headingOf(f.x - e.x, f.y - e.y);
+  e.rot = turnToward(e.rot, Math.PI + clamp(angleDiff(Math.PI, want), -0.9, 0.9), 5 * dt);
+  e.dshotT -= dt;
+  if (e.dshotT <= 0 && G.state === 'play' && fwOn(e)) { e.dburst = 3; e.dburstT = 0; e.dshotT = rand(1.3, 2.0); }
+  if (e.dburst > 0) {
+    e.dburstT -= dt;
+    if (e.dburstT <= 0) {
+      e.dburst--; e.dburstT = 0.1;
+      const d = Math.hypot(f.x - e.x, f.y - e.y), a = headingOf(f.x - e.x, f.y - e.y) + rand(-0.1, 0.1), sp = 360;
+      const c = Math.cos(e.rot), s = Math.sin(e.rot);
+      for (const k of [-1, 1]) G.ovDuelShots.push({ x: e.x + c * 6 * k, y: e.y + s * 6 * k, vx: dirX(a) * sp, vy: dirY(a) * sp, life: (d + 40) / sp, tgt: f });
+      if (chance(0.5)) Sfx.eshot();
+    }
+  }
+}
+function ovDuelShotsTick(G, dt) {
+  const L = G.ovDuelShots;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const b = L[i];
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    // (rattling off the Shrike they were aimed at)
+    if (b.tgt && dist2(b.x, b.y, b.tgt.x, b.tgt.y) < 16 * 16) { if (chance(0.35)) hitSpark(b.x, b.y, '#c2577a'); b.tgt = null; }
+    if (b.life <= 0) { L[i] = L[L.length - 1]; L.pop(); }
+  }
+}
+function ovDrawDuelShots(ctx, G) {
+  for (const b of G.ovDuelShots) drawSpr(ctx, SPR.bRed, b.x, b.y, 0, 1, 0.85);
 }
 function ovDrawFlight(ctx, G, shadows) {
   const L = G.ovFlight;
@@ -417,7 +540,7 @@ function ovDrawFlight(ctx, G, shadows) {
     if (f.state === 'gone' || f.y > H + 80) continue;
     const sx = 1 - Math.abs(f.bank) * 0.3;
     if (shadows) { drawSpr(ctx, SPR[f.spr], f.x + 22, f.y + 36, 0, 0.82, 0.3, sx, 'shadow'); continue; }
-    const v = f.state === 'form' ? G.vtol || 0 : 0;
+    const v = f.state === 'form' || f.state === 'duel' ? G.vtol || 0 : 0;
     drawShrikeThrust(ctx, f.x, f.y, sx, v, true, departBoost(f));
     if (f.muzzle > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(SPR.glowY.img, f.x - 7, f.y - 45, 14, 14); ctx.globalCompositeOperation = 'source-over'; }
     drawSpr(ctx, SPR[f.spr], f.x, f.y, 0, 1, 1, sx);
@@ -545,6 +668,8 @@ function ovDrawBombs(ctx, G) {
 // ---------------------------------------------------------------------------
 const FW = {
   HP: 1350, LEAD: 1800,
+  FLOOR: 0.3,         // Three and Four wear a Falcon down this far, no further
+  WING_DMG: 3.0,      // a round of theirs (10 a second when lined up)
   NAMES: ['Saker', 'Lanner', 'Merlin', 'Hobby'],
   LANE_WARN: 1.0, SIX_WARN: 1.4, SIDE_WARN: 1.1,
   DIVE: 560,          // px/s down a strafing lane
@@ -561,7 +686,7 @@ const fwOn = e => e.x > 20 && e.x < W - 20 && e.y > 20 && e.y < H - 30;
 // along the top of the screen.
 function fwArrive(G) {
   const p = G.player, cx = p.x < W / 2 ? clamp(p.x + 190, 330, 450) : clamp(p.x - 190, 150, 270);
-  const F = G.fw = { list: [], k: 0, man: null, manT: 3.2, rage: 1, warns: [], lanes: null, total: FW.LEAD + FW.HP * 3, said: {} };
+  const F = G.fw = { list: [], k: 0, man: null, manT: 8.0, rage: 1, warns: [], lanes: null, total: FW.LEAD + FW.HP * 3, said: {} };
   F.warns.push({ edge: 'B', x: cx, t: 0, dur: 1.6, label: 'FALCON WING' });
   Sfx.warn();
   G.later(1.6, () => {
@@ -570,7 +695,7 @@ function fwArrive(G) {
       const x0 = clamp(cx + ox, 40, W - 40), [hx, hy] = holds[i];
       const path = bezPath([x0, H + 90 + oy], [x0, 300 + oy * 0.5], [hx, hy], 2.3);
       const e = spawnAir('falcon', path, {
-        ai: falconAI, draw: falconDraw, i, lead: i === 0, name: FW.NAMES[i], hp: i === 0 ? FW.LEAD : FW.HP, spr: i === 0 ? 'falconLead' : 'falcon',
+        ai: falconAI, draw: falconDraw, i, lead: i === 0, name: FW.NAMES[i], hp: i === 0 ? FW.LEAD : FW.HP, mhp: i === 0 ? FW.LEAD : FW.HP, spr: i === 0 ? 'falconLead' : 'falcon', duel: null, smokeT: 0,
         fs: 'enter', st: 0, pt: 0, dur: 2.3, shots: [], si: 0, vx: 0, vy: -500, rot: 0, bank: 0, invuln: true,
         trailT: 0, flareCD: 0, burst: 0, burstT: 0, shotT: rand(1.2, 2.2), shotK: i, jinkCD: 1, wpT: 0, tx: hx, ty: hy, streamT: 0, shadowOff: [16, 28],
       });
@@ -585,12 +710,24 @@ function falconAI(e, dt) {
   e.st += dt;
   const fs = e.fs;
   if (fs === 'enter' || fs === 'pass') fwFollow(e, dt);
-  else if (fs === 'loose') fwLoose(e, dt);
+  else if (fs === 'loose') (e.duel ? fwDuel : fwLoose)(e, dt);
   else if (fs === 'stage') fwStage(e, dt);
   else if (fs === 'wheel') fwWheel(e, dt);
   // ('ready' and 'out': off the screen, waiting)
   falconGuns(e, dt);
-  if (fs !== 'ready' && fs !== 'out') { aceTrail(e, dt); aceFlares(e, dt); }
+  if (fs !== 'ready' && fs !== 'out') {
+    aceTrail(e, dt); aceFlares(e, dt);
+    // badly hurt: trailing smoke
+    if (e.hp < e.mhp * (FW.FLOOR + 0.03)) {
+      e.smokeT -= dt;
+      if (e.smokeT <= 0) {
+        e.smokeT = 0.045;
+        const x = e.x - dirX(e.rot) * 24 + rand(-2, 2), y = e.y - dirY(e.rot) * 24 + rand(-2, 2);
+        FX.add({ kind: 'smoke', spr: chance(0.3) ? SPR.smoke : SPR.dmgSmoke, x, y, vx: rand(-10, 10), vy: rand(-10, 10), drag: 0.6, size: rand(3.5, 5), grow: rand(12, 18), life: rand(0.7, 1.0), alpha: 0.8, layer: 'high' });
+        if (chance(0.25)) FX.add({ kind: 'glow', spr: SPR.glowO, x, y, size: rand(3, 5), life: 0.1, alpha: 0.9, layer: 'high' });
+      }
+    }
+  }
   e.bank = lerp(e.bank, clamp((e.vx || 0) / 380, -1, 1), 1 - Math.exp(-8 * dt));
   e.entered = true;
 }
@@ -641,7 +778,7 @@ function fwLoose(e, dt) {
   e.wpT -= dt;
   if (e.wpT <= 0) {
     // each keeps to its own stretch of the top of the screen, drifting toward your side
-    const live = F.list.filter(q => !q.dead), n = live.length, j = live.indexOf(e);
+    const live = F.list.filter(q => !q.dead && !q.duel), n = live.length, j = live.indexOf(e);
     const span = Math.min(130, 420 / Math.max(1, n)), cx = lerp(W / 2, p.x, 0.35);
     e.tx = clamp(cx + (j - (n - 1) / 2) * span + rand(-45, 45), 50, W - 50);
     e.ty = rand(90, 300);
@@ -734,9 +871,23 @@ function fwUpdate(G, dt) {
   if (F.lanes) F.lanes.t += dt;
   const live = F.list.filter(e => !e.dead);
   if (!live.length) return;
+  // the floor for Three and Four's rounds: worn down this far, they pass it by
+  const S = G.fwFloor || (G.fwFloor = new Set());
+  S.clear();
+  for (const e of live) if (e.hp <= e.mhp * FW.FLOOR + FW.WING_DMG) S.add(e);
   if (G.state !== 'play') return;
   if (!G.bossOn) return;
+  // one of theirs worn down to the floor: "it's yours", and back to the slot
+  for (const e of live) {
+    if (!e.duel || !S.has(e) || e.smoked) continue;
+    e.smoked = true;
+    const f = e.duel, who = ovPilot(f);
+    G.say(who, OV_DUEL_LINES[who].floor(e.name), 'chatter');
+    f.state = 'join'; e.duel = null;
+  }
   if (F.man) { fwRun(G, F, dt); return; }
+  F.looseT = (F.looseT || 0) + dt;
+  if (F.looseT > (F.duelled ? 0.4 : 2.5)) { ovDuelAssign(G, F, live); F.duelled = true; }
   F.manT -= dt;
   if (F.manT > 0 || !G.player.alive) return;
   const n = live.length;
@@ -756,6 +907,8 @@ function fwLaneXs(px, n) {
 
 function fwBegin(G, F, live, kind) {
   const p = G.player, n = live.length;
+  // (for a set piece from off the screen, Three and Four chase theirs out first)
+  if (kind === 'wheel') ovDuelRelease(G);
   const M = F.man = { kind, st: 0, phase: 'stage', who: live.slice(), plan: [] };
   if (kind === 'wheel') {
     M.phase = 'wheel'; M.dur = FW.WHEEL; M.a = rand(0, TAU); M.w = (F.k % 2 ? 1 : -1) * 0.9;
@@ -799,6 +952,7 @@ function fwRun(G, F, dt) {
   if (M.phase === 'stage') {
     if (plan.every(q => q.e.fs === 'ready') || M.st > 2.6) {
       // all off the screen: put each where its pass starts, and warn
+      ovDuelRelease(G);
       M.phase = 'warn'; M.st = 0; M.warnDur = 0;
       const xs = [];
       for (const q of plan) {
@@ -842,14 +996,14 @@ function fwRun(G, F, dt) {
 // back in over the top, into free fighting
 function fwEnd(G, F) {
   const M = F.man;
-  F.man = null; F.lanes = null;
+  F.man = null; F.lanes = null; F.looseT = 0;
   const live = F.list.filter(e => !e.dead);
   for (const e of live) {
     if (e.fs !== 'loose' && e.fs !== 'wheel') { e.x = clamp(e.x, 80, W - 80); e.y = -80; e.vx = 0; e.vy = 220; e.rot = Math.PI; }
     e.fs = 'loose'; e.wpT = 0; e.stream = false; e.shotT = rand(0.8, 1.6);
   }
   const n = live.length;
-  F.manT = (n >= 3 ? rand(3.2, 4.4) : n === 2 ? rand(2.8, 3.6) : rand(2.2, 2.8)) / F.rage;
+  F.manT = (n >= 3 ? rand(2.7, 3.7) : n === 2 ? rand(2.4, 3.1) : rand(1.9, 2.4)) / F.rage;
   if (M && M.kind === 'wheel') F.manT *= 0.8;
 }
 
@@ -860,6 +1014,13 @@ function falconDown(e) {
   const left = F.list.filter(q => !q.dead);
   F.rage = 1 + (4 - left.length) * 0.16;
   const saker = F.list[0];
+  // the one Three or Four was on: back to the slot, with a word
+  let wingSaid = false;
+  if (e.duel) {
+    const f = e.duel, who = ovPilot(f);
+    f.state = 'join'; e.duel = null;
+    if (left.length) { G.later(1.0, () => G.say(who, OV_DUEL_LINES[who].kill(e.name), 'chatter')); wingSaid = true; }
+  }
   if (e.lead) {
     // Saker punches out: a chute over the field, pinned to the ground
     G.ovChute = { x: clamp(e.x, 60, W - 60), y: clamp(e.y, 120, H - 220), vx: (e.vx || 0) * 0.3, vy: -30, t: 0, ground: true, fall: 0 };
@@ -869,17 +1030,18 @@ function falconDown(e) {
     const lines = {
       3: `${e.name} is down! Falcons, close up. Fly it the way he taught us.`,
       2: "Two of us left. Very well, Kestrel. Let's see what you're really made of.",
-      1: "Just you and me, Kestrel. He said you were good. He never said you were this good.",
+      1: "Just me, then. Four on one, Kestrel? He said you were good. He never said you were this good.",
     };
     G.say('saker', lines[left.length], 'chatter');
   } else if (!left.length) {
     G.say('enemy', 'This is ' + e.name + '... I am hit! I am going in!', 'chatter');
   }
-  if (left.length === 3) G.later(1.2, () => G.say('tinker', "One down, Lead! Three to go!", 'chatter'));
+  if (left.length === 3 && !wingSaid) G.later(1.2, () => G.say('tinker', "One down, Lead! Three to go!", 'chatter'));
   if (!left.length) {
     G.eBullets.length = 0;
     G.flags.fwDown = true;
-    G.later(2.2, () => ovRejoin(G));
+    ovDuelRelease(G);
+    G.later(2.0, () => ovVictory(G));
     const done = () => {
       if (G.state !== 'play') return;
       if (G.briefActive()) G.later(0.3, done); else G.onBossKilled();
@@ -888,15 +1050,24 @@ function falconDown(e) {
   }
 }
 
-// Three and Four come back for the climb-out
-function ovRejoin(G) {
+// Three and Four come back up from behind before Falcon Wing arrives
+function ovReturn(G) {
   const L = G.ovFlight;
   if (!L) return;
   const p = G.player, hammer = G.escorts.filter(e => e.hammer && !e.lost).length;
-  for (const f of L) { f.state = 'join'; f.x = clamp(p.x + (f.i ? 160 : 96), 30, W - 30); f.y = H + 80 + f.i * 40; f.vx = 0; f.vy = -260; f.departAt = 0; }
+  for (const f of L) {
+    if (f.state === 'form' || f.state === 'join') continue;
+    f.state = 'join'; f.x = clamp(p.x + (f.i ? 160 : 96), 30, W - 30); f.y = H + 80 + f.i * 40; f.vx = 0; f.vy = -260; f.departAt = 0; f.foe = null;
+  }
   Sfx.flyby();
-  G.say('juno', hammer ? "Kestrel Three and Four, back with you, Lead. Hammer's home." : "Kestrel Three and Four, back with you, Lead.", 'chatter');
-  G.later(2.6, () => G.say('pip', "Did we miss it? Lead, tell me we didn't miss it.", 'chatter'));
+  G.say('juno', hammer ? "Lead, Three and Four on your six. Hammer's home. Heard you've got company." : "Lead, Three and Four on your six. Heard you've got company.", 'brief');
+  G.say('pip', "Told you we wouldn't miss it.", 'brief');
+  G.say('varga', "All four of you. Good. Falcon Wing's coming home. Meet them.", 'brief');
+}
+// and when it's over
+function ovVictory(G) {
+  G.say('juno', "That's all four. Falcon Wing's grounded, Lead.", 'chatter');
+  G.later(2.8, () => G.say('pip', "Did you see that? Tell me somebody saw that!", 'chatter'));
 }
 
 function falconDraw(ctx, e) {
@@ -1008,6 +1179,9 @@ function overtureInit(G) {
   G.fw = null; G.ovStream = []; G.ovBombs = []; G.ovChute = null; G.ovBarT = 0; G.ovStreamT = 0.2;
   act4Init(G);
   wingInit(G);
+  // (she can't be knocked out of this one)
+  if (G.wing) G.wing.floor = Math.ceil(G.wing.max * 0.4);
+  G.fwFloor = new Set(); G.ovDuelShots = [];
   ovFlightInit(G);
 }
 
@@ -1018,6 +1192,7 @@ function overtureUpdate(G, dt) {
   ovFlightTick(G, dt);
   ovHammerTick(G, dt);
   fwUpdate(G, dt);
+  ovDuelShotsTick(G, dt);
   if (G.ovChute && !tickPilotChute(G.ovChute, dt)) G.ovChute = null;
   // the bot reads these: a strafing lane is dangerous from its warning on
   const F = G.fw;
@@ -1038,15 +1213,21 @@ function overtureJumped(G, d) {
 
 function overtureStartBoss(G) {
   G.targetScroll = 0;
-  G.showBanner('WARNING', 'Falcon Wing inbound', 3.5, PC.redHi);
-  G.say('saker', "Kestrel One. This is Saker, Falcon Wing. The Gyrfalcon is busy, so you'll have to make do with the rest of us.", 'brief');
-  G.later(2.0, () => fwArrive(G));
-  G.later(4.2, () => G.say('tinker', "Four of them, Lead! Same jets as his!", 'chatter'));
   G.engageWhen(() => G.fw && G.fw.list.length === 4 && G.fw.list.every(e => e.dead || e.fs !== 'enter'));
-  loopWaves(G, [
-    { type: 'transport', x: 160, drop: 'ammoMain', escorts: true }, { type: 'hover', xs: [170, 430], drop: 'repair' }, { type: 'cross', left: true, n: 5 },
-    { type: 'transport', x: 440, drop: 'ammoSpecial', escorts: true }, { type: 'hover', xs: [180, 420], drop: 'repair' }, { type: 'uturn', left: false, n: 5 },
-  ], 11, () => G.fw && G.fw.list.some(e => !e.dead), 14);
+  // Three and Four first; Falcon Wing once they've had their say
+  ovReturn(G);
+  const go = () => {
+    if (G.briefActive()) { G.later(0.3, go); return; }
+    G.showBanner('WARNING', 'Falcon Wing inbound', 3.5, PC.redHi);
+    G.say('saker', "Kestrel flight. Four of you, four of us. The Gyrfalcon would have liked this.", 'brief');
+    G.later(2.0, () => fwArrive(G));
+    G.later(4.2, () => G.say('tinker', "Four of them, Lead! Same jets as his!", 'chatter'));
+    loopWaves(G, [
+      { type: 'transport', x: 160, drop: 'ammoMain', escorts: true }, { type: 'hover', xs: [170, 430], drop: 'repair' }, { type: 'cross', left: true, n: 5 },
+      { type: 'transport', x: 440, drop: 'ammoSpecial', escorts: true }, { type: 'hover', xs: [180, 420], drop: 'repair' }, { type: 'uturn', left: false, n: 5 },
+    ], 11, () => G.fw && G.fw.list.some(e => !e.dead), 14);
+  };
+  G.later(1.0, go);
 }
 
 function overtureBar(G) {
@@ -1069,6 +1250,7 @@ function overtureDrawAir(ctx, G) {
   act4DrawAir(ctx, G);
   fwDrawLanes(ctx, G);
   ovDrawFlight(ctx, G, false);
+  ovDrawDuelShots(ctx, G);
   if (G.ovChute) drawPilotChute(ctx, G.ovChute);
 }
 function overtureDrawHud(ctx, G) {
