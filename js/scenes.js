@@ -1842,7 +1842,7 @@ const SCENES = {
         type: 'map', view: 'ring', front: 'cap4', caption: 'THE LICHTGURTEL',
         fx: [
           { at: 0.2, mark: 'hohenwacht', color: '#e3c24e' },
-          { line: 0, at: 0.6, route: [[175, -32], [175.4, -35.5], [175.8, -38.8], [176.1, -41.6]], dur: 2.2, stops: [[1, 'OUTER BELT', 'right'], [2, 'MIDDLE BELT', 'right'], [3, 'NACHTWACHE', 'left']] },
+          { line: 0, at: 0.6, route: [[175, -34.2], [175.4, -37], [175.8, -39.6], [176.1, -41.8]], dur: 2.2, stops: [[1, 'OUTER BELT', 'right'], [2, 'MIDDLE BELT', 'right'], [3, 'NACHTWACHE', 'left']] },
         ],
         lines: [
           ['varga', "Hammer goes for Hohenwacht at dawn, and they can't get through this: the Lichtgurtel. Searchlights, flak towers and night fighters, all the way round the city."],
