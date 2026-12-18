@@ -392,7 +392,7 @@ function mk1Attack(e, dt) {
   e.atkT -= dt;
   if (e.atkT > 0 || e.burst > 0) return;
   e.atkT = (A.rate || (A.hp / A.max < 0.7 ? MK1.RATE2 : MK1.RATE)) / G.diff;
-  const kind = MK1_PATTERN[e.atk++ % MK1_PATTERN.length], p = G.player;
+  const pat = A.pattern || MK1_PATTERN, kind = pat[e.atk++ % pat.length], p = G.player;
   if (kind === 'lance') {
     // a lance: the line starts off to one side of you and creeps across
     e.beam = { kind, st: 'aim', t: 0, a: aimFrom(e.x, e.y) + (chance(0.5) ? -1 : 1) * rand(0.45, 0.6) };

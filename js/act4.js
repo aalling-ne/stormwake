@@ -210,7 +210,7 @@ function drawSweepWarn(ctx, ex, ey, from, to, k = 1, opts = {}) {
   for (let d = 40; d < 900; d += 16) ctx.fillRect(ex + dirX(to) * d - 1.5, ey + dirY(to) * d - 1.5, 3, 3);
   // chevrons running round the arc the way it will go
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const R of [140, 260, 380, 500]) {
+  if (!opts.noChev) for (const R of [140, 260, 380, 500]) {
     for (let j = 0; j < 3; j++) {
       const u = (Game.t * 0.8 + j / 3 + R * 0.0007) % 1, a = from + span * u;
       const px = ex + dirX(a) * R, py = ey + dirY(a) * R;

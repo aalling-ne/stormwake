@@ -12,10 +12,14 @@
 //   - Dunmore's 3rd Airborne dropping on the government quarter (the scroll
 //     slows; strongpoints and strikes go for the squads on the ground)
 // Boss: the Crown on the Wacht, an Aurora lance array on the roof of the
-// command fortress. Hammer's bombers come up from behind you one at a time;
-// a lance locks on each one, and hitting that lance hard enough breaks the
-// lock and lets the bomber through to carpet the Wacht. Between runs the
-// lances fire together in a sweeping lattice.
+// command fortress. Nothing Kestrel carries can hurt it: only Hammer can.
+// The bombers come up from behind you one at a time, each laid on one lance;
+// a lance locks on each bomber (hit it hard enough to throw its aim) and
+// fighters go for them, and every bomber that gets through takes out the
+// lance it was laid on. Between runs the lances fire together in a sweeping
+// lattice, and the fewer are left, the faster, wider and more often they
+// sweep. Five runs through and the Crown falls; run out of Hammer first and
+// the sortie is lost.
 // After it: a storm comes in off the sea, and Hohenwacht refuses terms.
 // ---------------------------------------------------------------------------
 
@@ -295,37 +299,61 @@ function hoDrawDrop(ctx, G) {
 // southern terrace; four flak guns on the bastions.
 // ---------------------------------------------------------------------------
 const CRN = {
-  HULL: 5200, PRONG: 520, BAST: 380,
   X: 300, D: HO.BOSS + 630, R: 92, CORE_R: 64,   // (the keep: the lances in front of it take the shots that reach them first)
-  HAMMERS: 8, HAMMER_FIRST: 5, HAMMER_EVERY: 12, HSPEED: 80,
-  CHARGE: 3.2, CHARGE2: 2.6, BREAK: 90, STUN: 2.5, BOMB_DMG: 32, BOMB_R: 44,
-  LAT: [13, 10], LAT_FIRST: 7, LAT_AIM: 1.5, LAT_FIRE: 3.5, LAT_SWEEP: 0.45, LAT_HW: 7, LAT_DMG: 9,
+  HAMMERS: 9, HAMMER_FIRST: 5, HAMMER_EVERY: 11, HSPEED: 80, HAMMER_HP: 100,
+  BREAK: 90, STUN: 2.5, BOMB_R: 44,
+  LAT_FIRST: 7, LAT_HW: 7, LAT_DMG: 9,
   FAN: [2.4, 2.0], RING: [6.5, 5.5], SPIRAL: 7.5, FLAK: [3.4, 4.2], LOOP: 12,
 };
+// By lances left (the index): the fewer there are, the harder each one
+// works. every: seconds between lattices; aim: warning; pass: seconds a sweep
+// takes; sweep: how far each side of its line it swings; passes: sweeps a
+// lattice (each the other way); charge: seconds to burn a bomber.
+const CRN_ESC = [null,
+  { every: 4.5, aim: 0.9, pass: 1.5, sweep: 1.25, passes: 3, charge: 2.3 },   // the last one: going mad
+  { every: 6.5, aim: 1.0, pass: 2.0, sweep: 0.95, passes: 2, charge: 2.5 },
+  { every: 8.0, aim: 1.2, pass: 2.5, sweep: 0.75, passes: 2, charge: 2.7 },
+  { every: 10, aim: 1.35, pass: 3.0, sweep: 0.6, passes: 1, charge: 2.9 },
+  { every: 12, aim: 1.5, pass: 3.5, sweep: 0.45, passes: 1, charge: 3.2 },
+];
+const CRN_DOWN_LINES = [null,
+  ['tinker', "One lance left, and it's gone mad! Keep it off the last bombers, Lead!"],
+  ['sand', "Two lances left, and the core's pouring everything it has into them! Faster, wider, all of it!"],
+  ['tinker', "Two down! Lead, the rest are swinging wider every time!"],
+  ['sand', "One lance down! The others are taking up its share. They'll sweep faster now."],
+];
 const CRN_PRONGS = [-60, -30, 0, 30, 60].map(a => a * Math.PI / 180);
 const CRN_BAST = [[-150, -48], [150, -48], [-92, 126], [92, 126]];
-const CRN_HAMMER_LOST = [
-  ['hammer', "Hammer Six is hit! I'm going down! Going down!"],
-  ['hammer', "Lance got Hammer Two. ...Hammer Two's gone."],
-  ['hammer', "Hammer Five's burning! Bail out, bail out!"],
-  ['hammer', "We lost Hammer Eight. Kestrel, we need those lances busy!"],
+const CRN_NAMES = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+const crnName = e => 'Hammer ' + (CRN_NAMES[e.i] || e.i + 1);
+const CRN_HAMMER_LOST = [   // burned by a lance
+  n => `${n} is hit! I'm going down! Going down!`,
+  n => `Lance got ${n}. ...${n}'s gone.`,
+  n => `${n}'s burning! Bail out, bail out!`,
+  n => `We lost ${n}. Kestrel, we need those lances busy!`,
+];
+const CRN_HAMMER_SHOT = [   // shot down by fighters
+  n => `Fighters on ${n}! I'm hit! Going down!`,
+  n => `They've shot ${n} to pieces! Bail out, bail out!`,
+  n => `${n}'s gone. Kestrel, keep those fighters off us!`,
 ];
 const CRN_HAMMER_THROUGH = [
-  ['hammer', "Lance is off me! Running in! ...Bombs gone!"],
-  ['hammer', "Hammer Three, bombs away! Right down the middle!"],
-  ['hammer', "Hammer Seven, on target. Bombs gone, climbing out."],
-  ['hammer', "Thanks, Kestrel! Hammer Four, bombs away!"],
+  n => `Lance is off me! ${n}, running in! ...Bombs gone!`,
+  n => `${n}, bombs away! Right on the lance!`,
+  n => `${n}, on target. Bombs gone, climbing out.`,
+  n => `Thanks, Kestrel! ${n}, bombs away!`,
 ];
 
 function spawnCrown(G) {
   G.boss = {
-    impl: CROWN, x: CRN.X, d: CRN.D, y: groundY(CRN.D), t: 0, state: 'dormant', hp: CRN.HULL, maxHp: CRN.HULL, flash: 0,
+    impl: CROWN, x: CRN.X, d: CRN.D, y: groundY(CRN.D), t: 0, state: 'dormant', flash: 0,
     prongs: CRN_PRONGS.map((a, i) => ({
       i, a, ox: CRN.R * Math.sin(a), oy: CRN.R * Math.cos(a), base: Math.PI - a, rot: Math.PI - a,
-      hp: CRN.PRONG, max: CRN.PRONG, alive: true, flash: 0, charge: null, stun: 0, zap: 0, zapTo: null, glow: 0,
+      alive: true, flash: 0, charge: null, stun: 0, zap: 0, zapTo: null, glow: 0,
     })),
-    bast: CRN_BAST.map(([ox, oy]) => ({ ox, oy, hp: CRN.BAST, max: CRN.BAST, alive: true, flash: 0, muzzle: 0, rot: Math.PI, fireT: rand(1.5, 3.5) })),
-    lat: { st: 'idle', t: 0, next: CRN.LAT_FIRST, dir: 1 },
+    bast: CRN_BAST.map(([ox, oy]) => ({ ox, oy, alive: true, flash: 0, muzzle: 0, rot: Math.PI, fireT: rand(1.5, 3.5) })),
+    lat: { st: 'idle', t: 0, next: CRN.LAT_FIRST, dir: 1, S: 0.45, passT: 3.5, n: 1, k: 0, aimT: 1.5 },
+    pingT: 0,
     fanT: 2, ringT: 4, spT: 3, spiral: 0, spGap: 0, spA: 0,
     hT: CRN.HAMMER_FIRST, hLeft: CRN.HAMMERS, hN: 0, lostN: 0, thruN: 0,
     ph2: false, glow: 0, noBump: true, dyingT: 0, armT: 0,
@@ -333,9 +361,10 @@ function spawnCrown(G) {
   crnPlace(G.boss);
 }
 
-const crnTotal = b => b.hp + b.prongs.reduce((s, q) => s + (q.alive ? q.hp : 0), 0) + b.bast.reduce((s, q) => s + (q.alive ? q.hp : 0), 0);
-const crnMax = () => CRN.HULL + 5 * CRN.PRONG + 4 * CRN.BAST;
-const crnFrac = b => clamp(crnTotal(b) / crnMax(), 0, 1);
+const crnLeft = b => b.prongs.filter(q => q.alive).length;
+const crnEsc = b => CRN_ESC[Math.max(1, crnLeft(b))];
+// bombers Hammer still has to send, and those on their way in
+const crnHammerLeft = b => b.hLeft + Game.crnHammer.filter(e => e.state === 'in' && !e.done).length;
 const crnEye = (b, q, a = q.rot) => [b.x + q.ox + dirX(a) * 13, b.y + q.oy + dirY(a) * 13];
 function crnPlace(b) { b.y = groundY(b.d); }
 
@@ -343,7 +372,7 @@ const CROWN = {
   ground: true,
   update(b, dt) {
     const G = Game, p = G.player;
-    b.t += dt; b.flash -= dt;
+    b.t += dt; b.flash -= dt; b.pingT -= dt;
     crnPlace(b);
     for (const q of b.prongs) { q.flash -= dt; q.zap -= dt; q.stun -= dt; q.glow = approach(q.glow, q.charge ? 1 : 0, 3, dt); }
     for (const q of b.bast) { q.flash -= dt; q.muzzle -= dt; }
@@ -371,32 +400,27 @@ const CROWN = {
     }
   },
 
+  // Nothing Kestrel carries hurts the Crown. A shot on a lance that's
+  // charging at a bomber throws its aim (enough of them break the lock);
+  // anything else glances off.
   hit(b, x, y, dmg) {
     if (b.state === 'dying') return false;
     const live = b.state === 'fight';
     for (const q of b.prongs) {
-      if (q.alive && (x - b.x - q.ox) ** 2 + (y - b.y - q.oy) ** 2 < 18 * 18) { if (live) crnProngHit(b, q, dmg); else Sfx.ping(); return true; }
+      if (q.alive && (x - b.x - q.ox) ** 2 + (y - b.y - q.oy) ** 2 < 18 * 18) { if (live && q.charge) crnJolt(b, q, dmg); else crnPing(b, x, y); return true; }
     }
-    for (const q of b.bast) {
-      if (q.alive && (x - b.x - q.ox) ** 2 + (y - b.y - q.oy) ** 2 < 21 * 21) { if (live) crnBastHit(b, q, dmg); else Sfx.ping(); return true; }
-    }
-    if ((x - b.x) ** 2 + (y - b.y) ** 2 < CRN.CORE_R ** 2) { if (live) this.damage(b, dmg); else Sfx.ping(); return true; }
+    // (the flak guns are sunk into the roof: rounds pass over them, so they
+    // never shield the outer lances behind them)
+    if ((x - b.x) ** 2 + (y - b.y) ** 2 < CRN.CORE_R ** 2) { crnPing(b, x, y); return true; }
     return false;
   },
 
   blast(b, x, y, r, dmg) {
     if (b.state !== 'fight') return;
-    for (const q of b.prongs) if (q.alive && Math.hypot(x - b.x - q.ox, y - b.y - q.oy) < r + 14) crnProngHit(b, q, dmg);
-    for (const q of b.bast) if (q.alive && Math.hypot(x - b.x - q.ox, y - b.y - q.oy) < r + 16) crnBastHit(b, q, dmg);
-    if (Math.hypot(x - b.x, y - b.y) < CRN.CORE_R + r) this.damage(b, dmg);
+    for (const q of b.prongs) if (q.alive && q.charge && Math.hypot(x - b.x - q.ox, y - b.y - q.oy) < r + 14) crnJolt(b, q, dmg);
   },
 
-  damage(b, dmg) {
-    if (b.state !== 'fight') return;
-    b.hp -= dmg; b.flash = 0.04;
-    crnCheckPhase(b);
-    if (b.hp <= 0) crnDown(b);
-  },
+  damage() {},
 
   // the fort, its prongs and guns: on the ground, under the aircraft
   shadow(ctx, b) { crnDrawFort(ctx, b); },
@@ -406,12 +430,16 @@ const CROWN = {
     const G = Game, L = b.lat;
     // the lattice: aim lines, then the beams
     if (b.state === 'fight' && (L.st === 'aim' || L.st === 'fire')) {
-      const sw = crnSweep(b);
-      for (const q of b.prongs) {
-        if (!q.alive || q.charge) continue;
+      const sw = crnSweep(b), end = L.dir * L.S;
+      const live = b.prongs.filter(q => q.alive && !q.charge), mid = live[Math.floor(live.length / 2)];
+      for (const q of live) {
         const a = q.base + sw, [ex, ey] = crnEye(b, q, a);
-        if (L.st === 'aim') drawAimLine(ctx, ex, ey, a, 900, L.t > CRN.LAT_AIM - 0.45, 0.9);
-        else drawBeam(ctx, ex, ey, a, 1000, CRN.LAT_HW, 1, true);
+        // (they all sweep the same way: one set of chevrons says so)
+        if (L.st === 'aim') drawSweepWarn(ctx, ex, ey, a, q.base + end, clamp(L.t / 0.3 + 0.3, 0.3, 1), { noChev: q !== mid });
+        else {
+          drawSweepWarn(ctx, ex, ey, a, q.base + end, 1, { firing: true, noChev: q !== mid });
+          drawBeam(ctx, ex, ey, a, 1000, CRN.LAT_HW, 1, true);
+        }
       }
     }
     // a prong charging at a bomber: the line to it, and how close it is to breaking
@@ -448,23 +476,17 @@ const CROWN = {
     if (b.flash > 0) { ctx.globalAlpha = 0.5; ctx.fillStyle = PC.white; ctx.beginPath(); ctx.arc(b.x, b.y, 44, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   },
 
-  // (the test pilot: break the lock on Hammer first, then the lances, then the guns)
+  // (the test pilot: a lance burning a bomber, else whatever it would shoot anyway)
   botAim(b) {
-    const p = Game.player, ok = (x, y) => y < p.y - 60;
-    const ch = b.prongs.find(q => q.alive && q.charge);
-    if (ch && ok(b.x + ch.ox, b.y + ch.oy)) return [b.x + ch.ox, b.y + ch.oy];
-    let best = null, bs = 1e9;
-    for (const q of b.prongs) if (q.alive) { const x = b.x + q.ox, y = b.y + q.oy, s = Math.abs(x - p.x); if (ok(x, y) && s < bs) { bs = s; best = [x, y]; } }
-    if (best) return best;
-    for (const q of b.bast) if (q.alive) { const x = b.x + q.ox, y = b.y + q.oy, s = Math.abs(x - p.x); if (ok(x, y) && s < bs) { bs = s; best = [x, y]; } }
-    return best || [b.x, b.y];
+    const p = Game.player;
+    const ch = b.prongs.find(q => q.alive && q.charge && b.y + q.oy < p.y - 60);
+    return ch ? [b.x + ch.ox, b.y + ch.oy] : null;
   },
 
+  // (seekers only go for a lance that's charging: nothing else there is worth a missile)
   aims(b, L) {
     if (b.state !== 'fight') return;
-    for (const q of b.prongs) if (q.alive) L.push({ ref: q, x: b.x + q.ox, y: b.y + q.oy, seek: true });
-    for (const q of b.bast) if (q.alive) L.push({ ref: q, x: b.x + q.ox, y: b.y + q.oy, seek: true });
-    L.push({ ref: b, x: b.x, y: b.y, seek: true });
+    for (const q of b.prongs) if (q.alive && q.charge) L.push({ ref: q, x: b.x + q.ox, y: b.y + q.oy, seek: true });
   },
 };
 
@@ -512,13 +534,16 @@ function crnFight(b, dt) {
   crnHammerTick(b, dt);
 }
 
-// the lattice: every lance at once, fanned out from the keep, sweeping together
+// the lattice: every lance at once, fanned out from the keep, sweeping
+// together. Each pass goes one way (the warning shows which); a lattice of
+// several passes doubles back, with a short warning between. Its settings
+// are taken when it starts, so a lance going down mid-sweep doesn't jolt it.
 function crnSweep(b) {
-  const L = b.lat, S = CRN.LAT_SWEEP;
-  if (L.st === 'aim') return -L.dir * S;
+  const L = b.lat;
+  if (L.st === 'aim') return -L.dir * L.S;
   if (L.st !== 'fire') return 0;
-  const u = clamp(L.t / CRN.LAT_FIRE, 0, 1);
-  return b.ph2 ? -L.dir * S * Math.cos(u * TAU) : L.dir * S * (2 * u - 1);
+  const u = clamp(L.t / L.passT, 0, 1);
+  return L.dir * L.S * (2 * u - 1);
 }
 function crnLattice(b, dt) {
   const G = Game, L = b.lat;
@@ -526,19 +551,24 @@ function crnLattice(b, dt) {
   const live = b.prongs.filter(q => q.alive && !q.charge);
   if (L.st === 'idle') {
     if (L.t > L.next && live.length) {
-      L.st = 'aim'; L.t = 0; L.dir = -L.dir;
+      const E = crnEsc(b);
+      Object.assign(L, { st: 'aim', t: 0, dir: -L.dir, S: E.sweep, passT: E.pass, n: E.passes, k: 0, aimT: E.aim });
       Sfx.lock(1);
-      if (!G.flags.crnLat) { G.flags.crnLat = true; G.say('sand', "All its lances are lining up at once! It'll sweep them across together. Stay in a gap and move with it!", 'chatter'); }
+      if (!G.flags.crnLat) { G.flags.crnLat = true; G.say('sand', "All its lances are lining up at once! They'll sweep across together. Get behind the line they start on!", 'chatter'); }
     }
   } else if (L.st === 'aim') {
-    if (L.t > CRN.LAT_AIM) { L.st = 'fire'; L.t = 0; for (const q of b.prongs) q.once = null; Sfx.beamOn(); G.shake(4); }
+    if (L.t > (L.k ? L.aimT * 0.6 : L.aimT)) { L.st = 'fire'; L.t = 0; for (const q of b.prongs) q.once = null; Sfx.beamOn(); G.shake(4); }
   } else if (L.st === 'fire') {
     const sw = crnSweep(b);
     for (const q of live) {
       const a = q.base + sw, [ex, ey] = crnEye(b, q, a);
       burnLine(q, ex, ey, a, CRN.LAT_HW, dt, { dmg: CRN.LAT_DMG, tick: 0.14, len: 1000 });
     }
-    if (L.t > CRN.LAT_FIRE) { L.st = 'idle'; L.t = 0; L.next = CRN.LAT[b.ph2 ? 1 : 0] / G.diff; }
+    if (L.t > L.passT) {
+      // and back the other way, or done for now
+      if (++L.k < L.n && live.length) { L.st = 'aim'; L.t = 0; L.dir = -L.dir; Sfx.lock(0.6); }
+      else { L.st = 'idle'; L.t = 0; L.next = crnEsc(b).every / G.diff; }
+    }
   }
 }
 
@@ -547,15 +577,29 @@ function crnLattice(b, dt) {
 // charges at it; hit that lance hard enough (or kill it) and the bomber gets
 // through and carpets the Wacht.
 // ---------------------------------------------------------------------------
+// Hammer: one bomber at a time, each laid on a lance no other bomber on its
+// way in is after. From the second on, fighters dive on them (a pair, each
+// half a kill, like any strike).
 function crnHammerTick(b, dt) {
   const G = Game;
   b.hT -= dt;
   if (b.hT <= 0 && b.hLeft > 0) {
-    b.hT = CRN.HAMMER_EVERY; b.hLeft--;
-    const x = clamp(b.x + rand(-95, 95), 120, W - 120);
-    G.crnHammer.push({ x, y: H + 70, t: rand(0, 6), i: b.hN++, rot: 0, state: 'in', flash: 0, marked: false, next: 0, bombs: 0 });
-    Sfx.flyby();
-    if (b.hN === 1) G.say('hammer', "Hammer One, running in from the south. Keep those lances off me, Kestrel!", 'chatter');
+    const taken = G.crnHammer.filter(e => e.state === 'in' && !e.done).map(e => e.tgt);
+    const free = b.prongs.filter(q => q.alive && !taken.includes(q));
+    if (!free.length) b.hT = 1;
+    else {
+      const tgt = pick(free);
+      b.hT = CRN.HAMMER_EVERY; b.hLeft--;
+      const e = {
+        x: clamp(b.x + tgt.ox + rand(-5, 5), 120, W - 120), y: H + 70, t: rand(0, 6), i: b.hN++, rot: 0,
+        state: 'in', flash: 0, marked: false, next: 0, bombs: 0, tgt,
+        escort: true, hp: CRN.HAMMER_HP, max: CRN.HAMMER_HP, onHurt: crnHammerHurt,
+      };
+      G.crnHammer.push(e);
+      Sfx.flyby();
+      if (b.hN === 1) G.say('hammer', "Hammer One, running in from the south. Keep those lances off me, Kestrel!", 'chatter');
+      else G.later(0.8, () => { if (e.state === 'in' && b.state === 'fight') crnHammerStrike(b, e); });
+    }
   }
   // a fresh bomber in reach: the nearest free lance charges at it
   for (const e of G.crnHammer) {
@@ -564,7 +608,7 @@ function crnHammerTick(b, dt) {
     let q = null, bd = 1e9;
     for (const c of b.prongs) if (c.alive && !c.charge && c.stun <= 0) { const dd = Math.abs(b.x + c.ox - e.x); if (dd < bd) { bd = dd; q = c; } }
     if (!q) { e.clear = true; continue; }
-    q.charge = { e, t: 0, dur: b.ph2 ? CRN.CHARGE2 : CRN.CHARGE, dmg: 0 };
+    q.charge = { e, t: 0, dur: crnEsc(b).charge, dmg: 0 };
     Sfx.lock(1);
     if (!G.flags.crnLock) { G.flags.crnLock = true; G.say('tinker', "A lance is locking on Hammer! Hit that lance, Lead! Hit it hard!", 'chatter'); }
   }
@@ -572,6 +616,7 @@ function crnHammerTick(b, dt) {
   for (const q of b.prongs) {
     const c = q.charge;
     if (!c) continue;
+    if (c.e.state !== 'in') { q.charge = null; continue; }   // (the fighters got there first)
     if (!q.alive || c.dmg >= CRN.BREAK) {
       q.charge = null; q.stun = CRN.STUN; c.e.clear = true;
       if (q.alive) { hitSpark(b.x + q.ox, b.y + q.oy, PC.white); Sfx.zap(); }
@@ -582,17 +627,49 @@ function crnHammerTick(b, dt) {
     q.rot = turnToward(q.rot, a, 4 * dt);
     if (c.t >= c.dur) {
       q.charge = null; q.zap = 0.5; q.zapTo = [c.e.x, c.e.y];
-      crnHammerLost(b, c.e);
+      crnHammerLost(b, c.e, CRN_HAMMER_LOST);
       Sfx.beamOn(); G.shake(5);
     }
   }
 }
-function crnHammerLost(b, e) {
+function crnHammerStrike(b, e) {
   const G = Game;
-  e.state = 'down'; e.downT = 1.6; e.spin = rand(-1.4, 1.4);
+  strikeRun(e, 2, { kind: crnLeft(b) <= 3 ? 'sabre' : 'dart', dmg: STRIKE_HALF });
+  if (!G.flags.crnStrike) { G.flags.crnStrike = true; G.say('juno', "Fighters diving on Hammer! Lead, get them off the bombers!", 'chatter'); }
+}
+// (a strike's hits land here, not in hurtFriend's own handling)
+function crnHammerHurt(e, dmg) {
+  const b = Game.boss;
+  e.hp -= dmg; e.flash = 0.12;
+  if (e.hp <= 0.5) crnHammerLost(b && b.impl === CROWN ? b : null, e, CRN_HAMMER_SHOT);
+}
+function crnHammerLost(b, e, lines) {
+  const G = Game;
+  if (e.state !== 'in') return;
+  e.state = 'down'; e.dead = true; e.hp = 0; e.downT = 1.6; e.spin = rand(-1.4, 1.4);
   explosion(e.x, e.y, 46); explosion(e.x - 24, e.y + 6, 28); explosion(e.x + 22, e.y - 4, 26);
-  const [who, text] = CRN_HAMMER_LOST[b.lostN++ % CRN_HAMMER_LOST.length];
-  G.say(who, text, 'chatter');
+  if (!b || b.state !== 'fight') return;
+  G.say('hammer', lines[b.lostN++ % lines.length](crnName(e)), 'chatter');
+  // each bomber can take one lance: count what's left against what's standing
+  const need = crnLeft(b), have = crnHammerLeft(b);
+  if (have < need) crnFail(b);
+  else if (have === need && !G.flags.crnSpare) {
+    G.flags.crnSpare = true;
+    G.later(1.2, () => { if (b.state === 'fight') G.say('hammer', have === 1 ? "Hammer Lead. That's the last of us, Kestrel. I'm coming in myself." : "Hammer Lead. No spares left, Kestrel. Every bomber I've got has to get through.", 'chatter'); });
+  }
+}
+// not enough of Hammer left to finish the Crown
+function crnFail(b) {
+  const G = Game;
+  if (G.state !== 'play') return;
+  G.outcome = 'lost'; G.state = 'dead'; G.endT = 6;
+  G.failReason = 'Not enough of Hammer got through';
+  G.radio.queue.length = 0; G.radio.cur = null;
+  G.player.invuln = 99;
+  G.say('hammer', "That's it, Kestrel. There isn't enough of Hammer left to finish the Crown.", 'brief');
+  G.say('varga', "Kestrel, Varga. Break off. We can't take the Wacht with that thing standing. Come home.", 'brief');
+  G.later(0.9, () => G.showBanner('MISSION FAILED', "Too few of Hammer's bombers got through", 3.6, PC.redHi));
+  Sfx.music(null);
 }
 function crnHammerMove(b, dt) {
   const G = Game, B = G.crnHammer;
@@ -606,18 +683,22 @@ function crnHammerMove(b, dt) {
       continue;
     }
     e.y -= CRN.HSPEED * dt;
+    if (e.hp < e.max && chance(dt * 16)) FX.add({ kind: 'smoke', x: e.x + rand(-20, 20), y: e.y + rand(-6, 10), size: 5, grow: 12, life: 0.9, alpha: 0.5, layer: 'high' });
     // through: the carpet goes down across the Wacht
     if (e.clear && b && b.impl === CROWN && b.state === 'fight') {
       if (!e.next) e.next = b.y + 150;
       while (e.y <= e.next && e.next > b.y - 150) {
-        G.crnBombs.push({ x: e.x + rand(-8, 8), y: e.y + 4, tx: e.x + rand(-16, 16), ty: e.next - 30, t: 0, dur: 0.55 });
+        if (!e.bombs) {
+          G.objectiveHit('hammer');
+          G.say('hammer', CRN_HAMMER_THROUGH[b.thruN++ % CRN_HAMMER_THROUGH.length](crnName(e)), 'chatter');
+        }
+        G.crnBombs.push({ x: e.x + rand(-8, 8), y: e.y + 4, tx: e.x + rand(-16, 16), ty: e.next - 30, t: 0, dur: 0.55, tgt: e.tgt });
         e.next -= 26; e.bombs++;
       }
       if (e.bombs && e.next <= b.y - 150 && !e.done) {
         e.done = true;
-        G.objectiveHit('hammer');
-        const [who, text] = CRN_HAMMER_THROUGH[b.thruN++ % CRN_HAMMER_THROUGH.length];
-        G.say(who, text, 'chatter');
+        // (the carpet always finds its lance)
+        if (e.tgt.alive) crnProngDie(b, e.tgt, false);
       }
     }
     if (e.y < -140) { B[i] = B[B.length - 1]; B.pop(); }
@@ -633,66 +714,66 @@ function crnHammerMove(b, dt) {
     Terrain.decal(k.tx, worldD(k.ty), 16, decalCrater(11));
     if (chance(0.4)) Sfx.explode(30);
     G.shake(3);
-    if (b && b.impl === CROWN && b.state === 'fight') crnBombHit(b, k.tx, k.ty);
-  }
-  // all of Hammer spent
-  if (b && b.impl === CROWN && b.state === 'fight' && b.hLeft === 0 && !B.length && !G.flags.crnDry) {
-    G.flags.crnDry = true;
-    G.say('hammer', "That's all of Hammer, Kestrel. Anyone left is dry and going home. It's yours.", 'chatter');
+    if (b && b.impl === CROWN && b.state === 'fight') crnBombHit(b, k);
   }
 }
-function crnBombHit(b, x, y) {
-  const r = CRN.BOMB_R;
-  for (const q of b.prongs) if (q.alive && Math.hypot(x - b.x - q.ox, y - b.y - q.oy) < r + 14) crnProngHit(b, q, CRN.BOMB_DMG, true);
-  for (const q of b.bast) if (q.alive && Math.hypot(x - b.x - q.ox, y - b.y - q.oy) < r + 16) crnBastHit(b, q, CRN.BOMB_DMG);
-  if (Math.hypot(x - b.x, y - b.y) < CRN.CORE_R + 24) CROWN.damage(b, CRN.BOMB_DMG);
+// a bomb on its own lance takes it out; flak guns it lands on go too
+function crnBombHit(b, k) {
+  const q = k.tgt, r = CRN.BOMB_R;
+  if (q && q.alive && Math.hypot(k.tx - b.x - q.ox, k.ty - b.y - q.oy) < r + 14) crnProngDie(b, q, false);
+  if (b.state !== 'fight') return;
+  for (const s of b.bast) if (s.alive && Math.hypot(k.tx - b.x - s.ox, k.ty - b.y - s.oy) < r + 16) crnBastDie(b, s, false);
 }
 
-function crnCheckPhase(b) {
+// your rounds on a lance that's burning a bomber throw its aim
+function crnJolt(b, q, dmg) {
+  q.charge.dmg += dmg * 1.5; q.flash = 0.05;
+}
+// and anything else glances off
+function crnPing(b, x, y) {
   const G = Game;
-  if (!b.ph2 && crnFrac(b) < 0.5) {
-    b.ph2 = true; b.spT = 2; b.lat.next = Math.min(b.lat.next, b.lat.t + 3);
-    G.say('sand', "The core's running hot! It's firing faster now, and the lances charge quicker. Hammer has less time!", 'chatter');
-    G.shake(10);
+  if (b.pingT > 0) return;
+  b.pingT = 0.09;
+  hitSpark(x, y, PC.white); Sfx.ping();
+  if (b.state === 'fight' && !G.flags.crnPing) {
+    G.flags.crnPing = true;
+    G.say('tinker', "Our guns won't scratch it, Lead! Leave the Crown to Hammer. Keep the lances and the fighters off them!", 'chatter');
   }
 }
 
-function crnProngHit(b, q, dmg, bomb) {
-  if (q.charge && !bomb) { dmg *= 1.5; q.charge.dmg += dmg; }
-  q.hp -= dmg; q.flash = 0.05;
-  if (q.hp <= 0) crnProngDie(b, q, false);
-  crnCheckPhase(b);
-}
 function crnProngDie(b, q, quiet) {
   const G = Game;
-  q.alive = false; q.hp = 0;
+  q.alive = false;
   if (q.charge) { q.charge.e.clear = true; q.charge = null; }
   const x = b.x + q.ox, y = b.y + q.oy;
-  explosion(x, y, 32, { ground: true });
-  for (let k = 0; k < 10; k++) { const a = rand(0, TAU), sp = rand(60, 200); FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 4, life: rand(0.2, 0.45), size: 1.5, color: PC.orange, layer: 'high' }); }
+  explosion(x, y, quiet ? 32 : 50, { ground: true });
+  for (let k = 0; k < (quiet ? 10 : 22); k++) { const a = rand(0, TAU), sp = rand(60, quiet ? 200 : 300); FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 4, life: rand(0.2, 0.5), size: 1.5, color: PC.orange, layer: 'high' }); }
   if (quiet) return;
+  explosion(x + rand(-16, 16), y + rand(-12, 12), 30, { ground: true });
+  Terrain.decal(x, worldD(y), 22, decalCrater(18));
+  G.smokers.push({ x, d: worldD(y), t: 40, rate: 0.12, size: 7, cd: 0 });
+  G.shake(12); Sfx.explode(50);
   G.reward(x, y, 2500, 360);
-  const left = b.prongs.filter(c => c.alive).length;
-  if (left === 4) G.say('juno', "One of the lances is gone, Lead. That's a gap in its fan.", 'chatter');
-  else if (left === 0) G.say('sand', "That's every lance! The Crown can't touch Hammer now. Finish the core!", 'chatter');
-}
-function crnBastHit(b, q, dmg) {
-  q.hp -= dmg; q.flash = 0.05;
-  if (q.hp <= 0) crnBastDie(b, q, false);
-  crnCheckPhase(b);
+  const left = crnLeft(b);
+  if (!left) { crnDown(b); return; }
+  // the rest take up its share: they sweep faster, wider and sooner
+  if (left <= 2 && !b.ph2) { b.ph2 = true; b.spT = 2; }
+  if (b.lat.st === 'idle') b.lat.next = Math.min(b.lat.next, b.lat.t + 2.5);
+  const [who, text] = CRN_DOWN_LINES[left];
+  G.later(1.6, () => { if (b.state === 'fight') G.say(who, text, 'chatter'); });
 }
 function crnBastDie(b, q, quiet) {
   const G = Game;
-  q.alive = false; q.hp = 0;
+  q.alive = false;
   explosion(b.x + q.ox, b.y + q.oy, 34, { ground: true });
   if (quiet) return;
   G.reward(b.x + q.ox, b.y + q.oy, 1500, 220);
-  if (!b.bast.some(c => c.alive)) G.say('tinker', "Its flak guns are all down. Just the Crown itself now.", 'chatter');
+  if (!b.bast.some(c => c.alive) && !G.flags.crnBast) { G.flags.crnBast = true; G.say('tinker', "Hammer's flattened its flak guns while they were at it!", 'chatter'); }
 }
 
 function crnDown(b) {
   const G = Game;
-  b.hp = 0; b.state = 'dying'; b.dyingT = 3.4;
+  b.state = 'dying'; b.dyingT = 3.4;
   for (const q of b.prongs) q.charge = null;
   G.eBullets.length = 0;
   G.reward(b.x, b.y, 14000, 2000);
@@ -835,8 +916,8 @@ function hohenwachtScript() {
 
   // --- lull 3: the Crown
   brief(HO.LULL3, 'sand', "Kestrel, Sand. The Crown is on the roof of the Wacht. Five lances round a core, and they fire straight up.");
-  brief(HO.LULL3 + 20, 'hammer', "Hammer Lead. Eight bombers orbiting south of the city, Kestrel. We come up behind you one at a time.");
-  brief(HO.LULL3 + 40, 'varga', "When a lance locks on a bomber, hit that lance, hard. It can't burn Hammer while you're tearing it apart.");
+  brief(HO.LULL3 + 20, 'hammer', "Hammer Lead. Nine bombers orbiting south of the city, Kestrel. We come up behind you one at a time, each one laid on a lance.");
+  brief(HO.LULL3 + 40, 'varga', "Nothing you carry will crack that roof, Kestrel. Hammer's bombs will: every run that gets through takes out a lance. When one locks on a bomber, hit it hard and throw its aim.");
 
   // --- the last approach
   chat(16900, 'enemy', "Let them come. The Crown has them.");
@@ -857,7 +938,7 @@ const HOHENWACHT_OBJECTIVES = [
   { id: 'bridges', label: "Keep Marrick's bridges standing", bonus: 300, protect: true, maxLoss: 2, hud: 'BRIDGES', until: 'hoAcross' },
   { id: 'armor', label: "Get Holm's armor up the Ring boulevard", bonus: 400, protect: true, total: 7, need: 4, hud: 'ARMOR', from: 'hoAcross', until: 'hoHalt' },
   { id: 'paras', label: 'Cover the 3rd Airborne in the quarter', bonus: 400, protect: true, total: 12, need: 8, hud: 'PARAS', from: 'hoHalt', until: 'hoQEnd' },
-  { id: 'hammer', label: "Get Hammer's bombers through to the Wacht", bonus: 600, total: 8, need: 4 },
+  { id: 'hammer', label: "Get Hammer's bombers through to the Wacht", bonus: 600, total: 5, need: 5 },
   { id: 'boss', label: 'Bring down the Crown', bonus: 1800, hidden: true, total: 1 },
 ];
 
@@ -891,8 +972,8 @@ function hohenwachtUpdate(G, dt) {
   if (b && b.impl === CROWN && b.state === 'fight') {
     const L = b.lat;
     if (L.st === 'aim' || L.st === 'fire') {
-      const sw = crnSweep(b);
-      for (const q of b.prongs) if (q.alive && !q.charge) { const a = q.base + sw, [ex, ey] = crnEye(b, q, a); G.hazards.push({ lane: true, x: ex, y: ey, ang: a, hw: CRN.LAT_HW + 14 }); }
+      const sw = crnSweep(b), span = Math.abs(L.dir * L.S - sw) + 0.15;
+      for (const q of b.prongs) if (q.alive && !q.charge) { const a = q.base + sw, [ex, ey] = crnEye(b, q, a); G.hazards.push({ sweep: true, x: ex, y: ey, ang: a, dir: L.dir, span }); }
     }
   }
   if (G.hoStormOn) G.hoStorm = Math.min(1, G.hoStorm + dt / 9);
@@ -918,7 +999,7 @@ function hohenwachtStartBoss(G) {
 function hohenwachtBar(G) {
   const b = G.boss;
   if (!b || b.impl !== CROWN || b.state === 'dying' || b.state === 'dormant') return null;
-  return ['THE CROWN', crnFrac(b), `LANCES ${b.prongs.filter(q => q.alive).length}/5`];
+  return ['THE CROWN', crnLeft(b) / 5, `LANCES ${crnLeft(b)}/5 · HAMMER ${crnHammerLeft(b)}`];
 }
 
 function hohenwachtDrawGround(ctx, G) {
@@ -1018,7 +1099,7 @@ function crnDrawFort(ctx, b) {
   for (const q of b.bast) drawSpr(ctx, q.alive ? SPR.llHGun : SPR.llHGunWreck, b.x + q.ox, b.y + q.oy, q.rot);
   for (const q of b.prongs) {
     const x = b.x + q.ox, y = b.y + q.oy;
-    if (!q.alive) { drawSpr(ctx, SPR.crnProngWreck, x, y, q.base); continue; }
+    if (!q.alive) { drawPartWreck(ctx, x, y, 15, q.base, q.i + 2); continue; }
     drawSpr(ctx, SPR.crnProng, x, y, q.rot);
     if (q.glow > 0.05 || (b.lat.st === 'aim' && !q.charge)) {
       const gk = Math.max(q.glow, b.lat.st === 'aim' ? 0.6 : 0);

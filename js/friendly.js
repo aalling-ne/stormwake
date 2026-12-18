@@ -129,6 +129,7 @@ function drawFriend(ctx, f) {
 function hurtFriend(f, dmg) {
   if (!friendAlive(f)) return;
   if (f.wingman) { damageWing(f, dmg); return; }
+  if (f.onHurt) { f.onHurt(f, dmg); return; }   // (a target that handles its own hits: Hammer at the Crown)
   f.hp -= dmg; f.flash = 0.12;
   if (f.hp > 0.5) return;   // (a bomb run lands in thirds)
   f.hp = 0; f.dead = true; f.lost = true;

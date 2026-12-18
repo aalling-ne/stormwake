@@ -946,6 +946,13 @@ fighters making a run, boats, or marked missiles that you shoot down.
      (5.6–6.6 s) and Falcon collisions 10 instead of 16. **Hand test:** the hardest fight so
      far, on purpose. Knobs: `ZEN.HULL`/`ENG`/`TUR`/`FLAK`/`POD`, the flak and pod timers in
      `zenAttacks`, `CB.RUN`, `CB.GYR_HP`/`GYR_RATE`, `CB.SAKER_HP`/`FAL_HP`, `CB.LOOP`.
+     - After a hand test (Dec 2026): Gyrfalcon's Mk1 sweeps half as often here (`A.pattern`,
+       one sweep in an 11-attack cycle instead of two in 12; other fights keep
+       `MK1_PATTERN`), and the boss song drops the sortie's saw lead and its bell double
+       (`drop: ['lead', 'leadBell']`), which played against his horn theme and sounded like
+       two tracks at once. Other boss songs also lay a melody over their sortie's (Overture,
+       Seawall, Ringrail, Scorched, Last Light, Hohenwacht, Stormwake and others); none were
+       reported, so they're unchanged.
    - **Last Light (mission 34, built Dec 2026), `js/lastlight.js`.** Night (alpha 0.68) over
      the Hohenwacht outskirts; Kestrel as three (Pip's flight entry removed). Three belts of
      searchlights (41, 60% needed) and flak towers (5, 60% needed), with Owls, plus two new
@@ -985,17 +992,35 @@ fighters making a run, boats, or marked missiles that you shoot down.
      drop from three transports into two squares while the scroll slows to 40, with
      strongpoints, rocket artillery barrages, bombers and lancers going for them. Strike
      bombers here have 100 HP. Pike's Dustoff, Sand and Hammer Lead all speak. Boss: **the
-     Crown** (`CRN`), a pentagonal star fort with an Aurora lance array on the Wacht: core
-     5,200 (the keep only: the lances in front of it take the shots that reach them), five
-     lances 520, four bastion flak guns 380. Hammer sends 8 bombers up the screen behind you,
-     one every 12 s; the nearest lance charges at each for 3.2 s (2.6 below half). Hit that
-     lance for 90 (x1.5 while it charges) or kill it and the bomber gets through and carpets
-     the Wacht (10 bombs of 32); otherwise the bomber is lost. Objective: 4 of 8 through.
-     Between runs the free lances fire a **lattice**, all at once, fanned out and sweeping
-     together (there and back below half), after 1.5 s of aim lines. Core: aimed fans, rings,
-     a three-armed spiral below half. After it: the storm comes in (`stormOverlay`, for
-     Stormwake to reuse), Control recalls Hammer, the enemy tells Gyrfalcon to bring up the
-     Mk2, and Hohenwacht refuses terms.
+     Crown** (`CRN`), a pentagonal star fort with an Aurora lance array on the Wacht: a core,
+     five lances and four bastion flak guns. **Reworked Dec 2026: nothing the player carries
+     hurts it**, lasers included; only Hammer can. Hammer sends 9 bombers (`CRN.HAMMERS`), one
+     every 11 s, each laid on a lance no other inbound bomber is after; a run that gets
+     through carpets its lance and takes it out (and any flak gun under the carpet). Five
+     runs through and the Crown falls; when fewer bombers are left than lances, the sortie
+     fails ("Not enough of Hammer got through"). Hammer warns once when no spares are left.
+     - **What you shoot:** the nearest free lance locks on each bomber; your rounds on a
+       charging lance fill its break meter (x1.5, `CRN.BREAK` 90) and a full meter throws
+       its aim (stun 2.5 s) and lets the bomber through. From the second bomber on, a pair
+       of fighters dives on it (`strikeRun`, each half a kill on its 100 HP; darts, sabres
+       at 3 lances or fewer). Plus the loop waves and the Diadem's fire. Rounds pass over
+       the flak guns, so they never shield the outer lances; anything else glances off
+       (Tinker says so on the first ping).
+     - **Escalation (`CRN_ESC`, by lances left):** the lattice comes every 12/10/8/6.5/4.5 s,
+       sweeps ±0.45/0.6/0.75/0.95/1.25 rad in 3.5/3/2.5/2/1.5 s, 1/1/2/2/3 passes (each
+       the other way, a shorter warning between), and a lock burns a bomber in
+       3.2/2.9/2.7/2.5/2.3 s. Settings are fixed when a lattice starts. The Diadem's spiral
+       and faster fans and rings come in at 2 lances. A line for each lance lost.
+     - The lattice warning uses `drawSweepWarn` per lance, chevrons on the middle one only
+       (`noChev`). Destroyed lances use the shared part wreck and smoke.
+     - Test pilots (boss only, Normal, upgraded Act V kits): strong pulse won with 7 armor
+       left (one bomber lost to a lance, one to fighters); strong rail won at 97; medium
+       tracker won at 7 and medium pulse at 89, losing no bombers; strong airburst was shot
+       down at the end with 3 lances gone. Fights run 85–106 s (the bomber cadence sets the
+       pace). Knobs: `CRN.HAMMERS`/`HAMMER_EVERY`/`BREAK`/`STUN`, `CRN_ESC`, `CRN.FAN`/`RING`/
+       `SPIRAL`/`FLAK`, `CRN.LAT_DMG`.
+     After it: the storm comes in (`stormOverlay`, for Stormwake to reuse), Control recalls
+     Hammer, the enemy tells Gyrfalcon to bring up the Mk2, and Hohenwacht refuses terms.
    - Test pilots (Normal, upgraded kits): boss only from full armor, strong pulse wins 2 of 3
      (about 130 s, 6–7 bombers through); strong tracking railgun 1 of 2; medium pulse 2 of 2
      (35–52 armor at worst); airburst + plasma + air strike wins untouched. Full sorties
@@ -1003,10 +1028,9 @@ fighters making a run, boats, or marked missiles that you shoot down.
      tank and squad; strong tracker lost at the Crown. Most of the damage you take is at the
      Crown; the approach costs the strong pilot about 85 armor. With weak Act I kit the
      strikes do land (a pontoon, two tanks, a squad lost by 16,000), so protecting depends on
-     killing the attackers. **Hand test:** the bridge hold's 18 s, how readable the lance's
-     charge and break rings are, and the lattice. Knobs: `CRN.HULL`/`PRONG`/`BAST`,
-     `CRN.CHARGE`/`BREAK`/`HAMMER_EVERY`/`BOMB_DMG`, `CRN.LAT`/`LAT_SWEEP`/`LAT_DMG`,
-     `CRN.FAN`/`RING`/`SPIRAL`/`FLAK`, `HO.HOLD_T`/`HOLD_SCROLL`/`SLOW`.
+     killing the attackers. (Those runs were before the Crown rework.) **Hand test:** the
+     bridge hold's 18 s, and the reworked Crown: whether a bomber's lock and its fighters
+     together are fair, and how the last lance feels. Knobs: `HO.HOLD_T`/`HOLD_SCROLL`/`SLOW`.
    - **Stormwake (mission 36, built Dec 2026), `js/stormwake.js`.** The last mission, at
      night in the storm. Kestrel as three (Tinker floored at 40%, Juno flying the outside).
      In from the sea over Sturmhaven's moles and gunboats, the waterfront guns and a flak

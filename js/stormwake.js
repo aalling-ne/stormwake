@@ -718,7 +718,7 @@ function stwDrawWacht(ctx, G) {
   if (y < -260 || y > H + 260) return;
   drawSpr(ctx, SPR.crnFort, x, y);
   for (const [bx, by] of CRN_BAST) drawSpr(ctx, SPR.llHGunWreck, x + bx, y + by, Math.PI);
-  for (const a of CRN_PRONGS) drawSpr(ctx, SPR.crnProngWreck, x + CRN.R * Math.sin(a), y + CRN.R * Math.cos(a), Math.PI - a);
+  CRN_PRONGS.forEach((a, i) => drawPartWreck(ctx, x + CRN.R * Math.sin(a), y + CRN.R * Math.cos(a), 15, Math.PI - a, i + 2));
   // the core burned out: a dark hole, embers
   ctx.fillStyle = '#16110c'; ctx.beginPath(); ctx.arc(x, y, 18, 0, TAU); ctx.fill();
   if (chance(G.dt * 6)) smokePuff(x + rand(-40, 40), y + rand(-40, 40), rand(8, 14), { alpha: 0.35, layer: 'low' });

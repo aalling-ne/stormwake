@@ -1035,6 +1035,9 @@ function cloudbreakInit(G) {
   const A = G.ace;
   A.hp = A.max = CB.GYR_HP;
   A.full = true; A.onHit = cbGyrHit; A.burstN = 5; A.rate = CB.GYR_RATE;
+  // (one sweep a cycle, not two: there's enough on screen up here already)
+  let swept = 0;
+  A.pattern = MK1_PATTERN.filter(k => k !== 'sweep' || swept++ === 0);
   G.ptOrbs = [];
   act4Init(G);
   wingInit(G);
