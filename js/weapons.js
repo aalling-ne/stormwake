@@ -86,7 +86,7 @@ const WEAPONS = {
       desc: "A big-bore cannon firing programmable shells. Each one bursts the moment it passes anywhere near an aircraft or a missile, or when it hits something, and the wide burst catches everything around it, in the air and on the ground. Aim in the general direction: a near miss still counts, and a tight pack takes the hit all at once. Slower shells than the light guns. Overheats after about 14 seconds of nonstop fire.",
       quip: "Every shell's got a fuse that can count. It doesn't need to hit them. Close is plenty.",
       shopQuip: "Airburst rounds are in the bins. Spray near them, not at them. Close is enough.",
-      rate: 0.12, dmg: 14, speed: 880, heat: 2.42, cool: 13, barrels: [0], airburst: { fuse: 52, r: 58 },   // (was 28 / 34: it's the late war's easy-aim gun)
+      rate: 0.12, dmg: 11, speed: 880, heat: 2.42, cool: 13, barrels: [0], airburst: { fuse: 52, r: 58 },   // (was 28 / 34: it's the late war's easy-aim gun)
     },
   },
   main: {
