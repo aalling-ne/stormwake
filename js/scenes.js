@@ -1827,8 +1827,8 @@ const SCENES = {
       {
         type: 'talk', who: 'bram', set: 'shop',
         lines: [
-          ['bram', "He kept asking me for nose art. A bird, he said, a little one. I kept telling him: after your fifth kill, son."],
-          ['bram', "I painted it last night anyway. On Three's jet, under the canopy rail, where she'll see it."],
+          ['bram', "Four's crew chief turned up at the shop at midnight with nothing left to fix. I gave her your landing gear to strip down. Some nights you need your hands busy."],
+          ['bram', "It's searchlights tonight. I've blacked out every lamp on your jet that isn't a gauge, so you're a hole in the dark up there. Mind you fly back out of it."],
         ],
       },
       {

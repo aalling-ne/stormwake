@@ -955,7 +955,8 @@ function fwUpdate(G, dt) {
   if (!G.bossOn) return;
   // one of theirs worn down to the floor: "it's yours", and back to the slot
   for (const e of live) {
-    if (!e.duel || !S.has(e) || e.smoked) continue;
+    // (not Pip on his last chase in Cloudbreak: that one plays out on its own)
+    if (!e.duel || !S.has(e) || e.smoked || e.duel.state === 'last') continue;
     e.smoked = true;
     const f = e.duel, who = ovPilot(f);
     G.say(who, OV_DUEL_LINES[who].floor(e.name), 'chatter');
@@ -1093,9 +1094,10 @@ function falconDown(e) {
   // the one Three or Four was on: back to the slot, with a word
   let wingSaid = false;
   if (e.duel) {
-    const f = e.duel, who = ovPilot(f);
-    f.state = 'join'; e.duel = null;
-    if (left.length) { G.later(1.0, () => G.say(who, OV_DUEL_LINES[who].kill(e.name), 'chatter')); wingSaid = true; }
+    const f = e.duel, who = ovPilot(f), last = f.state === 'last';
+    if (!last) f.state = 'join';
+    e.duel = null;
+    if (left.length && !last) { G.later(1.0, () => G.say(who, OV_DUEL_LINES[who].kill(e.name), 'chatter')); wingSaid = true; }
   }
   if (e.lead) {
     // Saker punches out: a chute over the field, pinned to the ground

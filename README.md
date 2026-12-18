@@ -8,6 +8,8 @@ Play online at **https://aalling-ne.github.io/stormwake/** (GitHub Pages serves 
 
 Or double-click `index.html` to play in your browser. No install or build step is needed.
 
+Every script and stylesheet link in `index.html` carries a version stamp (`?v=yymmddHHMM`). Change it whenever the game is updated, so browsers holding cached copies fetch the new files.
+
 Or serve the folder, which some browsers prefer:
 
 ```

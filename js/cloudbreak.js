@@ -745,6 +745,8 @@ function cbPipReady(G) {
   if (!pip || pip.state === 'gone' || !e || e.dead || e.state !== 'fight' || e.beam || !F) return false;
   const ft = G.t - G.cbFightT;
   if (ft < CB.PIP_MIN || (ft < CB.PIP_T && zenFrac(b) > CB.PIP_K)) return false;
+  // (and a clear channel: every line of what follows has to be heard, in order)
+  if (G.briefActive()) return false;
   // (let the set piece in the air finish, and start no more)
   F.manT = Math.max(F.manT, 2);
   return !F.man;
@@ -754,7 +756,7 @@ function cbPipBegin(G) {
   G.cbEase = true;
   F.manT = 99;
   const zx = p.x < W / 2 ? 430 : 170;
-  G.cbPip = { t: 0, zx, phase: 'chase' };
+  G.cbPip = { t: 0, zx, phase: 'chase', t0: G.t };
   if (pip.state === 'duel' && pip.foe && pip.foe.duel === pip) pip.foe.duel = null;
   pip.state = 'last'; pip.fireCD = 0.3;
   const bar = F.list.find(q => q.name === 'Barbary' && q.fs === 'loose');
@@ -763,17 +765,37 @@ function cbPipBegin(G) {
     bar.duel = pip; bar.zx = zx; bar.wpT = 0; bar.dshotT = 0.8;
   }
   G.cbPip.foe = bar || null;
+  cbHush(G);
   G.say('pip', bar ? "Barbary's breaking off! I've got him, Lead, I've got him!" : "I'm going after their wingman, Lead! I've got him!", 'brief');
-  G.later(1.4, () => cbGyrTurn(G));
+  // the Mk1 comes round once Pip has had his say, so Juno's warning plays
+  // while it swings in (each step waits for the radio: the lines queue, and
+  // fixed timers had the shots land while she was still calling the break)
+  const turn = () => {
+    if (G.cbPipDone || G.cbPip.turned) return;
+    if (G.state === 'play' && G.briefActive() && G.t - G.cbPip.t0 < 10) { G.later(0.1, turn); return; }
+    G.cbPip.turned = true;
+    cbGyrTurn(G);
+  };
+  G.later(1.4, turn);
+}
+// (clear the channel of chatter, so the next line of the scene plays at once,
+// and hold it: no new chatter until the scene's over)
+function cbHush(G) {
+  const R = G.radio;
+  R.hush = true;
+  for (let i = R.queue.length - 1; i >= 0; i--) if (R.queue[i].kind !== 'brief') R.queue.splice(i, 1);
+  if (R.cur && R.cur.kind !== 'brief') R.cur.t = R.cur.dur;
 }
 // he breaks away from you and swings down and round, under Pip
 function cbGyrTurn(G) {
   const e = G.ace && G.ace.duel, pip = G.ovFlight[1];
-  if (!e || e.dead || pip.state !== 'last' || G.state !== 'play') { cbPipHit(G); return; }
+  if (!e || e.dead || !pip || pip.state === 'gone' || G.state !== 'play') { cbPipHit(G); return; }
+  pip.state = 'last';
   const side = e.x < pip.x ? -1 : 1;
   e.state = 'hunt'; e.st = 0; e.invuln = true; e.beam = null; e.burst = 0; e.ghosts.length = 0;
-  e.hunt = { p0: [e.x, e.y], p1: [clamp(pip.x + side * 190, 40, W - 40), clamp(pip.y + 320, 200, H + 40)], dur: 2.0, phase: 'swing', fireT: 0, shots: 0 };
+  e.hunt = { p0: [e.x, e.y], p1: [clamp(pip.x + side * 190, 40, W - 40), clamp(pip.y + 320, 200, H + 40)], dur: 2.8, phase: 'swing', fireT: 0, shots: 0, said: false, sayT: 0 };
   Sfx.woosh(0.6);
+  cbHush(G);
   G.say('juno', "Pip, the Mk1's coming round under you! Break! Break off!", 'brief');
 }
 function cbGyrHunt(e, dt) {
@@ -785,12 +807,16 @@ function cbGyrHunt(e, dt) {
     e.vx = (x - e.x) / dt; e.vy = (y - e.y) / dt; e.x = x; e.y = y;
     e.rot = turnToward(e.rot, headingOf(e.vx, e.vy), 8 * dt);
     e.ghosts.push({ x: e.x, y: e.y, rot: e.rot, bank: e.bank, t: 0 });
-    if (u >= 1) { h.phase = 'track'; e.st = 0; G.say('pip', "One more second... he's right there...", 'brief'); }
+    if (u >= 1) { h.phase = 'track'; e.st = 0; }
   } else if (h.phase === 'track') {
     aceSteer(e, tx, ty, 520, 3000, dt);
     e.rot = turnToward(e.rot, headingOf(pip.x - e.x, pip.y - e.y), 6 * dt);
+    // Pip, not hearing it, once Juno's call is done; the burst near the end of his line
+    if (!h.said) {
+      if (!G.briefActive() || e.st > 6) { h.said = true; cbHush(G); G.say('pip', "One more second... he's right there...", 'brief'); }
+    } else h.sayT += dt;
     // the burst: tracers into Four
-    if (e.st > 1.0 && pip.state === 'last') {
+    if (h.said && h.sayT > 2.6 && pip.state === 'last') {
       h.fireT -= dt;
       if (h.fireT <= 0) {
         h.fireT = 0.07; h.shots++;
@@ -800,7 +826,8 @@ function cbGyrHunt(e, dt) {
         if (h.shots >= 10) cbPipHit(G);
       }
     }
-    if (pip.state !== 'last' && e.st > 1.0) { h.phase = 'climb'; e.st = 0; }
+    // (Four lost some other way: the scene still has to happen, or the Zenith never comes down)
+    if (pip.state !== 'last' && e.st > 1.0) { cbPipHit(G); h.phase = 'climb'; e.st = 0; }
   } else {
     // up past where Four was, and back into it
     aceSteer(e, clamp(e.x + (e.x < W / 2 ? 120 : -120), 80, W - 80), 260, 420, 1400, dt);
@@ -837,6 +864,10 @@ function cbPipHit(G) {
     pip.state = 'gone';
   }
   for (const q of (F ? F.list : [])) if (q.duel === pip) q.duel = null;
+  // (his last words cut off by the hit)
+  const R = G.radio;
+  if (R.cur && R.cur.who === 'pip') R.cur.t = R.cur.dur;
+  cbHush(G);
   Sfx.playerHit();
   Sfx.music(null);
   G.showNotice('KESTREL FOUR IS HIT', 'Pip is going down', PC.redHi);
@@ -847,6 +878,7 @@ function cbPipHit(G) {
   G.later(10.6, () => G.say('ace', "Kestrel. Your number four flew well. Another year and I would never have caught him. A shame. A real shame.", 'brief'));
   G.later(16.0, () => G.say('varga', "Kestrel, Varga. ...The Zenith is still flying. Stay on it. All of you.", 'brief'));
   G.later(18.0, () => {
+    G.radio.hush = false;
     if (G.state !== 'play') return;
     G.cbEase = false;
     if (G.fw) G.fw.manT = 3;

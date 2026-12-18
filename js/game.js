@@ -76,6 +76,8 @@ const Game = {
   // fight, and is dropped if it waits too long to be relevant.
   say(who, text, kind = 'chatter') {
     const R = this.radio;
+    // (a scripted scene can hold the channel: chatter is dropped, not queued)
+    if (R.hush && kind !== 'brief') return;
     const msg = { who, text, kind, t: 0, age: 0, dur: 2.2 + text.length * 0.042 };
     if (kind === 'brief') {
       const i = R.queue.findIndex(m => m.kind !== 'brief');

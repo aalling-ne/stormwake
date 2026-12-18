@@ -857,6 +857,11 @@ fighters making a run, boats, or marked missiles that you shoot down.
        anything that travels; `approach` with a big rate is a snap. A full sortie logged every
        hull and boat at under 4 px a frame; swaudit 0 contacts in 10 runs; Lighthouse won with
        every destroyer.
+     - **"Still fast at 144 Hz" (Dec 2026):** measured through the real frame loop at 60 and 144
+       Hz, the boats moved at the same speeds (torpedo boats 55 sideways, craft 72 at most), so
+       the report was most likely a cached copy of the old seawall.js: GitHub Pages serves every
+       file with a 10-minute cache. index.html now stamps every `js/` and `css/` link with
+       `?v=<yymmddHHMM>`; **restamp it on every update** so a reload always fetches the new files.
    - Destroyed boss parts in eight fights draw `drawPartWreck` (torn plate, embers) instead of
      dark discs: Seawall, Cloudbreak, Highwater, Hive, Long Guns, Shieldwall, Thunderhead,
      Tripwire.
@@ -920,6 +925,19 @@ fighters making a run, boats, or marked missiles that you shoot down.
      and fires; no chute. The Zenith's hull and Gyrfalcon are floored until then, so it always
      happens. Gyrfalcon's line is regret, not revenge. After 18 s the fight resumes; when the
      Zenith falls Gyrfalcon sends his wing home (`cbAcesHome`). Escort loop every 13 s.
+     - **Sequenced off the radio (Dec 2026):** the steps ran on fixed timers while the lines
+       queued (each lasts 2.2 s + 0.042 s a character), so Pip went down as Juno began "Break!".
+       Now each step waits for the channel: it starts only with no brief playing; the Mk1 turns
+       once Pip's "I've got him" is done (Juno's warning plays as it swings, 2.8 s); Pip's "One
+       more second" waits for her; the burst starts 2.6 s into his line, and the hit cuts it off.
+       `G.radio.hush` (set by `cbHush`, cleared with the fight's restart) drops chatter for the
+       scene so nothing cuts in. Pip stays on his last chase if Barbary is worn down or shot
+       down (Overture's floor and kill code skip a wingman in state `last`); before, that sent
+       him back to his slot and he died with no shooter. About 12.5 s from his first line to
+       the hit; 5 runs played it in order.
+     - Bram's scene before Last Light no longer talks about nose art (it's covered by Juno's
+       line and the epilogue): Four's crew chief, and blacking out the jet's lamps for the
+       searchlights.
    - Test pilots (Normal, upgraded Act IV kits): boss only from full armor, strong pulse kit
      wins 4 of 5 (7–44 armor at worst, about 110 s); strong rail cannon + plasma + air strike
      wins (14); medium pulse wins 1 of 2; strong tracking railgun + volley loses 2 of 2 (Zenith
