@@ -51,32 +51,39 @@ function drawNight(ctx, G) {
   const w = G.wing;
   if (w && w.state === 'form') hole(w.x, w.y - 60, 60, 0.3);
   // searchlight cones
-  for (const o of G.ground) {
-    if (o.kind !== 'slight' || !o.active || o.dead || o.sinking !== undefined) continue;
+  const lamps = nightLamps(G);
+  for (const o of lamps) {
     nightCone(g, o, 'cut');
-    hole(o.sx, o.sy, 22, 1);
+    hole(o.sx, o.sy, o.glare || 22, 1);
   }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   ctx.setTransform(1, 0, 0, 1, Render.ox, Render.oy);
   ctx.drawImage(NIGHT.mask, 0, 0);
   // the beams themselves, a faint wash of light through the haze
   ctx.globalCompositeOperation = 'lighter';
-  for (const o of G.ground) {
-    if (o.kind !== 'slight' || !o.active || o.dead || o.sinking !== undefined) continue;
-    nightCone(ctx, o, 'beam');
-  }
+  for (const o of lamps) nightCone(ctx, o, 'beam');
   ctx.globalCompositeOperation = 'source-over';
   ctx.setTransform(PX, 0, 0, PX, Render.ox, Render.oy);
 }
 
+// everything throwing a beam: searchlights on the ground (any kind marked
+// lamp), and a mission's own (G.nightLamps: a boss's lamps, say)
+function nightLamps(G) {
+  const L = [];
+  for (const o of G.ground) if ((o.kind === 'slight' || o.def.lamp) && o.active && !o.dead && !o.dark && o.sinking === undefined && o.beam !== undefined) L.push(o);
+  if (G.nightLamps) for (const q of G.nightLamps) if (q.alive !== false && q.beam !== undefined) L.push(q);
+  return L;
+}
+
 // a searchlight cone at pixel scale: cut into the mask, or the visible beam
+// (a lamp may carry its own len, half and colours)
 function nightCone(g, o, mode) {
-  const k = PX, x = o.sx * k, y = o.sy * k, len = SLIGHT_LEN * k, a = o.beam, half = o.lock ? SLIGHT_HALF * 0.8 : SLIGHT_HALF;
+  const k = PX, x = o.sx * k, y = o.sy * k, len = (o.len || SLIGHT_LEN) * k, a = o.beam, h0 = o.half || SLIGHT_HALF, half = o.lock ? h0 * 0.8 : h0;
   const gr = g.createRadialGradient(x, y, 2, x, y, len);
   if (mode === 'cut') {
     gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   } else {
-    const c = o.lock ? '255,236,180' : '211,203,180';
+    const c = o.lock ? (o.colLock || '255,236,180') : (o.col || '211,203,180');
     gr.addColorStop(0, `rgba(${c},0.32)`); gr.addColorStop(0.6, `rgba(${c},0.12)`); gr.addColorStop(1, `rgba(${c},0)`);
   }
   g.fillStyle = gr;

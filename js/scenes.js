@@ -1814,6 +1814,50 @@ const SCENES = {
       },
     ],
   },
+  lastlight: {
+    mission: 'lastlight', title: 'Last Light',
+    shots: [
+      {
+        type: 'talk', who: 'varga', set: 'ops',
+        lines: [
+          ['varga', "Sub-Lieutenant Lev Kasza. Kestrel Four. His name went on the board this morning."],
+          ['varga', "The Zenith came down with its bomb in one piece, and Nordheim slept through it. He bought that. I want all of you to know it."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "He kept asking me for nose art. A bird, he said, a little one. I kept telling him: after your fifth kill, son."],
+          ['bram', "I painted it last night anyway. On Three's jet, under the canopy rail, where she'll see it."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "Juno hasn't said ten words since we landed. She was out on the apron with her jet all night."],
+          ['tinker', "Let me fly her wing tonight, Lead. I've been where she is. I'll talk to her up there."],
+        ],
+      },
+      {
+        type: 'map', view: 'ring', front: 'cap4', caption: 'THE LICHTGURTEL',
+        fx: [
+          { at: 0.2, mark: 'hohenwacht', color: '#e3c24e' },
+          { line: 0, at: 0.6, route: [[175, -32], [175.4, -35.5], [175.8, -38.8], [176.1, -41.6]], dur: 2.2, stops: [[1, 'OUTER BELT', 'right'], [2, 'MIDDLE BELT', 'right'], [3, 'NACHTWACHE', 'left']] },
+        ],
+        lines: [
+          ['varga', "Hammer goes for Hohenwacht at dawn, and they can't get through this: the Lichtgurtel. Searchlights, flak towers and night fighters, all the way round the city."],
+          ['varga', "Kestrel goes in tonight and puts out the lights. Three belts of them, and at the end the Nachtwache, the great tower on the southern approach."],
+        ],
+      },
+      {
+        type: 'talk', who: 'juno', set: 'apron',
+        lines: [
+          ['juno', "Bram painted a bird under my canopy. A little one. He thinks I didn't see him do it."],
+          ['juno', "...Let's go put the lights out, Lead."],
+        ],
+      },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

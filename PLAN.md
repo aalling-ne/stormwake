@@ -137,7 +137,7 @@ site on the Tann peninsula.
 | 31 | Ringrail (**built**) | All four on the capital's ring railway; first sight of Hohenwacht. Moments for Pip on the radio and in the scene. | Boss: three armored trains on the ring at once, from different directions. |
 | 32 | Scorched Earth (**built**) | Demolition teams wiring the dams and bridges the advance needs. Three and Four take the other dam. | Boss: Gyrfalcon (repaired Mk1) and Saker, 2v2 against you and Tinker, while demolition crews keep working below. Once the charges are cleared he breaks off: nothing left to fight for. |
 | 33 | Cloudbreak (**built**) | High above the clouds: a super-bomber with Aurora's one finished strategic bomb heads for the Nordheim bridgehead. | Boss: the bomber, with Gyrfalcon, Saker and two new Falcons fighting a 4v4 around it. Pip is shot down mid-fight, no chute (scripted, unavoidable, with the attacks easing first so it reads). Gyrfalcon is disappointed, not vindictive: a pilot with promise, gone. When the bomber falls he calls his wing home. |
-| 34 | Last Light | Night attack on the flak towers and searchlight belt around Hohenwacht. Kestrel as three; Juno flying angry, Tinker talks her down. | Boss: a great flak tower, with searchlights that lock on and call fire. |
+| 34 | Last Light (**built**) | Night attack on the flak towers and searchlight belt around Hohenwacht. Kestrel as three; Juno flying angry, Tinker talks her down. | Boss: a great flak tower, with searchlights that lock on and call fire. |
 | 35 | Hohenwacht | Daylight assault into the capital: Holm's tanks in the streets, Marrick's bridges, Dunmore's paratroopers. Every act's cast comes back. | Boss: *the Crown*, an Aurora lance array on the command fortress, the thing keeping the bombers out. Afterward the storm rolls in and the Directorate refuses terms. |
 | 36 | Stormwake | Operation Stormwake: the storm grounds the Directorate's air force and Hammer flight goes for the command fortress. A short, hard approach; then the Mk2 rises out of the storm, built to fly in it. Hammer holds off; Tinker and Juno take Saker and the escort ("He's yours, Lead"). | Final boss: Gyrfalcon in the Aurora Mk2, one on one in the storm. He's the last thing between the bombers and his city. Beaten, he ejects and on the open channel tells Hohenwacht to take the terms; the city isn't bombed. Epilogue: missing-man flyover at Harrow with Pip's slot empty, the final war map, credits. |
 
@@ -898,4 +898,31 @@ fighters making a run, boats, or marked missiles that you shoot down.
      (5.6–6.6 s) and Falcon collisions 10 instead of 16. **Hand test:** the hardest fight so
      far, on purpose. Knobs: `ZEN.HULL`/`ENG`/`TUR`/`FLAK`/`POD`, the flak and pod timers in
      `zenAttacks`, `CB.RUN`, `CB.GYR_HP`/`GYR_RATE`, `CB.SAKER_HP`/`FAL_HP`, `CB.LOOP`.
+   - **Last Light (mission 34, built Dec 2026), `js/lastlight.js`.** Night (alpha 0.68) over
+     the Hohenwacht outskirts; Kestrel as three (Pip's flight entry removed). Three belts of
+     searchlights (41, 60% needed) and flak towers (5, 60% needed), with Owls, plus two new
+     units: the **Lodestar** master light (`llmaster`, 60 HP, a longer blue beam that locks fast
+     and swings every lamp within 360 onto you) and **Squall** rocket flak (`llsquall`, 110 HP,
+     fans of 6). The night layer now draws a beam for any ground type marked `lamp` and for
+     `G.nightLamps` (night.js `nightLamps`). Juno breaks formation after an Owl (4200), then at
+     `LL.CONE` chases a master light and is coned: four `lljlamp` lamps hold her while flak
+     bursts round her (`llConeTick`; she can't drop below 30%). Shoot them out within
+     `LL.CONE_T` (10 s) for the hidden objective; otherwise she breaks out badly hit. Lull 2
+     (`LL.TALK`, through a burned district) is Tinker talking her down. Boss: the
+     **Nachtwache** (`NCH`), a G-tower (hull 5,000, four heavy guns 560, two lamps 200, two
+     light guns) and its L-tower (1,700, radar plus a master lamp 220). Dark, its guns fire at
+     where it last saw you (the L-tower's radar refreshes that every 1.6 s); lit, they lead
+     you, fire twice as fast, and a lamp that holds you 1.1 s calls a 7-ring box barrage. Below
+     half the roof opens: star shells (shootable, they light you) and 10-rocket ripples. When it
+     falls, every lamp in the belt goes dark.
+   - Test pilots (Normal, upgraded Act IV kits; the bot goes for held lamps, then the L-tower,
+     then lamps, as the radio tells you to): boss only from full armor, strong pulse kit wins
+     about 6 of 10 (5–55 armor at worst, about 145 s; losses come early with the L-tower up or
+     late in the star-shell phase); strong tracking railgun wins (17); medium pulse wins 2 of 2
+     (7–11). Without that priority, aiming only at the tower, the strong pilot lost half its
+     fights, so killing the radar and lights is what makes it fair. Full sorties, strong
+     pulse: 2 of 3 won, arriving with 118–160 armor; Juno freed every time. **Hand test:**
+     whether the dark and lit fire reads clearly, and the cone's 10 s. Knobs: `NCH.HULL`/`GUN`/
+     `LT`/`LAMP`, `NCH.GUN_DARK`/`GUN_LIT`/`BOX_CD`/`BOX_HOLD`/`RADAR`/`STAR_EVERY`/`RKT_EVERY`,
+     `LL.CONE_T`, `LL.JUNO_FLOOR`.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

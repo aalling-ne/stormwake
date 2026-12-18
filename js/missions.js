@@ -888,6 +888,30 @@ const MISSIONS = {
       ],
     },
   },
+  lastlight: {
+    id: 'lastlight', name: 'Operation Last Light', banner: 'OPERATION LAST LIGHT', sub: 'Put out the lights',
+    diff: 1, end: LL.BOSS, zones: LASTLIGHT_ZONES, objectives: LASTLIGHT_OBJECTIVES, night: true, nightAlpha: 0.68,
+    generate: generateLastLight, place: placeLastLight, script: lastLightScript,
+    init: lastLightInit, update: lastLightUpdate, jumped: lastLightJumped, startBoss: lastLightStartBoss, bar: lastLightBar,
+    drawGround: lastLightDrawGround, drawSky: lastLightDrawSky, drawAir: lastLightDrawAir,
+    win: { who: 'varga', text: "The ring is dark from end to end, Kestrel. Hammer flies at dawn. ...Bring them home, and get some sleep.", sub: 'The ring is dark.' },
+    debrief: {
+      lost: ['bram', "You put down in the dark inside their ring, Lead. Took them all night to find you and us half the morning to get you out. We go again tonight."],
+      failed: ['varga', "The ring's still lit, Kestrel. Hammer can't go in through that. We go again tonight."],
+      all: ['varga', "Every light in the belt is out and every tower is silent. Hammer will fly through it at dawn and not lose a plane to it. ...And Kestrel came home as three. Well flown, all of you."],
+      some: ['varga', "The Nachtwache is down and the ring is dark enough for Hammer. Some lights are still burning out there, and they'll pay for them at dawn. ...Kestrel came home as three. That's what I wanted."],
+    },
+    hub: {
+      act: 'Act V', tab: 'Last Light',
+      where: 'Hohenwacht, the southern approach · 0100 hours · Night, clear',
+      story: "Hammer flight goes for Hohenwacht at dawn, and it can't get through the Lichtgurtel: the belt of searchlights, flak towers and night fighters round the capital. Kestrel flies tonight, three of them now, to put out the lights, all the way in to the Nachtwache, the great flak tower on the southern approach.",
+      objectives: [
+        'Put out the searchlights',
+        'Silence the flak towers',
+        'Bring down the Nachtwache and its L-tower',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and
