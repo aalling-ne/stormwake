@@ -343,7 +343,7 @@ function drawMiteLines(ctx, G) {
 // you), locks, burns, and climbs away. One or two shots a visit.
 AIR_TYPES.kite = {
   spr: 'kite', hp: 44, r: 16, score: 800, credits: 170, size: 28, noFire: true,
-  hull: [[0, -24], [5, -10], [24, 8], [24, 13], [8, 12], [7, 20], [0, 21]],
+  hull: [[0, -26], [3, -18], [25, 14], [25, 17.5], [13, 15.5], [8, 19.5], [0, 18.5]],
 };
 const KITE = { AIM: 1.0, LOCK: 0.28, FIRE: 0.4, HW: 6 };
 function spawnKite(x, w = {}) {
@@ -463,18 +463,22 @@ function drawMite(g) {
   g.fillStyle = EN_RED; g.fillRect(-9, 6, 3, 1.6); g.fillRect(6, 6, 3, 1.6);
 }
 function drawKite(g) {
-  // a slim delta with a laser pod slung under the nose: Aurora's fighter
-  const metal = linGrad(g, 0, -10, 0, 18, ['#4c4d45', '#232521']);
+  // Aurora's fighter: a tailless delta in dark test-range steel, the laser's
+  // pink glowing along its leading edges, and the pod slung under the nose
+  symPath(g, [[0, -26], [3, -18], [25, 14], [25, 17.5], [13, 15.5], [8, 19.5], [0, 18.5]]);
+  fillStroke(g, linGrad(g, 0, -20, 0, 20, ['#55656c', '#222a2e']), '#0e0f0d', 0.9);
   both(s => {
-    polyS(g, [[4, -10], [24, 8], [24, 13], [8, 12]], s); fillStroke(g, metal, '#0e0f0d');
-    polyS(g, [[18, 7], [24, 8], [24, 13], [19, 12.6]], s); g.fillStyle = EN_RED; g.fill();
-    polyS(g, [[5, 10], [9, 21], [5, 21]], s); fillStroke(g, '#2b2c26', '#0e0f0d', 0.6);
+    polyS(g, [[20.5, 7.5], [25, 14], [25, 17.5], [21.5, 17]], s); g.fillStyle = EN_RED; g.fill();
+    g.beginPath(); g.moveTo(3.6 * s, -16); g.lineTo(22.5 * s, 12); g.strokeStyle = '#c2577a'; g.lineWidth = 1.6; g.stroke();
+    g.beginPath(); g.moveTo(13 * s, 15.5); g.lineTo(21 * s, 16.6); g.strokeStyle = '#121518'; g.lineWidth = 1.2; g.stroke();
+    polyS(g, [[3.6, -4], [7, 1], [7, 8], [3.6, 8]], s); fillStroke(g, '#1a2023', '#0e0f0d', 0.5);
   });
-  symPath(g, [[0, -24], [2.4, -18], [4.2, -6], [4.6, 10], [3.4, 20], [0, 21]]);
-  fillStroke(g, linGrad(g, -5, 0, 5, 0, ['#232521', '#5d5c55', '#232521']), '#0e0f0d');
-  canopy(g, 0, -11, 2.2, 4.8, ['#8fb8c9', '#2c444c']);
-  g.fillStyle = '#383a35'; g.fillRect(-1.6, -29, 3.2, 10);
-  g.fillStyle = '#c2577a'; g.fillRect(-1.2, -30, 2.4, 2);
+  symPath(g, [[0, -24], [2.2, -17], [3.6, -4], [3.6, 12], [2.4, 19], [0, 20]]);
+  fillStroke(g, linGrad(g, -3.6, 0, 3.6, 0, ['#2c3539', '#7f9298', '#2c3539']), '#0e0f0d', 0.7);
+  canopy(g, 0, -12, 2.1, 4.6, ['#8fb8c9', '#2c444c']);
+  g.fillStyle = '#383a35'; g.fillRect(-1.6, -31, 3.2, 10);
+  g.fillStyle = '#c2577a'; g.fillRect(-1.2, -32, 2.4, 2.5);
+  g.beginPath(); g.arc(0, 19.6, 2.1, 0, TAU); g.fillStyle = '#c2577a'; g.fill();
 }
 function buildAct4Sprites() {
   const P = (w, h, fn) => new PSprite(w, h, fn);

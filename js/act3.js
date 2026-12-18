@@ -514,18 +514,25 @@ function drawMarks(ctx) {
 // ============================== UNITS ======================================
 
 function drawSabre(g) {
-  const metal = linGrad(g, 0, -6, 0, 18, ['#4a4c47', '#22231f']);
+  // a heavy twin-engined interceptor, bigger than a Dart: broad clipped wings
+  // with a missile on each tip, canards, twin fins, and an oxblood band
+  const metal = linGrad(g, 0, -8, 0, 22, ['#5e554b', '#2a2622']);
   both(s => {
-    polyS(g, [[3.5, -8], [21, 9], [21, 14], [5, 11]], s); fillStroke(g, metal, '#0e0f0d', 0.8);
-    polyS(g, [[3, 12], [10, 19], [10, 22], [3, 21]], s); fillStroke(g, metal, '#0e0f0d', 0.6);
-    polyS(g, [[17, 6.5], [21, 9], [21, 14], [18, 13.6]], s); g.fillStyle = EN_RED; g.fill();
-    g.fillStyle = '#121310'; g.fillRect(s * 21 - 1, 4, 2, 8);   // wingtip rails
+    polyS(g, [[5, -6], [24, 8], [24, 15], [6, 14]], s); fillStroke(g, metal, '#0e0f0d', 0.8);
+    polyS(g, [[12.5, -0.5], [16.5, 2.5], [16.5, 14.6], [12.5, 14.4]], s); g.fillStyle = EN_RED; g.fill();
+    polyS(g, [[4, 15], [13, 21], [13, 24.5], [4, 24]], s); fillStroke(g, metal, '#0e0f0d', 0.6);
+    polyS(g, [[4.2, -15], [10, -10.5], [10, -9], [4.2, -10.5]], s); fillStroke(g, metal, '#0e0f0d', 0.5);
+    // wingtip missiles
+    g.beginPath(); g.roundRect(s * 25.2 - 1.3, -1, 2.6, 19, 1); fillStroke(g, '#9a988c', '#0e0f0d', 0.5);
+    g.fillStyle = EN_RED; g.fillRect(s * 25.2 - 1.3, -1, 2.6, 2.5);
+    // twin fins, canted out
+    g.beginPath(); g.moveTo(4.6 * s, 11); g.lineTo(8.2 * s, 23.5); g.strokeStyle = '#1b1915'; g.lineWidth = 2.4; g.stroke();
   });
-  symPath(g, [[0, -26], [2, -20], [4, -8], [4.6, 10], [3.8, 21], [0, 23]]);
-  fillStroke(g, linGrad(g, -5, 0, 5, 0, ['#26272a', '#6d6e70', '#2b2c2f']), '#0e0f0d', 0.9);
-  canopy(g, 0, -12, 2.2, 5.4, ['#e08236', '#5a2116']);
-  g.fillStyle = EN_RED; g.fillRect(-4.2, 2, 8.4, 1.6);
-  g.beginPath(); g.arc(0, 22, 2.4, 0, TAU); g.fillStyle = '#121310'; g.fill();
+  symPath(g, [[0, -28], [2.4, -22], [4.6, -12], [5.4, 0], [6.4, 12], [6.4, 22], [5, 25.5], [0, 25.5]]);
+  fillStroke(g, linGrad(g, -6.4, 0, 6.4, 0, ['#2a2622', '#7a7064', '#2e2a25']), '#0e0f0d', 0.9);
+  canopy(g, 0, -15, 2.4, 5.6, ['#e08236', '#5a2116']);
+  polyS(g, [[0, -28], [1.9, -23.5], [-1.9, -23.5]]); g.fillStyle = EN_RED; g.fill();
+  both(s => { g.beginPath(); g.arc(2.9 * s, 25.2, 2.4, 0, TAU); fillStroke(g, '#121310', '#0b0c0a', 0.5); });
 }
 
 function drawRipsaw(g) {
@@ -572,7 +579,7 @@ function drawBarge(g) {
 
 function buildAct3Sprites() {
   const P = (w, h, fn, o) => new PSprite(w, h, fn, o);
-  SPR.sabre = P(46, 52, drawSabre);
+  SPR.sabre = P(58, 60, drawSabre);
   SPR.ripsaw = P(30, 56, drawRipsaw);
   SPR.ripsawRack = P(22, 34, drawRipsawRack);
   SPR.flakturm = P(78, 78, drawFlakturm);
@@ -581,8 +588,8 @@ function buildAct3Sprites() {
 
 // --- Sabre interceptor ------------------------------------------------------
 AIR_TYPES.sabre = {
-  spr: 'sabre', hp: 40, r: 18, score: 900, credits: 120, size: 30, fire: fireSabre,
-  hull: [[0, -26], [4, -8], [21, 9], [21, 14], [10, 19], [10, 22], [0, 23]],
+  spr: 'sabre', hp: 40, r: 19, score: 900, credits: 120, size: 32, fire: fireSabre,
+  hull: [[0, -28], [5, -6], [26.5, 8], [26.5, 17], [13, 21], [13, 24.5], [0, 25.5]],
 };
 // A pass: down at you fast, a twin burst, sometimes a missile, then it banks
 // away and climbs out the side.

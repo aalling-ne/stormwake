@@ -760,6 +760,7 @@ function fwFollow(e, dt) {
 }
 
 function fwSteer(e, tx, ty, maxV, acc, dt, keepIn = true) {
+  const ox = e.x, oy = e.y;
   let dvx = (tx - e.x) * 3, dvy = (ty - e.y) * 3;
   const l = Math.hypot(dvx, dvy);
   if (l > maxV) { dvx *= maxV / l; dvy *= maxV / l; }
@@ -768,7 +769,9 @@ function fwSteer(e, tx, ty, maxV, acc, dt, keepIn = true) {
   if (al > lim) { ax *= lim / al; ay *= lim / al; }
   e.vx += ax; e.vy += ay;
   e.x += e.vx * dt; e.y += e.vy * dt;
-  if (keepIn) { e.x = clamp(e.x, 30, W - 30); e.y = clamp(e.y, -80, 430); }
+  // kept to the top of the screen; one already outside it (low after the wheel)
+  // isn't snapped back, it just can't go any further out while it climbs back
+  if (keepIn) { e.x = clamp(e.x, Math.min(30, ox), Math.max(W - 30, ox)); e.y = clamp(e.y, Math.min(-80, oy), Math.max(430, oy)); }
 }
 
 // free fighting: weave about the top of the screen, sidestep streams of

@@ -787,6 +787,9 @@ fighters making a run, boats, or marked missiles that you shoot down.
      tracker + volley lost (Falcons at about 30%). Medium pilot, pulse kit: won 1 of 2 (108 s).
      A full sortie with the pulse kit won (boss 123 s, 54 armor at the lowest, all three bombers
      home); Three and Four wore three of the four Falcons down to the floor.
+     Fixed after the 4v4: the wheel leaves the Falcons low on the screen, and `fwSteer`'s
+     keep-in clamp used to snap them straight back to y 430 when they went loose. It now only
+     stops them going further out, so they climb back.
      **Needs a hand test.** Simulated pilots, Normal, upgraded Act IV kits:
      - Full sorties: the pulse kit (pulse + arc + Hammerfall) wins (strong and medium, 26–48 armor
        left; the boss takes about 90 s) and keeps all three bombers. The tracker kit (tracker +
