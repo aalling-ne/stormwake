@@ -47,9 +47,10 @@ The five acts:
 | **Lt. Sefa Dunmore** | 3rd Airborne. Jump helmet and goggles. | Leads the drop on Greywater in mission 4. |
 | **Chief Bram** | Crew chief. Bald, big grey beard, welding goggles, overalls. | Keeps the jet flying and runs the Quartermaster. |
 | **Harrow Control** | Radio operator with round glasses and a headset. | The calm voice on the radio. |
-| **Capt. Dravik "Gyrfalcon"** | Directorate ace. Flies a modified Shrike with thrust vectoring. | Named in intercepts in *Lantern* (7), first fight in *Crucible* (13), fully armed in *Eyrie* (15), in the Aurora prototype in *Prototype* (27), final duel in *Gyrfalcon* (35). |
+| **Capt. Dravik "Gyrfalcon"** | Directorate ace. Flies a modified Shrike with thrust vectoring. | Named in intercepts in *Lantern* (7), first fight in *Crucible* (13), fully armed in *Eyrie* (15), in the Aurora prototype in *Prototype* (27). In Act V: with Saker in the repaired Mk1 in *Scorched Earth* (32), the 4v4 at *Cloudbreak* (33) where he shoots down Pip, and the final duel in the Aurora Mk2 in *Stormwake* (36). He fights only while it matters, and he breaks off once it doesn't. Beaten, he ejects and tells his own command to take the terms. |
 | **Dr. Mirela Sand** (new) | Directorate weapons engineer. Defects at the end of Act III. | Brings the Aurora files; works beside a sceptical Bram from Act IV. |
-| **Kestrel Three and Four** (new) | Replacement pilots. | Join for Act V, when the squadron finally flies as a full flight. |
+| **Kestrel Three and Four** (new) | Replacement pilots: **Juno** (Three), steady and dry, a former instructor; **Pip** (Four), young and eager, wants to be Kestrel One. | Join for Act V, when the squadron finally flies as a full flight. Pip is shot down with no chute at *Cloudbreak* (33), mirroring Hobby; Juno grieves in *Last Light* (34), and Tinker talks her down. |
+| **Falcon Wing** | Gyrfalcon's squadron: Saker (his wingman), Lanner, Merlin, Hobby. | Beaten at *Overture* (29): Hobby's chute doesn't open, Lanner and Merlin are in hospital. Saker flies with Gyrfalcon in 32 and 33 (with two new Falcons, Laggar and Barbary, at 33) and leads his escort in 36. She survives the war. |
 
 ## Missions
 
@@ -132,13 +133,13 @@ site on the Tann peninsula.
 | # | Mission | What happens | New things |
 | --- | --- | --- | --- |
 | 29 | Overture (long haul, **built**) | The great offensive opens. Kestrel flies as a full flight. Cover Hammer flight's heavies to the river; Falcon Wing waits at Falkenhorst. | Extra wingmen; escorting bombers; a four-jet ace formation as the boss. |
-| 30 | Seawall | Amphibious landing on the northern coast, Merrow in reverse. | Protect the landing craft. |
-| 31 | Ringrail | The capital's ring railway: three armored trains at once. | |
-| 32 | Scorched Earth | Stop demolition teams blowing the dams and bridges the advance needs. | Keep structures alive. |
-| 33 | Cloudbreak (long haul) | Intercept the super-bomber carrying the Directorate's last weapon. | High-altitude air mission. |
-| 34 | Last Light | Night assault on Hohenwacht's flak towers and searchlight belt. | |
-| 35 | Gyrfalcon | The final duel, one on one, in a storm front. | |
-| 36 | Stormwake | Finale over the command fortress in the storm. | Storm weather, final boss. |
+| 30 | Seawall (**built**) | Landing on the north coast at Sturmhaven, Hohenwacht's port, Cape Merrow in reverse, with Brask's fleet back after *Lighthouse*. Kestrel flies in as four; halfway, Juno and Pip break off to cover the second beach and you and Tinker hold the main one. Scene: Hobby didn't get out at Falkenhorst ("...I had that one"). | Boss: *Lindwurm*, a ground-effect sea skimmer racing in low over the waves with rocket racks aimed at the landing craft. |
+| 31 | Ringrail | All four on the capital's ring railway; first sight of Hohenwacht. Moments for Pip on the radio and in the scene. | Boss: three armored trains on the ring at once, from different directions. |
+| 32 | Scorched Earth | Demolition teams wiring the dams and bridges the advance needs. Three and Four take the other dam. | Boss: Gyrfalcon (repaired Mk1) and Saker, 2v2 against you and Tinker, while demolition crews keep working below. Once the charges are cleared he breaks off: nothing left to fight for. |
+| 33 | Cloudbreak (long haul) | High above the clouds: a super-bomber with Aurora's one finished strategic bomb heads for the Nordheim bridgehead. | Boss: the bomber, with Gyrfalcon, Saker and two new Falcons fighting a 4v4 around it. Pip is shot down mid-fight, no chute (scripted, unavoidable, with the attacks easing first so it reads). Gyrfalcon is disappointed, not vindictive: a pilot with promise, gone. When the bomber falls he calls his wing home. |
+| 34 | Last Light | Night attack on the flak towers and searchlight belt around Hohenwacht. Kestrel as three; Juno flying angry, Tinker talks her down. | Boss: a great flak tower, with searchlights that lock on and call fire. |
+| 35 | Hohenwacht | Daylight assault into the capital: Holm's tanks in the streets, Marrick's bridges, Dunmore's paratroopers. Every act's cast comes back. | Boss: *the Crown*, an Aurora lance array on the command fortress, the thing keeping the bombers out. Afterward the storm rolls in and the Directorate refuses terms. |
+| 36 | Stormwake | Operation Stormwake: the storm grounds the Directorate's air force and Hammer flight goes for the command fortress. A short, hard approach; then the Mk2 rises out of the storm, built to fly in it. Hammer holds off; Tinker and Juno take Saker and the escort ("He's yours, Lead"). | Final boss: Gyrfalcon in the Aurora Mk2, one on one in the storm. He's the last thing between the bombers and his city. Beaten, he ejects and on the open channel tells Hohenwacht to take the terms; the city isn't bombed. Epilogue: missing-man flyover at Harrow with Pip's slot empty, the final war map, credits. |
 
 In today's build the campaign runs **Saltline → Holloway → Undertow → Greywater → Anvil →
 Switchback → Lantern → Long Guns → Highwater → Thunderhead → Tripwire → Breakthrough →
@@ -815,4 +816,22 @@ fighters making a run, boats, or marked missiles that you shoot down.
      Knobs: `FW.HP`/`FW.LEAD`, the gaps between moves in `fwEnd`, `FW.LANE_WARN`, the strike list
      in `overtureScript`, `OV_HAMMER_HP`; for the 4v4, `FW.WING_DMG` (their round, 10 a second),
      `FW.FLOOR`, the duel cap in `ovDuelAssign`, and the first free spell (`manT` in `fwArrive`).
+   - **Seawall (mission 30, built Dec 2026), `js/seawall.js`.** Brask's task force (Halvard and
+     Torsk, reusing Lighthouse's fleet and torpedo-boat code through `G.lhFleet = G.swFleet`)
+     comes down the coast with the 4th Marines' landing craft in the lane between them. The sea
+     runs up the left of the screen (a chain of overlapping lakes keeps the shore at x 250–285).
+     Juno and Pip fly the first half and break for Gold beach in a lull (`swSplit`). Sections: the
+     outer coast (coast guns, a sea fort on a rock, torpedo boats), Red beach (the first wave turns
+     in and beaches; Seawall casemates, `swcase`, shell the craft as they come in), the second wave
+     up the harbor past Sturmhaven's quays (`swgun`), Batterie Sturm (two `swturret`s whose marked
+     shells sink a boat outright), then the bay. Boss: the *Lindwurm* (`LWM`: hull 3,200, two
+     racks 420, two engines 520, nose 380), a ground-effect skimmer that makes runs (down, up,
+     across, a hooking pass) behind edge warnings. Nose bursts, engine-pod fans, rack salvos of
+     marked rockets round you (14 each), one marked missile per rack at a crossing boat each run,
+     and flak mines in its wake (more below half, when it may come straight back the other way).
+     Each lost engine slows it 13%. Bombs and rockets reach it (`seawallOnBlast`).
+   - Test pilots (Normal, Act V airframe): pulse-laser kit wins with 53–100 armor at worst, boss
+     about 140 s; medium pilot wins with 59–73. The tracking railgun kit takes over 5 minutes on
+     the Lindwurm: **hand test**. Knobs: `LWM.HULL`, `LWM.SALVO` and the salvo size in
+     `lwAttacks`, `LWM.POD`, the boss `loopWaves` list in `seawallStartBoss`.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.

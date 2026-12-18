@@ -1164,10 +1164,12 @@ function fwDrawLanes(ctx, G) {
 
 // edge warnings: where each of them is about to come in (HUD space)
 function fwDrawWarns(ctx, G) {
-  const F = G.fw;
-  if (!F) return;
+  if (G.fw) drawEdgeWarns(ctx, G, G.fw.warns);
+}
+// (shared: any list of { edge: 'T'|'B'|'L'|'R', x | y, t, dur, label })
+function drawEdgeWarns(ctx, G, warns) {
   const top = 24, bot = LH - 20;
-  for (const w of F.warns) {
+  for (const w of warns) {
     const on = Math.floor(G.t * 10) % 2 === 0, col = on ? PC.redHi : PC.yellow;
     let ex, ey, dir;
     if (w.edge === 'B') { ex = clamp(w.x * PX, 8, LW - 9); ey = bot - 8; dir = 0; }

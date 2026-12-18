@@ -783,6 +783,38 @@ const MISSIONS = {
       ],
     },
   },
+  seawall: {
+    id: 'seawall', name: 'Operation Seawall', banner: 'OPERATION SEAWALL', sub: 'The landings at Sturmhaven',
+    diff: 1, end: SWL.BOSS, zones: SEAWALL_ZONES, objectives: SEAWALL_OBJECTIVES,
+    generate: generateSeawall, place: placeSeawall, script: seawallScript,
+    init: seawallInit, update: seawallUpdate, jumped: seawallJumped, startBoss: seawallStartBoss, bar: seawallBar, onBlast: seawallOnBlast,
+    drawGround: seawallDrawGround, drawSky: seawallDrawSky, drawAir: seawallDrawAir, drawHud: seawallDrawHud,
+    lostLines: {
+      escort: [
+        ['brask', "We've lost a boat! Thirty Marines on that one, Kestrel!"],
+        ['brask', "Another boat's gone under. Keep them off the rest!"],
+        ['tinker', "Boat down, Lead! I can see them in the water!"],
+      ],
+    },
+    win: { who: 'varga', text: "The Lindwurm's on the bottom of the bay and the Marines are in Sturmhaven. Hohenwacht has us on both sides now, Kestrel. Come home.", sub: 'The Marines are ashore at Sturmhaven.' },
+    debrief: {
+      lost: ['bram', "Halvard fished you out of the bay, Lead. Brask says the boats are going in again tomorrow. With you or without you, he says, so best be with."],
+      all: ['varga', "Both beaches are ours and the 4th Marines hold Sturmhaven. Brask lost no ships this time. For the first time in this war, the Directorate has an enemy behind its capital."],
+      some: ['varga', "The Marines are ashore at Sturmhaven, even with some of the boats lost and guns still firing on the point. It's a foothold. The Directorate has an enemy behind its capital."],
+    },
+    hub: {
+      act: 'Act V', tab: 'Seawall',
+      where: 'Sturmhaven · 0600 hours · Overcast, heavy swell',
+      story: "Cape Merrow in reverse. Brask's task force has come round the Nordmark to put the 4th Marines ashore at Sturmhaven, Hohenwacht's port, behind the capital. Cover the first wave onto Red beach under the Seawall, silence the guns on Sturm point, and see the second wave across the bay into the harbor.",
+      objectives: [
+        'Get the first wave onto Red beach',
+        'Breach the Seawall',
+        'Silence Batterie Sturm',
+        'Get the second wave into Sturmhaven',
+        'Destroy whatever guards the bay',
+      ],
+    },
+  },
 };
 
 // Difficulty only changes how hard enemy hits land on you. Enemies, waves and

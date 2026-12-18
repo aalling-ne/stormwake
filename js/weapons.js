@@ -1607,7 +1607,7 @@ function bossEngage() {
 // Damage every ground target within r of (x, y): full in the inner half,
 // a bit less toward the edge. bossDmg (optional) caps it on boss parts.
 function blastGround(x, y, r, dmg, bossDmg) {
-  if (Game.mission.onBlast) Game.mission.onBlast(Game, x, y, r);   // (Thin Ice: the ice breaks first, so tanks over it go through)
+  if (Game.mission.onBlast) Game.mission.onBlast(Game, x, y, r, dmg, bossDmg);   // (Thin Ice: the ice breaks first, so tanks over it go through; Seawall: the Lindwurm flies low enough to catch it)
   for (const o of Game.ground) {
     if (o.dead || !o.active || o.sinking !== undefined || o.sy < -60 || o.sy > H + 60) continue;
     if (deckArmored(o)) continue;   // armoured deck

@@ -629,4 +629,32 @@ const TRACKS = {
         'E5:2 B5:6 A5:1 G5:1 F#5:2 E5:4 | G5:2 E5:2 C5:4 D5:2 E5:2 G5:4 | F#5:2 A5:6 G5:1 F#5:1 E5:2 D5:4 | D#5:4 F#5:4 B5:8 | ' +
         'E6:4 B5:2 G5:2 E5:4 B4:4 | C5:2 E5:2 G5:2 C6:6 B5:2 A5:2 | A5:4 G5:2 F#5:2 E5:4 C5:4 | B4:2 D#5:2 F#5:2 A5:2 B5:8' }] },
   },
+  // Seawall: grey swell under a rolling glass arp, the horns going in with the boats
+  seawall: {
+    bpm: 128, prog: 'Dm Bb F C Dm Bb Gm A', echo: 0.2, vol: 0.85,
+    parts: [
+      { kind: 'bass', pat: 'r..rr.r.r..rr.or', len: 0.9 },
+      { kind: 'drum', inst: 'kick', pat: 'x.....x.x.......', gain: 0.8 },
+      { kind: 'drum', inst: 'snare', pat: rep('....x.......x...', 7) + '....x.....x.xxxx', gain: 0.45, on: '.xxx' },
+      { kind: 'drum', inst: 'timp', pat: 'X.......X.......', gain: 0.55, on: 'x.x.' },
+      { kind: 'drum', inst: 'hat', pat: H16, gain: 0.18, on: '.xxx' },
+      CRASH,
+      { kind: 'pad', cut: 1100 },
+      { kind: 'arp', pat: '0123210123210121', inst: 'glass', gain: 0.26 },
+      { kind: 'mel', inst: 'brass', gain: 0.5, oct: -12, on: 'x.x.', notes:
+        'D5:8 F5:8 | D5:8 Bb4:8 | C5:8 A4:8 | C5:8 E5:8 | F5:8 A5:8 | F5:8 D5:8 | G5:8 D5:8 | E5:8 C#5:8' },
+      { kind: 'mel', inst: 'brass', gain: 0.75, on: '.xxx', notes:
+        'A4:4 D5:4 F5:6 E5:2 | F5:4 D5:2 Bb4:2 D5:8 | C5:4 F5:4 A5:6 G5:2 | E5:4 G5:4 C6:4 G5:4 | ' +
+        'A5:6 F5:2 D6:4 A5:4 | Bb5:4 A5:2 G5:2 F5:4 D5:4 | G5:4 Bb5:4 D6:4 C6:2 Bb5:2 | A5:4 C#6:4 E6:4 A5:4' },
+      { kind: 'mel', inst: 'flute', gain: 0.3, on: '..xx', notes:
+        'A5:4 D6:4 F6:6 E6:2 | F6:4 D6:2 Bb5:2 D6:8 | C6:4 F6:4 A6:6 G6:2 | E6:4 G6:4 C7:4 G6:4 | ' +
+        'A6:6 F6:2 D7:4 A6:4 | Bb6:4 A6:2 G6:2 F6:4 D6:4 | G6:4 Bb6:4 D7:4 C7:2 Bb6:2 | A6:4 C#7:4 E7:4 A6:4' },
+    ],
+    // the Lindwurm: faster, choir, toms and stabs, the tune pushed up an octave
+    boss: { bpm: 144, add: [{ kind: 'pad', wave: 'choir', cut: 1200 }, { kind: 'drum', inst: 'tom', pat: '..........x.xxx.', gain: 0.6 },
+      { kind: 'stab', pat: 'X..X..X...X..X..', inst: 'brass', gain: 0.4, on: 'x.xx' },
+      { kind: 'mel', inst: 'saw', gain: 0.4, on: 'xxxx', notes:
+        'D5:2 F5:2 A5:4 D6:4 C6:2 A5:2 | Bb5:4 F5:4 D5:4 F5:4 | A5:2 C6:2 F6:4 E6:2 C6:2 A5:4 | G5:4 E5:2 C5:2 E5:4 G5:4 | ' +
+        'A5:4 D6:4 F6:4 E6:2 D6:2 | D6:4 Bb5:4 F5:4 D6:4 | G5:2 Bb5:2 D6:4 G6:4 F6:2 E6:2 | E6:4 C#6:4 A5:8' }] },
+  },
 };

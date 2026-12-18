@@ -96,6 +96,15 @@ const CODEX_UNITS = [
   { kind: 'tibat', also: [], group: 'artillery', name: 'Rampart', des: 'HK-10', role: 'Shore battery', hp: 130,
     attacks: [['Flak fan', 'Fan of 3 rounds, 6 each'], ['Shore gun', '2 marked shells, 50 each (at our units)']],
     note: 'Concrete casemate on the bank that ranges on our column or ships, and throws flak at you between.' },
+  { kind: 'swgun', also: [], group: 'artillery', name: 'Breaker', des: 'HK-12', role: 'Quayside coast gun', hp: 70,
+    attacks: [['Coast gun', 'A heavy round (10) between two lighter ones (6 each)'], ['Boat shelling', '2 shells at a landing craft, 50 each (at our units)']],
+    note: 'Dug in along the Sturmhaven quays. It turns on the boats whenever they come in range.' },
+  { kind: 'swcase', also: [], group: 'artillery', name: 'Bastion', des: 'HK-13', role: 'Seawall casemate', hp: 60,
+    attacks: [['Embrasure guns', 'A fan of 4 rounds, 6 each'], ['Beach fire', '2 shells at a beaching craft, 50 each (at our units)']],
+    note: 'Built into the Seawall facing the sea. It only fires at you once you are past it.' },
+  { kind: 'swturret', also: [], group: 'artillery', name: 'Sturm', des: 'HK-14', role: 'Twin-gun coast turret', hp: 340,
+    attacks: [['Twin flak', '2 flak shells around you: 10 on a direct hit, bursts into 10 fragments of 4'], ['Heavy shell', 'A marked shell at a landing craft that sinks it outright (at our units)']],
+    note: 'Batterie Sturm, on the point at Sturmhaven. Kill it before its marker closes.' },
 
   // ============================== AIR DEFENCE ==============================
   { kind: 'aa', also: [], group: 'airdef', name: 'Rattler', des: 'FL-1', role: 'Light AA gun', hp: 9,

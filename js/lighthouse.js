@@ -242,7 +242,7 @@ function updateTorpBoat(o, dt) {
       if (tg && tg.fleet && tg.y > o.sy + 140) {
         o.strike = addStrike('torp', o, tg, { dmg: STRIKE_HALF, dur: TB.AIM / G.diff });
         o.tb = 'aim';
-        if (!G.flags.lhTorp) { G.flags.lhTorp = true; G.later(0.4, () => G.say('brask', "Torpedo boats, coming down the fjord at us! Kestrel, get them before they launch!", 'chatter')); }
+        if (!G.flags.lhTorp) { G.flags.lhTorp = true; G.later(0.4, () => G.say('brask', G.mission.id === 'seawall' ? "Torpedo boats, coming down the coast at us! Kestrel, get them before they launch!" : "Torpedo boats, coming down the fjord at us! Kestrel, get them before they launch!", 'chatter')); }
       }
     }
     if (o.sy > H - 220 && !o.strike) { o.tb = 'off'; o.side = o.x < 300 ? -1 : 1; }

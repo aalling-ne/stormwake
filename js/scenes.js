@@ -1596,6 +1596,71 @@ const SCENES = {
       },
     ],
   },
+  seawall: {
+    mission: 'seawall', title: 'Seawall',
+    shots: [
+      {
+        type: 'map', view: 'capital', front: 'cap1', caption: 'THEATER · AFTER NORDHEIM',
+        fx: [
+          { at: 0.3, mark: 'nordheim', color: '#e3c24e' },
+          { at: 0.6, arrow: [[150, -36], [160, -40], [168, -42]], side: 'us', dur: 1.2 },
+          { line: 1, at: 0.3, ping: 'hohenwacht' },
+        ],
+        lines: [
+          ['varga', "Nordheim is ours, and Falkenhorst is a field of craters. Holm's tanks are fifteen miles from Hohenwacht."],
+          ['varga', "The Directorate has pulled every gun it has left into the line south of the city. Which leaves the sea side of it thin."],
+        ],
+      },
+      {
+        type: 'talk', who: 'tinker', set: 'scope',
+        lines: [
+          ['tinker', "Intercept off the Falkenhorst net last night, Lead. Their hospital lists."],
+          ['tinker', "Two of Falcon Wing are in a ward in Hohenwacht. The third... the one Pip hit. Hobby. His chute didn't open."],
+        ],
+      },
+      {
+        type: 'talk', who: 'pip', set: 'apron',
+        lines: [
+          ['pip', "...I had that one."],
+          ['pip', "Sorry. I know. That's the job. I just thought it would feel like something else."],
+        ],
+      },
+      {
+        type: 'talk', who: 'juno', set: 'apron',
+        lines: [
+          ['juno', "He came at us with everything he had, and you flew it right. Both of those are true, Pip."],
+          ['juno', "Sit with it tonight. Then fly on my wing tomorrow."],
+        ],
+      },
+      {
+        type: 'talk', who: 'brask', set: 'bridge',
+        lines: [
+          ['brask', "Kestrel. I've brought what's left of my task force all the way round the Nordmark, and every boat the 4th Marines could find."],
+          ['brask', "The last time we tried this I left six hundred of them in Skarnfjord. Sturmhaven is Hohenwacht's back door. This time we go through it."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "The Bureau kept a yard at Sturmhaven, Kestrel. Boats for the bay, they said. Boats that don't touch the water."],
+          ['sand', "I only ever saw a name on a requisition. The Lindwurm. If it's finished, it will be waiting for the landing craft."],
+        ],
+      },
+      {
+        type: 'map', view: 'hohen', front: 'cap1', caption: 'OPERATION SEAWALL', show: ['sturmhaven'],
+        fx: [
+          { at: 0.2, unit: 'fleet', p: [187, -58], side: 'us' },
+          { at: 0.4, route: [[187, -57], [184.5, -54], [182, -51.5]], dur: 2, stops: [[2, 'RED BEACH', 'right']] },
+          { at: 0.7, arrow: [[189, -56], [188.5, -53.5], [187.5, -51]], side: 'us', dur: 1 },
+          { line: 1, at: 0.3, route: [[182, -51.5], [184, -51]], dur: 1.2, stops: [[1, 'BATTERIE STURM', 'left']] },
+        ],
+        lines: [
+          ['varga', "Two beaches, either side of the port. Red beach under the Seawall is yours and Tinker's. Three and Four fly in with you, then break off for Gold, to the east."],
+          ['varga', "Get the first wave ashore, breach the wall, and silence Batterie Sturm on the point so the second wave can cross the bay into the harbor. Wheels up at 0440."],
+        ],
+      },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

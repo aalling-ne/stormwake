@@ -68,6 +68,10 @@ const THEATER = {
     [[66, 12], [62, 16], [58.5, 21], [58, 28], [60.5, 35], [64, 42]],
     // Vossberg north to Nordheim
     [[174, 13], [170, 0], [165, -12], [158, -26], [150, -40]],
+    // Nordheim to the capital, and the ring railway round Hohenwacht
+    [[150, -40], [158, -42], [164, -43.4], [170.5, -44]],
+    [[176, -49.5], [179.6, -48.3], [181.4, -45.6], [181.4, -42.4], [179.6, -39.7], [176, -38.5], [172.4, -39.7], [170.6, -42.4], [170.6, -45.6], [172.4, -48.3], [176, -49.5]],
+    [[179.6, -48.3], [184, -51]],
   ],
   kessel: [[28, 47], [40, 46], [52, 45], [64, 44], [76, 46], [88, 44], [100, 42], [110, 43], [122, 44], [134, 41], [146, 40], [158, 42], [170, 41], [184, 38], [200, 37]],
   // elevation bumps: cx, cy, rx, ry, height
@@ -114,6 +118,9 @@ const THEATER = {
     // Act V: the road to the capital
     hohenwacht:{ x: 176, y: -44, name: 'Hohenwacht', kind: 'capital', lab: [7, -4, 'left'] },
     falkenhorst:{ x: 158, y: -45, name: 'Falkenhorst', kind: 'airfield', lab: [-7, -4, 'right'], min: 3, opt: true },
+    sturmhaven:{ x: 184, y: -51, name: 'Sturmhaven', kind: 'town', lab: [-5, -4, 'right'], min: 3 },
+    vorn:      { x: 165, y: -37, name: 'Vorn dams', kind: 'dam', lab: [-6, -4, 'right'], min: 3, opt: true },
+    wacht:     { x: 176.5, y: -44.5, name: 'The Wacht', kind: 'works', lab: [0, 6, 'center'], min: 3, opt: true },
   },
   // big lettering: x, y (world), text, colour, minimum scale, maximum scale
   regions: [
@@ -148,6 +155,21 @@ const WEST_B = [[0, -16.5], [52, -16.5], [52, -8], [47, 0], [45, 10], [47, 20], 
   [80, 63], [78, 70], [70, 73], [58, 72], [46, 68], [38, 62], [0, 62]];
 const WEST_C = [[0, -16.5], [52, -16.5], [52, -8], [47, 0], [45, 10], [47, 20], [45, 30], [47, 40], [56, 44.5], [66, 44.5], [76, 46.5],
   [88, 44.5], [96, 43], [98, 48], [90, 56], [82, 60], [80, 66], [78, 70], [70, 73], [58, 72], [46, 68], [38, 62], [0, 62]];
+// Act V. The top edge (north of the coast, so only the land it crosses shows)
+// with the Sturmhaven beachhead cut out of it; the line south of the capital;
+// and, late on, the pocket round Hohenwacht.
+const CAP_LINE_A = [[200, -30], [192, -33], [184, -36.5], [176, -39], [168, -42.5], [162, -46.5], [155, -48],
+  [147, -46.5], [138, -43], [128, -41.5], [116, -41], [106, -43], [96, -45], [84, -45.5], [70, -44.5], [58, -42], [48, -38.5], [40, -35], [0, -35]];
+const CAP_A = [[0, -64], [200, -64], ...CAP_LINE_A];
+const CAP_A_SH = [[0, -64], [178, -64], [178, -53], [179.5, -50.5], [183, -49.2], [187, -49.6], [189.5, -51.2], [190, -53], [190, -64], [200, -64], ...CAP_LINE_A];
+const CAP_B = [[0, -64], [176.5, -64], [176.5, -53], [178, -48.6], [183, -47.2], [189, -47.8], [192.5, -50.5], [193, -53], [193, -64], [200, -64],
+  [200, -40], [192, -41.5], [186, -41], [180, -38.6], [174, -38.2], [168, -41], [164, -45.5], [160, -49], [152, -50], [140, -48],
+  [128, -46], [116, -45], [104, -46.5], [92, -48], [80, -48], [68, -47], [56, -45], [46, -41], [38, -37], [0, -37]];
+const CAP_POCKET = [[167.5, -44], [168.5, -48], [171.5, -51], [176, -51.5], [180.5, -50.5], [183.5, -47.5], [184.5, -43.5], [182.5, -39.8],
+  [178, -37.8], [173, -38.2], [169.5, -40.5]];
+const CAP_WEST = [[0, -64], [120, -64], [118, -56], [112, -52], [104, -50.5], [92, -50], [80, -49.5], [66, -48.5], [54, -46.5],
+  [45, -43], [38, -38], [0, -38]];
+const CAP_POCKET2 = [[170, -44.5], [171.5, -48], [175.5, -49.6], [179.5, -48.6], [181.8, -45.5], [181.2, -41.8], [178, -39.8], [173.5, -40], [170.8, -42]];
 const FRONTS = {
   stalemate: [DIR_NORTH],
   invasion: [DIR_NORTH, [[36, 60], [52, 57], [70, 58], [82, 63], [88, 72], [88, 82], [85, 90], [76, 94], [70, 99], [68, 112], [52, 112], [44, 92], [34, 74]]],
@@ -171,10 +193,17 @@ const FRONTS = {
   north2: [NORTH_C, WEST_B],    // the 2nd Armored across Lake Vessa
   north3: [NORTH_C, WEST_C],    // the western group on the old Kessel line
   north4: [NORTH_D, WEST_C],    // the Skarn line broken; the road to Ulmen open
+  // Act V: the road to Hohenwacht
+  cap1: [CAP_A, WEST_C],                        // Nordheim and Falkenhorst taken
+  cap2: [CAP_A_SH, WEST_C],                     // the Marines ashore at Sturmhaven
+  cap3: [CAP_B, WEST_C],                        // the ring railway cut
+  cap4: [CAP_POCKET, CAP_WEST, WEST_C],         // the capital all but surrounded
+  cap5: [CAP_POCKET2, WEST_C],                  // the last of the city
+  cap6: [],                                     // the war is over
 };
 // fronts after the Kessel line broke: no trench line drawn
-const LATE_FRONTS = ['vossberg', 'irontide', 'ring', 'north0', 'north1', 'north2', 'north3', 'north4'];
-const NORTH_FRONTS = ['north0', 'north1', 'north2', 'north3', 'north4'];
+const LATE_FRONTS = ['vossberg', 'irontide', 'ring', 'north0', 'north1', 'north2', 'north3', 'north4', 'cap1', 'cap2', 'cap3', 'cap4', 'cap5', 'cap6'];
+const NORTH_FRONTS = ['north0', 'north1', 'north2', 'north3', 'north4', 'cap1', 'cap2', 'cap3', 'cap4', 'cap5', 'cap6'];
 
 const MAP_VIEWS = {
   theater: { x: 0, y: 0, s: 2 },
@@ -191,6 +220,7 @@ const MAP_VIEWS = {
   fjord: { x: 26, y: -50, s: 5 },
   // Act V
   capital: { x: 100, y: -58, s: 4 },
+  hohen: { x: 134, y: -62, s: 6 },     // the capital close up, the coast at the top
 };
 
 const WarMap = (() => {
