@@ -259,6 +259,13 @@ kits, in Act IV missions:
   catches sparks (`splashMark`). Falcon Wing, strong pilot, upgraded kits: airburst 95–98 s,
   pulse laser 87–89 s.
 - **MOAB:** 3 on the rack (was 2); its upgrade is now *Fourth MOAB* (same id, `moab_third`).
+- **Rail and airburst roles split (Dec 2026):** the rail cannon fires 3 slugs a second at 28.6
+  (was 3.6 at 24; same DPS and heat per second), the precise gun for big targets. The airburst
+  is the late war's easy-aim gun: fuse 52, reach 58 (was 28 / 34), *Fragmentation sleeves*
+  now +25% (was +40%). The fuse now locks onto the first thing in reach and bursts at its
+  closest pass, so the burst lands beside the target and catches the pack round it. Strong
+  pilot, upgraded kits with arc and Hammerfall: Falcon Wing airburst 72 s, rail 83–93 s,
+  pulse 87–89 s; Aurora Mk0 rail 68–78 s, airburst 80–105 s, pulse 100 s.
 - **Splitter missiles (Act IV main):** with a weak gun (to see the main weapon on its own) it
   kills about as many aircraft as the volley missiles and fewer than the arc projector, which
   recharges. Its seekers kill a 44-armor kite each. The first version's seekers flew off the
@@ -310,7 +317,12 @@ travel time: there, instant-hit guns kill him 2.8–3.8× faster than the rotary
   never misses.
 - **Upgrades that add only burst:** the rotary's *Linked belts* (more rounds, same heat each)
   and *Pre-spun* gain nothing sustained (1.00). The pulse laser's *Coolant loop* (−30% heat)
-  is worth +43% sustained.
+  is worth +43% sustained. **Fixed Dec 2026:** a gun sheds heat at a steady rate while it fires,
+  and the pulse laser only just out-heats its cooling, so 30% less heat per pulse took it from
+  12 s to about 230 s of nonstop fire (in play, never). It now works like the Heat exchanger:
+  heat and cooling both divided by 1.5, so it fires 50% longer (12 s to 18 s; 23 s with
+  Heat exchanger II). The heavy gun's *Quick-change barrels* (25% less heat per shell) has the
+  same flaw on a smaller scale: 14 s becomes about 43 s.
 - **Fast servos at 15°:** measured 1.35 against 1.34 without, so no difference. At the old 40°
   arc the tracker measured 1.42. It was replaced first by an **Auto-loader** (a heat-free slug
   after each kill). That measured 10% more kills and bosses 15–19% faster, but in play it erased
@@ -343,12 +355,12 @@ Built as in the tables below, except:
 | Double gun (¢1,500) | Converged mounts: streams meet at mid-screen, +15% damage, ¢700 | Long barrels: rounds 25% faster, ¢1,000 |
 | Heavy gun (¢3,500) | AP shells: each shell goes through one target, ¢1,750 | Quick-change barrels: 25% less heat, ¢1,400 |
 | Auto-gun (¢6,500) | Wide gimbal: tracks 25° either side instead of 15°, ¢3,000 | Radar lead: aims ahead of moving targets, ¢4,500 |
-| Pulse laser (¢34,000, Act IV) | Focusing lens: +25% damage, ¢13,600 | Coolant loop: 30% less heat, ¢11,900 |
+| Pulse laser (¢34,000, Act IV) | Focusing lens: +25% damage, ¢13,600 | Coolant loop: fires 50% longer before it overheats, ¢11,900 |
 | Rotary cannon (¢24,000) | Pre-spun: spin-up 1.0 s → 0.4 s, ¢9,600 | Linked belts: +20% rate of fire, ¢16,800 |
 | Rail cannon (¢50,000, Act V) | Capacitor bank: fires 25% faster, ¢15,000 | Overcharge: +35% damage, ¢26,000 |
 | Smart gun (¢23,000) | Sharper seekers: rounds turn a third tighter, 32° cone, ¢9,200 | Shaped charges: +25% damage, ¢13,800 |
 | Tracking railgun (¢36,000) | Secondary capacitor: double taps, +10% fire rate, ¢12,600 (replaced Fast servos, which did nothing at 15°) | Penetrator slugs: each slug goes on into a second target, ¢21,600 |
-| Airburst cannon (¢52,000, Act V) | Fragmentation sleeves: bursts reach 40% farther, ¢18,000 | Heavy charges: +25% damage, ¢30,000 |
+| Airburst cannon (¢52,000, Act V) | Fragmentation sleeves: bursts reach 25% farther, ¢18,000 | Heavy charges: +25% damage, ¢30,000 |
 
 **Main weapons**
 

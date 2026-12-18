@@ -69,9 +69,9 @@ const WEAPONS = {
     },
     rail: {
       name: 'Rail cannon', short: 'RAIL', tag: 'Punches through everything', tier: 5,
-      desc: 'An electromagnetic cannon. Each slug arrives the instant it fires and goes straight through everything in its path, aircraft, missiles and ground targets alike, all the way up the screen. Slow to cycle and hot.',
+      desc: 'An electromagnetic cannon. Each slug arrives the instant it fires and goes straight through everything in its path, aircraft, missiles and ground targets alike, all the way up the screen. Three heavy slugs a second: slow to cycle and hot, so line them up.',
       quip: "Came off a test range in a crate marked 'do not open'. I opened it. Keep it fed and keep it cool.",
-      rate: 0.28, dmg: 24, heat: 6, cool: 13, barrels: [0], rail: true,
+      rate: 1 / 3, dmg: 28.6, heat: 7.14, cool: 13, barrels: [0], rail: true,   // (was 0.28 / 24 / 6: slower, harder, same DPS and heat per second)
     },
     tracker: {
       name: 'Tracking railgun', short: 'TRACKER', tag: 'Swings onto targets, hits instantly', tier: 4,
@@ -83,10 +83,10 @@ const WEAPONS = {
     // heat: overheats after about 14s of nonstop fire
     burst: {
       name: 'Airburst cannon', short: 'AIRBURST', tag: 'Shells burst beside their targets', tier: 5,
-      desc: "A big-bore cannon firing programmable shells. Each one bursts the moment it passes close to an aircraft or a missile, or when it hits something, and the burst catches everything around it, in the air and on the ground. A near miss still counts, and a tight pack takes the hit all at once. Slower shells than the light guns. Overheats after about 14 seconds of nonstop fire.",
+      desc: "A big-bore cannon firing programmable shells. Each one bursts the moment it passes anywhere near an aircraft or a missile, or when it hits something, and the wide burst catches everything around it, in the air and on the ground. Aim in the general direction: a near miss still counts, and a tight pack takes the hit all at once. Slower shells than the light guns. Overheats after about 14 seconds of nonstop fire.",
       quip: "Every shell's got a fuse that can count. It doesn't need to hit them. Close is plenty.",
       shopQuip: "Airburst rounds are in the bins. Spray near them, not at them. Close is enough.",
-      rate: 0.12, dmg: 14, speed: 880, heat: 2.42, cool: 13, barrels: [0], airburst: { fuse: 28, r: 34 },
+      rate: 0.12, dmg: 14, speed: 880, heat: 2.42, cool: 13, barrels: [0], airburst: { fuse: 52, r: 58 },   // (was 28 / 34: it's the late war's easy-aim gun)
     },
   },
   main: {
@@ -305,7 +305,7 @@ function weaponStats(slot, w) {
       w.spin ? ['Spin-up', 1 - w.spin, `${w.spin}s to full speed`]
         : w.homing ? ['Guidance', w.seekTurn / 3.6, w.seekTurn > 3 ? 'Rounds curve hard onto targets' : 'Rounds curve onto targets, wide turns']
         : w.trk ? ['Tracking', w.slew / 6, `Swings up to ${Math.round(w.track / DEG)}° either side; instant hit${w.dtap ? '; double taps' : ''}`]
-        : w.airburst ? ['Burst', w.airburst.r / 45, `Bursts within ${Math.round(w.airburst.fuse)} of a target, ${Math.round(w.airburst.r * 2)} across`]
+        : w.airburst ? ['Burst', w.airburst.r / 85, `Bursts within ${Math.round(w.airburst.fuse)} of a target, ${Math.round(w.airburst.r * 2)} across`]
         : ['Shell speed', w.beam || w.rail ? 1 : w.speed / 1000, w.rail ? 'Instant, goes through targets' : w.beam ? 'Instant' : w.speed >= 900 ? 'Fast' : 'Slower'],
     ];
   }
@@ -651,15 +651,37 @@ function fireGun(p) {
 // ---- airburst shells ----
 // The fuse: a shell bursts the moment it passes close to an aircraft or a
 // missile (a direct hit bursts it too: Game.collide).
+// The fuse: the first thing a shell comes within reach of, it locks onto,
+// then it waits for its closest pass to that (the gap starting to open
+// again) and bursts there, so the burst lands right beside the target and
+// catches the pack round it, not on the fuse's outer edge. Right on top of
+// anything, or if what it locked onto dies first, it goes at once.
 function airburstFuse(b) {
   const f = b.burst.fuse;
-  for (const e of Game.air) {
-    if (e.dead || e.y < -10 || (e.def.stealth && !(e.reveal > 0.3))) continue;
-    if (e.def.bossAir && (!Game.bossOn || e.invuln)) continue;
-    const q = e.def.r * 0.6 + f;
-    if (dist2(b.x, b.y, e.x, e.y) < q * q) return true;
+  const reach = o => (o.missile ? f + 6 : o.def.r * 0.6 + f);
+  const live = o => !o.dead && (o.missile || (o.y >= -10 && !(o.def.stealth && !(o.reveal > 0.3)) && !(o.def.bossAir && (!Game.bossOn || o.invuln))));
+  if (b.fzE) {
+    const o = b.fzE;
+    if (!live(o)) return true;
+    const m = Math.sqrt(dist2(b.x, b.y, o.x, o.y)) / reach(o);
+    if (m < 0.3 || m > b.fz) return true;
+    b.fz = m;
+    return false;
   }
-  for (const m of Game.eBullets) if (m.missile && !m.dead && dist2(b.x, b.y, m.x, m.y) < (f + 6) * (f + 6)) return true;
+  let best = null, bm = 1;
+  for (const e of Game.air) {
+    if (!live(e)) continue;
+    const m = Math.sqrt(dist2(b.x, b.y, e.x, e.y)) / reach(e);
+    if (m < bm) { bm = m; best = e; }
+  }
+  for (const ms of Game.eBullets) {
+    if (!ms.missile || ms.dead) continue;
+    const m = Math.sqrt(dist2(b.x, b.y, ms.x, ms.y)) / reach(ms);
+    if (m < bm) { bm = m; best = ms; }
+  }
+  if (!best) return false;
+  if (bm < 0.3) return true;
+  b.fzE = best; b.fz = bm;
   return false;
 }
 // a mark on whatever a burst catches, so the splash shows: a spark and a flash
@@ -692,13 +714,13 @@ function airburstAt(x, y, b, skip) {
   // the burst, drawn the size it hits: a white flash, an orange fireball, a
   // shock ring out to its reach, fragments flying to the edge, a flak puff
   FX.add({ kind: 'glow', spr: SPR.glowW, x, y, size: 16, grow: 140, life: 0.08, alpha: 1, layer: 'high' });
-  FX.add({ kind: 'glow', spr: SPR.glowO, x, y, size: r * 0.9, grow: r * 5, life: 0.16, alpha: 0.9, layer: 'high' });
+  FX.add({ kind: 'glow', spr: SPR.glowO, x, y, size: r * 0.6, grow: r * 3, life: 0.16, alpha: 0.85, layer: 'high' });
   FX.add({ kind: 'ring', x, y, size: r * 0.4, grow: r * 3.2, life: 0.2, alpha: 0.95, layer: 'high', color: PC.amber });
-  for (let k = 0; k < 8; k++) {
-    const a = k * TAU / 8 + rand(-0.3, 0.3), sp = rand(260, 340);
+  for (let k = 0; k < 10; k++) {
+    const a = k * TAU / 10 + rand(-0.25, 0.25), sp = r * rand(7.5, 10);
     FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 6, life: rand(0.14, 0.22), size: 1.5, color: k % 2 ? PC.amber : PC.hot, layer: 'high' });
   }
-  FX.add({ kind: 'smoke', x, y, vx: rand(-8, 8), vy: rand(-8, 8), size: rand(8, 10), grow: 16, life: rand(0.6, 0.9), alpha: 0.65, layer: 'high' });
+  FX.add({ kind: 'smoke', x, y, vx: rand(-8, 8), vy: rand(-8, 8), size: r * rand(0.2, 0.26), grow: r * 0.4, life: rand(0.6, 0.9), alpha: 0.6, layer: 'high' });
   return any;
 }
 

@@ -37,14 +37,14 @@ const UPGRADES = [
   { id: 'smart_seek', item: 'smart', name: 'Sharper seekers', tag: 'Rounds turn a third tighter and look wider', price: 9200, mod: w => { w.seekTurn *= 1.35; w.seekCone = 32 * DEG; w.seekMax = 60 * DEG; } },
   { id: 'smart_charge', item: 'smart', name: 'Shaped charges', tag: '+25% damage per round', price: 13800, mod: w => { w.dmg *= 1.25; } },
   { id: 'pulse_lens', item: 'pulse', name: 'Focusing lens', tag: '+25% damage per pulse', price: 13600, mod: w => { w.dmg *= 1.25; } },
-  { id: 'pulse_cool', item: 'pulse', name: 'Coolant loop', tag: '30% less heat per pulse', price: 11900, mod: w => { w.heat *= 0.7; } },
+  { id: 'pulse_cool', item: 'pulse', name: 'Coolant loop', tag: 'Fires 50% longer before it overheats', price: 11900, mod: w => { w.heat /= 1.5; w.cool /= 1.5; } },
   { id: 'rail_cap', item: 'rail', name: 'Capacitor bank', tag: 'Fires 25% faster for the same heat per second', price: 15000, mod: w => { w.rate *= 0.8; w.heat *= 0.8; } },
   { id: 'rail_over', item: 'rail', name: 'Overcharge', tag: '+35% damage per slug', price: 26000, mod: w => { w.dmg *= 1.35; } },
   // (the id is from when this was Fast servos, kept so a pilot who bought that keeps this)
   // double taps: two slugs 0.08s apart, then a wait, for 10% more slugs a second
   { id: 'tracker_servo', item: 'tracker', name: 'Secondary capacitor', tag: 'Double taps: a second slug right behind the first, then a longer wait (+10% fire rate)', price: 12600, mod: w => { w.dtap = { gap: 0.08, period: (w.rate * 2) / 1.1 }; } },
   { id: 'tracker_pen', item: 'tracker', name: 'Penetrator slugs', tag: 'Each slug goes through its first target into the next', price: 21600, mod: w => { w.pierce = 1; } },
-  { id: 'burst_frag', item: 'burst', name: 'Fragmentation sleeves', tag: 'Each burst reaches 40% farther', price: 18000, mod: w => { w.airburst = Object.assign({}, w.airburst, { r: w.airburst.r * 1.4 }); } },
+  { id: 'burst_frag', item: 'burst', name: 'Fragmentation sleeves', tag: 'Each burst reaches 25% farther', price: 18000, mod: w => { w.airburst = Object.assign({}, w.airburst, { r: w.airburst.r * 1.25 }); } },
   { id: 'burst_heavy', item: 'burst', name: 'Heavy charges', tag: '+25% damage per shell', price: 30000, mod: w => { w.dmg *= 1.25; } },
   // ---- main weapons
   { id: 'dumbfire_deep', item: 'dumbfire', name: 'Deep pods', tag: '24 missiles instead of 18', price: 1200, mod: w => { w.ammo += 6; } },
