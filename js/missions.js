@@ -848,6 +848,7 @@ const MISSIONS = {
     win: { who: 'varga', text: "Both Vorn dams are standing, Kestrel, and Holm's bridges with them. Three towns downstream will never know how close it was. Come home.", sub: 'The Vorn dams are standing.' },
     debrief: {
       lost: ['bram', "They pulled you out of the valley, Lead. The water didn't get you, at least. We'll go again."],
+      failed: ['varga', "The lower dam is gone, and half the valley with it. We go again, Kestrel. This time it holds."],
       all: ['varga', "Every bridge on the Vorn standing, the torch crews stopped, both dams whole. Holm crossed at dawn without getting his boots wet. And Gyrfalcon went home without the thing he came for."],
       some: ['varga', "The dams held. That's what mattered. Holm will make do with the bridges he has."],
     },
@@ -859,6 +860,31 @@ const MISSIONS = {
         'Save the Vorn bridges',
         'Stop the torch crews',
         'Hold the lower Vorn dam',
+      ],
+    },
+  },
+
+  cloudbreak: {
+    id: 'cloudbreak', name: 'Operation Cloudbreak', banner: 'OPERATION CLOUDBREAK', sub: 'The long haul',
+    diff: 1, end: CB.BOSS, zones: CLOUDBREAK_ZONES, objectives: CLOUDBREAK_OBJECTIVES, airBurst: true,
+    generate: generateCloudbreak, place: () => [], script: cloudbreakScript,
+    init: cloudbreakInit, update: cloudbreakUpdate, jumped: cloudbreakJumped, startBoss: cloudbreakStartBoss, bar: cloudbreakBar,
+    drawGround: cloudbreakDrawGround, drawSky: cloudbreakDrawSky, drawAir: cloudbreakDrawAir, drawHud: cloudbreakDrawHud,
+    win: { who: 'varga', text: "The Zenith is down, Kestrel, and Nordheim never knew it was coming. ...Bring them home.", sub: 'The Zenith is down.' },
+    debrief: {
+      lost: ['bram', "You came down through the deck on a chute, Lead, a long way from anywhere. There'll be a jet ready by the time they find you. Then we go again."],
+      failed: ['varga', "It got past us, Kestrel. That can't happen, not with that bomb aboard. We go again."],
+      all: ['varga', "The Zenith came down in the hills with its bomb in one piece, and Sand's people are already there. Every picket and gunship it brought is down too. ...Kestrel Four's name goes on the board tonight. Fly the next one for him."],
+      some: ['varga', "The Zenith is down and the bomb never reached the Nord. That's what mattered today. ...Kestrel Four's name goes on the board tonight. Fly the next one for him."],
+    },
+    hub: {
+      act: 'Act V', tab: 'Cloudbreak',
+      where: 'Above the Hohen plain · 0500 hours · Solid cloud below, dawn',
+      story: "Aurora's one finished strategic bomb is airborne in the Zenith, the largest aircraft the Directorate has ever built, and it is bound for the Nordheim bridgehead. All four Kestrels climb through the cloud deck at dawn. Break its screen of radar pickets and gunships, then bring the Zenith down before it crosses the Nord. Falcon Wing flies its escort, and Gyrfalcon with them.",
+      objectives: [
+        'Shoot down the radar pickets',
+        'Break the gunship box',
+        'Bring down the Zenith before it reaches the Nord',
       ],
     },
   },

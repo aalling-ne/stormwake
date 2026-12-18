@@ -20,12 +20,13 @@ const TH_STOPS = [[-1e9, [150, 145, 128]], [1e9, [146, 141, 126]]];
 // ---------------------------------------------------------------------------
 // The cloud deck: billows, and now and then a hole down to the country below
 // ---------------------------------------------------------------------------
-function generateThunderhead(seed) {
-  const R = makeRng(seed ^ 0x71374491);
-  const m = { seed, stops: TH_STOPS, paint: paintThunderhead, onWater: () => true, onRoad: () => false, reserved: () => true };
+// (o: Cloudbreak's deck, higher and longer: its own length, colours and gaps)
+function generateThunderhead(seed, o = {}) {
+  const R = makeRng(seed ^ (o.salt || 0x71374491)), END = o.end || TH.GEN_END;
+  const m = { seed, stops: o.stops || TH_STOPS, paint: paintThunderhead, onWater: () => true, onRoad: () => false, reserved: () => true, bands: o.bands, shade: o.shade, gapCol: o.gapCol };
   m.roadX = () => -999; m.roadDX = () => 0; m.road0 = 1e9; m.road1 = -1e9;
   m.gaps = [];
-  for (let d = 500; d < TH.GEN_END; d += R.range(300, 620)) {
+  for (let d = 500; d < END; d += R.range(o.gapMin || 300, o.gapMax || 620)) {
     m.gaps.push({ x: R.range(40, 560), d, rx: R.range(46, 110), ry: R.range(34, 80), a: R.range(-0.5, 0.5), s: R.int(0, 1e6) });
   }
   const inGap = (x, d, k) => m.gaps.some(g => ((x - g.x) / g.rx) ** 2 + ((d - g.d) / g.ry) ** 2 < k);
@@ -35,7 +36,7 @@ function generateThunderhead(seed) {
   let gid = 0, gh = 0, gd = 0;
   const lobe = (x, d, r, h) => { if (!inGap(x, d, 0.9)) m.puffs.push({ x, d, r, h, g: gid, gh, gd }); };
   // low drifts filling the deck between the heads: strings of small lobes lying east-west
-  for (let d = -300; d < TH.GEN_END; d += R.range(26, 44)) {
+  for (let d = -300; d < END; d += R.range(26, 44)) {
     gid++; gh = R.range(0, 0.15); gd = d;
     const cx = R.range(-40, 640), n = R.int(4, 8), len = R.range(40, 110);
     for (let i = 0; i < n; i++) {
@@ -44,7 +45,7 @@ function generateThunderhead(seed) {
     }
   }
   // cumulus heads: a heap of lobes, highest in the middle, a fringe of small ones round the edge
-  for (let d = -300; d < TH.GEN_END; d += R.range(50, 85)) {
+  for (let d = -300; d < END; d += R.range(50, 85)) {
     for (let k = 0, n = R.int(1, 2); k < n; k++) {
       const cx = R.range(-40, 640), cd = d + R.range(-30, 30), rr = R.range(42, 84);
       gid++; gh = 1 + R() * 0.5; gd = cd;
@@ -70,11 +71,12 @@ function paintThunderhead(g, c) {
     if (!near(gp.d, gp.ry + 20)) continue;
     g.save(); g.translate(gp.x, -gp.d); g.rotate(gp.a);
     g.beginPath(); g.ellipse(0, 0, gp.rx, gp.ry, 0, 0, TAU);
-    g.fillStyle = '#2f3a28'; g.fill();
+    const gc = m.gapCol || ['#2f3a28', '#3b4a2a', '#364024'];
+    g.fillStyle = gc[0]; g.fill();
     g.clip();
     const r = makeRng(gp.s);
     for (let i = 0; i < 6; i++) {
-      g.fillStyle = r() < 0.5 ? '#3b4a2a' : '#364024';
+      g.fillStyle = r() < 0.5 ? gc[1] : gc[2];
       g.fillRect(r.range(-gp.rx, gp.rx), r.range(-gp.ry, gp.ry), r.range(14, 30), r.range(10, 22));
     }
     g.strokeStyle = '#4a4c46'; g.lineWidth = 2;
@@ -98,13 +100,13 @@ function paintThunderhead(g, c) {
   for (const [off, a] of [[18, 0.14], [10, 0.2]]) {
     const sh = new Path2D();
     for (const grp of list) if (grp.gh >= 1) for (const q of grp.lobes) { sh.moveTo(q.x + off + q.r, -q.d + off * 1.2); sh.arc(q.x + off, -q.d + off * 1.2, q.r, 0, TAU); }
-    g.fillStyle = `rgba(88,84,72,${a})`; g.fill(sh);
+    g.fillStyle = `rgba(${m.shade || '88,84,72'},${a})`; g.fill(sh);
   }
   // each cloud lit from the north-west, in flat bands laid over the whole mass:
   // shaded underside, body, sunlit side, and a bright crown on the tall lobes.
   // The bands follow the outline of the heap, not each lobe, so it reads as
   // one fluffy cloud instead of a bunch of balls.
-  const BANDS = [
+  const BANDS = m.bands || [
     // dx, dy, radius (all × r), colour, lowest lobe that gets it
     [0.13, 0.17, 1.0, [134, 129, 114], 0],
     [0.0, 0.0, 0.95, [174, 168, 150], 0],

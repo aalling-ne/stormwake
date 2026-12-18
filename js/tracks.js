@@ -708,4 +708,31 @@ const TRACKS = {
         'C5:2 G5:6 F5:1 Eb5:1 D5:2 C5:4 | Eb5:2 C5:2 Ab4:4 Bb4:2 C5:2 Eb5:4 | D5:2 F5:6 Eb5:1 D5:1 C5:2 Bb4:4 | B4:4 D5:4 G5:8 | ' +
         'C6:4 G5:2 Eb5:2 C5:4 G4:4 | Ab4:2 C5:2 Eb5:2 Ab5:6 G5:2 F5:2 | F5:4 Eb5:2 D5:2 C5:4 Ab4:4 | G4:2 B4:2 D5:2 F5:2 G5:8' }] },
   },
+  // Cloudbreak: high and cold at dawn, a long soaring line over open chords
+  cloudbreak: {
+    bpm: 120, prog: 'Dm7 Bbmaj7 Fmaj7 A Dm7 Gm7 Bbmaj7 A', echo: 0.34, vol: 0.85,
+    parts: [
+      { kind: 'bass', pat: 'r.......r.r.....', len: 0.9 },
+      { kind: 'drum', inst: 'kick', pat: 'x.......x..x....', gain: 0.75 },
+      { kind: 'drum', inst: 'snare', pat: BB, gain: 0.5, on: '.xxx' },
+      { kind: 'drum', inst: 'hat', pat: H8, gain: 0.25, on: '.xxx' },
+      { kind: 'drum', inst: 'shaker', pat: H16, gain: 0.18, on: '..xx' },
+      CRASH,
+      { kind: 'pad', cut: 1600 },
+      { kind: 'arp', pat: '0121012101210121', inst: 'pluck', gain: 0.24 },
+      { kind: 'mel', inst: 'brass', gain: 0.5, oct: -12, on: 'x.x.', notes:
+        'D5:8 F5:8 | D5:8 F5:8 | C5:8 A4:8 | E5:8 C#5:8 | F5:8 A5:8 | G5:8 D5:8 | F5:8 D5:8 | E5:8 C#5:8' },
+      { kind: 'mel', inst: 'saw', gain: 0.6, vib: 8, on: '.xxx', notes:
+        'A5:6 F5:2 D5:4 E5:4 | F5:6 D5:2 Bb4:8 | C5:4 F5:4 A5:6 G5:2 | E5:8 C#5:4 A4:4 | ' +
+        'D6:6 C6:2 A5:4 F5:4 | Bb5:6 A5:2 G5:4 D5:4 | F5:4 G5:2 A5:2 Bb5:4 D6:4 | C#6:6 A5:2 E5:8' },
+      { kind: 'mel', inst: 'bell', gain: 0.25, on: '..xx', notes:
+        'A5:6 F5:2 D5:4 E5:4 | F5:6 D5:2 Bb4:8 | C5:4 F5:4 A5:6 G5:2 | E5:8 C#5:4 A4:4 | ' +
+        'D6:6 C6:2 A5:4 F5:4 | Bb5:6 A5:2 G5:4 D5:4 | F5:4 G5:2 A5:2 Bb5:4 D6:4 | C#6:6 A5:2 E5:8' },
+    ],
+    // the Zenith and Falcon Wing: faster, choir and toms, and his theme on the horns
+    boss: { bpm: 144, add: [{ kind: 'pad', wave: 'choir', cut: 1300 }, { kind: 'drum', inst: 'tom', pat: '............xxxx', gain: 0.6 },
+      { kind: 'mel', inst: 'brass', gain: 0.6, on: 'x.x.', notes:
+        'D5:2 A5:6 G5:1 F5:1 E5:2 D5:4 | F5:2 D5:2 Bb4:4 C5:2 D5:2 F5:4 | E5:2 G5:6 F5:1 E5:1 D5:2 C5:4 | C#5:4 E5:4 A5:8 | ' +
+        'D6:4 A5:2 F5:2 D5:4 A4:4 | Bb4:2 D5:2 F5:2 Bb5:6 A5:2 G5:2 | G5:4 F5:2 E5:2 D5:4 Bb4:4 | A4:2 C#5:2 E5:2 G5:2 A5:8' }] },
+  },
 };

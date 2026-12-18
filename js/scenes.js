@@ -1767,6 +1767,53 @@ const SCENES = {
       },
     ],
   },
+  cloudbreak: {
+    mission: 'cloudbreak', title: 'Cloudbreak',
+    shots: [
+      {
+        type: 'map', view: 'hohen', front: 'cap4', caption: 'THEATER · AFTER SCORCHED EARTH', show: ['vorn', 'wacht'],
+        fx: [
+          { at: 0.3, mark: 'nordheim', color: '#8fbf5c' },
+        ],
+        lines: [
+          ['varga', "Both Vorn dams held, and Holm is across. Hohenwacht is all but surrounded."],
+          ['varga', "The Bureau has one card left to play. Doctor Sand will tell you what it is."],
+        ],
+      },
+      {
+        type: 'talk', who: 'sand', set: 'lab',
+        lines: [
+          ['sand', "Aurora was never only lances and jets. There was always meant to be a bomb: one charge, the whole lance fired downward at once."],
+          ['sand', "They have finished one. Only one. It flies at dawn in the Zenith, the largest aircraft they have ever built, and it is meant for Nordheim."],
+        ],
+      },
+      {
+        type: 'talk', who: 'pip', set: 'apron',
+        lines: [
+          ['pip', "Tinker says getting shot down is cold and wet, and then you get a week off."],
+          ['pip', "Except for the cold and the wet, Lead, that doesn't sound so bad."],
+        ],
+      },
+      {
+        type: 'talk', who: 'varga', set: 'ops',
+        lines: [
+          ['varga', "Its escort is Falcon Wing. Saker, two new names, Laggar and Barbary... and Gyrfalcon, in the Mk1."],
+          ['varga', "It flies above anything we have, except you. You'll climb through the deck in the dark and meet it at dawn."],
+        ],
+      },
+      {
+        type: 'map', view: 'hohen', front: 'cap4', caption: 'OPERATION CLOUDBREAK',
+        fx: [
+          { at: 0.2, arrow: [[176.5, -44.5], [179, -53], [168, -58], [156, -53], [150.5, -41]], side: 'enemy', dur: 2.6 },
+          { line: 0, at: 0.6, route: [[150, -40], [151, -44], [154, -49], [159, -53]], dur: 2.0, stops: [[1, 'PICKETS', 'left'], [2, 'GUNSHIPS', 'left'], [3, 'ZENITH', 'right']] },
+        ],
+        lines: [
+          ['varga', "It goes out over the coast and swings round onto Nordheim from the north. Break its screen and catch it before it reaches the Nord."],
+          ['varga', "One bomber, one bomb. It does not reach Nordheim. Wheels up at 0400."],
+        ],
+      },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

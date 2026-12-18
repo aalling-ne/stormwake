@@ -470,7 +470,8 @@ const ovPilot = f => f.i ? 'pip' : 'juno';
 function ovDuelAssign(G, F, live) {
   const L = G.ovFlight;
   if (!L || !G.player.alive) return;
-  const cap = live.length >= 4 ? 2 : live.length >= 2 ? 1 : 0;
+  // (F.cap: a mission's own limit, e.g. Cloudbreak's three Falcons for two Shrikes; never the last one)
+  const cap = F.cap != null ? Math.min(F.cap, live.length - 1) : live.length >= 4 ? 2 : live.length >= 2 ? 1 : 0;
   let n = L.filter(f => f.state === 'duel').length;
   for (const f of L) {
     if (n >= cap) return;

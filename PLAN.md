@@ -136,7 +136,7 @@ site on the Tann peninsula.
 | 30 | Seawall (**built**) | Landing on the north coast at Sturmhaven, Hohenwacht's port, Cape Merrow in reverse, with Brask's fleet back after *Lighthouse*. Kestrel flies in as four; halfway, Juno and Pip break off to cover the second beach and you and Tinker hold the main one. Scene: Hobby didn't get out at Falkenhorst ("...I had that one"). | Boss: *Lindwurm*, a ground-effect sea skimmer racing in low over the waves with rocket racks aimed at the landing craft. |
 | 31 | Ringrail (**built**) | All four on the capital's ring railway; first sight of Hohenwacht. Moments for Pip on the radio and in the scene. | Boss: three armored trains on the ring at once, from different directions. |
 | 32 | Scorched Earth (**built**) | Demolition teams wiring the dams and bridges the advance needs. Three and Four take the other dam. | Boss: Gyrfalcon (repaired Mk1) and Saker, 2v2 against you and Tinker, while demolition crews keep working below. Once the charges are cleared he breaks off: nothing left to fight for. |
-| 33 | Cloudbreak (long haul) | High above the clouds: a super-bomber with Aurora's one finished strategic bomb heads for the Nordheim bridgehead. | Boss: the bomber, with Gyrfalcon, Saker and two new Falcons fighting a 4v4 around it. Pip is shot down mid-fight, no chute (scripted, unavoidable, with the attacks easing first so it reads). Gyrfalcon is disappointed, not vindictive: a pilot with promise, gone. When the bomber falls he calls his wing home. |
+| 33 | Cloudbreak (**built**) | High above the clouds: a super-bomber with Aurora's one finished strategic bomb heads for the Nordheim bridgehead. | Boss: the bomber, with Gyrfalcon, Saker and two new Falcons fighting a 4v4 around it. Pip is shot down mid-fight, no chute (scripted, unavoidable, with the attacks easing first so it reads). Gyrfalcon is disappointed, not vindictive: a pilot with promise, gone. When the bomber falls he calls his wing home. |
 | 34 | Last Light | Night attack on the flak towers and searchlight belt around Hohenwacht. Kestrel as three; Juno flying angry, Tinker talks her down. | Boss: a great flak tower, with searchlights that lock on and call fire. |
 | 35 | Hohenwacht | Daylight assault into the capital: Holm's tanks in the streets, Marrick's bridges, Dunmore's paratroopers. Every act's cast comes back. | Boss: *the Crown*, an Aurora lance array on the command fortress, the thing keeping the bombers out. Afterward the storm rolls in and the Directorate refuses terms. |
 | 36 | Stormwake | Operation Stormwake: the storm grounds the Directorate's air force and Hammer flight goes for the command fortress. A short, hard approach; then the Mk2 rises out of the storm, built to fly in it. Hammer holds off; Tinker and Juno take Saker and the escort ("He's yours, Lead"). | Final boss: Gyrfalcon in the Aurora Mk2, one on one in the storm. He's the last thing between the bombers and his city. Beaten, he ejects and on the open channel tells Hohenwacht to take the terms; the city isn't bombed. Epilogue: missing-man flyover at Harrow with Pip's slot empty, the final war map, credits. |
@@ -873,4 +873,29 @@ fighters making a run, boats, or marked missiles that you shoot down.
      (`scorchedBotAim`) and never let a charge go off, so a human splitting attention with the
      aces may find the demolition harder. Knobs: `SE.TEAMS`/`EVERY`/`MAX`/`WIRE`/`FUSE`/
      `TEAM_HP`, `SE.GYR_HP`/`GYR_RATE`, `SE.SAKER_HP`, the `G.fw` rage in `seSakerSpawn`.
+   - **Cloudbreak (mission 33, built Dec 2026), `js/cloudbreak.js`.** A dawn cloud deck (the
+     Thunderhead generator with options: cool blue undersides, warm crowns). Kestrel flies as
+     four. New units: the **Watchman** radar picket (`cbpicket`, 340 HP, 6 flown, 4 needed),
+     which vectors **Spark** rockets (`cbspark`, 30 HP) up out of the deck under you (warning
+     rings first, `CB.SPARK_WARN`); and the **Bastion** gunship (`cbgun`, 380 HP, 12 flown, 70%
+     needed) in boxes that drift down past you, tail guns firing back. Lulls at 6800 and 12800.
+     Boss: the **Zenith** flying wing (`ZEN`: hull 3,800, four engines, two tail guns, two flak
+     turrets, two wingtip seeker pods, a ventral lance that sweeps the sky; phase 2 below 50%
+     opens the bomb bay and speeds everything up). A distance counter (`CB.RUN`, the Nord in
+     km) fails the sortie if it runs out; each engine lost slows it 10%. Round it, Gyrfalcon
+     (Mk1, `CB.GYR_HP` 3,600) and Saker, Laggar and Barbary (`cbfalcon`, floored at 25%, then
+     they withdraw) fight a 4v4 using the Overture duel code (`G.fw.cap` 2). **Pip's death**
+     (`cbPipReady`/`cbPipBegin`/`cbGyrHunt`/`cbPipHit`): after 28 s of fight (48 s, or the
+     Zenith at 74%), attacks ease (`G.cbEase`), Pip chases Barbary, Gyrfalcon swings under him
+     and fires; no chute. The Zenith's hull and Gyrfalcon are floored until then, so it always
+     happens. Gyrfalcon's line is regret, not revenge. After 18 s the fight resumes; when the
+     Zenith falls Gyrfalcon sends his wing home (`cbAcesHome`). Escort loop every 13 s.
+   - Test pilots (Normal, upgraded Act IV kits): boss only from full armor, strong pulse kit
+     wins 4 of 5 (7–44 armor at worst, about 110 s); strong rail cannon + plasma + air strike
+     wins (14); medium pulse wins 1 of 2; strong tracking railgun + volley loses 2 of 2 (Zenith
+     at 20–34%). Full sorties, strong pulse: arrives at full armor, wins 3 of 5. Most damage
+     comes from the Zenith's guns and flak and Falcon passes. Eased once: flak slower
+     (5.6–6.6 s) and Falcon collisions 10 instead of 16. **Hand test:** the hardest fight so
+     far, on purpose. Knobs: `ZEN.HULL`/`ENG`/`TUR`/`FLAK`/`POD`, the flak and pod timers in
+     `zenAttacks`, `CB.RUN`, `CB.GYR_HP`/`GYR_RATE`, `CB.SAKER_HP`/`FAL_HP`, `CB.LOOP`.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Veteran and Ace against the newer kit.
