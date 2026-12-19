@@ -281,7 +281,7 @@ const MISSIONS = {
     diff: 1, end: TH.BOSS, zones: THUNDERHEAD_ZONES, objectives: THUNDERHEAD_OBJECTIVES, airBurst: true,
     generate: generateThunderhead, place: () => [], script: thunderheadScript,
     init: thunderheadInit, update: thunderheadUpdate, startBoss: thunderheadStartBoss, bar: thunderheadBar,
-    drawAir: drawWisps, drawHud: thunderheadDrawHud,
+    drawGround: thunderheadDrawGround, drawAir: drawWisps, drawHud: thunderheadDrawHud,
     win: { who: 'varga', text: "The Colossus is down and the stream is turning for home! Harrow is still standing, Kestrel. Bring her in.", sub: 'The stream is broken. Return to base.' },
     debrief: {
       lost: ['bram', "You came down through the clouds on a parachute, Lead, and landed in a turnip field. The jet landed in the next county. We go again."],

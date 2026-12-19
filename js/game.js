@@ -22,7 +22,7 @@ const Game = {
     const placed = M.place(this.map, this.seed);
     this.ground = placed.filter(o => !o.friend);
     this.friends = placed.filter(o => o.friend);
-    this.escorts = []; this.strikes = []; this.wing = null; this.lit = 0; this.lights = []; this.hazards = []; this.owlWarns = [];
+    this.escorts = []; this.strikes = []; this.wing = null; this.lit = 0; this.lights = []; this.hazards = []; this.flights = []; this.rpRockets = []; this.rpFlares = []; this.rpLit = false; this.noPay = false; this.owlWarns = [];
     this.vigil = this.ground.find(o => o.kind === 'destroyer');
     this.train = null; this.ace = null; this.aceWarn = null;
     this.objectives = buildObjectives(this.ground, M.objectives, this.friends);
@@ -87,6 +87,7 @@ const Game = {
       if (chatter.length >= 3) R.queue.splice(R.queue.indexOf(chatter[0]), 1);
       R.queue.push(msg);
     }
+    return msg;
   },
   briefActive() {
     const R = this.radio;
@@ -96,6 +97,7 @@ const Game = {
   showNotice(title, text, color) { this.notice = { title, text, color, t: 0, dur: 3.4 }; },
 
   reward(x, y, score, credits) {
+    if (this.noPay) return;   // (a scripted flight's kill: theirs, not yours)
     this.stats.score += score;
     this.stats.credits += Math.round(credits * (this.salvage || 1));
     scorePop(x, y - 12, '+' + score);
@@ -269,6 +271,7 @@ const Game = {
     for (const e of this.air) updateAir(e, dt);
     for (const o of this.ground) updateGround(o, dt);
     updateAllies(dt);
+    updateFlights(dt);
     this.lit = Math.max(0, this.lit - dt);
     if (this.boss) updateBoss(this.boss, dt);
     updatePlayerBullets(dt);
@@ -371,7 +374,10 @@ const Game = {
     const P = this.pBullets, p = this.player, b = this.boss;
     const targets = this.shotTargets();
     for (let i = P.length - 1; i >= 0; i--) {
-      const bl = P[i], hit = bl.src ? viaRack(bl.src, () => this.shotHit(bl.x, bl.y, bl.dmg, targets, bl.skip)) : this.shotHit(bl.x, bl.y, bl.dmg, targets, bl.skip);
+      const bl = P[i];
+      if (bl.ally) this.noPay = true;
+      const hit = bl.src ? viaRack(bl.src, () => this.shotHit(bl.x, bl.y, bl.dmg, targets, bl.skip)) : this.shotHit(bl.x, bl.y, bl.dmg, targets, bl.skip);
+      this.noPay = false;
       if (hit) {
         hitSpark(bl.x, bl.y);
         if (!bl.wing) { Sfx.hit(); this.stats.hits++; }
@@ -428,6 +434,7 @@ const Game = {
     for (const f of this.friends) if (f.active) drawFriend(ctx, f);
     for (const o of this.ground) if (o.active) drawGround(ctx, o);
     if (this.mission.drawGround) this.mission.drawGround(ctx, this);
+    drawFlights(ctx, true);
     drawFires(ctx);
     drawScythes(ctx);
     FX.draw(ctx, 'low');
@@ -437,6 +444,7 @@ const Game = {
     drawEscortShadows(ctx);
     if (this.boss) drawBossShadow(ctx, this.boss);
     drawWingShadow(ctx);
+    drawFlightShadows(ctx);
     drawPlayerShadow(ctx, this.player);
     drawAirStrikeShadows(ctx);
     // at night the ground goes dark except where something lights it
@@ -448,6 +456,7 @@ const Game = {
     drawScytheGuide(ctx);
     if (this.boss) drawBoss(ctx, this.boss);
     drawEscorts(ctx);
+    drawFlights(ctx, false);
     for (const e of this.air) drawAir(ctx, e);
     if (this.mission.drawAir) this.mission.drawAir(ctx, this);
     drawPlayerBullets(ctx);

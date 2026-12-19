@@ -577,7 +577,7 @@ function killAir(e) {
   if (e.tag) Game.objectiveHit(e.tag);
   if (def.onKill) def.onKill(e);
   if (e.drop) spawnPickup(e.drop, e.x, e.y);
-  else if (e.kind !== 'dart' && !def.noDrop && chance(0.3)) spawnPickup(chance(0.5) ? 'repair' : 'credits', e.x, e.y);
+  else if (e.kind !== 'dart' && !def.noDrop && !Game.noPay && chance(0.3)) spawnPickup(chance(0.5) ? 'repair' : 'credits', e.x, e.y);
 }
 
 // ============================== GROUND TARGETS =============================
@@ -983,7 +983,7 @@ function killGround(o, silent = false, bare = false) {
       if (dd < def.chain * def.chain) Game.later(0.12 + Math.sqrt(dd) / 500, () => damageGround(g, dmg));
     }
   }
-  if (!silent && chance(0.08)) spawnPickup('credits', o.sx, o.sy);
+  if (!silent && !Game.noPay && chance(0.08)) spawnPickup('credits', o.sx, o.sy);
 }
 
 function damageGround(o, dmg) {

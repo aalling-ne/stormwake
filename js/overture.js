@@ -2,8 +2,8 @@
 // ---------------------------------------------------------------------------
 // Operation Overture (Act V, mission 29, long haul): the great offensive. At
 // dawn every gun the Republic has opens up along the Nordmark front, and
-// Kestrel flies as a full flight for the first time: you, Tinker, and the two
-// new pilots, Juno (Kestrel Three) and Pip (Kestrel Four).
+// Kestrel flies as a full flight for the first time: you, Tinker, and
+// Juno (Kestrel Three) and Pip (Kestrel Four), in their own Shrikes at last.
 //
 // The start line under the barrage, with the first bombers going over high
 // above. The Nordheim line: wire, trenches, bunkers, anti-tank guns, lances.

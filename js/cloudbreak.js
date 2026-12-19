@@ -875,9 +875,9 @@ function cbPipHit(G) {
   G.later(2.6, () => G.say('juno', "Pip! Pip, get out! Pull the handle!", 'brief'));
   G.later(5.6, () => G.say('tinker', "...No chute. Lead, there's no chute.", 'brief'));
   G.later(8.6, () => G.say('juno', "...Pip.", 'brief'));
-  G.later(10.6, () => G.say('ace', "Kestrel. Your number four flew well. Another year and I would never have caught him. A shame. A real shame.", 'brief'));
-  G.later(16.0, () => G.say('varga', "Kestrel, Varga. ...The Zenith is still flying. Stay on it. All of you.", 'brief'));
-  G.later(18.0, () => {
+  G.later(10.6, () => G.say('ace', "Kestrel. Your number four was the boy in the old Gannet at the Kessel yard. He flew well. Another year and I'd never have caught him. A shame.", 'brief'));
+  G.later(18.6, () => G.say('varga', "Kestrel, Varga. ...The Zenith is still flying. Stay on it. All of you.", 'brief'));
+  G.later(20.6, () => {
     G.radio.hush = false;
     if (G.state !== 'play') return;
     G.cbEase = false;

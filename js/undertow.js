@@ -348,7 +348,7 @@ function undertowBar(G) {
 }
 
 // ---------------------------------------------------------------------------
-// Placement. Briefing lulls: 780-1480, 3450-4150, 6750-7450, 9650+.
+// Placement. Briefing lulls: 0-1200 (Control, then Wren flight), 3450-4150, 6750-7450, 9650+.
 // ---------------------------------------------------------------------------
 function placeUndertow(m, seed) {
   const R = makeRng(seed ^ 0x85ebca6b);
@@ -362,8 +362,9 @@ function placeUndertow(m, seed) {
   };
 
   // --- the escort screen
-  [[160, 1550], [440, 1900], [250, 2350], [470, 2800], [140, 3250]].forEach(([x, d]) => corvette(x, d, 'screen'));
-  for (const d of [1700, 2100, 2550, 3000, 3350]) add('boat', R.range(90, 510), d);
+  // (it starts past the opening, so Control and Wren flight have the radio before a gun shows)
+  [[160, 2040], [440, 2330], [250, 2670], [470, 3010], [140, 3350]].forEach(([x, d]) => corvette(x, d, 'screen'));
+  for (const d of [2180, 2480, 2820, 3170, 3430]) add('boat', R.range(90, 510), d);
 
   // --- the anchorage: two lines of freighters, corvettes between them
   [[150, 4300], [450, 4500], [160, 4950], [440, 5200], [150, 5600], [450, 5800]].forEach(([x, d]) => {
@@ -390,6 +391,22 @@ function placeUndertow(m, seed) {
 }
 
 // ---------------------------------------------------------------------------
+// Wren flight: two of the Harrow flying school's trainers, Juno leading, go
+// in ahead of you while she's talking, hang flares over the first of the
+// escort screen, and turn for home.
+// ---------------------------------------------------------------------------
+function uzWrens(G) {
+  if (G.state !== 'play') return;
+  [220, 380].forEach((x, i) => {
+    const s = i ? 1 : -1, f = flightJet({ spr: 'wren', x, y: H + 70 + i * 40, v: 240, turn: 2.2, wp: [[x, 140], [x + s * 60, 40], [x + s * 260, -120]] });
+    // two flares each, as they pass over the top of the screen
+    for (const [t, dx] of [[2.65 + i * 0.17, s * 60], [3.05 + i * 0.17, -s * 40]]) G.later(t, () => { if (G.flights.includes(f) && G.state === 'play') { dropWrenFlare(clamp(f.x + dx, 60, W - 60), f.y - 30); Sfx.missile(); } });
+  });
+  Sfx.flyby();
+  G.later(3.6, () => { if (G.state === 'play') G.say('junoS', "Flares away! They're all yours, Kestrel. Wrens, home we go.", 'chatter'); });
+}
+
+// ---------------------------------------------------------------------------
 function undertowScript() {
   const S = [];
   const brief = (d, who, text) => S.push({ d, say: [who, text, 'brief'] });
@@ -398,10 +415,12 @@ function undertowScript() {
 
   S.push({ d: 0, banner: true });
   brief(30, 'control', "Kestrel One, Harrow Control. Their supply fleet is anchored off Merrow tonight. The escort ships carry searchlights. Stay out of the beams.");
-  chat(620, 'bram', "Every ship you sink tonight is one less between me and my spares, Lead. Tinker's new jet is sitting in a ship's hold at Port Ansel.");
-  wave(760, { type: 'column', x: 200, n: 4 });
-  wave(1000, { type: 'column', x: 400, n: 4 });
-  wave(1300, { type: 'sine', x: 300, n: 5 });
+  brief(40, 'junoS', "Kestrel One, Wren Lead. Two trainers from the Harrow school, full of flares. We'll light up their screen for you, then we're going home.");
+  S.push({ d: 1230, fn: uzWrens });
+  chat(3150, 'bram', "Every ship you sink tonight is one less between me and my spares, Lead. Tinker's new jet is sitting in a ship's hold at Port Ansel.");
+  wave(1220, { type: 'column', x: 200, n: 4 });
+  wave(1400, { type: 'column', x: 400, n: 4 });
+  wave(1580, { type: 'sine', x: 300, n: 5 });
   chat(1500, 'enemy', 'Screen to all ships: enemy aircraft reported. Lights on! Sweep the sky!');
   wave(1700, { type: 'uturn', left: true, n: 5 });
   chat(1850, 'tinker', "If a beam catches you, every gun down there knows where you are. Jink out of it, or shoot out the lamp.");

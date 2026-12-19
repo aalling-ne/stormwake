@@ -23,6 +23,12 @@ const CAST = {
   // Act V
   juno:    { name: 'Lt. Mara "Juno" Vance', role: 'Kestrel Three · Kestrel Squadron', color: '#8fb8c9', bg: ['#2c444c', '#131c22'], voice: 560 },
   pip:     { name: 'Sub-Lt. Lev "Pip" Kasza', role: 'Kestrel Four · Kestrel Squadron', color: '#e3c24e', bg: ['#4c5433', '#131c22'], voice: 420 },
+  // Juno and Pip before Kestrel: the flying school at Harrow, then Petrel squadron
+  junoS:   { name: 'Lt. Mara "Juno" Vance', role: 'Chief instructor · Harrow Flying School', color: '#8fb8c9', bg: ['#3a4a40', '#131c22'], voice: 560 },
+  pipC:    { name: 'Cadet Lev Kasza', role: 'Wren Four · Harrow Flying School', color: '#e3c24e', bg: ['#4c4a33', '#131c22'], voice: 420 },
+  pipP:    { name: 'Sub-Lt. Lev "Pip" Kasza', role: 'Petrel Four · Petrel Squadron', color: '#e3c24e', bg: ['#3a4452', '#131c22'], voice: 420 },
+  pipX:    { name: 'Sub-Lt. Lev "Pip" Kasza', role: 'Shrike conversion · Harrow Flying School', color: '#e3c24e', bg: ['#3a4452', '#131c22'], voice: 420 },
+  petrel:  { name: 'Capt. Anton Rusk', role: 'Petrel Lead · Petrel Squadron', color: '#d3cbb4', bg: ['#2c3a4c', '#131c22'], voice: 250 },
   hammer:  { name: 'Maj. Oren Hale', role: 'Hammer Lead · 2nd Heavy Bomber Group', color: '#b0915f', bg: ['#4c3a2a', '#1b1d1a'], voice: 190 },
   saker:   { name: 'Capt. Adela Renz "Saker"', role: 'Falcon Wing · Directorate air force', color: '#e3c24e', bg: ['#3a1512', '#0e0f0d'], voice: 380 },
 };
@@ -587,17 +593,18 @@ const PORTRAIT_ART = {
     g.fillStyle = '#c79a2e'; g.fillRect(25, 22.8, 14, 0.8);
   },
 
-  // Juno (Kestrel Three): an instructor until last week. Olive flight helmet
-  // with the visor up, auburn hair cropped short at the sides, a light-blue
-  // stripe on the helmet for her element. Level, unhurried.
+  // Juno (Kestrel Three): chief instructor at the Harrow flying school for
+  // most of the war. Olive flight helmet with the visor up, auburn hair
+  // cropped short at the sides, a light-blue stripe on the helmet. Level,
+  // unhurried. (o.school: the school's yellow wren patch, not Kestrel's.)
   juno(g, o) {
     const skin = '#c99a76', shade = '#9a7254', hair = '#7a3a22';
     PA.body(g, '#56603a', 27, 18);
     g.fillStyle = '#424f2e'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32 + s * 8, 47); g.lineTo(32 + s * 2, 53); g.lineTo(32 + s * 10, 56); g.closePath(); g.fill(); }
     g.fillStyle = '#2a2018'; g.fillRect(31.5, 51, 1, 13);
-    // kestrel patch, and an instructor's bar under it
-    g.fillStyle = '#1b1d1a'; g.beginPath(); g.arc(15.5, 57, 3.6, 0, TAU); g.fill();
-    g.fillStyle = '#8fb8c9'; g.beginPath(); g.moveTo(12.8, 56.4); g.lineTo(15.5, 58); g.lineTo(18.2, 56.4); g.lineTo(15.5, 57.2); g.closePath(); g.fill();
+    // kestrel patch (or the school's), and an instructor's bar under it
+    g.fillStyle = o.school ? '#d9b13c' : '#1b1d1a'; g.beginPath(); g.arc(15.5, 57, 3.6, 0, TAU); g.fill();
+    g.fillStyle = o.school ? '#1b1d1a' : '#8fb8c9'; g.beginPath(); g.moveTo(12.8, 56.4); g.lineTo(15.5, 58); g.lineTo(18.2, 56.4); g.lineTo(15.5, 57.2); g.closePath(); g.fill();
     g.fillStyle = '#c79a2e'; g.fillRect(12.5, 61.4, 6, 1.2);
     PA.neck(g, skin, shade);
     g.fillStyle = '#d3cbb4'; g.beginPath(); g.ellipse(32, 47.4, 8.5, 2.6, 0, 0, TAU); g.fill();
@@ -621,14 +628,24 @@ const PORTRAIT_ART = {
 
   // Pip (Kestrel Four): the youngest pilot on the station. A leather flying
   // cap with goggles pushed up, fair hair escaping, freckles, a wide grin.
+  // o.era: 'cadet' (a school flight suit and scarf, the school's patch) or
+  // 'petrel' (his first squadron's patch); Kestrel's otherwise.
   pip(g, o) {
     const skin = '#dcae88', shade = '#b0845e', hair = '#d9b86a';
-    PA.body(g, '#56603a', 27, 18);
-    g.fillStyle = '#7a5434'; g.beginPath(); g.ellipse(32, 48.5, 13, 4.6, 0, 0, TAU); g.fill();   // sheepskin collar
-    g.fillStyle = '#d3cbb4'; g.beginPath(); g.ellipse(32, 47.4, 11, 2.8, 0, 0, TAU); g.fill();
-    g.fillStyle = '#2a2018'; g.fillRect(31.5, 51, 1, 13);
-    g.fillStyle = '#1b1d1a'; g.beginPath(); g.arc(48.5, 57, 3.6, 0, TAU); g.fill();
-    g.fillStyle = '#e3c24e'; g.beginPath(); g.moveTo(45.8, 56.4); g.lineTo(48.5, 58); g.lineTo(51.2, 56.4); g.lineTo(48.5, 57.2); g.closePath(); g.fill();
+    PA.body(g, o.era === 'cadet' ? '#6c6e5d' : '#56603a', 27, 18);
+    if (o.era === 'cadet') {
+      // a cadet's white scarf, tucked in
+      g.fillStyle = '#ebe2c8'; g.beginPath(); g.ellipse(32, 47.6, 10.5, 3.2, 0, 0, TAU); g.fill();
+      g.beginPath(); g.moveTo(29, 49); g.lineTo(35, 49); g.lineTo(33.4, 58); g.lineTo(30.2, 57); g.closePath(); g.fill();
+      g.strokeStyle = '#a09c8d'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(31, 50); g.lineTo(31.6, 57); g.stroke();
+    } else {
+      g.fillStyle = '#7a5434'; g.beginPath(); g.ellipse(32, 48.5, 13, 4.6, 0, 0, TAU); g.fill();   // sheepskin collar
+      g.fillStyle = '#d3cbb4'; g.beginPath(); g.ellipse(32, 47.4, 11, 2.8, 0, 0, TAU); g.fill();
+      g.fillStyle = '#2a2018'; g.fillRect(31.5, 51, 1, 13);
+    }
+    const patch = o.era === 'cadet' ? ['#d9b13c', '#1b1d1a'] : o.era === 'petrel' ? ['#2c3f4a', '#ebe2c8'] : ['#1b1d1a', '#e3c24e'];
+    g.fillStyle = patch[0]; g.beginPath(); g.arc(48.5, 57, 3.6, 0, TAU); g.fill();
+    g.fillStyle = patch[1]; g.beginPath(); g.moveTo(45.8, 56.4); g.lineTo(48.5, 58); g.lineTo(51.2, 56.4); g.lineTo(48.5, 57.2); g.closePath(); g.fill();
     PA.neck(g, skin, shade, 27.5, 9);
     PA.head(g, skin, shade, 10.4, 12.6);
     PA.eyes(g, o, { tilt: -0.18, white: '#ebe2c8', iris: '#5d8aa0', brow: '#a08048', browH: 1.0, browY: 3.6 });
@@ -701,6 +718,33 @@ const PORTRAIT_ART = {
     g.fillStyle = '#383a35'; g.beginPath(); g.roundRect(39.4, 36, 7, 6.6, 2); g.fill();
     g.strokeStyle = '#1b1d1a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(43, 42.6); g.quadraticCurveTo(46, 50, 41, 56); g.stroke();
   },
+
+  // Petrel Lead: visor down and mask on, the way he lives in the cockpit.
+  // A white petrel on his helmet.
+  petrel(g, o) {
+    const skin = '#b88a66', shade = '#8a6446';
+    PA.body(g, '#4c5433', 28, 18);
+    g.fillStyle = '#7a5434'; g.beginPath(); g.ellipse(32, 48.5, 13, 4.4, 0, 0, TAU); g.fill();
+    g.fillStyle = '#2c3f4a'; g.beginPath(); g.arc(16, 57, 3.6, 0, TAU); g.fill();
+    g.fillStyle = '#ebe2c8'; g.beginPath(); g.moveTo(13.3, 56.4); g.lineTo(16, 58); g.lineTo(18.7, 56.4); g.lineTo(16, 57.2); g.closePath(); g.fill();
+    PA.neck(g, skin, shade);
+    PA.head(g, skin, shade, 11.2, 13);
+    // helmet, visor down
+    g.fillStyle = '#5c5f4a'; g.beginPath(); g.ellipse(32, 24, 14.6, 13.4, 0, Math.PI * 0.92, Math.PI * 2.08); g.fill();
+    g.fillRect(17.6, 23, 4.6, 13); g.fillRect(41.8, 23, 4.6, 13);
+    g.fillStyle = '#ebe2c8'; g.beginPath(); g.moveTo(27, 14); g.lineTo(32, 17); g.lineTo(37, 14); g.lineTo(32, 15.6); g.closePath(); g.fill();
+    g.fillStyle = '#1b1d1a'; g.beginPath(); g.roundRect(21, 21.5, 22, 9.5, 3.5); g.fill();
+    g.fillStyle = 'rgba(143,184,201,0.5)'; g.fillRect(24, 23, 6, 1.2);
+    if (o.blink) { g.fillStyle = 'rgba(143,184,201,0.25)'; g.fillRect(31, 26, 8, 1); }
+    // oxygen mask and hose
+    g.fillStyle = '#494b44'; g.beginPath(); g.roundRect(26.5, 31, 11, 10, 3.5); g.fill();
+    g.fillStyle = '#2a2b27'; g.beginPath(); g.arc(32, 38.4, o.talk ? 2.2 : 1.6, 0, TAU); g.fill();
+    g.strokeStyle = '#1b1d1a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(32, 41); g.quadraticCurveTo(34, 50, 40, 56); g.stroke();
+  },
+  junoS(g, o) { PORTRAIT_ART.juno(g, Object.assign({}, o, { school: true })); },
+  pipC(g, o) { PORTRAIT_ART.pip(g, Object.assign({}, o, { era: 'cadet' })); },
+  pipP(g, o) { PORTRAIT_ART.pip(g, Object.assign({}, o, { era: 'petrel' })); },
+  pipX(g, o) { PORTRAIT_ART.pip(g, Object.assign({}, o, { era: 'petrel' })); },
 
   // anonymous Directorate voice: gas mask
   enemy(g) {

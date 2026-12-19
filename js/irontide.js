@@ -137,6 +137,7 @@ function ironTideScript() {
   wave(4200, { type: 'cross', left: false, n: 6 });
 
   brief(4650, 'control', "That's the Tarn ahead, Kestrel. Beyond it the main body of their armor. Our people are calling it the iron tide.");
+  S.push({ d: 4700, fn: itPetrel });
   wave(5450, { type: 'hover', xs: [170, 430], drop: 'repair' });
   wave(5750, { type: 'sabre', xs: [200, 400], missile: true });
   wave(6100, { type: 'vulture', xs: [170, 430] });
@@ -177,6 +178,43 @@ function ironTideScript() {
   wave(19000, { type: 'sabre', xs: [200, 400] });
   S.push({ d: IT.BOSS, boss: true });
   return S.sort((a, b) => a.d - b.d);
+}
+
+// ---------------------------------------------------------------------------
+// Petrel squadron: four of the Republic's old Gannets come up under you and
+// make one strafing pass up the plain, with Pip, newly winged, flying fourth.
+// Guns and a pair of rockets each on whatever's in their lane (their kills,
+// not yours: no pay).
+// ---------------------------------------------------------------------------
+function itPetrel(G) {
+  radioCue(G, [
+    ['petrel', "Kestrel, Petrel Lead. Four Gannets coming up under you. We'll make one pass at the columns past the river. Mind your heads.", 'chatter'],
+    () => {
+      const x0 = G.player.x < W / 2 ? 330 : 214;
+      G.itPetrel = [[0, 0], [-56, 40], [56, 40], [112, 80]].map(([ox, oy], i) => flightJet({
+        spr: 'gannet', x: x0 + ox, y: H + 70 + oy, lx: x0 + ox, v: 210, turn: 1.4, state: 'steer', i,
+        gun: { rate: 0.08, dmg: 2.2, lane: 20, pair: 4 }, steer: itPetrelSteer,
+      }));
+      Sfx.flyby();
+    },
+    ['pipP', "Petrel Four, in hot! Morning, Kestrel!", 'chatter'],
+    ['petrel', "Four. Radio discipline.", 'chatter'],
+    ['tinker', "Was that Juno's cadet? Wings and all. Look at him go, Lead.", 'chatter'],
+  ]);
+}
+function itPetrelSteer(f, dt) {
+  // a gentle weave up the plain, all together round their own lanes, and one
+  // pair of rockets at the first thing in the lane
+  flightFly(f, f.lx + Math.sin(f.t * 1.1) * 18, f.y - 220, dt);
+  if (f.fired || f.y > H - 120) return;
+  const G = Game;
+  for (const o of G.ground) {
+    if (!o.active || o.dead || o.sinking !== undefined || wingHold(o) || o.sy < f.y - 280 || o.sy > f.y - 90 || Math.abs(o.sx - f.x) > 34) continue;
+    f.fired = true;
+    const d = Math.hypot(o.sx - f.x, o.sy - f.y);
+    flightRockets(f, o.sx, o.sy + G.scroll * d / 560, 2, () => { G.noPay = true; damageGround(o, 30); G.noPay = false; });
+    return;
+  }
 }
 
 const IRONTIDE_OBJECTIVES = [

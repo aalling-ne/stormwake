@@ -49,7 +49,9 @@ The five acts:
 | **Harrow Control** | Radio operator with round glasses and a headset. | The calm voice on the radio. |
 | **Capt. Dravik "Gyrfalcon"** | Directorate ace. Flies a modified Shrike with thrust vectoring. | Named in intercepts in *Lantern* (7), first fight in *Crucible* (13), fully armed in *Eyrie* (15), in the Aurora prototype in *Prototype* (27). In Act V: with Saker in the repaired Mk1 in *Scorched Earth* (32), the 4v4 at *Cloudbreak* (33) where he shoots down Pip, and the final duel in the Aurora Mk2 in *Stormwake* (36). He fights only while it matters, and he breaks off once it doesn't. Beaten, he ejects and tells his own command to take the terms. |
 | **Dr. Mirela Sand** (new) | Directorate weapons engineer. Defects at the end of Act III. | Brings the Aurora files; works beside a sceptical Bram from Act IV. |
-| **Kestrel Three and Four** (new) | Replacement pilots: **Juno** (Three), steady and dry, a former instructor; **Pip** (Four), young and eager, wants to be Kestrel One. | Join for Act V, when the squadron finally flies as a full flight. Pip is shot down with no chute at *Cloudbreak* (33), mirroring Hobby; Juno grieves in *Last Light* (34), and Tinker talks her down. |
+| **Lt. Mara "Juno" Vance** | Chief instructor at the Harrow flying school, steady and dry; Kestrel Three from Act V. | Leads two flare-laden Wren trainers in *Undertow* (3) and Wren flight under the deck in *Thunderhead* (10). In the scenes through Acts II–IV she keeps an eye on her cadet. Flies a borrowed Gannet with Pip in *Hive* (25), then joins Kestrel in her own Shrike at *Overture* (29). Grieves for Pip as his teacher in *Last Light* (34), and Tinker talks her down. |
+| **Lev "Pip" Kasza** | Juno's cadet, young and eager, wants to be Kestrel One; Kestrel Four from Act V. | Breaks formation in a Wren and kills a Thunderhead under the deck in *Thunderhead* (10). Varga tears up the report and gives him his wings early (scene before *Tripwire*); Bram chalks a sparrow on his trainer. Petrel Four in *Iron Tide* (17). Pulled out of Petrel for Shrike conversion just before Gyrfalcon wipes the squadron out (*Black Archive*, 21); he asks to go south and Juno says no (*Thin Ice*, 22). Chases Gyrfalcon in a Gannet at *Hive* (25): "Go home, little one." Shot down with no chute at *Cloudbreak* (33), mirroring Hobby; Gyrfalcon recognises the Gannet pilot from the rail yard, and is only sorry. |
+| **Petrel squadron** | The Republic's last regular fighter squadron, in old Gannets. Led by Capt. Anton Rusk. | A strafing pass with Pip in *Iron Tide* (17); wiped out by Gyrfalcon off Greywater during *Black Archive* (21). |
 | **Falcon Wing** | Gyrfalcon's squadron: Saker (his wingman), Lanner, Merlin, Hobby. | Beaten at *Overture* (29): Hobby's chute doesn't open, Lanner and Merlin are in hospital. Saker flies with Gyrfalcon in 32 and 33 (with two new Falcons, Laggar and Barbary, at 33) and leads his escort in 36. She survives the war. |
 
 ## Missions
@@ -527,6 +529,9 @@ Friendly units are never hit by ordinary enemy fire. They're hurt only by **stri
 strike is telegraphed: a closing red marker on the target and a line back to whoever called it.
 Kill the attacker first and the strike never lands. Attackers can be gun batteries, bombers,
 fighters making a run, boats, or marked missiles that you shoot down.
+
+Friendly **flights** (Wren trainers, Petrel's Gannets; `js/republic.js`) are scripted
+fly-throughs and wingmen for story beats: nothing hits them, and their kills pay nothing.
 
 ## Wingman (Tinker, from mission 4; built)
 
@@ -1136,4 +1141,36 @@ fighters making a run, boats, or marked missiles that you shoot down.
        (mostly full). Medium tracking railgun + volley + Hammerfall reached every boss with
        110–160 armor and lost at five bosses, as it does without them. The bots fire their racks
        as soon as they can, so how much ammo a careful player spends is for the hand test.
+   - **Juno and Pip from Act I (Dec 2026), `js/republic.js`.** Two recurring side characters
+     who become Kestrel Three and Four, flying the Republic's own aircraft before Act V:
+     - **New aircraft:** the Wren (light-grey straight-wing two-seat trainer, yellow tip tanks,
+       rocket pods; `SPR.wren`) and the Gannet (olive straight-wing fighter; `SPR.gannet` in
+       Petrel white, `gannetJ` with Juno's blue, `gannetP` with Pip's yellow).
+     - **Friendly flights** (`Game.flights`, `flightJet`): scripted jets that fly waypoints
+       ('course'), steer by a function ('steer'), hold formation off the side Tinker isn't on
+       ('form', sidestepping bullets) or join it ('join'). Nothing hits them; they shoot what's
+       in their lane, fire rocket salvos (`flightRockets`) and drop flares (`dropWrenFlare`,
+       night-mask lights). Their kills pay nothing (`Game.noPay`, also no random drops).
+       Flights low under a cloud deck draw smaller, dimmer and hazed (`TH_LOW`).
+     - **`radioCue`** plays lines one after another, each once the radio's free of the last
+       and of any briefs; an entry of several lines queues them together so nothing cuts in.
+     - **Cast variants:** `junoS` (flying-school patch), `pipC` (cadet), `pipP` (Petrel Four),
+       `pipX` (Shrike conversion), `petrel` (Capt. Rusk). Juno and Pip keep their Kestrel
+       portraits from Overture on.
+     - **Missions:** *Undertow* (Wren flight's flares; the escort screen now starts at 2040 so
+       the opening's two briefs finish before a gun shows), *Thunderhead* (the straggler under
+       the deck, `TH.STRAG` 5450; the second wave and the boss moved 800 later, boss 9900),
+       *Iron Tide* (Petrel's pass at 4700, Petrel Lead's call as chatter), *Black Archive*
+       (Tinker on Petrel), *Hive* (Wren flight's Gannets from the start, Pip's chase on
+       Gyrfalcon's first pass, Juno's bingo-fuel call once the channel is clear after his
+       goodbye; `HV.GYR` 4250), *Cloudbreak* and *Last Light* (lines).
+     - **Scenes:** new shots before Undertow, Thunderhead, Tripwire, Iron Tide, Black Archive,
+       Thin Ice, Hive and Shieldwall; Overture's reunion, Seawall, Ringrail and Last Light
+       rewritten to pay them off.
+     - **Checks:** `Bot.lulls` clear for every brief in Undertow, Thunderhead, Iron Tide, Hive
+       and Black Archive. Full sorties on Veteran won: Undertow (medium double 71 armor low,
+       strong 34), Thunderhead (strong heavy 45; medium double/heavy 39–81, medium auto-gun
+       lost at the boss), Iron Tide (medium smart 4, strong rotary 69), Black Archive, Cloudbreak,
+       Last Light. Hive with and without the Gannets: no measurable difference (both swing
+       between runs), so it's unchanged.
 6. Throughout: sound pass (per-mission music and Gyrfalcon's theme are done; sound effects still to review), and a balance pass on Expert and Ace against the newer kit.

@@ -825,7 +825,7 @@ function lastLightScript() {
 
   // --- lull 2: Tinker talks Juno down
   brief(LL.TALK, 'tinker', "Juno. Talk to me.");
-  brief(LL.TALK + 10, 'juno', "He said one more second. I told him to break. I told him.");
+  brief(LL.TALK + 10, 'juno', "He said one more second. I taught him to break in his first week in a trainer. And I told him to break. I told him.");
   brief(LL.TALK + 20, 'tinker', "You did. I heard you. So did he.");
   brief(LL.TALK + 30, 'juno', "Then why didn't he...");
   brief(LL.TALK + 40, 'tinker', "Because he was twenty and he had the shot. I've been shot down twice, Juno. Both times I had the shot.");

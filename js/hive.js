@@ -22,7 +22,7 @@
 // ---------------------------------------------------------------------------
 
 const HV = {
-  YARD0: 2300, GYR: 4750, YARD2: 7300, HOLD: 9800,
+  YARD0: 2300, GYR: 4250, YARD2: 7300, HOLD: 9800,
   SAP_PLANT: 5.0, HOLD_T: 52, PARA: 6,
   HULL: 3900, POD: 330, GUN: 270, Y: 290,
   DROVER_T: 2.6,
@@ -294,6 +294,8 @@ function hiveScript() {
   S.push({ d: 0, banner: true });
   brief(30, 'varga', "Kestrel, Varga. Welcome home. The Bureau's drone carriers have been gutting our rail yards behind the front, and the Kessel yard feeds the whole northern army. Command wants it held.");
   brief(40, 'tinker', "Our own side of the line for once. Feels strange, Lead.");
+  brief(50, 'junoS', "Wren flight's with you, Kestrel. Two of Petrel's old Gannets: slow, but four guns apiece.");
+  brief(60, 'pipX', "And we're not chasing anything. I promised.");
   wave(900, { type: 'cross', left: true, n: 5 });
   wave(1300, { type: 'swarm', n: 8, x: 300 });
   wave(1700, { type: 'sabre', xs: [180, 420] });
@@ -307,7 +309,7 @@ function hiveScript() {
   wave(3300, { type: 'drover' });
   wave(3600, { type: 'drover' });
   wave(3750, { type: 'hover', xs: [170, 430], drop: 'repair' });
-  wave(4150, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [170, 430] });
+  wave(3950, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [170, 430] });
   wave(4450, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
 
   // Gyrfalcon, on his way to the front: he takes a shot at you, and his own
@@ -316,8 +318,10 @@ function hiveScript() {
   // last: his second pass comes once he's been told to go, his last once
   // he's been told off for it)
   fn(HV.GYR, G => hvGyrPass(G, 0));
-  brief(HV.GYR + 480, 'varga', "Kestrel, do not chase him. Dodge him and stay on the yard. If this yard goes, the northern army goes hungry.");
+  brief(HV.GYR + 480, 'varga', "Kestrel, Wren flight, do not chase him. Dodge him and stay on the yard. If this yard goes, the northern army goes hungry.");
   fn(HV.GYR + 490, G => hvRadioSeq(G, [
+    // (if Pip went after him: Gyrfalcon sends him home, and he goes)
+    ...(G.hvPipChased ? [['ace', "A Gannet, chasing me? Go home, little one. Today is not your day."]] : []),
     ['enemy', 'Falcon One, Nordheim. Your wing is waiting at the Kessel line. You will not engage the Republic pilot.'],
     ['ace', "Nordheim, it's Kestrel. Two minutes, that's all I need—"],
     ['enemy', 'Negative. The Kessel line, Falcon One. Now.'],
@@ -388,8 +392,67 @@ function hvGyrLaunch(G, i) {
   });
   Sfx.flyby();
   if (i === 0) G.later(1.4, () => G.say('tinker', "That was Gyrfalcon, Lead! He's shooting at us!", 'chatter'));
+  if (i === 0) hvPipChase(G, P);
   if (i === 2) G.later(1.8, () => G.say('ace', "Kestrel. They keep us both on short leashes, don't they? Next time there won't be one. And I'll have something new to show you.", 'chatter'));
 }
+// ---------------------------------------------------------------------------
+// Wren flight: Juno and Pip in two of Petrel's old Gannets (their Shrikes are
+// still waiting on engines), in the slots off your other side like Three and
+// Four later. On Gyrfalcon's first run Pip goes after him, and Juno, Varga and
+// Gyrfalcon himself send him back. They peel off for home once Gyrfalcon has
+// gone, or as the hold starts at the latest (Gannets can't hover).
+// ---------------------------------------------------------------------------
+function hvWrens(G) {
+  G.hvWren = [['gannetJ', 96, 46], ['gannetP', 160, 90]].map(([spr, ox, oy], i) => flightJet({
+    spr, ox, oy, i, x: G.player.x + ox, y: H + 90 + i * 50, state: 'join', v: 260, turn: 2.6,
+    gun: { rate: 0.13, dmg: 1, lane: 18, pair: 4 },
+  }));
+}
+const hvWrenOn = G => G.hvWren && G.hvWren.every(f => G.flights.includes(f) && (f.state === 'form' || f.state === 'join'));
+function hvPipChase(G, P) {
+  if (!hvWrenOn(G)) return;
+  const f = G.hvWren[1];
+  G.later(0.9, () => {
+    if (G.state !== 'play' || !hvWrenOn(G)) return;
+    G.hvPipChased = true;
+    G.say('pipX', "That's him! He's the one who got Petrel! I'm going after him!", 'brief');
+    f.state = 'steer'; f.v = 330; f.turn = 2.8; f.chaseT = 0;
+    const tx = P.P2[0] < W / 2 ? 40 : W - 40, ty = P.P2[1] - 60;
+    f.steer = (f, dt) => {
+      f.chaseT += dt;
+      flightFly(f, tx, ty, dt);
+      if (f.chaseT > 2.2 || dist2(f.x, f.y, tx, ty) < 50 * 50) f.state = 'join';
+    };
+    G.later(1.3, () => { if (G.state === 'play') G.say('junoS', "Kasza! Negative! Get back on my wing!", 'brief'); });
+  });
+}
+// (once Gyrfalcon's gone: they're at bingo fuel; quick: the hold has started first)
+function hvWrensHome(G, quick = false) {
+  if (G.hvWrenHome || !G.hvWren || !G.hvWren.some(f => G.flights.includes(f))) return;
+  G.hvWrenHome = true;
+  const go = () => {
+    for (const f of G.hvWren) {
+      if (!G.flights.includes(f)) continue;
+      const s = f.x < G.player.x ? -1 : 1;
+      f.state = 'course'; f.v = 240; f.turn = 2.2; f.gun = null; f.rot = 0;
+      f.wp = [[clamp(f.x + s * 110, 30, W - 30), f.y - 150], [clamp(f.x + s * 150, 30, W - 30), H + 220]];
+    }
+  };
+  // (she waits for a clear channel, so Gyrfalcon's goodbye plays out whole; they turn
+  // for home as she says so, not before)
+  let msg = null, t = 0;
+  const wait = () => {
+    if (G.state !== 'play') return;
+    if (!msg) {
+      t += 0.15;
+      if ((G.radio.cur || G.radio.queue.length) && t < 9) { G.later(0.15, wait); return; }
+      msg = G.say('junoS', quick ? "Wren flight's at bingo fuel, Lead. Home we go." : "Bingo fuel, Lead. These old Gannets drink like bombers. Wren flight, home we go.", 'brief');
+    }
+    if (!msg || G.radio.cur === msg || !G.radio.queue.includes(msg)) go(); else G.later(0.15, wait);
+  };
+  wait();
+}
+
 // Lines said one after another, each once the radio's free and the last has
 // played (so nothing else crowds them out), then `then`.
 function hvRadioSeq(G, lines, then, delay = 0) {
@@ -429,6 +492,7 @@ function hvGyrAI(e, dt) {
   if (e.dead && e.pass === 2) {
     const G = Game;
     G.later(0.6, () => G.say('tinker', "Something new. Wonderful.", 'chatter'));
+    G.later(3.0, () => { if (G.state === 'play') hvWrensHome(G); });
     G.later(2.5, () => { if (G.state === 'play' && !G.flags.bossAt) Sfx.music('hive', { bar: true }); });
   }
 }
@@ -440,6 +504,7 @@ function hvHold(G) {
   if (G.hvHoldOn || G.flags.bossAt) return;
   G.hvHoldOn = { t: 0 };
   G.targetScroll = 0;
+  hvWrensHome(G, true);   // (if Wren flight is somehow still here)
   G.showBanner('HOLD THE YARD', 'Everything goes through the hump', 3.2, PC.yellow);
   G.say('varga', "That's the hump yard, Kestrel. Every train for the northern army goes through it. They're coming at it from every side. Hold here.", 'brief');
   // (the attack starts once Varga has finished)
@@ -727,9 +792,10 @@ function hvDown(b) {
 // Mission hooks
 // ---------------------------------------------------------------------------
 function hiveInit(G) {
-  G.hvChutes = []; G.hvHoldOn = null; G.ace = null;
+  G.hvChutes = []; G.hvHoldOn = null; G.ace = null; G.hvPipChased = false; G.hvWrenHome = false;
   act4Init(G);
   wingInit(G);
+  hvWrens(G);
 }
 
 function hiveUpdate(G, dt) {
@@ -746,6 +812,8 @@ function hiveUpdate(G, dt) {
 
 function hiveJumped(G, d) {
   G.hvHoldOn = null; G.hvChutes = [];
+  // (Wren flight has gone home by the hold)
+  if (d > HV.HOLD - 900 && G.hvWren) G.flights = G.flights.filter(f => !G.hvWren.includes(f));
   // past the hold: straight to the Hive
   if (d > HV.HOLD + 50) { G.targetScroll = 0; G.later(0.5, () => { if (G.state === 'play' && !G.flags.bossAt) G.startBoss(); }); }
 }

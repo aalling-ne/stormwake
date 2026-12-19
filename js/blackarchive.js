@@ -163,6 +163,7 @@ function archiveScript() {
   // news from the south (a lull)
   brief(BA.NEWS1, 'control', "Kestrel, Harrow Control, relaying for Major Varga. Greywater is under air attack. Petrel squadron is up to meet it.");
   chat(BA.NEWS1 + 500, 'control', "...Greywater, Harrow, say again? All four? ...Kestrel, we've lost contact with Petrel squadron. All four aircraft.");
+  chat(BA.NEWS1 + 640, 'tinker', "Petrel. That was Pip's squadron, Lead. Two weeks ago he'd have been up there with them.");
 
   // the Steinach valley
   wave(7700, { type: 'sabre', xs: [180, 420] });

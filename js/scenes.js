@@ -185,6 +185,13 @@ const SCENES = {
         ],
       },
       {
+        type: 'talk', who: 'junoS', set: 'apron',
+        lines: [
+          ['junoS', "Mara Vance, Lead. Juno. I run the flying school here at Harrow, and your Major tells me you need light over Merrow."],
+          ['junoS', "I have two trainers that can carry flares, and two instructors who can fly them in the dark. We go in ahead of you, light up their screen and come home. The rest is yours."],
+        ],
+      },
+      {
         type: 'talk', who: 'bram', set: 'shop',
         lines: [
           ['bram', "Here's the part I care about, Lead. There's a convoy sitting in Port Ansel that can't sail while that fleet owns the gulf."],
@@ -601,6 +608,13 @@ const SCENES = {
         ],
       },
       {
+        type: 'talk', who: 'junoS', set: 'apron',
+        lines: [
+          ['junoS', "The flying school's going up too, Lead. Every trainer that'll start, under the cloud deck. Instructors in front, my best cadets in the back seats."],
+          ['junoS', "If anything gets past you, it meets us. So try very hard not to let anything get past you."],
+        ],
+      },
+      {
         type: 'talk', who: 'bram', set: 'shop',
         lines: [
           ['bram', "There's nothing to bomb up there but cloud, Lead, so I've reset your fuzes. Your bombs will burst at altitude and catch anything flying near them."],
@@ -656,6 +670,24 @@ const SCENES = {
       {
         type: 'talk', who: 'tinker', set: 'apron',
         lines: [['tinker', "Marked strikes again, like over Holm's trenches. I'll watch the sky, Lead. You watch the verges."]],
+      },
+      {
+        type: 'talk', who: 'junoS', set: 'apron',
+        lines: [['junoS', "Lead, a moment. The cadet who broke formation over Harrow is outside, and he has something to say to you. Kasza?"]],
+      },
+      {
+        type: 'talk', who: 'pipC', set: 'apron',
+        lines: [
+          ['pipC', "Cadet Kasza, sir! Ma'am. Lead. I've read every report on Kestrel. Every single one. I tried to fly it the way you would have."],
+          ['pipC', "Lieutenant Vance put me on report. The Major tore it up and says I'm getting my wings early. ...Sorry. I'll go."],
+        ],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "That cadet brought his trainer home sooty to the canopy, Lead. So I chalked a little bird on the nose for him."],
+          ['bram', "His mother called him Pip, he says. So it's a pip, then. The other cadets are already calling him it."],
+        ],
       },
       {
         type: 'map', view: 'kessel', front: 'kessel', caption: 'OPERATION TRIPWIRE',
@@ -968,6 +1000,13 @@ const SCENES = {
         lines: [['tinker', "Long way in, and supply drops all the way. I'm on your wing the whole trip, Lead. Somebody has to keep you out of trouble."]],
       },
       {
+        type: 'talk', who: 'pipP', set: 'apron',
+        lines: [
+          ['pipP', "Sub-Lieutenant Kasza, Lead! Petrel Four. They gave me my wings and a Gannet in the same week."],
+          ['pipP', "Petrel's over the Orlen tomorrow too. If you see four old Gannets, I'm the one at the back. You don't have to wave."],
+        ],
+      },
+      {
         type: 'map', view: 'vossberg', front: 'irontide', caption: 'OPERATION IRON TIDE',
         fx: [
           { at: 0.3, route: [[109, 34], [113, 27], [120, 19], [122.5, 15.5], [125, 12]], dur: 4,
@@ -1172,6 +1211,20 @@ const SCENES = {
         ],
       },
       {
+        type: 'talk', who: 'pipX', set: 'apron',
+        lines: [
+          ['pipX', "Lead! They've pulled me out of Petrel to convert to Shrikes, with Lieutenant Vance. When there are Shrikes to convert to."],
+          ['pipX', "The rest of Petrel's gone south to Greywater. The Captain says I can catch them up once I can land a jet that hovers."],
+        ],
+      },
+      {
+        type: 'talk', who: 'junoS', set: 'apron',
+        lines: [
+          ['junoS', "Two Shrikes are being built for us at Merrow, Lead. The Major wants a full Kestrel flight by spring, and somebody has to teach him first."],
+          ['junoS', "Pray for my nerves."],
+        ],
+      },
+      {
         type: 'talk', who: 'tinker', set: 'scope',
         lines: [
           ['tinker', "One more thing, Lead. Gyrfalcon's gone quiet. Not one word from him on their nets since Vossberg."],
@@ -1214,6 +1267,13 @@ const SCENES = {
         lines: [
           ['varga', "Command wants you south, to hunt him. I've told them no."],
           ['varga', "Shoot Gyrfalcon down and the Bureau hands his toys to the next pilot in line. Burn Tann, and nobody gets them. We go after the source."],
+        ],
+      },
+      {
+        type: 'talk', who: 'junoS', set: 'apron',
+        lines: [
+          ['junoS', "Kasza heard about Petrel at breakfast. All four of them. He asked to go south and fly against Gyrfalcon, today, in a jet he can barely land."],
+          ['junoS', "I said no. Then I sat with him until he stopped shaking. Two weeks, Lead. Two weeks, and he'd have been up there with them."],
         ],
       },
       {
@@ -1383,6 +1443,13 @@ const SCENES = {
         ],
       },
       {
+        type: 'talk', who: 'junoS', set: 'apron',
+        lines: [
+          ['junoS', "Wren flight's coming south with you, Lead. Our Shrikes are still waiting on engines, so it's two of Petrel's old Gannets. Kasza and me."],
+          ['junoS', "He's promised me he won't chase anything. I've promised him I'll shoot him down myself if he does."],
+        ],
+      },
+      {
         type: 'talk', who: 'varga', set: 'ops', front: 'north3', pins: [[98, 29], [60, 46], [150, -40]],
         lines: [['varga', "If he shows himself over the yard, you do not chase him. The yard comes first. Wheels up at 1340."]],
       },
@@ -1408,6 +1475,13 @@ const SCENES = {
       {
         type: 'talk', who: 'sand', set: 'lab',
         lines: [['sand', "I can guess. But I spent six years guessing what the Bureau wanted from Tann. Let's go and look for ourselves."]],
+      },
+      {
+        type: 'talk', who: 'bram', set: 'shop',
+        lines: [
+          ['bram', "Merrow's finally sent engines for Juno's and Pip's Shrikes, Lead. Two more birds on my line: a blue stripe and a yellow one."],
+          ['bram', "The lad's been in my hangar every night since, just looking at his. I let him sit in it. Don't tell Juno."],
+        ],
       },
       {
         type: 'map', view: 'nordmark', front: 'north3', caption: 'OPERATION SHIELDWALL',
@@ -1550,22 +1624,22 @@ const SCENES = {
       {
         type: 'talk', who: 'juno', set: 'apron',
         lines: [
-          ['juno', "Lieutenant Vance, Lead. Juno. I've spent two years at Harrow teaching children to fly, and the Major says it's time I flew with grown-ups again."],
-          ['juno', "Kestrel Three. I'll fly the outside of your four, with Pip on my wing where I can keep an eye on him."],
+          ['juno', "Kestrel Three and Four, reporting, Lead. Two years of trainers, one run in an old Gannet, and finally a Shrike. The Major says I'm flying with grown-ups now."],
+          ['juno', "I'll fly the outside of your four, with Pip on my wing, where I've always kept him."],
         ],
       },
       {
         type: 'talk', who: 'pip', set: 'apron',
         lines: [
-          ['pip', "Sub-Lieutenant Kasza, sir! Ma'am. Lead. Everyone calls me Pip."],
-          ['pip', "I've read every report on Kestrel. Every single one. I won't let you down, Lead."],
+          ['pip', "Kestrel Four, Lead! They painted the number on this morning. I keep going out to the apron to check it's still there."],
+          ['pip', "Petrel would have... I won't let you down, Lead. That's all."],
         ],
       },
       {
         type: 'talk', who: 'tinker', set: 'scope',
         lines: [
           ['tinker', "A full flight, Lead. Four Shrikes. Six years I've waited to say that."],
-          ['tinker', "Juno taught me to land in a crosswind, so be nice to her. And the kid's keen. Too keen. I'll watch him."],
+          ['tinker', "Juno taught me to land in a crosswind, so be nice to her. And the kid's still keen. Too keen. I'll watch him."],
         ],
       },
       {
@@ -1622,7 +1696,7 @@ const SCENES = {
         type: 'talk', who: 'pip', set: 'apron',
         lines: [
           ['pip', "...I had that one."],
-          ['pip', "Sorry. I know. That's the job. I just thought it would feel like something else."],
+          ['pip', "Sorry. I know. That's the job. Ever since Petrel I've wanted to hit them back, and I just thought it would feel like something else."],
         ],
       },
       {
@@ -1680,13 +1754,13 @@ const SCENES = {
         type: 'talk', who: 'bram', set: 'shop',
         lines: [
           ['bram', "Lead. Come and look at Pip's nose. His aircraft's nose, I mean."],
-          ['bram', "A sparrow. He asked very politely. Nobody's ever asked me to paint anything before, so don't let him get it shot up."],
+          ['bram', "The sparrow. I chalked one on his trainer back at Harrow, and he asked very politely for a proper one. Don't let him get it shot up."],
         ],
       },
       {
         type: 'talk', who: 'pip', set: 'apron',
         lines: [
-          ['pip', "It's a pip, Lead. A little bird. Get it?"],
+          ['pip', "It's a pip, Lead. A little bird. The chalk one washed off in the first rain."],
           ['pip', "My mother called me that. I thought, if I'm going to be Kestrel Four, I should have something on there that's mine."],
         ],
       },
@@ -1694,7 +1768,7 @@ const SCENES = {
         type: 'talk', who: 'juno', set: 'apron',
         lines: [
           ['juno', "He's been reading the old Kestrel reports again. All of them. Out loud, in the mess."],
-          ['juno', "He's good, Lead. Better than I was at his age. Don't you dare tell him."],
+          ['juno', "He's good, Lead. I knew it the day he broke formation over Harrow. Don't you dare tell him."],
         ],
       },
       {
@@ -1852,8 +1926,8 @@ const SCENES = {
       {
         type: 'talk', who: 'juno', set: 'apron',
         lines: [
-          ['juno', "Bram painted a bird under my canopy. A little one. He thinks I didn't see him do it."],
-          ['juno', "...Let's go put the lights out, Lead."],
+          ['juno', "I signed his first solo, Lead. Two years ago, in a trainer with a chalk bird on the nose."],
+          ['juno', "Bram painted a bird under my canopy last night. A little one. He thinks I didn't see him do it. ...Let's go put the lights out."],
         ],
       },
     ],

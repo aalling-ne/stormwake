@@ -14,7 +14,7 @@
 //     wings. Each engine you shoot off tears a piece out of the hull.
 // ---------------------------------------------------------------------------
 
-const TH = { BOSS: 9100, GEN_END: 13500, SCROLL: 52 };
+const TH = { BOSS: 9900, STRAG: 5450, GEN_END: 13500, SCROLL: 52 };
 const TH_STOPS = [[-1e9, [150, 145, 128]], [1e9, [146, 141, 126]]];
 
 // ---------------------------------------------------------------------------
@@ -585,6 +585,7 @@ function thunderheadScript() {
   S.push({ d: 0, banner: true });
   brief(30, 'varga', "Kestrel, Varga. Radar has the stream: heavy bombers forming up over the highlands, and every one of them is bound for Harrow.");
   brief(40, 'varga', "They'll come through in pairs and threes. Every one that gets past you is a bomb load on our runway. Stop as many as you can.");
+  brief(50, 'junoS', "Harrow, Wren flight. Every trainer that'll start is up under the deck, Major. If anything gets past Kestrel, it meets us.");
   chat(1150, 'tinker', "Kestrel Two on your wing. Bram says the bombs will burst at altitude up here, Lead, so they'll still bite.");
   wave(1250, { type: 'column', x: 200, n: 5 });
   wave(1500, { type: 'sine', x: 420, n: 6 });
@@ -602,16 +603,18 @@ function thunderheadScript() {
   wave(4800, { type: 'thunder', xs: [120, 480] });
   wave(5050, { type: 'lancer', xs: [300] });
   wave(5300, { type: 'transport', x: 200, drop: 'credits', escorts: true });
-  brief(5650, 'control', "Kestrel, Harrow Control. A second wave is right behind the first, and radar has something very large leading it.");
-  wave(6350, { type: 'cross', left: false, n: 6 });
-  wave(6600, { type: 'thunder', xs: [150, 300, 450], escorts: true });
-  wave(6950, { type: 'vulture', xs: [170, 430], drop: 'repair' });
-  wave(7250, { type: 'thunder', xs: [200, 400] });
-  wave(7450, { type: 'lancer', xs: [150, 450] });
-  wave(7700, { type: 'uturn', left: true, n: 6 });
-  wave(7900, { type: 'thunder', xs: [140, 460], escorts: true });
-  wave(8200, { type: 'hover', xs: [200, 400], drop: 'repair' });
-  brief(8400, 'tinker', "There she is, Lead: the Colossus. Six engines and a gun on every corner. Take her engines off one at a time.");
+  // a straggler slips under the deck, and Wren flight meets it
+  S.push({ d: TH.STRAG, fn: thStraggler });
+  brief(6800, 'control', "Kestrel, Harrow Control. A second wave is right behind the first, and radar has something very large leading it.");
+  wave(7150, { type: 'cross', left: false, n: 6 });
+  wave(7400, { type: 'thunder', xs: [150, 300, 450], escorts: true });
+  wave(7750, { type: 'vulture', xs: [170, 430], drop: 'repair' });
+  wave(8050, { type: 'thunder', xs: [200, 400] });
+  wave(8250, { type: 'lancer', xs: [150, 450] });
+  wave(8500, { type: 'uturn', left: true, n: 6 });
+  wave(8700, { type: 'thunder', xs: [140, 460], escorts: true });
+  wave(9000, { type: 'hover', xs: [200, 400], drop: 'repair' });
+  brief(9200, 'tinker', "There she is, Lead: the Colossus. Six engines and a gun on every corner. Take her engines off one at a time.");
   S.push({ d: TH.BOSS, boss: true });
   return S.sort((a, b) => a.d - b.d);
 }
@@ -623,17 +626,136 @@ const THUNDERHEAD_OBJECTIVES = [
   { id: 'boss', label: 'Bring down the Colossus', bonus: 1100, hidden: true, total: 1 },
 ];
 
-const THUNDERHEAD_ZONES = [[0, 'Over the cloud deck'], [1500, 'The bomber stream'], [5900, 'The second wave'], [8600, 'The Colossus']];
+const THUNDERHEAD_ZONES = [[0, 'Over the cloud deck'], [1500, 'The bomber stream'], [6700, 'The second wave'], [9400, 'The Colossus']];
 
 // ---------------------------------------------------------------------------
 // Mission hooks
 // ---------------------------------------------------------------------------
 function thunderheadInit(G) {
-  G.leaks = 0; G.wisps = [];
+  G.leaks = 0; G.wisps = []; G.thStrag = null; G.thPip = null; G.thWrens = null;
   wingInit(G);
 }
 function thunderheadUpdate(G, dt) {
   wispUpdate(G, dt);
+  thStragTick(G, dt);
+}
+
+// ---------------------------------------------------------------------------
+// Wren flight: the Harrow flying school's trainers, flying the last line
+// under the cloud deck. Between the waves a smoking straggler slips down
+// under the deck, out of your reach, diving for Harrow. Juno starts to send
+// her flight after it, and one of her cadets doesn't wait: he breaks
+// formation and brings it down with practice rockets. It doesn't count
+// among the bombers that get past you. Under the deck everything is drawn
+// smaller and dimmer, under the aircraft and the wisps.
+// ---------------------------------------------------------------------------
+const TH_LOW = { SC: 0.8, AL: 0.72, HAZE: 0.36 };   // under the deck: scale, alpha, and a wash of cloud over it
+function thStraggler(G) {
+  if (G.state !== 'play' || G.thStrag) return;
+  const p = G.player, x = p.x < W / 2 ? rand(400, 450) : rand(150, 200);
+  G.thStrag = { x, y: -70, vx: (W / 2 - x) * 0.04, vy: 46, t: 0, state: 'dive', sc: 0.95, al: 0.95, rot: Math.PI, spin: 0, smokeT: 0 };
+  const live = () => G.state === 'play' && G.thStrag;
+  // Wren flight comes up into view below you
+  G.later(1.6, () => {
+    if (!live()) return;
+    G.thWrens = [W / 2 - 110, W / 2, W / 2 + 110].map((tx, i) => flightJet({
+      spr: 'wren', x: tx, y: H + 60 + Math.abs(i - 1) * 24, state: 'hold', tx, ty: H - 70 + Math.abs(i - 1) * 22, k: 3, damp: 3.4, low: true, sc: TH_LOW.SC, al: TH_LOW.AL, haze: TH_LOW.HAZE,
+    }));
+  });
+  radioCue(G, [
+    ['tinker', "Lead, one's slipped under the deck! A straggler, smoking, diving for Harrow. I can't get down to him!"],
+  ], () => {
+    if (!live()) return;
+    // Juno starts to give the order, and Pip cuts in
+    const m = G.say('junoS', "Wren flight has him. Wrens, hold your line, I'll take—", 'brief');
+    const cut = () => {
+      if (!live()) return;
+      const R = G.radio;
+      if (m && R.cur === m && m.t < m.dur * 0.72) { G.later(0.05, cut); return; }
+      if (m && R.cur !== m && R.queue.includes(m)) { G.later(0.05, cut); return; }
+      if (m && R.cur === m) m.t = m.dur;
+      G.say('pipC', "I've got him!", 'brief');
+      thPipBreak(G);
+    };
+    G.later(0.1, cut);
+  }, live);
+}
+// the cadet on the straggler's side breaks out of the line and climbs at it
+function thPipBreak(G) {
+  const S = G.thStrag, W3 = G.thWrens;
+  if (!S || !W3) return;
+  const f = S.x < W / 2 ? W3[0] : W3[2];
+  G.thPip = f;
+  f.state = 'steer'; f.v = 250; f.turn = 3.4; f.rot = 0;
+  f.steer = (f, dt) => {
+    const S = G.thStrag;
+    if (!S || S.state !== 'dive') { f.state = 'hold'; f.k = 2.2; f.damp = 2.8; return; }   // (back to his place in the line)
+    flightFly(f, S.x, S.y + 150, dt);
+    if (!f.fired && (S.y > f.y - 190 || S.y > H - 200)) {
+      f.fired = true;
+      flightRockets(f, S.x, S.y + S.vy * 0.3, 6, () => thStragHit(G), 0.06);
+    }
+  };
+}
+function thStragHit(G) {
+  const S = G.thStrag;
+  if (!S || S.state !== 'dive') return;
+  S.state = 'fall'; S.t = 0; S.spin = S.x < W / 2 ? -1.6 : 1.6;
+  explosion(S.x, S.y, 34, { layer: 'low' });
+  explosion(S.x + 24 * S.sc, S.y - 8, 18, { layer: 'low' });
+  Sfx.explode(40);
+  const f = G.thPip;
+  if (f) { f.fired = true; }
+  radioCue(G, [
+    () => {},
+    ['junoS', "Kasza, you are not cleared to— ...Well. Splash one."],
+    [['tinker', "Who was that?"], ['junoS', "One of my cadets. Kasza. ...He's going to be trouble."]],
+    () => {
+      // Wren flight turns for home
+      for (const w of G.thWrens || []) { const s = w.x < W / 2 - 20 ? -1 : w.x > W / 2 + 20 ? 1 : (G.player.x < W / 2 ? 1 : -1); w.state = 'course'; w.v = 150; w.turn = 1.6; w.wp = [[w.x + s * 120, w.y - 190], [w.x + s * 170, H + 220]]; }
+    },
+  ], null, () => G.state === 'play');
+}
+function thStragTick(G, dt) {
+  const S = G.thStrag;
+  if (!S) return;
+  S.t += dt;
+  if (S.state === 'dive') {
+    // going down through the deck
+    const u = clamp(S.t / 3, 0, 1);
+    S.sc = lerp(0.95, 0.74, u); S.al = lerp(0.95, 0.66, u); S.haze = lerp(0, TH_LOW.HAZE, u);
+    S.x += S.vx * dt; S.y += S.vy * dt;
+    // (it levels off under the deck and waits for Pip, so he has room to climb at it)
+    if (!G.thPip && S.y > 360) S.vy = Math.max(8, S.vy - 40 * dt);
+    else if (G.thPip) S.vy = Math.min(40, S.vy + 30 * dt);
+  } else {
+    S.rot += S.spin * dt; S.sc *= Math.exp(-0.3 * dt); S.al = Math.max(0, S.al - 0.22 * dt);
+    S.x += S.vx * dt * 0.5; S.y += 30 * dt;
+    if (chance(0.5)) explosion(S.x + rand(-20, 20) * S.sc, S.y + rand(-14, 14) * S.sc, rand(6, 12), { layer: 'low' });
+    if (S.al <= 0.02) { G.thStrag = Object.assign(S, { state: 'gone' }); }
+  }
+  if (S.state !== 'gone' && (S.smokeT -= dt) <= 0) {
+    S.smokeT = S.state === 'fall' ? 0.03 : 0.07;
+    for (const ex of S.state === 'fall' ? [-48, -24, 24] : [-48]) {
+      const a = S.rot, ox = ex * S.sc, oy = -14 * S.sc;
+      smokePuff(S.x + ox * Math.cos(a) - oy * Math.sin(a), S.y + ox * Math.sin(a) + oy * Math.cos(a), rand(5, 9) * S.sc, { layer: 'low', vy: -20, alpha: S.state === 'fall' ? 0.5 : 0.38 });
+    }
+  }
+}
+function thunderheadDrawGround(ctx, G) {
+  const S = G.thStrag;
+  if (!S || S.state === 'gone' || S.y > H + 120) return;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = S.al * 0.7;
+  for (const ex of TH_ENG) for (const s of [-1, 1]) {
+    if (S.state === 'dive' && s < 0 && ex === TH_ENG[1]) continue;   // (one engine's dead)
+    const fl = rand(0.8, 1.2) * S.sc;
+    ctx.drawImage(SPR.glowO.img, S.x - s * ex * S.sc - 5 * fl, S.y - 18 * S.sc - 8 * fl, 10 * fl, 14 * fl);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  drawSpr(ctx, SPR.thunder, S.x, S.y, S.rot, S.sc, S.al);
+  if (S.haze) drawSpr(ctx, SPR.thunder, S.x, S.y, S.rot, S.sc, S.haze * S.al / 0.66, 1, 'white');
 }
 function thunderheadStartBoss(G) {
   G.showBanner('WARNING', 'Six-engine bomber ahead', 3, PC.redHi);
