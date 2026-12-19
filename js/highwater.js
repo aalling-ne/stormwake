@@ -719,23 +719,7 @@ function fortEscorts(G) {
 function highwaterDrawGround(ctx, G) {
   const f = G.fort, D = HW.DAM;
   // the spillway torrent, once the gates are gone
-  if (f && f.gates >= 0) {
-    const yc = groundY(D - 16), yf = groundY(D - 92), yb = groundY(D - 200), u = clamp(f.gates / 1.5, 0, 1);
-    ctx.globalAlpha = 0.85 * u;
-    ctx.fillStyle = '#8fb8c9'; ctx.fillRect(262, yc, 76, yf - yc);
-    ctx.fillStyle = '#d3cbb4';
-    for (let y = yc + ((G.t * 260) % 14); y < yf; y += 14) ctx.fillRect(264 + ((y * 7) % 9), y, 66, 3);
-    ctx.globalAlpha = 0.7 * u;
-    ctx.beginPath(); ctx.moveTo(258, yf); ctx.lineTo(342, yf); ctx.lineTo(392, yb); ctx.lineTo(208, yb); ctx.closePath();
-    ctx.fillStyle = '#b9b3a0'; ctx.fill();
-    ctx.fillStyle = '#e8e2cc';
-    for (let k = 0; k < 10; k++) {
-      const t = (G.t * 0.9 + k * 0.1) % 1, y = lerp(yf, yb, t), hw = lerp(42, 92, t);
-      ctx.globalAlpha = 0.6 * u * (1 - t);
-      ctx.fillRect(300 - hw + ((k * 37) % 20), y, hw * 2 - 20, 3);
-    }
-    ctx.globalAlpha = 1;
-  }
+  if (f && f.gates >= 0) hwDrawTorrent(ctx, G, f);
   // the fortress
   const fo = f ? f.o : G.ground.find(q => q.kind === 'vfort');
   if (fo && !fo.dead && fo.sy > -120 && fo.sy < H + 120) {
@@ -803,6 +787,184 @@ function highwaterDrawGround(ctx, G) {
     if (o.kind !== 'lradar' || o.dead || o.sy < -60 || o.sy > H + 60) continue;
     drawSpr(ctx, SPR.lradarDish, o.sx + 6, o.sy + 8, o.dishRot || 0, 1, 0.3, 1, 'shadow');
     drawSpr(ctx, SPR.lradarDish, o.sx, o.sy - 3, o.dishRot || 0);
+  }
+}
+
+// The torrent, in the shapes the ground already has: white water racing down
+// the stepped chute (a roller thrown up at every baffle), a boil where it
+// lands in the stilling basin with an eddy turning either side, and the river
+// below running in spate between its banks, the flood front going on ahead.
+const HW_FOAM = '#e8e2cc', HW_FOAM2 = '#c9c4ad', HW_RACE = '#3d6169', HW_SPATE = '#38565e';
+const hwHash = k => { const s = Math.sin(k * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+function hwDrawTorrent(ctx, G, f) {
+  const D = HW.DAM, m = Terrain.map, t = f.gates, T = G.t;
+  const fillC = clamp(t / 0.5, 0, 1), fillB = clamp((t - 0.35) / 0.8, 0, 1), front = Math.max(0, (t - 0.9) * 170);
+  const yTop = groundY(D - 15), yFoot = groundY(D - 92), yEnd = lerp(yTop, yFoot, fillC);
+  const R = Math.round;
+
+  // --- the chute (between its side walls, x 260..340): white water all the way down
+  ctx.fillStyle = '#6c8a8d'; ctx.fillRect(260, yTop, 80, yEnd - yTop);
+  // where it drops off each step it runs dark and glassy for a moment
+  for (let off = 20; off < 90; off += 9) {
+    const y = groundY(D - off);
+    if (y + 1 > yEnd) break;
+    ctx.fillStyle = 'rgba(38,60,66,0.6)'; ctx.fillRect(260, y + 1, 80, Math.min(4, yEnd - y - 1));
+  }
+  // speed streaks racing down
+  for (let i = 0; i < 22; i++) {
+    const x = 262 + R(hwHash(i) * 74), len = 7 + R(hwHash(i + 40) * 12), sp = 250 + hwHash(i + 80) * 140;
+    const y = yTop - len + ((T * sp + hwHash(i + 120) * 200) % (yFoot - yTop + len));
+    const a = Math.max(y, yTop), b = Math.min(y + len, yEnd);
+    if (b <= a) continue;
+    ctx.fillStyle = i % 3 ? 'rgba(150,182,188,0.6)' : HW_FOAM;
+    ctx.fillRect(x, a, 2, b - a);
+  }
+  // the baffles: each step kicks up a roller of white water, broken here and there
+  for (let off = 20; off < 90; off += 9) {
+    const y = groundY(D - off);
+    if (y > yEnd) break;
+    const fr = Math.floor(T * 10 + off);
+    for (let x = 260, j = 0; x < 340; j++) {
+      const seg = 5 + R(hwHash(off * 7 + j * 3 + fr) * 11), gap = hwHash(off * 11 + j + fr) < 0.3 ? 2 : 0;
+      const hgt = 2 + R(hwHash(off + j * 5 + fr) * 2);
+      ctx.fillStyle = hwHash(j + off + fr * 3) < 0.7 ? HW_FOAM : HW_FOAM2;
+      ctx.fillRect(x, R(y - hgt + 1), Math.min(seg, 340 - x), hgt);
+      x += seg + gap;
+    }
+  }
+  // white water climbing the side walls, and the lip where it pours out from under the gates
+  for (const x of [260, 337]) {
+    for (let y = yTop; y < yEnd; y += 5) {
+      const fl = hwHash(R(y) * 3 + x + Math.floor(T * 12));
+      if (fl < 0.35) continue;
+      ctx.fillStyle = fl > 0.7 ? HW_FOAM : HW_FOAM2; ctx.fillRect(x, y, 3, 4);
+    }
+  }
+  ctx.fillStyle = HW_FOAM; ctx.fillRect(260, yTop, 80, 3);
+  ctx.fillStyle = 'rgba(232,226,204,0.55)'; ctx.fillRect(260, yTop + 3, 80, 2);
+
+  // --- the stilling basin (x 208..392)
+  if (fillB > 0) {
+    const by0 = groundY(D - 88), by1 = groundY(D - 172), yFill = lerp(by0, by1, fillB);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(208, by0, 184, yFill - by0); ctx.clip();
+    ctx.fillStyle = '#304f56'; ctx.fillRect(208, by0, 184, by1 - by0);
+    // churned paler where the jet drives in, darker out in the corners
+    const glow = ctx.createRadialGradient(300, by0, 6, 300, by0, 120);
+    glow.addColorStop(0, 'rgba(140,172,176,0.4)'); glow.addColorStop(0.6, 'rgba(140,172,176,0.12)'); glow.addColorStop(1, 'rgba(140,172,176,0)');
+    ctx.fillStyle = glow; ctx.fillRect(208, by0, 184, by1 - by0);
+    // foam thrown out from where it lands, fanning to the walls and drawn back to the outlet
+    for (let k = 0; k < 70; k++) {
+      const p = (T * 0.5 + hwHash(k + 7)) % 1, side = hwHash(k + 50) < 0.5 ? -1 : 1, spread = hwHash(k + 90);
+      const x = 300 + side * (8 + spread * 22 + Math.sin(p * Math.PI) * (34 + spread * 50));
+      const y = by0 + 5 + p * (by1 - by0 - 7), s = lerp(4, 1.5, p);
+      ctx.globalAlpha = lerp(0.95, 0.3, p);
+      ctx.fillStyle = p < 0.35 ? HW_FOAM : HW_FOAM2;
+      ctx.fillRect(R(x - s), R(y), R(s * 2) + 1, Math.max(1.5, R(s * 0.7)));
+    }
+    // water slapping the basin walls and the foot of the dam either side of the chute
+    ctx.globalAlpha = 1;
+    for (let y = by0; y < by1; y += 4) {
+      for (const x of [208, 388]) {
+        const fl = hwHash(R(y) * 7 + x + Math.floor(T * 9));
+        if (fl < 0.4) continue;
+        ctx.fillStyle = fl > 0.75 ? HW_FOAM : HW_FOAM2; ctx.fillRect(x, R(y), 4, 3);
+      }
+    }
+    for (let x = 208; x < 392; x += 4) {
+      if (x > 252 && x < 348) continue;
+      const fl = hwHash(x * 3 + Math.floor(T * 9));
+      if (fl < 0.45) continue;
+      ctx.fillStyle = fl > 0.8 ? HW_FOAM : HW_FOAM2; ctx.fillRect(x, R(by0), 4, 3);
+    }
+    // an eddy turning either side of the jet
+    for (const s of [-1, 1]) {
+      const cx = 300 + s * 62, cy = (by0 + by1) / 2 + 4;
+      for (let k = 0; k < 16; k++) {
+        const ring = k % 3, a = T * (1.9 - ring * 0.4) * -s + k * 2.4, rr = 8 + ring * 9;
+        ctx.globalAlpha = 0.45 + 0.2 * ring;
+        ctx.fillStyle = ring ? HW_FOAM2 : HW_FOAM;
+        ctx.fillRect(R(cx + Math.cos(a) * rr * 1.3 - 3), R(cy + Math.sin(a) * rr * 0.8 - 1), 6, 2);
+        // its trailing arc, a little behind
+        const a2 = a + 0.35 * s;
+        ctx.globalAlpha *= 0.5;
+        ctx.fillRect(R(cx + Math.cos(a2) * rr * 1.3 - 2), R(cy + Math.sin(a2) * rr * 0.8 - 1), 4, 2);
+      }
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    // the boil where the chute lands, spilling a little way into the basin
+    for (let k = 0; k < 7; k++) {
+      const x = 272 + k * 9 + 3 * Math.sin(T * 6 + k * 2), y = yFoot + 13 + 3 * Math.sin(T * 8 + k);
+      ctx.globalAlpha = 0.55; ctx.fillStyle = HW_FOAM2;
+      ctx.beginPath(); ctx.ellipse(x, y, 6, 3, 0, 0, TAU); ctx.fill();
+    }
+    for (let k = 0; k < 10; k++) {
+      const x = 264 + k * 8 + 3 * Math.sin(T * 7 + k), y = yFoot + 5 + 3 * Math.sin(T * 9 + k * 1.3);
+      const rx = 6 + 3 * hwHash(k + Math.floor(T * 8)), ry = 3 + 2 * hwHash(k + 30 + Math.floor(T * 8));
+      ctx.globalAlpha = 0.75 + 0.2 * Math.sin(T * 11 + k);
+      ctx.fillStyle = k % 2 ? HW_FOAM : HW_FOAM2;
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // --- the river below, in spate between its banks
+  if (front > 0 && m) {
+    const dTop = D - 172, dLow = Math.max(G.rcam - 30, dTop - front);
+    const L = [], Rt = [];
+    for (let d = dTop; d >= dLow - 0.01; d -= 8) {
+      const dd = Math.max(d, dLow), w = m.riverW(dd) + 3;
+      L.push([m.riverX(dd) - w, groundY(dd)]); Rt.push([m.riverX(dd) + w, groundY(dd)]);
+    }
+    const yTopR = groundY(dTop), yLowR = groundY(dLow);
+    const poly = new Path2D();
+    L.forEach(([x, y], i) => (i ? poly.lineTo(x, y) : poly.moveTo(x, y)));
+    for (let i = Rt.length - 1; i >= 0; i--) poly.lineTo(Rt[i][0], Rt[i][1]);
+    poly.closePath();
+    ctx.fillStyle = HW_SPATE; ctx.fill(poly);
+    ctx.save(); ctx.clip(poly);
+    const span = Math.max(1, yLowR - yTopR), at = y => groundY(0) - y;   // screen y back to ground distance
+    // the current: streaks running downstream
+    for (let i = 0; i < 46; i++) {
+      const sp = 150 + hwHash(i + 200) * 110, len = 6 + R(hwHash(i + 240) * 10);
+      const y = yTopR + ((T * sp + hwHash(i + 280) * 400) % span), d = at(y);
+      const x = m.riverX(d) + (hwHash(i + 320) * 2 - 1) * (m.riverW(d) - 4);
+      ctx.fillStyle = i % 4 ? 'rgba(150,182,188,0.5)' : 'rgba(232,226,204,0.8)';
+      ctx.fillRect(R(x), R(y), 2, len);
+    }
+    // standing waves: chevrons pointing downstream
+    for (let i = 0; i < 9; i++) {
+      const y = yTopR + 14 + ((i * 47 + T * 40) % span), d = at(y), cx = m.riverX(d), hw = m.riverW(d) * 0.55;
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = HW_FOAM2; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx - hw, y - 5); ctx.lineTo(cx, y + 2); ctx.lineTo(cx + hw, y - 5); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // white water breaking along both banks
+    for (let y = yTopR; y < yLowR; y += 5) {
+      const d = at(y), w = m.riverW(d) + 3, cx = m.riverX(d);
+      for (const s of [-1, 1]) {
+        const fl = hwHash(R(y) * 5 + s * 13 + Math.floor(T * 10));
+        if (fl < 0.3) continue;
+        ctx.fillStyle = fl > 0.7 ? HW_FOAM : HW_FOAM2;
+        ctx.fillRect(R(cx + s * (w - 2) - (s > 0 ? 4 : 0)), R(y), 4, 4);
+      }
+    }
+    // the outlet: the basin pouring over its sill into the river
+    ctx.fillStyle = 'rgba(232,226,204,0.75)'; ctx.fillRect(250, yTopR, 100, 3);
+    ctx.restore();
+    // the flood front, still running on down the valley
+    if (dLow > G.rcam - 30) {
+      const cx = m.riverX(dLow), w = m.riverW(dLow) + 6;
+      for (let x = cx - w; x < cx + w; x += 4) {
+        const fl = 0.5 + 0.5 * Math.sin(T * 13 + x);
+        ctx.globalAlpha = 0.6 + 0.35 * fl;
+        ctx.fillStyle = fl > 0.5 ? HW_FOAM : HW_FOAM2;
+        ctx.fillRect(R(x), R(yLowR - 3 - fl * 2), 4, 4 + R(fl * 2));
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 }
 
@@ -959,8 +1121,10 @@ function highwaterUpdate(G, dt) {
   G.lockBeep -= dt;
   if (lock > 0.02 && G.lockBeep <= 0) { Sfx.lock(lock); G.lockBeep = lerp(0.42, 0.08, lock); }
   if (G.fort) { G.fort.t += dt; if (G.fort.gates >= 0) G.fort.gates += dt; }
-  if (G.fort && G.fort.gates > 0 && chance(dt * 8)) {
-    smokePuff(rand(220, 380), groundY(HW.DAM - 150) + rand(-30, 30), rand(14, 24), { spr: SPR.steam, alpha: 0.3, vy: -6, life: rand(1.2, 2) });
+  // spray: a cloud hanging over the boil at the foot of the chute, thinner down over the basin
+  if (G.fort && G.fort.gates > 0.4 && chance(dt * 6)) {
+    const foot = chance(0.75);
+    smokePuff(foot ? rand(258, 342) : rand(230, 370), groundY(HW.DAM - (foot ? 98 : 130)) + rand(-8, 10), rand(10, 18), { spr: SPR.steam, alpha: foot ? 0.24 : 0.12, vy: -5, life: rand(1.0, 1.6) });
   }
 }
 function highwaterStartBoss(G) {
