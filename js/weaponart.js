@@ -208,10 +208,10 @@ function turretMuzzle(p, T, a = p.gunAng) { return { x: p.x + Math.sin(a) * T.le
 // a turret's barrel, pointing up from its pivot
 function drawGunBarrel(g, id) {
   if (id === 'auto') {
-    g.fillStyle = '#1b1d1a'; g.fillRect(-0.75, -10.5, 1.5, 9);
-    g.fillStyle = '#383a35'; g.fillRect(-1.1, -10.8, 2.2, 1.4);
+    g.fillStyle = '#1b1d1a'; g.fillRect(-1, -10.5, 2, 9);
+    g.fillStyle = '#383a35'; g.fillRect(-1.3, -10.8, 2.6, 1.6);
   } else if (id === 'tracker') {
-    both(s => { g.fillStyle = '#383a35'; g.fillRect(1.1 * s - 0.6, -13.5, 1.2, 12); });
+    both(s => { g.fillStyle = '#383a35'; g.fillRect(1.15 * s - 0.75, -13.5, 1.5, 12); });
     g.fillStyle = '#5d8aa0'; g.fillRect(-1.8, -10.5, 3.6, 1.2); g.fillRect(-1.8, -6.5, 3.6, 1.2);
     g.fillStyle = '#8fb8c9'; g.fillRect(-0.5, -14.5, 1, 1.6);
   }

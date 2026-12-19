@@ -208,15 +208,17 @@ function drawPlayer(ctx, p) {
   const blink = p.invuln > 0 && p.invuln < 50 && Math.floor(p.invuln * 12) % 2 === 0;
   const v = Game.vtol || 0;
   drawShrikeThrust(ctx, p.x, p.y, sx, v, false, departBoost(p));
-  // a turret gun's barrel swings on its own to where the gun is aiming
+  // a turret gun's barrel swings on its own to where the gun is aiming. It
+  // isn't squeezed with the bank: it's on the centreline, and thin enough
+  // that squeezing it would wipe it out of the pixel art.
   const T = p.loadout && p.gun ? gunTurret(p.gun) : null;
   const barrel = T && SPR.gunBarrel[p.gun.trk ? 'tracker' : 'auto'];
   if (!blink) {
     drawSpr(ctx, spr, p.x, p.y, 0, 1, 1, sx);
-    if (barrel) drawSpr(ctx, barrel, p.x, p.y + T.y, p.gunAng, 1, 1, sx);
+    if (barrel) drawSpr(ctx, barrel, p.x, p.y + T.y, p.gunAng);
     if (p.flash > 0) {
       drawSpr(ctx, spr, p.x, p.y, 0, 1, 0.8, sx, 'white');
-      if (barrel) drawSpr(ctx, barrel, p.x, p.y + T.y, p.gunAng, 1, 0.8, sx, 'white');
+      if (barrel) drawSpr(ctx, barrel, p.x, p.y + T.y, p.gunAng, 1, 0.8, 1, 'white');
     }
   }
   drawShrikeRcs(ctx, p.x, p.y, sx, v);
