@@ -421,7 +421,8 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .ware.up em { background: var(--yellow); color: var(--lo); border-color: var(--mustard); }
 .ware.up small { color: var(--yellow); }
 .opt.frame em { display: block; }
-.opt.frame.later > span, .opt.frame.later .ico { opacity: 0.45; }
+/* systems and airframe upgrades not in stock until a later act (frames are .sys too) */
+.opt.sys.later > span, .opt.sys.later .ico { opacity: 0.45; }
 
 /* ------------------------------------------------------------------ pilot files */
 #files.active {
