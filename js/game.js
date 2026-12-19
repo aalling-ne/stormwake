@@ -98,9 +98,10 @@ const Game = {
 
   reward(x, y, score, credits) {
     if (this.noPay) return;   // (a scripted flight's kill: theirs, not yours)
+    const c = Math.round(credits * (this.salvage || 1));
     this.stats.score += score;
-    this.stats.credits += Math.round(credits * (this.salvage || 1));
-    scorePop(x, y - 12, '+' + score);
+    this.stats.credits += c;
+    if (c > 0) scorePop(x, y - 12, '+' + fmt(c) + ' ¢', '#e3c24e');   // what the kill paid (salvage included)
   },
 
   objectiveHit(tag) {
