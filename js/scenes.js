@@ -663,7 +663,7 @@ const SCENES = {
       {
         type: 'talk', who: 'bram', set: 'shop',
         lines: [
-          ['bram', "Watch for demolition trucks, Lead. Old lorries packed with charges, driven by men who don't plan on driving home."],
+          ['bram', "Watch for demolition trucks, Lead. Old lorries packed with charges and controlled by remote."],
           ['bram', "They're soft. A short burst stops one. Just make sure you see them coming."],
         ],
       },

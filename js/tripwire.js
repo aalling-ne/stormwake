@@ -489,16 +489,37 @@ Object.assign(GROUND_TYPES, {
   mortar: { spr: 'mortarPit', turret: 'mortarTube', hp: 30, r: 13, score: 800, credits: 100, size: 22, sh: 2, update: updateMortar },
 });
 
-// A demolition truck: picks a vehicle in the column, races in and rams it.
-// It carries a marked strike, so killing it in time saves the vehicle. A
-// chevron at the edge of the screen gives a second's warning where it'll appear.
-const DEMO_WARN = 1.3;
+// A demolition truck: picks a vehicle in the column, drives in off a side
+// track and rams it. It carries a marked strike, so killing it in time saves
+// the vehicle. A chevron at the edge of the screen gives a second's warning
+// where it'll appear. Trucks keep to the bank they came in on: they never
+// start in the Kessel or drive into it, and leave the span alone.
+const DEMO_WARN = 1.3, DEMO_CLOSE = 60, DEMO_TURN = 2.4;
+// which side of the Kessel a point is: -1 the near bank, 1 the far, 0 in the water
+function twBank(x, d) { const m = Game.map; return d < m.riverS(x) - 3 ? -1 : d > m.riverN(x) + 3 ? 1 : 0; }
+// where along the screen edge a truck can come in for target t, or null: on
+// the target's bank, well clear of the water, with dry ground all the way in
+function demoSpawnD(G, side, t, off) {
+  const m = G.map, bank = twBank(t.x, t.d), x0 = side < 0 ? -22 : W + 22;
+  if (!bank) return null;
+  let d = t.d + off;
+  if (bank < 0) d = Math.min(d, m.riverS(x0) - 34, m.riverS(clamp(x0, 0, W)) - 34);
+  else d = Math.max(d, m.riverN(x0) + 34, m.riverN(clamp(x0, 0, W)) + 34);
+  const y = groundY(d);
+  if (y < 50 || y > H - 60) return null;
+  for (let k = 1; k < 12; k++) {
+    const f = k / 12;
+    if (twBank(lerp(x0, t.x, f), lerp(d, t.d, f)) !== bank) return null;
+  }
+  return d;
+}
 function spawnDemo(G, side) {
   if (!G.col || G.state !== 'play') return;
   // (not the tail of the column, low on the screen: you couldn't get under it)
-  const t = pickStrikeTarget(side < 0 ? 0 : W, TW.LEAD_Y, { kinds: ['ground'], minY: 300, maxY: H - 130 });
+  const t = pickStrikeTarget(side < 0 ? 0 : W, TW.LEAD_Y, { kinds: ['ground'], minY: 300, maxY: H - 130,
+    filter: f => demoSpawnD(G, side, f, 180) !== null });
   if (!t) return;
-  const w = { side, d: t.d + rand(130, 230) };
+  const w = { side, d: demoSpawnD(G, side, t, rand(130, 230)) ?? demoSpawnD(G, side, t, 180) };
   G.demoWarn.push(w);
   if (!G.flags.demoWarnSfx || G.t - G.flags.demoWarnSfx > 1) { G.flags.demoWarnSfx = G.t; Sfx.warn(); }
   G.later(DEMO_WARN, () => {
@@ -507,8 +528,10 @@ function spawnDemo(G, side) {
   });
 }
 function demoTruck(G, side, t, d) {
-  const o = makeGround('demo', side < 0 ? -22 : W + 22, d, {
-    active: true, rot: side < 0 ? Math.PI * 0.62 : -Math.PI * 0.62, speed: 60, target: t,
+  const x0 = side < 0 ? -22 : W + 22;
+  // (it comes in square off the side track, and turns onto its target from there)
+  const o = makeGround('demo', x0, d, {
+    active: true, rot: side < 0 ? Math.PI / 2 : -Math.PI / 2, speed: 45, target: t, shore: twBank(x0, d),
   });
   o.strike = addStrike('ram', o, t);
   G.ground.push(o);
@@ -519,21 +542,39 @@ function demoTruck(G, side, t, d) {
 }
 
 function updateDemo(o, dt) {
-  const G = Game;
+  const G = Game, m = G.map;
   if (o.target && !friendAlive(o.target)) { o.target = null; o.strike = null; }
+  // its target's gone over the water (onto the span, or across): it gives up on it
+  if (o.target && twBank(o.target.x, o.target.d) !== o.shore) {
+    if (o.strike) o.strike.done = true;
+    o.target = null; o.strike = null;
+  }
   if (!o.target && !o.fleeing && G.state === 'play') {
-    const t = pickStrikeTarget(o.sx, o.sy, { kinds: ['ground'], minY: 200, maxY: H - 130, near: true });
+    const t = pickStrikeTarget(o.sx, o.sy, { kinds: ['ground'], minY: 200, maxY: H - 130, near: true,
+      filter: f => twBank(f.x, f.d) === o.shore });
     if (t) { o.target = t; o.strike = addStrike('ram', o, t); } else o.fleeing = true;
   }
-  // it keeps pace with the column up the road, and closes on its target at its own speed
-  if (G.col) o.d += G.col.v * dt;
-  const [tx, td] = o.target ? [o.target.x, o.target.d] : [o.x < W / 2 ? -90 : W + 90, o.d - 40];
-  o.rot = turnToward(o.rot, headingOf(tx - o.x, -(td - o.d)), 3 * dt);
+  // It drives where it points, on the ground: it steers for an intercept,
+  // matching the column's pace up the road and closing on its target at its
+  // own, and turns onto that heading at a truck's rate. Fleeing, it drives
+  // off the side of the map.
+  let vx, vd;
+  if (o.target) {
+    const dx = o.target.x - o.x, dd = o.target.d - o.d, r = Math.hypot(dx, dd) || 1;
+    vx = dx / r * DEMO_CLOSE; vd = dd / r * DEMO_CLOSE + (G.col && o.target.column ? G.col.v : 0);
+    if (Math.hypot(vx, vd) < 30) { vx = dx / r * 30; vd = dd / r * 30; }   // (never stalls in front of it)
+  } else { vx = (o.x < W / 2 ? -1 : 1) * 70; vd = 25; }
+  o.rot = turnToward(o.rot, headingOf(vx, -vd), DEMO_TURN * dt);
+  o.speed = moveToward(o.speed, Math.hypot(vx, vd), 80, dt);
   o.x += dirX(o.rot) * o.speed * dt; o.d -= dirY(o.rot) * o.speed * dt;
+  // it can't drive into the Kessel: it runs along the bank instead
+  if (o.shore < 0) o.d = Math.min(o.d, m.riverS(o.x) - 5);
+  else if (o.shore > 0) o.d = Math.max(o.d, m.riverN(o.x) + 5);
+  const [tx, td] = o.target ? [o.target.x, o.target.d] : [0, 0];
   o.sx = o.x; o.sy = groundY(o.d);
   if (chance(dt * 10)) FX.add({ kind: 'smoke', x: o.sx - dirX(o.rot) * 16 + rand(-3, 3), y: o.sy - dirY(o.rot) * 16, size: 4, grow: 12, life: 0.9, alpha: 0.35, ground: true, layer: 'ground' });
   if (o.target && dist2(o.x, o.d, tx, td) < 24 * 24) demoBlast(o);
-  else if (o.fleeing && (o.x < -70 || o.x > W + 70)) { o.dead = true; o.gone = true; }
+  else if (o.fleeing && (o.x < -70 || o.x > W + 70 || o.sy > H + 60)) { o.dead = true; o.gone = true; }
   return false;
 }
 
@@ -1116,7 +1157,8 @@ function tripwireDrawHud(ctx, G) {
 }
 
 // the span going across, drawn over the river
-function tripwireDrawGround(ctx, G) {
+// (under the column, which drives over it)
+function tripwireDrawUnder(ctx, G) {
   const b = G.bridge;
   if (!b) return;
   const m = G.map, x = TW.RX, d0 = m.riverS(x) - 8, d1 = m.riverN(x) + 8;

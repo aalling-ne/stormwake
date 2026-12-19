@@ -304,7 +304,7 @@ const MISSIONS = {
     diff: 1, end: TW.BOSS, zones: TRIPWIRE_ZONES, objectives: TRIPWIRE_OBJECTIVES,
     generate: generateTripwire, place: placeTripwire, script: tripwireScript,
     init: tripwireInit, update: tripwireUpdate, startBoss: tripwireStartBoss, bar: tripwireBar,
-    drawGround: tripwireDrawGround, drawHud: tripwireDrawHud, jumped: tripwireJumped,
+    drawUnder: tripwireDrawUnder, drawHud: tripwireDrawHud, jumped: tripwireJumped,
     lostLines: {
       ground: [
         ['marrick', "We've lost a vehicle! Keep them off us, Kestrel!"],

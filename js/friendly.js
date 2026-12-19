@@ -180,8 +180,9 @@ function strikePending(f) {
 function pickStrikeTarget(fromX, fromY, opts = {}) {
   const G = Game, list = [];
   const kinds = opts.kinds || ['ground', 'escort'];
-  if (kinds.includes('ground')) for (const f of G.friends) if (friendAlive(f) && f.active && f.sy > (opts.minY || 90) && f.sy < (opts.maxY || H - 150)) list.push(f);
-  if (kinds.includes('escort')) for (const e of G.escorts) if (friendAlive(e) && !e.leaving && !e.noStrike) list.push(e);
+  const ok = f => !opts.filter || opts.filter(f);
+  if (kinds.includes('ground')) for (const f of G.friends) if (friendAlive(f) && f.active && f.sy > (opts.minY || 90) && f.sy < (opts.maxY || H - 150) && ok(f)) list.push(f);
+  if (kinds.includes('escort')) for (const e of G.escorts) if (friendAlive(e) && !e.leaving && !e.noStrike && ok(e)) list.push(e);
   if (!list.length) return null;
   let best = null, bs = Infinity;
   for (const f of list) {
