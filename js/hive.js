@@ -24,7 +24,7 @@
 const HV = {
   YARD0: 2300, GYR: 4250, YARD2: 7300, HOLD: 9800,
   SAP_PLANT: 5.0, HOLD_T: 52, PARA: 6,
-  HULL: 3900, POD: 330, GUN: 270, Y: 290,
+  HULL: 2900, POD: 330, GUN: 270, Y: 290,
   DROVER_T: 2.6,
   LAUNCH: [12, 14.5],  // seconds between one bay's launches (four bays, in turn)     // seconds from a carrier's marker going up to its flock going
 };
@@ -711,13 +711,19 @@ function hvAttacks(b, dt) {
   // first. The pods aim them at the yard; with every pod gone, more of each
   // flock comes for you instead, and with none left, all of it.
   const pods = b.pods.filter(q => q.alive).length;
+  // each bay picks its next flock's target well before it launches (so the
+  // pods can show it), and keeps it while it stands and is still in reach
+  const reach = t => t && friendAlive(t) && t.active && t.sy > b.y + 120 && t.sy < H - 60;
   for (const q of b.bays) {
+    if (!pods) q.target = null;
+    else if (!reach(q.target)) q.target = pickStrikeTarget(b.x + q.ox, b.y + q.oy + 10, { kinds: ['ground'], minY: b.y + 120, maxY: H - 60 });
     q.launchT -= dt;
     if (q.launchT < 0.8) q.door = Math.min(1, q.door + dt * 2.5);
     else q.door = Math.max(0, q.door - dt * 1.5);
     if (q.launchT <= 0) {
       const x = b.x + q.ox, y = b.y + q.oy + 10, n = b.ph2 ? 5 : 4;
-      const t = pods ? pickStrikeTarget(x, y, { kinds: ['ground'], minY: b.y + 120, maxY: H - 60 }) : null;
+      const t = pods && reach(q.target) ? q.target : null;
+      q.target = null;   // its next flock gets a target of its own
       const nDive = t ? Math.round(n * pods / 4 * 0.85) : 0;
       // (its bays never close, so its flocks give up and leave sooner than a carrier's)
       if (nDive) hvFlock(x, y, nDive, 'dive', t, q.side);
@@ -841,6 +847,37 @@ function hiveBar(G) {
 
 function hiveDrawGround(ctx, G) {
   drawHvChutes(ctx, G);
+}
+// The pods' lock on the building the next flock is going for: a thin sensor
+// line down from each live pod's eye with a pulse running along it, and a
+// reticle whose bar fills as that bay's launch nears. (Drawn just under the
+// airship, so the lines come out from beneath the pods.)
+function hiveDrawSky(ctx, G) {
+  const b = G.boss;
+  if (!b || b.impl !== HIVE || b.state !== 'fight') return;
+  let next = null;
+  for (const q of b.bays) if (q.target && friendAlive(q.target) && (!next || q.launchT < next.launchT)) next = q;
+  if (!next) return;
+  const [fx, fy] = friendXY(next.target), near = clamp(1 - next.launchT / 3.5, 0, 1);
+  const x1 = Math.round(fx * PX), y1 = Math.round(fy * PX);
+  ctx.setTransform(1, 0, 0, 1, Render.ox, Render.oy);
+  for (const q of b.pods) {
+    if (!q.alive) continue;
+    const x0 = Math.round((b.x + q.ox + Math.sin(b.t * 2.6 + q.i * 1.7) * 3) * PX), y0 = Math.round((b.y + q.oy + 6) * PX);
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 8) continue;
+    const ux = (x1 - x0) / len, uy = (y1 - y0) / len, pulse = ((G.t * 1.3 + q.i * 0.27) % 1) * len;
+    for (let t = 3; t < len - 4; t += 2) {
+      const x = Math.round(x0 + ux * t), y = Math.round(y0 + uy * t), hot = Math.abs(t - pulse) < 5;
+      ctx.globalAlpha = hot ? 1 : 0.4 + 0.45 * near;
+      ctx.fillStyle = PC.ink; ctx.fillRect(x + 1, y + 1, 1, 1);
+      ctx.fillStyle = hot ? PC.redHi : PC.red; ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  ctx.globalAlpha = 1;
+  const blink = Math.floor(G.t * (near > 0.75 ? 10 : 3)) % 2 === 0;
+  reticle(ctx, x1, y1, 15, blink ? PC.redHi : PC.red, near);
+  ctx.setTransform(PX, 0, 0, PX, Render.ox, Render.oy);
 }
 function hiveDrawAir(ctx, G) {
   act4DrawAir(ctx, G);

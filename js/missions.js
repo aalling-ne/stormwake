@@ -663,7 +663,7 @@ const MISSIONS = {
     diff: 1, end: HV.HOLD, zones: HIVE_ZONES, objectives: HIVE_OBJECTIVES,
     generate: generateHive, place: placeHive, script: hiveScript,
     init: hiveInit, update: hiveUpdate, jumped: hiveJumped, startBoss: hiveStartBoss, bar: hiveBar,
-    drawGround: hiveDrawGround, drawAir: hiveDrawAir,
+    drawGround: hiveDrawGround, drawSky: hiveDrawSky, drawAir: hiveDrawAir,
     lostLines: { ground: [['varga', "We've lost part of the yard, Kestrel. Keep them off the rest of it."], ['bram', "There goes another one. That's months of supply, Lead!"], ['tinker', "They got through to the yard, Lead!"]] },
     win: { who: 'varga', text: "The Hive is down and the yard is still standing. Good work, Kestrel. The trains will run north tonight.", sub: 'The Kessel yard holds.' },
     debrief: {
