@@ -160,7 +160,7 @@ function fireCorvetteGun(o, dt, aim) {
 // a freighter goes down burning, which lights up the anchorage
 function freighterSunk(o) {
   const G = Game;
-  for (let k = 0; k < 4; k++) G.later(k * 0.25, () => explosion(o.sx + rand(-16, 16), o.sy + rand(-70, 70), rand(26, 40), { ground: true }));
+  for (let k = 0; k < 2; k++) G.later(0.2 + k * 0.3, () => explosion(o.sx + rand(-16, 16), o.sy + rand(-70, 70), rand(26, 36), { ground: true, quiet: k > 0 }));
   G.smokers.push({ x: o.x, d: o.d, t: 14, rate: 0.05, size: 16, cd: 0 });
   G.smokers.push({ x: o.x + rand(-10, 10), d: o.d + rand(-60, 60), t: 10, rate: 0.08, size: 12, cd: 0 });
   G.shake(10);

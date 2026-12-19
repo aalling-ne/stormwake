@@ -142,6 +142,7 @@ function explosion(x, y, size, opts = {}) {
     }
   }
   if (size >= 24) FX.add({ kind: 'ring', x, y, size: size * 0.4, grow: size * 6, life: 0.32, alpha: 0.55, ground, layer });
+  if (opts.quiet) return;   // (a secondary blast: no boom of its own, no shake)
   Game.shake(Math.min(14, size * 0.16));
   Sfx.explode(size);
 }

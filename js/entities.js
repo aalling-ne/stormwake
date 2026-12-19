@@ -863,8 +863,9 @@ function wake(o, len, k) {
 function updateSinking(o, dt) {
   o.sinking -= dt;
   const big = o.kind === 'destroyer' || o.def.bigShip, hx = o.def.rect ? o.def.rect[0] * 0.8 : 14, hy = o.def.rect ? o.def.rect[1] * 0.85 : 20;
-  if (big && chance(dt * 12)) {
-    explosion(o.sx + rand(-hx, hx), o.sy + rand(-hy, hy), rand(18, 34), { ground: true });
+  // a big ship goes down with a few blasts along the hull, most of them heard only as part of the first
+  if (big && chance(dt * 2.6)) {
+    explosion(o.sx + rand(-hx, hx), o.sy + rand(-hy, hy), rand(16, 28), { ground: true, quiet: !chance(0.3) });
   }
   if (chance(dt * (big ? 20 : 8))) smokePuff(o.sx + rand(-hx, hx), o.sy + rand(-hy, hy), rand(8, 14), { alpha: 0.5 });
   if (o.sinking <= 0) {
