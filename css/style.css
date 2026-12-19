@@ -525,10 +525,31 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 @keyframes blink { 50% { opacity: 0; } }
 .scene-next[hidden] { display: none; }
 /* the end buttons keep their row for the whole scene, unseen until the end,
-   so the picture is sized for them from the start and never jumps */
-.scene-end { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; visibility: hidden; }
-.scene-end.on { visibility: visible; }
+   so the picture is sized for them from the start and never jumps. A new
+   file's first briefing stacks a difficulty choice in the same row (the row
+   is as tall as the taller of the two), shown first, then the buttons. */
+.scene-end { grid-column: 1 / -1; display: grid; visibility: hidden; }
+.scene-end > * { grid-area: 1 / 1; }
+.scene-end > .off { visibility: hidden; }
+.scene-end.on > :not(.off) { visibility: visible; }
+.scene-acts { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .scene-end .launch { margin-top: 0; }
+.scene-diff { margin: 0; align-self: center; }
+.scene-diff[hidden] { display: none; }
+.scene-diff .diff-label { font-size: 13px; color: var(--yellow); }
+.scene-diff .diff-opts { flex-wrap: wrap; }
+.scene-diff .diff-opts button { min-height: 46px; padding: 4px 14px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+.scene-diff .diff-opts button .sub { font-family: var(--body, inherit); font-size: 16px; text-transform: none; color: var(--mute); }
+.scene-diff small { font-size: 18px; }
+/* the Quartermaster has something new this act you can afford: a gold glint runs across it */
+.ghost.shimmer {
+  color: var(--yellow); border-color: var(--yellow) var(--mustard) var(--mustard) var(--yellow);
+  background: linear-gradient(105deg, transparent 43%, rgba(227, 194, 78, 0.5) 50%, transparent 57%) no-repeat, var(--panel-2);
+  background-size: 300% 100%, auto;
+  animation: glint 2.6s steps(26) infinite;
+}
+.ghost.shimmer:hover { background-color: #383a35; }
+@keyframes glint { 0% { background-position: 100% 0, 0 0; } 55%, 100% { background-position: 0% 0, 0 0; } }
 
 /* ------------------------------------------------------------------ game */
 #game.active {

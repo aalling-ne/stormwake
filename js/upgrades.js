@@ -289,18 +289,21 @@ const Upgrades = {
   // weapons and systems, upgrades for kit you own, the next airframe tiers.
   buyables() {
     const out = [];
-    for (const it of SHOP) if (!Progress.owns(it.id) && Progress.inStock(it.id)) out.push({ id: it.id, sel: it.id, icon: it.id, name: itemInfo(it.id).name, price: it.price, buy: () => Progress.buy(it.id) });
+    // (act: the act it first came into stock)
+    for (const it of SHOP) if (!Progress.owns(it.id) && Progress.inStock(it.id)) out.push({ id: it.id, sel: it.id, icon: it.id, name: itemInfo(it.id).name, price: it.price, act: it.act || 1, buy: () => Progress.buy(it.id) });
     for (const u of UPGRADES) {
       const st = this.canBuy(u.id);
-      if (st === 'ok' || st === 'poor') out.push({ id: u.id, sel: u.item, icon: u.item, name: `${u.name} (${this.itemName(u.item)})`, price: u.price, buy: () => this.buy(u.id) });
+      if (st === 'ok' || st === 'poor') out.push({ id: u.id, sel: u.item, icon: u.item, name: `${u.name} (${this.itemName(u.item)})`, price: u.price, act: this.act(u), buy: () => this.buy(u.id) });
     }
     for (const A of AIRFRAME) {
       const st = this.canBuyFrame(A.id), T = this.nextTier(A.id);
-      if (st === 'ok' || st === 'poor') out.push({ id: A.id, sel: A.id, icon: A.id, name: A.tiers.length > 1 ? `${A.name} ${ROMAN[this.tier(A.id) + 1]}` : A.name, price: T.price, buy: () => this.buyFrame(A.id) });
+      if (st === 'ok' || st === 'poor') out.push({ id: A.id, sel: A.id, icon: A.id, name: A.tiers.length > 1 ? `${A.name} ${ROMAN[this.tier(A.id) + 1]}` : A.name, price: T.price, act: T.act || 1, buy: () => this.buyFrame(A.id) });
     }
     return out;
   },
   affordable() { const c = Store.load().credits; return this.buyables().filter(b => b.price <= c); },
+  // what you can afford among kit that first came into stock this act
+  newAffordable() { const a = Progress.act(); return this.affordable().filter(b => b.act === a); },
 
   // ---- what's fitted, in either mode. The hangar can switch off anything
   // bought (campaign) or anything at all (freeplay), for testing without it.

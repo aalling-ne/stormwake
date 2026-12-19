@@ -295,6 +295,22 @@ const SAVE_VERSION = 4;
 
 // Systems fitted to the jet this sortie: the campaign fits what's bought,
 // freeplay everything, either one minus what's switched off in the hangar.
+// What you've just bought or upgraded goes straight onto Kestrel One (the
+// campaign racks, whichever mode the shop was opened from). Returns true if
+// it changed what's in that rack.
+function equipBought(item) {
+  const info = itemInfo(item);
+  if (info.slot === 'system') {
+    const s = Store.load(), c = Object.assign(Progress.fresh(), s.campaign || {});
+    c.off = (c.off || []).filter(x => x !== item);
+    s.campaign = c; Store.save(s);
+    return false;
+  }
+  const was = Loadout.get('campaign')[info.slot];
+  Loadout.set(info.slot, item, 'campaign');
+  return was !== item;
+}
+
 function systemFitted(id, mode = Mode.lo()) {
   if (mode === 'virtual') return Virtual.sysOn(id);
   if (mode === 'freeplay') return !(Store.load().freeOff || []).includes(id);

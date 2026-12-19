@@ -590,14 +590,16 @@ const UI = {
     if (!Progress.buy(id)) { Sfx.ui(); return; }
     Sfx.pickup();
     const info = itemInfo(id);
-    this.toast(`Bought: ${info.name}. ${info.slot === 'system' ? 'Fitted to Kestrel One.' : 'Racked in the hangar.'}`);
+    equipBought(id);
+    this.toast(`Bought: ${info.name}. ${info.slot === 'system' ? 'Fitted to Kestrel One.' : 'Equipped on Kestrel One.'}`);
     this.renderShop(true);
   },
   buyUpgrade(id) {
     if (!Upgrades.buy(id)) { Sfx.ui(); return; }
     Sfx.pickup();
-    const u = Upgrades.get(id);
-    this.toast(`Fitted: ${u.name} on the ${itemInfo(u.item).name.toLowerCase()}. ${u.tag}.`);
+    const u = Upgrades.get(id), name = itemInfo(u.item).name;
+    const swapped = equipBought(u.item);
+    this.toast(`Fitted: ${u.name} on the ${name.toLowerCase()}. ${u.tag}.${swapped ? ` The ${name.toLowerCase()} is now equipped.` : ''}`);
     this.renderShop(true);
   },
   buyFrame(id) {

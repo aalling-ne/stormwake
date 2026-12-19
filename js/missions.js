@@ -977,12 +977,15 @@ const MISSIONS = {
 // Normal was halved and Expert added are moved up one in Store.init, so they
 // keep the damage they had.)
 const DIFFICULTY = {
-  normal: { name: 'Normal', dmg: 0.5, note: 'You take reduced damage.' },
-  veteran: { name: 'Veteran', dmg: 1, note: 'You take full damage.' },
-  expert: { name: 'Expert', dmg: 2, note: 'You take double damage.' },
-  ace: { name: 'Ace', dmg: 4, note: 'You take four times the damage.' },
+  normal: { name: 'Normal', dmg: 0.5, note: 'You take reduced damage.', short: 'Reduced damage' },
+  veteran: { name: 'Veteran', dmg: 1, note: 'You take full damage.', short: 'Full damage' },
+  expert: { name: 'Expert', dmg: 2, note: 'You take double damage.', short: 'Double damage' },
+  ace: { name: 'Ace', dmg: 4, note: 'You take four times the damage.', short: 'Four times the damage' },
 };
 const Difficulty = {
   get() { const id = Store.load().difficulty; return DIFFICULTY[id] ? id : 'normal'; },
-  set(id) { const s = Store.load(); s.difficulty = id; Store.save(s); },
+  // (once a file's had its difficulty chosen, by you, its first briefing doesn't ask)
+  set(id) { const s = Store.load(); s.difficulty = id; s.diffPicked = true; Store.save(s); },
+  // a brand-new file: nothing flown and no difficulty chosen yet
+  unasked() { const s = Store.load(); return !s.diffPicked && !s.sorties; },
 };

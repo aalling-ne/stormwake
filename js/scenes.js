@@ -2799,7 +2799,15 @@ const Scene = {
     $('btn-scene-skip').addEventListener('click', e => { e.currentTarget.blur(); this.skip(); });
     $('btn-scene-launch').addEventListener('click', () => this.finish('launch'));
     $('btn-scene-hangar').addEventListener('click', () => this.finish('hangar'));
+    $('btn-scene-shop').addEventListener('click', () => this.finish('shop'));
     $('btn-scene-base').addEventListener('click', () => this.finish('base'));
+    // a new file's first briefing asks for a difficulty before the buttons
+    $('scene-diff-opts').innerHTML = Object.entries(DIFFICULTY).map(([id, d]) =>
+      `<button type="button" data-diff="${id}" aria-pressed="false"><b>${esc(d.name)}</b><span class="sub">${esc(d.short)}</span></button>`).join('');
+    $('scene-diff-opts').addEventListener('click', e => {
+      const b = e.target.closest('[data-diff]');
+      if (b && this.cur && this.cur.picking) this.pickDiff(b.dataset.diff);
+    });
     // refit when the window or the text box changes size (the box is sized
     // for the scene's longest line and keeps a row for the end buttons, so
     // within a scene it holds still)
@@ -2822,6 +2830,16 @@ const Scene = {
     // the ending has nothing left to launch
     $('btn-scene-launch').hidden = !!def.ending;
     $('btn-scene-hangar').hidden = !!def.ending;
+    $('btn-scene-shop').hidden = !!def.ending;
+    // gold when there's kit new this act you can afford (campaign only)
+    $('btn-scene-shop').classList.toggle('shimmer', !def.ending && !Mode.free() && Upgrades.newAffordable().length > 0);
+    // the first briefing of a new file: difficulty first (its row is laid
+    // out from the start, so nothing moves when it's swapped for the buttons)
+    this.cur.picking = opts.mode === 'campaign' && def.mission === CAMPAIGN[0].mission && !def.ending && Difficulty.unasked();
+    $('scene-diff').hidden = !this.cur.picking;
+    $('scene-diff').classList.add('off');
+    $('scene-acts').classList.remove('off');
+    this.markDiff();
     UI.show('scene');
     if (def.music) Sfx.music(def.music);
     if (document.activeElement) document.activeElement.blur();
@@ -2893,15 +2911,39 @@ const Scene = {
     $('scene-next').hidden = true;
     $('btn-scene-skip').style.visibility = 'hidden';   // keeps its space: nothing moves
     $('scene-end').classList.add('on');
-    setTimeout(() => { if (this.cur === c) $(c.def.ending ? 'btn-scene-base' : 'btn-scene-launch').focus({ preventScroll: true }); }, 220);
+    $('scene-acts').classList.toggle('off', !!c.picking);
+    $('scene-diff').classList.toggle('off', !c.picking);
+    setTimeout(() => {
+      if (this.cur !== c) return;
+      const f = c.picking ? document.querySelector(`#scene-diff-opts [data-diff="${Difficulty.get()}"]`) : $(c.def.ending ? 'btn-scene-base' : 'btn-scene-launch');
+      f.focus({ preventScroll: true });
+    }, 220);
+  },
+
+  markDiff() {
+    const d = Difficulty.get();
+    document.querySelectorAll('#scene-diff-opts [data-diff]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.diff === d)));
+  },
+  // the difficulty's chosen: on to the usual buttons
+  pickDiff(id) {
+    const c = this.cur;
+    Sfx.ui();
+    Difficulty.set(id);
+    this.markDiff();
+    c.picking = false;
+    $('scene-diff').classList.add('off');
+    $('scene-acts').classList.remove('off');
+    $('btn-scene-launch').focus({ preventScroll: true });
   },
 
   finish(action) {
     if (!this.cur) return;
     if (!this.cur.ended) this.end();
+    // (Start on the pad, while it's asking, keeps the difficulty it shows)
+    if (this.cur.picking && action === 'launch') { this.pickDiff(Difficulty.get()); return; }
     this.cur = null;
     if (action === 'launch') App.launch();
-    else { Sfx.ui(); UI.show(action === 'hangar' ? 'hangar' : 'hub'); }
+    else { Sfx.ui(); UI.show(action === 'hangar' ? 'hangar' : action === 'shop' ? 'shop' : 'hub'); }
   },
 
   syncText() {

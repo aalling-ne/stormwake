@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=2612190220">
+<link rel="stylesheet" href="css/style.css?v=2612191058">
 </head>
 <body>
 
@@ -196,12 +196,20 @@
       </div>
       <div class="scene-next" id="scene-next" aria-hidden="true"><span>&#9654;</span> Click or Space</div>
       <div class="scene-end" id="scene-end">
-        <button id="btn-scene-launch" class="launch" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 2-7 2-3 9-3-9-7-2 7-2z"/></svg>
-          Launch sortie
-        </button>
-        <button id="btn-scene-hangar" class="ghost" type="button">Hangar</button>
-        <button id="btn-scene-base" class="ghost" type="button">Back to base</button>
+        <div class="scene-acts" id="scene-acts">
+          <button id="btn-scene-launch" class="launch" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 2-7 2-3 9-3-9-7-2 7-2z"/></svg>
+            Launch sortie
+          </button>
+          <button id="btn-scene-hangar" class="ghost" type="button">Hangar</button>
+          <button id="btn-scene-shop" class="ghost" type="button">Quartermaster</button>
+          <button id="btn-scene-base" class="ghost" type="button">Back to base</button>
+        </div>
+        <div class="diff-pick scene-diff off" id="scene-diff" hidden>
+          <span class="diff-label" id="scene-diff-label">Choose your difficulty</span>
+          <div class="diff-opts" id="scene-diff-opts" role="group" aria-labelledby="scene-diff-label"></div>
+          <small>You can change the difficulty at any time from the Hub.</small>
+        </div>
       </div>
     </div>
   </div>
@@ -283,71 +291,71 @@
   </div>
 </section>
 
-<script src="js/util.js?v=2612190220"></script>
-<script src="js/pixel.js?v=2612190220"></script>
-<script src="js/tracks.js?v=2612190220"></script>
-<script src="js/audio.js?v=2612190220"></script>
-<script src="js/input.js?v=2612190220"></script>
-<script src="js/sprites.js?v=2612190220"></script>
-<script src="js/cast.js?v=2612190220"></script>
-<script src="js/terrain.js?v=2612190220"></script>
-<script src="js/fx.js?v=2612190220"></script>
-<script src="js/entities.js?v=2612190220"></script>
-<script src="js/weapons.js?v=2612190220"></script>
-<script src="js/weaponart.js?v=2612190220"></script>
-<script src="js/friendly.js?v=2612190220"></script>
-<script src="js/republic.js?v=2612190220"></script>
-<script src="js/act1art.js?v=2612190220"></script>
-<script src="js/night.js?v=2612190220"></script>
-<script src="js/level.js?v=2612190220"></script>
-<script src="js/anvil.js?v=2612190220"></script>
-<script src="js/crucible.js?v=2612190220"></script>
-<script src="js/holloway.js?v=2612190220"></script>
-<script src="js/undertow.js?v=2612190220"></script>
-<script src="js/greywater.js?v=2612190220"></script>
-<script src="js/switchback.js?v=2612190220"></script>
-<script src="js/lantern.js?v=2612190220"></script>
-<script src="js/longguns.js?v=2612190220"></script>
-<script src="js/highwater.js?v=2612190220"></script>
-<script src="js/thunderhead.js?v=2612190220"></script>
-<script src="js/tripwire.js?v=2612190220"></script>
-<script src="js/breakthrough.js?v=2612190220"></script>
-<script src="js/act3.js?v=2612190220"></script>
-<script src="js/smokestack.js?v=2612190220"></script>
-<script src="js/eyrie.js?v=2612190220"></script>
-<script src="js/lockstep.js?v=2612190220"></script>
-<script src="js/irontide.js?v=2612190220"></script>
-<script src="js/lifeline.js?v=2612190220"></script>
-<script src="js/undercroft.js?v=2612190220"></script>
-<script src="js/vossberg.js?v=2612190220"></script>
-<script src="js/act4.js?v=2612190220"></script>
-<script src="js/act5.js?v=2612190220"></script>
-<script src="js/blackarchive.js?v=2612190220"></script>
-<script src="js/thinice.js?v=2612190220"></script>
-<script src="js/northlight.js?v=2612190220"></script>
-<script src="js/lighthouse.js?v=2612190220"></script>
-<script src="js/hive.js?v=2612190220"></script>
-<script src="js/shieldwall.js?v=2612190220"></script>
-<script src="js/prototype.js?v=2612190220"></script>
-<script src="js/aurora.js?v=2612190220"></script>
-<script src="js/overture.js?v=2612190220"></script>
-<script src="js/seawall.js?v=2612190220"></script>
-<script src="js/ringrail.js?v=2612190220"></script>
-<script src="js/scorched.js?v=2612190220"></script>
-<script src="js/cloudbreak.js?v=2612190220"></script>
-<script src="js/lastlight.js?v=2612190220"></script>
-<script src="js/hohenwacht.js?v=2612190220"></script>
-<script src="js/stormwake.js?v=2612190220"></script>
-<script src="js/missions.js?v=2612190220"></script>
-<script src="js/virtual.js?v=2612190220"></script>
-<script src="js/campaign.js?v=2612190220"></script>
-<script src="js/upgrades.js?v=2612190220"></script>
-<script src="js/warmap.js?v=2612190220"></script>
-<script src="js/scenes.js?v=2612190220"></script>
-<script src="js/hud.js?v=2612190220"></script>
-<script src="js/game.js?v=2612190220"></script>
-<script src="js/codex.js?v=2612190220"></script>
-<script src="js/ui.js?v=2612190220"></script>
-<script src="js/main.js?v=2612190220"></script>
+<script src="js/util.js?v=2612191058"></script>
+<script src="js/pixel.js?v=2612191058"></script>
+<script src="js/tracks.js?v=2612191058"></script>
+<script src="js/audio.js?v=2612191058"></script>
+<script src="js/input.js?v=2612191058"></script>
+<script src="js/sprites.js?v=2612191058"></script>
+<script src="js/cast.js?v=2612191058"></script>
+<script src="js/terrain.js?v=2612191058"></script>
+<script src="js/fx.js?v=2612191058"></script>
+<script src="js/entities.js?v=2612191058"></script>
+<script src="js/weapons.js?v=2612191058"></script>
+<script src="js/weaponart.js?v=2612191058"></script>
+<script src="js/friendly.js?v=2612191058"></script>
+<script src="js/republic.js?v=2612191058"></script>
+<script src="js/act1art.js?v=2612191058"></script>
+<script src="js/night.js?v=2612191058"></script>
+<script src="js/level.js?v=2612191058"></script>
+<script src="js/anvil.js?v=2612191058"></script>
+<script src="js/crucible.js?v=2612191058"></script>
+<script src="js/holloway.js?v=2612191058"></script>
+<script src="js/undertow.js?v=2612191058"></script>
+<script src="js/greywater.js?v=2612191058"></script>
+<script src="js/switchback.js?v=2612191058"></script>
+<script src="js/lantern.js?v=2612191058"></script>
+<script src="js/longguns.js?v=2612191058"></script>
+<script src="js/highwater.js?v=2612191058"></script>
+<script src="js/thunderhead.js?v=2612191058"></script>
+<script src="js/tripwire.js?v=2612191058"></script>
+<script src="js/breakthrough.js?v=2612191058"></script>
+<script src="js/act3.js?v=2612191058"></script>
+<script src="js/smokestack.js?v=2612191058"></script>
+<script src="js/eyrie.js?v=2612191058"></script>
+<script src="js/lockstep.js?v=2612191058"></script>
+<script src="js/irontide.js?v=2612191058"></script>
+<script src="js/lifeline.js?v=2612191058"></script>
+<script src="js/undercroft.js?v=2612191058"></script>
+<script src="js/vossberg.js?v=2612191058"></script>
+<script src="js/act4.js?v=2612191058"></script>
+<script src="js/act5.js?v=2612191058"></script>
+<script src="js/blackarchive.js?v=2612191058"></script>
+<script src="js/thinice.js?v=2612191058"></script>
+<script src="js/northlight.js?v=2612191058"></script>
+<script src="js/lighthouse.js?v=2612191058"></script>
+<script src="js/hive.js?v=2612191058"></script>
+<script src="js/shieldwall.js?v=2612191058"></script>
+<script src="js/prototype.js?v=2612191058"></script>
+<script src="js/aurora.js?v=2612191058"></script>
+<script src="js/overture.js?v=2612191058"></script>
+<script src="js/seawall.js?v=2612191058"></script>
+<script src="js/ringrail.js?v=2612191058"></script>
+<script src="js/scorched.js?v=2612191058"></script>
+<script src="js/cloudbreak.js?v=2612191058"></script>
+<script src="js/lastlight.js?v=2612191058"></script>
+<script src="js/hohenwacht.js?v=2612191058"></script>
+<script src="js/stormwake.js?v=2612191058"></script>
+<script src="js/missions.js?v=2612191058"></script>
+<script src="js/virtual.js?v=2612191058"></script>
+<script src="js/campaign.js?v=2612191058"></script>
+<script src="js/upgrades.js?v=2612191058"></script>
+<script src="js/warmap.js?v=2612191058"></script>
+<script src="js/scenes.js?v=2612191058"></script>
+<script src="js/hud.js?v=2612191058"></script>
+<script src="js/game.js?v=2612191058"></script>
+<script src="js/codex.js?v=2612191058"></script>
+<script src="js/ui.js?v=2612191058"></script>
+<script src="js/main.js?v=2612191058"></script>
 </body>
 </html>
