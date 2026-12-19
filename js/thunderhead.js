@@ -718,7 +718,7 @@ function thStragHit(G) {
 }
 function thStragTick(G, dt) {
   const S = G.thStrag;
-  if (!S) return;
+  if (!S || S.state === 'gone') return;   // (kept, so the scene never plays twice)
   S.t += dt;
   if (S.state === 'dive') {
     // going down through the deck
@@ -731,8 +731,14 @@ function thStragTick(G, dt) {
   } else {
     S.rot += S.spin * dt; S.sc *= Math.exp(-0.3 * dt); S.al = Math.max(0, S.al - 0.22 * dt);
     S.x += S.vx * dt * 0.5; S.y += 30 * dt;
-    if (chance(0.5)) explosion(S.x + rand(-20, 20) * S.sc, S.y + rand(-14, 14) * S.sc, rand(6, 12), { layer: 'low' });
-    if (S.al <= 0.02) { G.thStrag = Object.assign(S, { state: 'gone' }); }
+    // burning as it goes down: fire bursting along the wing every so often, one more boom as a tank goes
+    S.fireT = (S.fireT ?? 0.15) - dt;
+    if (S.fireT <= 0) {
+      S.fireT = rand(0.18, 0.32);
+      explosion(S.x + rand(-20, 20) * S.sc, S.y + rand(-14, 14) * S.sc, rand(6, 12), { layer: 'low', quiet: true });
+    }
+    if (!S.boom && S.t > 1.1) { S.boom = true; explosion(S.x + 18 * S.sc, S.y, 22, { layer: 'low' }); }
+    if (S.al <= 0.02 || S.y > H + 60) S.state = 'gone';
   }
   if (S.state !== 'gone' && (S.smokeT -= dt) <= 0) {
     S.smokeT = S.state === 'fall' ? 0.03 : 0.07;

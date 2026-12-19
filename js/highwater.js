@@ -58,7 +58,14 @@ function generateHighwater(seed) {
   const amp = d => lerp(lerp(80, 34, smooth(6400, 8000, d)), 0, smooth(D - 900, D - 300, d));
   m.riverX = d => m.cx(d) + amp(d) * Math.sin(d * 0.0011 + p2);
   m.riverW = d => lerp(32 + 5 * Math.sin(d * 0.004 + p1), 40, smooth(D - 400, D - 160, d));
-  m.basin = { d0: D - 172, d1: D - 88 };
+  // the stilling basin at the dam's foot: walled, an end sill, then wing walls narrowing into the river
+  m.basin = { d0: D - 176, d1: D - 92, sill: D - 182, out: D - 222, hw: 86, wall: 12 };
+  m.basinIn = d => {   // the water's centre and half-width, through the outlet
+    const B = m.basin;
+    if (d >= B.sill) return [300, B.hw];
+    const u = clamp((d - B.out) / (B.sill - B.out), 0, 1);
+    return [lerp(m.riverX(d), 300, u), lerp(m.riverW(d), B.hw, u)];
+  };
 
   // the switchyard on the east bank, clear of the river
   let yx0 = 0;
@@ -72,7 +79,7 @@ function generateHighwater(seed) {
   m.onRoad = (x, d, r) => d > m.road0 - 20 && d < m.road1 + 20 && Math.abs(x - m.roadX(d)) < 15 + r;
   m.onWater = (x, d) =>
     (d < D - 88 && Math.abs(x - m.riverX(d)) < m.riverW(d)) ||
-    (d > m.basin.d0 && d < m.basin.d1 && Math.abs(x - 300) < 90) ||
+    (d > m.basin.out && d < m.basin.d1 && Math.abs(x - m.basinIn(d)[0]) < m.basinIn(d)[1]) ||
     (d > D + 16 && x > m.floorL(d) && x < m.floorR(d));
 
   // the penstock pipes down the west side, the turbine halls at their foot
@@ -87,7 +94,7 @@ function generateHighwater(seed) {
   const nearPipes = (x, d, r) => d > HW.PEN0 - 40 && d < D && x < m.penX(d) + 28 + r;
   m.reserved = (x, d, r) =>
     x < m.floorL(d) + r + 10 || x > m.floorR(d) - r - 10 || nearPipes(x, d, r) ||
-    (d > D - 190 && d < D + 70) || m.pylons.some(pd => Math.abs(pd - d) < 14 + r && Math.abs(x - m.pylonX(pd)) < 14 + r);
+    (d > D - 236 && d < D + 70) || m.pylons.some(pd => Math.abs(pd - d) < 14 + r && Math.abs(x - m.pylonX(pd)) < 14 + r);
 
   // villages along the road at the valley mouth
   m.houses = [];
@@ -108,7 +115,7 @@ function generateHighwater(seed) {
     m.halls.some(([hx, hd]) => Math.abs(x - hx) < 60 && Math.abs(d - hd) < 44) ||
     m.houses.some(h => dist2(h.x, h.d, x, d) < (16 + r) ** 2);
   for (let d = 0; d < HW.GEN_END; d += R.range(14, 30)) {
-    if (d > D - 200 && d < D + 40) continue;
+    if (d > D - 240 && d < D + 40) continue;
     const edge = R.chance(0.5) ? m.floorL(d) + R.range(14, 70) : m.floorR(d) - R.range(14, 70);
     const cx = R.chance(0.65) ? edge : R.range(0, W), rad = R.range(12, 40);
     for (let i = 0, n = Math.round(rad * 0.25); i < n; i++) {
@@ -259,12 +266,53 @@ function paintHighwater(g, c) {
     }
   }
 
-  // the stilling basin under the dam
-  if (near((m.basin.d0 + m.basin.d1) / 2, 60)) {
-    const B = m.basin;
-    g.fillStyle = '#4a4c46'; g.fillRect(200, -B.d1 - 4, 200, B.d1 - B.d0 + 8);
-    g.fillStyle = '#2c444c'; g.fillRect(208, -B.d1, 184, B.d1 - B.d0);
-    g.fillStyle = 'rgba(123,149,140,0.3)'; for (let x = 214; x < 390; x += 13) g.fillRect(x, -B.d0 - 10 - (x % 3) * 8, 6, 1.5);
+  // the stilling basin under the dam: a walled concrete pool at the foot of the
+  // chute, baffle blocks across it, a toothed end sill, then wing walls
+  // narrowing it into the river channel
+  if (near((m.basin.d1 + m.basin.out) / 2, 90)) {
+    const B = m.basin, T = 300 - B.hw, Rr = 300 + B.hw, Wd = B.wall;
+    const [ocx, ohw] = m.basinIn(B.out), oL = ocx - ohw, oR = ocx + ohw;
+    const wallL = [[T - Wd, -B.d1], [T, -B.d1], [T, -B.sill], [oL, -B.out], [oL - Wd, -B.out], [T - Wd, -B.sill]];
+    const wallR = [[Rr, -B.d1], [Rr + Wd, -B.d1], [Rr + Wd, -B.sill], [oR + Wd, -B.out], [oR, -B.out], [Rr, -B.sill]];
+    const path = pts => { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; };
+    // a gravel margin round the outside, and the walls' shadows on it
+    g.fillStyle = '#5e5a4c';
+    g.fill(path([[T - Wd - 8, -B.d1], [Rr + Wd + 8, -B.d1], [Rr + Wd + 8, -B.sill - 2], [oR + Wd + 8, -B.out - 4], [oL - Wd - 8, -B.out - 4], [T - Wd - 8, -B.sill - 2]]));
+    g.save(); g.translate(5, 6); g.fillStyle = 'rgba(14,15,13,0.4)'; g.fill(path(wallL)); g.fill(path(wallR)); g.restore();
+    // the water: the pool, over the sill, and down the outlet
+    const water = path([[T, -B.d1], [Rr, -B.d1], [Rr, -B.sill], [oR, -B.out], [oL, -B.out], [T, -B.sill]]);
+    g.fillStyle = '#2c444c'; g.fill(water);
+    g.save(); g.clip(water);
+    g.fillStyle = '#263c43'; g.fillRect(T, -B.d1, Rr - T, B.d1 - B.sill);   // (deeper in the pool than in the outlet)
+    g.fillStyle = 'rgba(14,15,13,0.35)'; g.fillRect(T, -B.d1, 6, B.d1 - B.out);   // the left wall's shadow on the water
+    const rr = makeRng(hashSeed(m.seed, 73, 5));
+    for (let i = 0; i < 16; i++) { g.fillStyle = 'rgba(123,149,140,0.22)'; g.fillRect(rr.range(T + 8, Rr - 16), -rr.range(B.out + 6, B.d1 - 8), rr.range(5, 12), 1.5); }
+    g.restore();
+    // baffle blocks across the pool, staggered against the chute
+    for (let i = 0; i < 7; i++) {
+      const x = T + 22 + i * 21.5, y = -(B.d1 - 40);
+      g.fillStyle = 'rgba(14,15,13,0.45)'; g.fillRect(x - 3, y - 2, 10, 8);
+      g.fillStyle = '#6b6a62'; g.fillRect(x - 5, y - 4, 10, 7);
+      g.fillStyle = '#9a978a'; g.fillRect(x - 5, y - 4, 10, 2);
+    }
+    // the end sill: a low wall across the pool's end, toothed on top
+    g.fillStyle = '#5c5d55'; g.fillRect(T, -B.d0, Rr - T, B.d0 - B.sill);
+    g.fillStyle = '#88867b'; g.fillRect(T, -B.d0, Rr - T, 2);
+    for (let x = T + 4; x < Rr - 6; x += 16) { g.fillStyle = '#77756b'; g.fillRect(x, -B.d0 - 3, 8, 4); g.fillStyle = '#a09c8d'; g.fillRect(x, -B.d0 - 3, 8, 1.5); }
+    g.fillStyle = 'rgba(14,15,13,0.35)'; g.fillRect(T, -B.sill, Rr - T, 3);
+    // the training walls: lit tops, a bright inner face on the right, joints across
+    const top = g.createLinearGradient(T - Wd, 0, Rr + Wd, 0);
+    top.addColorStop(0, '#8a877b'); top.addColorStop(1, '#7a776c');
+    g.fillStyle = top; g.fill(path(wallL)); g.fill(path(wallR));
+    g.lineWidth = 2;
+    g.strokeStyle = '#4a4c46'; g.beginPath(); g.moveTo(T - 1, -B.d1); g.lineTo(T - 1, -B.sill); g.lineTo(oL - 1, -B.out); g.stroke();
+    g.strokeStyle = '#aaa697'; g.beginPath(); g.moveTo(Rr + 1, -B.d1); g.lineTo(Rr + 1, -B.sill); g.lineTo(oR + 1, -B.out); g.stroke();
+    g.strokeStyle = '#a3a092'; g.beginPath(); g.moveTo(T - Wd, -B.d1); g.lineTo(T - Wd, -B.sill); g.lineTo(oL - Wd, -B.out); g.stroke();
+    g.beginPath(); g.moveTo(Rr + Wd, -B.d1); g.lineTo(Rr + Wd, -B.sill); g.lineTo(oR + Wd, -B.out); g.stroke();
+    g.fillStyle = 'rgba(14,15,13,0.35)';
+    for (let d = B.d1 - 20; d > B.sill; d -= 22) { g.fillRect(T - Wd, -d, Wd, 1.5); g.fillRect(Rr, -d, Wd, 1.5); }
+    // the wing walls' ends, where they meet the river banks
+    g.fillStyle = '#6b6a62'; g.fillRect(oL - Wd, -B.out - 3, Wd, 4); g.fillRect(oR, -B.out - 3, Wd, 4);
   }
 
   // the reservoir above the crest
@@ -843,16 +891,17 @@ function hwDrawTorrent(ctx, G, f) {
   ctx.fillStyle = HW_FOAM; ctx.fillRect(260, yTop, 80, 3);
   ctx.fillStyle = 'rgba(232,226,204,0.55)'; ctx.fillRect(260, yTop + 3, 80, 2);
 
-  // --- the stilling basin (x 208..392)
+  // --- the stilling basin, between its training walls
+  const B = m.basin, BL = 300 - B.hw, BR = 300 + B.hw;
   if (fillB > 0) {
-    const by0 = groundY(D - 88), by1 = groundY(D - 172), yFill = lerp(by0, by1, fillB);
+    const by0 = groundY(B.d1), by1 = groundY(B.d0), yFill = lerp(by0, by1, fillB);
     ctx.save();
-    ctx.beginPath(); ctx.rect(208, by0, 184, yFill - by0); ctx.clip();
-    ctx.fillStyle = '#304f56'; ctx.fillRect(208, by0, 184, by1 - by0);
+    ctx.beginPath(); ctx.rect(BL, by0, BR - BL, yFill - by0); ctx.clip();
+    ctx.fillStyle = '#304f56'; ctx.fillRect(BL, by0, BR - BL, by1 - by0);
     // churned paler where the jet drives in, darker out in the corners
     const glow = ctx.createRadialGradient(300, by0, 6, 300, by0, 120);
     glow.addColorStop(0, 'rgba(140,172,176,0.4)'); glow.addColorStop(0.6, 'rgba(140,172,176,0.12)'); glow.addColorStop(1, 'rgba(140,172,176,0)');
-    ctx.fillStyle = glow; ctx.fillRect(208, by0, 184, by1 - by0);
+    ctx.fillStyle = glow; ctx.fillRect(BL, by0, BR - BL, by1 - by0);
     // foam thrown out from where it lands, fanning to the walls and drawn back to the outlet
     for (let k = 0; k < 70; k++) {
       const p = (T * 0.5 + hwHash(k + 7)) % 1, side = hwHash(k + 50) < 0.5 ? -1 : 1, spread = hwHash(k + 90);
@@ -865,17 +914,26 @@ function hwDrawTorrent(ctx, G, f) {
     // water slapping the basin walls and the foot of the dam either side of the chute
     ctx.globalAlpha = 1;
     for (let y = by0; y < by1; y += 4) {
-      for (const x of [208, 388]) {
+      for (const x of [BL, BR - 4]) {
         const fl = hwHash(R(y) * 7 + x + Math.floor(T * 9));
         if (fl < 0.4) continue;
         ctx.fillStyle = fl > 0.75 ? HW_FOAM : HW_FOAM2; ctx.fillRect(x, R(y), 4, 3);
       }
     }
-    for (let x = 208; x < 392; x += 4) {
+    for (let x = BL; x < BR; x += 4) {
       if (x > 252 && x < 348) continue;
       const fl = hwHash(x * 3 + Math.floor(T * 9));
       if (fl < 0.45) continue;
       ctx.fillStyle = fl > 0.8 ? HW_FOAM : HW_FOAM2; ctx.fillRect(x, R(by0), 4, 3);
+    }
+    // the baffle blocks are under water now: it heaps up white over each one, a wake trailing below
+    const yb = groundY(B.d1 - 40);
+    for (let i = 0; i < 7; i++) {
+      const x = BL + 22 + i * 21.5, fl = 0.5 + 0.5 * Math.sin(T * 9 + i * 1.9);
+      ctx.globalAlpha = 0.8; ctx.fillStyle = HW_FOAM;
+      ctx.fillRect(R(x - 6), R(yb - 6 - fl), 12, 4 + R(fl));
+      ctx.globalAlpha = 0.5; ctx.fillStyle = HW_FOAM2;
+      ctx.fillRect(R(x - 4), R(yb + 1), 3, 5 + R(fl * 3)); ctx.fillRect(R(x + 1), R(yb + 2), 3, 4 + R((1 - fl) * 3));
     }
     // an eddy turning either side of the jet
     for (const s of [-1, 1]) {
@@ -911,11 +969,13 @@ function hwDrawTorrent(ctx, G, f) {
 
   // --- the river below, in spate between its banks
   if (front > 0 && m) {
-    const dTop = D - 172, dLow = Math.max(G.rcam - 30, dTop - front);
+    // the channel: between the wing walls, then the river (running a little over its banks)
+    const ch = d => d > B.out ? m.basinIn(d) : [m.riverX(d), m.riverW(d) + 3];
+    const dTop = B.sill, dLow = Math.max(G.rcam - 30, dTop - front);
     const L = [], Rt = [];
     for (let d = dTop; d >= dLow - 0.01; d -= 8) {
-      const dd = Math.max(d, dLow), w = m.riverW(dd) + 3;
-      L.push([m.riverX(dd) - w, groundY(dd)]); Rt.push([m.riverX(dd) + w, groundY(dd)]);
+      const dd = Math.max(d, dLow), [cx, w] = ch(dd);
+      L.push([cx - w, groundY(dd)]); Rt.push([cx + w, groundY(dd)]);
     }
     const yTopR = groundY(dTop), yLowR = groundY(dLow);
     const poly = new Path2D();
@@ -928,14 +988,14 @@ function hwDrawTorrent(ctx, G, f) {
     // the current: streaks running downstream
     for (let i = 0; i < 46; i++) {
       const sp = 150 + hwHash(i + 200) * 110, len = 6 + R(hwHash(i + 240) * 10);
-      const y = yTopR + ((T * sp + hwHash(i + 280) * 400) % span), d = at(y);
-      const x = m.riverX(d) + (hwHash(i + 320) * 2 - 1) * (m.riverW(d) - 4);
+      const y = yTopR + ((T * sp + hwHash(i + 280) * 400) % span), d = at(y), [cx, w] = ch(d);
+      const x = cx + (hwHash(i + 320) * 2 - 1) * (w - 6);
       ctx.fillStyle = i % 4 ? 'rgba(150,182,188,0.5)' : 'rgba(232,226,204,0.8)';
       ctx.fillRect(R(x), R(y), 2, len);
     }
     // standing waves: chevrons pointing downstream
     for (let i = 0; i < 9; i++) {
-      const y = yTopR + 14 + ((i * 47 + T * 40) % span), d = at(y), cx = m.riverX(d), hw = m.riverW(d) * 0.55;
+      const y = yTopR + 14 + ((i * 47 + T * 40) % span), d = at(y), [cx, w] = ch(d), hw = Math.min(w, 44) * 0.55;
       ctx.globalAlpha = 0.55;
       ctx.strokeStyle = HW_FOAM2; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(cx - hw, y - 5); ctx.lineTo(cx, y + 2); ctx.lineTo(cx + hw, y - 5); ctx.stroke();
@@ -943,7 +1003,7 @@ function hwDrawTorrent(ctx, G, f) {
     ctx.globalAlpha = 1;
     // white water breaking along both banks
     for (let y = yTopR; y < yLowR; y += 5) {
-      const d = at(y), w = m.riverW(d) + 3, cx = m.riverX(d);
+      const d = at(y), [cx, w] = ch(d);
       for (const s of [-1, 1]) {
         const fl = hwHash(R(y) * 5 + s * 13 + Math.floor(T * 10));
         if (fl < 0.3) continue;
@@ -951,12 +1011,10 @@ function hwDrawTorrent(ctx, G, f) {
         ctx.fillRect(R(cx + s * (w - 2) - (s > 0 ? 4 : 0)), R(y), 4, 4);
       }
     }
-    // the outlet: the basin pouring over its sill into the river
-    ctx.fillStyle = 'rgba(232,226,204,0.75)'; ctx.fillRect(250, yTopR, 100, 3);
     ctx.restore();
     // the flood front, still running on down the valley
     if (dLow > G.rcam - 30) {
-      const cx = m.riverX(dLow), w = m.riverW(dLow) + 6;
+      const [cx, w0] = ch(dLow), w = w0 + 3;
       for (let x = cx - w; x < cx + w; x += 4) {
         const fl = 0.5 + 0.5 * Math.sin(T * 13 + x);
         ctx.globalAlpha = 0.6 + 0.35 * fl;
@@ -964,6 +1022,15 @@ function hwDrawTorrent(ctx, G, f) {
         ctx.fillRect(R(x), R(yLowR - 3 - fl * 2), 4, 4 + R(fl * 2));
       }
       ctx.globalAlpha = 1;
+    }
+  }
+  // the pool pouring over its end sill in a white line, wall to wall
+  if (fillB >= 1) {
+    const ys = groundY(B.d0);
+    for (let x = BL; x < BR; x += 4) {
+      const fl = 0.5 + 0.5 * Math.sin(T * 12 + x * 0.8);
+      ctx.fillStyle = fl > 0.45 ? HW_FOAM : HW_FOAM2;
+      ctx.fillRect(x, R(ys - 2), 4, 4 + R(fl * 3));
     }
   }
 }
