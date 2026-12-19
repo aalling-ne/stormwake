@@ -331,7 +331,7 @@ function northlightScript() {
   wave(1300, { type: 'cross', left: true, n: 5 });
   wave(1700, { type: 'hover', xs: [170, 430], drop: 'repair' });
   wave(2150, { type: 'ghost', xs: [200, 400] });
-  fn(2250, G => G.say('tinker', "Contact on the sweep... and gone. They're out there, Lead.", 'chatter'));
+  fn(2250, G => G.say('tinker', "Contact on the sweep... and gone. They're out there, Lead.", 'talk'));
   wave(2700, { type: 'sabre', xs: [180, 420] });
   wave(3100, { type: 'ghost', xs: [150, 300, 450], gap: 0.6 });
   chat(3350, 'enemy', 'Northlight Two to Nordheim: aircraft in the chain! Searching... searching...');
@@ -427,8 +427,8 @@ function wraithAI(e, dt) {
   const ph2 = e.hp < e.def.hp * WR.JAM;
   if (ph2 && !e.ph2 && e.ws !== 'enter') {
     e.ph2 = true; R.jam = true; Sfx.alarm();
-    G.say('enemy', 'Wraith, engaging jammers.', 'chatter');
-    G.later(1.0, () => G.say('tinker', "My scope's full of snow, Lead! It's jamming us! I'll put a marker on it whenever I get a look.", 'chatter'));
+    G.say('enemy', 'Wraith, engaging jammers.', 'talk');
+    G.later(1.0, () => G.say('tinker', "My scope's full of snow, Lead! It's jamming us! I'll put a marker on it whenever I get a look.", 'tip'));
   }
   switch (e.ws) {
     case 'enter':
@@ -511,7 +511,7 @@ function wraithAI(e, dt) {
     if (e.markT <= 0 && e.y > 0 && e.y < H) {
       e.markT = rand(...WR.MARK);
       e.marked = 2.4;
-      if (!G.flags.wrMark) { G.flags.wrMark = true; G.say('tinker', "Marker on it! There, Lead!", 'chatter'); }
+      if (!G.flags.wrMark) { G.flags.wrMark = true; G.say('tinker', "Marker on it! There, Lead!", 'tip'); }
     }
   }
   if (e.marked > 0) { e.marked -= dt; nlReveal(e, 0.85); }
@@ -540,7 +540,7 @@ function wraithDown(e) {
   const G = Game;
   G.nl.jam = false;
   G.eBullets.length = 0; G.hazards = [];
-  G.say('enemy', 'Wraith is hit... I am going in...', 'chatter');
+  G.say('enemy', 'Wraith is hit... I am going in...', 'talk');
   for (let k = 0; k < 12; k++) G.later(k * 0.12, () => explosion(e.x + rand(-110, 110), e.y + rand(-30, 30) + k * 6, rand(20, 38)));
   G.shake(14);
   G.later(1.8, () => G.onBossKilled());

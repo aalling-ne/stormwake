@@ -181,7 +181,7 @@ function updateRrLoco(o, dt) {
   if (chance(dt * 9)) smokePuff(o.sx + dirX(o.rot) * 30, o.sy + dirY(o.rot) * 30, rand(6, 10), { layer: 'low', alpha: 0.45, vy: 16 });
   if (!G.flags.rrTrainSeen && o.sy > 40 && o.sy < H - 100) {
     G.flags.rrTrainSeen = true;
-    G.say('tinker', "Train on the ring, Lead! Hit the engine and the whole thing stops dead.", 'chatter');
+    G.say('tinker', "Train on the ring, Lead! Hit the engine and the whole thing stops dead.", 'tip');
   }
   return false;
 }
@@ -230,7 +230,7 @@ function rrTowerDown(o) {
     ['varga', "That's the last of them, Kestrel. The ring is cut."],
   ];
   const [who, text] = lines[Math.min(n, 4) - 1];
-  G.later(0.4, () => G.say(who, text, 'chatter'));
+  G.later(0.4, () => G.say(who, text, 'talk'));
 }
 
 function rrSpanDown(o) {
@@ -242,7 +242,7 @@ function rrSpanDown(o) {
   });
   for (let i = 0; i < 12; i++) FX.add({ kind: 'smoke', spr: SPR.steam, x: o.sx + rand(-20, 20), y: o.sy + rand(-50, 50), vy: -rand(10, 40), size: rand(8, 14), grow: 26, life: 1.4, alpha: 0.5, layer: 'low' });
   G.shake(12);
-  G.later(0.8, () => G.say('varga', "The viaduct's in the river. Nothing crosses the Hohen on that line for a month. Good.", 'chatter'));
+  G.later(0.8, () => G.say('varga', "The viaduct's in the river. Nothing crosses the Hohen on that line for a month. Good.", 'talk'));
 }
 
 function placeRingrail(m, seed) {
@@ -552,7 +552,7 @@ function rgAttacks(G, b, t, dt) {
       Sfx.missile();
     } else if (q.kind === 'lance') {
       q.beam = { t: 0, charge: 1.25 / Math.sqrt(k), fire: 0.55, ang: q.trot, hit: false };
-      if (!b.said.lance) { b.said.lance = true; G.later(0.2, () => G.say('tinker', "Stahl's got a lance car! Watch the red line, Lead, it fires down it!", 'chatter')); }
+      if (!b.said.lance) { b.said.lance = true; G.later(0.2, () => G.say('tinker', "Stahl's got a lance car! Watch the red line, Lead, it fires down it!", 'tip')); }
     }
   }
   // the engine, once its cars are gone: fans from the cab, a seeker pair with every other
@@ -599,7 +599,7 @@ function rgPartHit(G, b, q, dmg) {
   if (q.kind !== 'engine') {
     G.reward(q.x, q.y, 1500, 200);
     if (!t.cars.some(c => c.alive)) {
-      G.later(0.3, () => G.say(b.said.exposed ? 'juno' : 'tinker', b.said.exposed ? `${t.def.name[0] + t.def.name.slice(1).toLowerCase()}'s engine is open, Lead!` : "That's all its cars! The engine's naked, Lead. Hit it!", 'chatter'));
+      G.later(0.3, () => G.say(b.said.exposed ? 'juno' : 'tinker', b.said.exposed ? `${t.def.name[0] + t.def.name.slice(1).toLowerCase()}'s engine is open, Lead!` : "That's all its cars! The engine's naked, Lead. Hit it!", 'tip'));
       b.said.exposed = true;
     }
     return;
@@ -613,8 +613,8 @@ function rgPartHit(G, b, q, dmg) {
   const live = b.trains.filter(u => !u.dead);
   for (const u of live) u.rage += RG.RAGE;
   const name = t.def.name[0] + t.def.name.slice(1).toLowerCase();
-  if (live.length === 2) G.later(0.6, () => G.say('enemy', `${name} is lost! Ring Guard, close up! Full speed, all guns!`, 'chatter'));
-  else if (live.length === 1) G.later(0.6, () => G.say('pip', `${name}'s off the rails! One left, Lead! Get it!`, 'chatter'));
+  if (live.length === 2) G.later(0.6, () => G.say('enemy', `${name} is lost! Ring Guard, close up! Full speed, all guns!`, 'talk'));
+  else if (live.length === 1) G.later(0.6, () => G.say('pip', `${name}'s off the rails! One left, Lead! Get it!`, 'tip'));
 }
 
 function rgWreckDone(G, b, t) {
@@ -656,8 +656,8 @@ const RINGGUARD = {
     // the fight begins once Erz is in the open
     if (b.state === 'enter' && rgOnScreen(b.trains[0].engine) && b.trains[0].engine.x > 120) {
       b.state = 'fight';
-      G.say('enemy', 'Erz at the Kreuz. Eisen, Stahl, close in. Nobody leaves the junction.', 'chatter');
-      G.later(5, () => G.say('tinker', "The engines are armored till their cars are scrap, Lead. Cars first!", 'chatter'));
+      G.say('enemy', 'Erz at the Kreuz. Eisen, Stahl, close in. Nobody leaves the junction.', 'talk');
+      G.later(5, () => G.say('tinker', "The engines are armored till their cars are scrap, Lead. Cars first!", 'tip'));
     }
     for (const t of b.trains) rgAttacks(G, b, t, dt);
     const tot = b.trains.reduce((s, t) => s + t.parts.reduce((a, q) => a + q.max, 0), 0);
@@ -856,8 +856,8 @@ function ringrailUpdate(G, dt) {
     const ob = G.objectives.find(o => o.id === 'trains');
     if (ob && ob.count > 0) {
       G.flags.rrFirstTrain = true;
-      G.later(0.5, () => G.say('pip', "Engine's down! Did you see that, Juno? Did you see that?", 'chatter'));
-      G.later(3.2, () => G.say('juno', "I saw it, Pip. Now watch your six.", 'chatter'));
+      G.later(0.5, () => G.say('pip', "Engine's down! Did you see that, Juno? Did you see that?", 'talk'));
+      G.later(3.2, () => G.say('juno', "I saw it, Pip. Now watch your six.", 'talk'));
     }
   }
 }

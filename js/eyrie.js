@@ -95,7 +95,7 @@ function updateScramble(o, dt) {
   if (!o.rolling) {
     if (o.sy > (o.go || 100) && G.state === 'play') {
       o.rolling = true;
-      if (!G.flags.scrambleTip) { G.flags.scrambleTip = true; G.say('tinker', "Sabres rolling! Hit them before they get their wheels up!", 'chatter'); }
+      if (!G.flags.scrambleTip) { G.flags.scrambleTip = true; G.say('tinker', "Sabres rolling! Hit them before they get their wheels up!", 'tip'); }
     }
     return true;
   }
@@ -283,7 +283,7 @@ function eyrieDuelAI(e, dt) {
     e.swoopT -= dt;
     if (e.swoopT <= 0 && e.strafeT <= 0 && e.burst <= 0) {
       e.state = 'climb'; e.st = 0; e.invuln = true; e.vy = -80;
-      G.say('tinker', "He's climbing out! Watch the marks, he'll dive on you!", 'chatter');
+      G.say('tinker', "He's climbing out! Watch the marks, he'll dive on you!", 'tip');
     }
   }
 }
@@ -318,15 +318,15 @@ function eyrieOnHit(e) {
   const f = A.hp / A.max;
   if (A.phase === 1 && f <= 0.66) {
     A.phase = 2;
-    G.say('ace', 'Falke Two, Falke Three: on me. We finish him together.', 'chatter');
-    G.later(1.2, () => G.say('tinker', "Two more Sabres joining him, Lead! Keep your head on a swivel!", 'chatter'));
+    G.say('ace', 'Falke Two, Falke Three: on me. We finish him together.', 'talk');
+    G.later(1.2, () => G.say('tinker', "Two more Sabres joining him, Lead! Keep your head on a swivel!", 'tip'));
     loopWaves(G, [{ type: 'sabre', xs: [140, 460], missile: true }, { type: 'sabre', xs: [460, 140] }],
       () => rand(11, 13), () => !A.down && G.state === 'play', 2.0);
   }
   if (A.phase === 2 && f <= 0.33) {
     A.phase = 3; A.rate = EY_ACE.rate3;
     A.duel.swoopT = 4;
-    G.say('ace', "You're better than they said, Kestrel. So am I.", 'chatter');
+    G.say('ace', "You're better than they said, Kestrel. So am I.", 'talk');
   }
 }
 
@@ -344,7 +344,7 @@ function eyrieEject(e) {
   for (const a of G.air) if (a !== e && a !== d && !a.dead) a.ai = eyrieFleeAI;
   G.reward(e.x, e.y, 6000, 800);
   G.shake(12);
-  G.say('enemy', 'Gyrfalcon is hit! He is out... a chute, I see a chute!', 'chatter');
+  G.say('enemy', 'Gyrfalcon is hit! He is out... a chute, I see a chute!', 'brief');
   G.later(1.6, () => G.say('tinker', "He punched out, Lead! Good chute. He'll live to hate you.", 'brief'));
   const done = () => {
     if (G.state !== 'play') return;

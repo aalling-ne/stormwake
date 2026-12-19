@@ -80,7 +80,7 @@ function updateStormeye(o, dt) {
     o.cd = rand(3.2, 4.0) / G.diff; o.pulse = 0.35;
     // laid where you'll be: a lead on your drift
     flakShell(o.sx, o.sy - 6, clamp(p.x + (p.vx || 0) * 0.7, 30, W - 30), clamp(p.y + (p.vy || 0) * 0.5, 80, H - 40), 280, 10);
-    if (!G.flags.stwEyeTip) { G.flags.stwEyeTip = true; G.say('tinker', "That flak's coming in right on us! It's the radar laying it. Kill the dishes, Lead!", 'chatter'); }
+    if (!G.flags.stwEyeTip) { G.flags.stwEyeTip = true; G.say('tinker', "That flak's coming in right on us! It's the radar laying it. Kill the dishes, Lead!", 'tip'); }
   }
   return false;
 }
@@ -313,7 +313,7 @@ function mk2AI(e, dt) {
 function stwTip(G, key, who, text) {
   if (G.flags[key]) return;
   G.flags[key] = true;
-  G.say(who, text, 'chatter');
+  G.say(who, text, 'tip');
 }
 
 function mk2Attack(e, dt) {
@@ -538,7 +538,7 @@ function stwClimb(G, e) {
   Sfx.woosh(0.6);
   if (!G.flags.stwClimbTip) {
     G.flags.stwClimbTip = true;
-    G.later(1.4, () => G.say('sand', "He's gone up into the storm! I'm on Harrow's radar. I'll mark his runs for you.", 'chatter'));
+    G.later(1.4, () => G.say('sand', "He's gone up into the storm! I'm on Harrow's radar. I'll mark his runs for you.", 'tip'));
   }
 }
 
@@ -568,12 +568,12 @@ function mk2OnHit(e) {
   const f = A.hp / A.max, d = A.duel;
   if (A.phase === 1 && f <= MK2.PHASE[0]) {
     A.phase = 2;
-    G.say('ace', "Since Crucible I've wondered how this would end, Kestrel. I never thought it would be over my own city.", 'chatter');
+    G.say('ace', "Since Crucible I've wondered how this would end, Kestrel. I never thought it would be over my own city.", 'talk');
     if (d && d.state === 'fight') d.swoopT = 0.8;
   }
   if (A.phase === 2 && f <= MK2.PHASE[1]) {
     A.phase = 3;
-    G.say('ace', "I was sorry about your number four, Kestrel. I still am. It changes nothing tonight.", 'chatter');
+    G.say('ace', "I was sorry about your number four, Kestrel. I still am. It changes nothing tonight.", 'talk');
     if (d && d.state === 'fight') d.swoopT = 0.8;
   }
 }
@@ -596,8 +596,9 @@ function stwEject(G, e) {
   G.reward(e.x, e.y, 9000, 1200);
   G.shake(12);
   Sfx.music(null);
-  G.say('ace', "...She's finished. Ejecting.", 'chatter');
-  G.later(1.4, () => G.say('enemy', "Gyrfalcon is down! A chute... there's a chute over the Wacht!", 'chatter'));
+  // (briefs, so the surrender that follows doesn't jump ahead of them)
+  G.say('ace', "...She's finished. Ejecting.", 'brief');
+  G.later(1.4, () => G.say('enemy', "Gyrfalcon is down! A chute... there's a chute over the Wacht!", 'brief'));
   G.later(2.6, () => { G.say('tinker', "Good chute, Lead. He's out. We're coming back to you.", 'brief'); stwFlightHome(G); });
   G.later(2.8, () => G.say('ace', "Command, Gyrfalcon. On the open channel. The sky is theirs. Take the terms.", 'brief'));
   G.later(3.0, () => G.say('varga', "All stations, Varga. Hohenwacht has accepted our terms. Hammer, stand down. I say again, stand down.", 'brief'));
@@ -698,7 +699,7 @@ function stwSupply(G) {
     const A = G.ace;
     if (G.state !== 'play' || !A || A.down) return;
     G.stwDrops.push({ x: pick([150, 300, 450]), y: H + 100, t: 0, i: i % 3, rot: 0, flash: 0, kind: kinds[i++ % kinds.length], dropped: false });
-    if (!G.flags.stwPallet) { G.flags.stwPallet = true; G.later(0.8, () => G.say('hammer', "Hammer Six, kicking a pallet out over you, Kestrel. Don't say we never gave you anything.", 'chatter')); }
+    if (!G.flags.stwPallet) { G.flags.stwPallet = true; G.later(0.8, () => G.say('hammer', "Hammer Six, kicking a pallet out over you, Kestrel. Don't say we never gave you anything.", 'talk')); }
     G.later(34, next);
   };
   G.later(22, next);
@@ -915,10 +916,10 @@ function stwFightOn(G) {
   const A = G.ace;
   stwSupply(G);
   const live = () => G.state === 'play' && !A.down;
-  G.later(30, () => { if (live()) G.say('juno', "Barbary's hit! He's out of it, Lead. Good chute.", 'chatter'); });
-  G.later(58, () => { if (live()) G.say('saker', "Gyrfalcon, I'm hit. I can't stay with them.", 'chatter'); });
-  G.later(60.6, () => { if (live()) G.say('ace', "Go home, Saker. That's an order.", 'chatter'); });
-  G.later(64, () => { if (live()) G.say('tinker', "Saker's heading home, Lead. We'll keep the sky clear round you. He's all yours.", 'chatter'); });
+  G.later(30, () => { if (live()) G.say('juno', "Barbary's hit! He's out of it, Lead. Good chute.", 'talk'); });
+  G.later(58, () => { if (live()) G.say('saker', "Gyrfalcon, I'm hit. I can't stay with them.", 'talk'); });
+  G.later(60.6, () => { if (live()) G.say('ace', "Go home, Saker. That's an order.", 'talk'); });
+  G.later(64, () => { if (live()) G.say('tinker', "Saker's heading home, Lead. We'll keep the sky clear round you. He's all yours.", 'talk'); });
 }
 
 function stormwakeBar(G) {

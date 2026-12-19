@@ -637,7 +637,7 @@ const LAMPLIGHTER = {
     b.hp -= dmg; b.flash = 0.04;
     if (!b.ph2 && b.hp < b.maxHp * 0.5) {
       b.ph2 = true;
-      Game.say('tinker', "Two engines burning! She's coming apart, Lead. Keep on her!", 'chatter');
+      Game.say('tinker', "Two engines burning! She's coming apart, Lead. Keep on her!", 'tip');
     }
     if (b.hp <= 0) lampDown(b);
   },
@@ -705,12 +705,12 @@ function lampPartHit(b, part, dmg) {
     G.reward(b.x, b.y + 8, 1500, 220);
     b.hp -= 60;
     if (b.hp <= 0) { lampDown(b); return; }
-    G.say('tinker', "Her dish is gone! The Owls are flying blind now, Lead!", 'chatter');
-    G.say('enemy', 'Lamplighter to all Owls: radar is down! You are on your own!', 'chatter');
+    G.say('tinker', "Her dish is gone! The Owls are flying blind now, Lead!", 'tip');
+    G.say('enemy', 'Lamplighter to all Owls: radar is down! You are on your own!', 'talk');
   } else {
     explosion(b.x, b.y + 74, 30);
     G.reward(b.x, b.y + 74, 900, 130);
-    G.say('control', "Tail gun's out! Now the dish on her back, Kestrel.", 'chatter');
+    G.say('control', "Tail gun's out! Now the dish on her back, Kestrel.", 'tip');
   }
 }
 
@@ -722,7 +722,7 @@ function lampDown(b) {
   G.reward(b.x, b.y, 10000, 1500);
   G.objectiveHit('boss');
   G.stats.airKills++;
-  G.say('enemy', 'Lamplighter is hit! Lamplighter is going down!', 'chatter');
+  G.say('enemy', 'Lamplighter is hit! Lamplighter is going down!', 'talk');
 }
 
 function lampAttacks(b, dt) {
@@ -759,7 +759,7 @@ function lampAttacks(b, dt) {
     for (const s of [-1, 1]) dropFlare(b.x + s * 9, b.y + 44, s * rand(30, 55));
     if (!Game.flags.flareTip) {
       Game.flags.flareTip = true;
-      G.later(1.2, () => G.say('tinker', "Flares! Stay out of the light, Lead, or shoot them out. Every gun up here can see you in it.", 'chatter'));
+      G.later(1.2, () => G.say('tinker', "Flares! Stay out of the light, Lead, or shoot them out. Every gun up here can see you in it.", 'tip'));
     }
   }
   // the dish vectors Owls in behind you
@@ -797,7 +797,7 @@ function lampEscorts(G) {
     G.later(11, next);
   };
   G.later(6, next);
-  G.later(2.5, () => G.say('enemy', 'Lamplighter to all Owls: the intruder is coming for me. Form on me!', 'chatter'));
+  G.later(2.5, () => G.say('enemy', 'Lamplighter to all Owls: the intruder is coming for me. Form on me!', 'talk'));
 }
 
 function lanternBar(G) {
@@ -842,7 +842,7 @@ function photograph(G, s) {
   const n = G.recon.filter(q => q.done).length;
   G.showNotice('PHOTO TAKEN', `${s.name}  ·  ${n} of ${G.recon.length}`, PC.greenHi);
   G.objectiveHit('recon');
-  if (n === 1) G.later(0.8, () => G.say('bram', "That's a picture! Nice and steady. Five more like that, Lead.", 'chatter'));
+  if (n === 1) G.later(0.8, () => G.say('bram', "That's a picture! Nice and steady. Five more like that, Lead.", 'talk'));
   if (s.kind === 'tunnel') lanternTunnel(G);
 }
 
@@ -853,8 +853,8 @@ function lanternTunnel(G) {
   const got = G.recon.some(s => s.kind === 'tunnel' && s.done);
   G.say('enemy', got
     ? 'Kessel Deep to Command: the intruder has photographed the Ostara! Request Gyrfalcon, urgent!'
-    : 'Kessel Deep to Command: the intruder is right over the Ostara! Request Gyrfalcon, urgent!', 'chatter');
-  G.later(5.4, () => G.say('enemy', 'Command to Kessel Deep: Gyrfalcon stays at Vossberg. Lamplighter will finish it.', 'chatter'));
+    : 'Kessel Deep to Command: the intruder is right over the Ostara! Request Gyrfalcon, urgent!', 'talk');
+  G.later(5.4, () => G.say('enemy', 'Command to Kessel Deep: Gyrfalcon stays at Vossberg. Lamplighter will finish it.', 'talk'));
 }
 
 // ---------------------------------------------------------------------------

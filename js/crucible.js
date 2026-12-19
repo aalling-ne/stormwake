@@ -571,7 +571,7 @@ function aceFirstPass(G) {
 function aceFirstPassDone(G) {
   if (G.state !== 'play') return;
   revealAce(G);
-  G.say('enemy', "That's Gyrfalcon! Command sent us Gyrfalcon!", 'chatter');
+  G.say('enemy', "That's Gyrfalcon! Command sent us Gyrfalcon!", 'brief');   // (ahead of the briefs that answer it)
   G.later(1.6, () => {
     if (G.state !== 'play') return;
     G.say('varga', "What the hell was that? Kestrel, you've got company.", 'brief');
@@ -627,7 +627,7 @@ function aceFlyby(side, opts = {}) {
     const six = side[0] === 'B';
     if (A.calls < 2 || (six && !A.calledSix)) {
       A.calls++; if (six) A.calledSix = true;
-      G.say('tinker', ACE_CALLS[side], 'chatter');
+      G.say('tinker', ACE_CALLS[side], 'tip');
     }
   } else launchAce(P, !!opts.first, extra);
 }
@@ -648,7 +648,7 @@ function launchAce(P, first = false, extra = {}) {
   });
   Sfx.flyby();
   const lines = A.lines || { 2: 'Kestrel. They tell me you fly a Shrike. So do I.', 5: "Still flying? Good. I'd hate for this to be easy." };
-  if (lines[k]) G.later(1.6, () => { const m = G.say('ace', lines[k], 'chatter'); if (m) m.keep = true; });   // (his taunts wait their turn)
+  if (lines[k]) G.later(1.6, () => G.say('ace', lines[k], 'talk'));   // (his taunts wait their turn)
 }
 
 function aceFlybyAI(e, dt) {
@@ -683,7 +683,7 @@ function aceDoubleBack(e) {
   Sfx.warn();
   if (!A.calledBack) {
     A.calledBack = true;
-    G.say('tinker', "He's turning right back, Lead! Other side, now!", 'chatter');
+    G.say('tinker', "He's turning right back, Lead! Other side, now!", 'tip');
   }
 }
 

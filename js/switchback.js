@@ -579,7 +579,7 @@ function spanDown(o) {
     for (let i = 0; i < 8; i++) g.fillRect(x + R.range(-18, 18), y + R.range(-h + 12, h - 12), 3, 2);
   });
   G.shake(8);
-  if (!G.flags.spanTalk) { G.flags.spanTalk = true; G.say('bram', "That's a span in the river! Nothing's driving over that for a while.", 'chatter'); }
+  if (!G.flags.spanTalk) { G.flags.spanTalk = true; G.say('bram', "That's a span in the river! Nothing's driving over that for a while.", 'talk'); }
   return false;
 }
 
@@ -614,15 +614,15 @@ function updateBastion(o, dt) {
     if (o.sy >= FORT_HOLD_Y - 80) {
       o.vstate = 'hold'; o.holdT = 0; bossEngage();
       G.targetScroll = 0;
-      G.say('enemy', 'Bastion to all guns: the intruders are in the pass. Open fire!', 'chatter');
-      G.later(7, () => G.say('tinker', "Those two casemates are what keeps the keep buttoned up, Lead. Knock them out and the gatehouse is open.", 'chatter'));
+      G.say('enemy', 'Bastion to all guns: the intruders are in the pass. Open fire!', 'talk');
+      G.later(7, () => G.say('tinker', "Those two casemates are what keeps the keep buttoned up, Lead. Knock them out and the gatehouse is open.", 'tip'));
       bastionEscorts(G);
     }
   } else {
     o.holdT += dt;
     if (!o.deck && !o.opened) {
       o.opened = true;
-      G.say('control', "Both casemates are down! The keep's armor is off. Hit the gatehouse, Kestrel!", 'chatter');
+      G.say('control', "Both casemates are down! The keep's armor is off. Hit the gatehouse, Kestrel!", 'tip');
     }
     if (p.alive && G.state === 'play') {
       o.sortieT -= dt;
@@ -654,7 +654,7 @@ function bastionSortie(o) {
     if (o.dead || G.state !== 'play') return;
     G.ground.push(makeGround(k, G.map.roadX(d), d, { road: true, dir: -1, speed: 24, lane: i % 2 ? 7 : -7, active: true, rot: Math.PI }));
   }));
-  if (o.sorties === 1 && lead !== 'truck') G.later(1.5, () => G.say('bram', "Gate's open, and that's a munitions carrier coming out! Grab its crate, Lead.", 'chatter'));
+  if (o.sorties === 1 && lead !== 'truck') G.later(1.5, () => G.say('bram', "Gate's open, and that's a munitions carrier coming out! Grab its crate, Lead.", 'tip'));
 }
 
 function fireBastionGun(o, dt, aim) {

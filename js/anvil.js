@@ -499,8 +499,8 @@ function updateTrain(o, dt) {
       o.vstate = 'hold'; o.holdT = 0;
       bossEngage();
       G.targetScroll = TRAIN_SCROLL;
-      G.say('enemy', 'Juggernaut to all cars: enemy jet on our tail. Every gun, fire!', 'chatter');
-      G.later(5, () => G.say('tinker', "Don't sit on her tail, Lead! She's got missile racks facing backwards. Swing wide and hit her from the side!", 'chatter'));
+      G.say('enemy', 'Juggernaut to all cars: enemy jet on our tail. Every gun, fire!', 'talk');
+      G.later(5, () => G.say('tinker', "Don't sit on her tail, Lead! She's got missile racks facing backwards. Swing wide and hit her from the side!", 'tip'));
       trainEscorts(G);
     }
   } else if (o.vstate === 'hold') {
@@ -508,7 +508,7 @@ function updateTrain(o, dt) {
     o.d = G.rcam + (H - TRAIN_HOLD_Y) + 34 * Math.sin(o.holdT * 0.32);
     if (o.armored && o.cars.every(c => c.dead)) {
       o.armored = false;
-      G.say('control', "Her gun cars are gone! The engine's wide open, Kestrel. Hit it!", 'chatter');
+      G.say('control', "Her gun cars are gone! The engine's wide open, Kestrel. Hit it!", 'tip');
     }
     if (p.alive && G.state === 'play') {
       // rear battery: seekers off the last car still standing (or the engine)

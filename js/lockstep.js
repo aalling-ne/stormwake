@@ -291,8 +291,8 @@ function lockGateDown(o) {
   Terrain.decal(o.x, o.d, 50, decalBrokenGate);
   G.shake(8);
   const n = (G.lsGates = (G.lsGates || 0) + 1);
-  if (n === 1) G.later(1.2, () => G.say('tinker', "The gate's gone and the whole pound above it is pouring out! Anything floating up there is sitting in the mud now.", 'chatter'));
-  if (n === 2) G.later(1.0, () => G.say('enemy', 'Canal control, another gate is down! The barges in the third pound are aground!', 'chatter'));
+  if (n === 1) G.later(1.2, () => G.say('tinker', "The gate's gone and the whole pound above it is pouring out! Anything floating up there is sitting in the mud now.", 'talk'));
+  if (n === 2) G.later(1.0, () => G.say('enemy', 'Canal control, another gate is down! The barges in the third pound are aground!', 'talk'));
 }
 
 // ---------------------------------------------------------------------------
@@ -435,12 +435,12 @@ function updateIronside(o, dt) {
   // dry: armor's no use to her now
   if (o.deck && o.settle > 0.6) {
     o.deck = false; Sfx.alarm();
-    G.say('tinker', "The chamber's empty! She's sitting on the bottom with her belly showing. Pour it on, Lead!", 'chatter');
-    G.say('enemy', 'Ironside to canal control: we are aground in the chamber! All guns, independent fire!', 'chatter');
+    G.say('tinker', "The chamber's empty! She's sitting on the bottom with her belly showing. Pour it on, Lead!", 'tip');
+    G.say('enemy', 'Ironside to canal control: we are aground in the chamber! All guns, independent fire!', 'talk');
   }
   if (!o.ph2 && o.hp < o.def.hp * 0.5) {
     o.ph2 = true; G.shake(10);
-    G.say('enemy', 'Fire in the citadel! Flood the magazines... there is no water to flood them with!', 'chatter');
+    G.say('enemy', 'Fire in the citadel! Flood the magazines... there is no water to flood them with!', 'talk');
   }
   // broadsides: a fan off each flank, staggered
   o.broadT -= dt;
@@ -506,7 +506,7 @@ function summitGateDown(o) {
   drainPound(G, idx, o.x, o.d);
   Terrain.decal(o.x, o.d, 50, decalBrokenGate);
   G.shake(12);
-  G.say('control', "Lower gate's gone! The chamber's draining, Kestrel!", 'chatter');
+  G.say('control', "Lower gate's gone! The chamber's draining, Kestrel!", 'tip');
 }
 
 function ironsideDown(o) {
@@ -516,7 +516,7 @@ function ironsideDown(o) {
   for (const q of o.towers) if (!q.dead) killGround(q, true);
   if (!o.gate.dead) killGround(o.gate, true);
   G.eBullets.length = 0; G.marks = [];
-  G.say('enemy', 'Abandon ship! Abandon... the magazine!', 'chatter');
+  G.say('enemy', 'Abandon ship! Abandon... the magazine!', 'talk');
   for (let k = 0; k < 12; k++) G.later(k * 0.16, () => explosion(o.sx + rand(-24, 24), o.sy + rand(-80, 80), rand(22, 40), { ground: true }));
   G.later(2.1, () => {
     explosion(o.sx, o.sy, 120, { ground: true });
@@ -549,7 +549,7 @@ function lockstepUpdate(G, dt) {
     if (P && P.d1 - (o.d + 46) < 12) o.speed = 0;
     if (P && P.level < 0.45) {
       o.stranded = true; o.tilt = (o.lane > 0 ? 1 : -1) * rand(0.08, 0.16);
-      if (!G.flags.aground) { G.flags.aground = true; G.later(0.5, () => G.say('enemy', 'Barge Sieben aground! We are stuck in the mud!', 'chatter')); }
+      if (!G.flags.aground) { G.flags.aground = true; G.later(0.5, () => G.say('enemy', 'Barge Sieben aground! We are stuck in the mud!', 'talk')); }
     }
   }
   for (const s of G.lsSpray) {

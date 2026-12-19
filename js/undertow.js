@@ -208,7 +208,7 @@ function updateCarrier(o, dt) {
       o.vstate = 'hold'; o.holdT = 0; o.dHold = o.d - G.rcam;
       bossEngage();
       G.targetScroll = CARRIER_SCROLL;
-      G.say('enemy', 'Dominion to air group: scramble, scramble! Get every fighter off my deck!', 'chatter');
+      G.say('enemy', 'Dominion to air group: scramble, scramble! Get every fighter off my deck!', 'talk');
       carrierEscorts(G);
     }
   } else if (o.vstate === 'hold') {
@@ -222,7 +222,7 @@ function updateCarrier(o, dt) {
     }
     if (!o.deck && !o.opened) {
       o.opened = true;
-      G.say('tinker', "Her island's burning! No more launches, Lead. Now put her under!", 'chatter');
+      G.say('tinker', "Her island's burning! No more launches, Lead. Now put her under!", 'tip');
     }
     if (G.player.alive && G.state === 'play') carrierBatteries(o, dt);
   }
@@ -256,7 +256,7 @@ function carrierBatteries(o, dt) {
   o.lineT = clamp(o.lineT + (inWake ? dt : -2 * dt), 0, 3.5);
   if (o.lineT > WAKE_HEAVY && !G.flags.wakeTip) {
     G.flags.wakeTip = true;
-    G.say('tinker', "Get out of her wake, Lead! Her stern guns cover it. Make passes, don't sit there!", 'chatter');
+    G.say('tinker', "Get out of her wake, Lead! Her stern guns cover it. Make passes, don't sit there!", 'tip');
     G.showNotice('IN HER WAKE', 'Her stern guns cover it: strafe across', PC.amber);
   }
   // stern rocket rack: a ripple of seekers up the wake
@@ -403,7 +403,7 @@ function uzWrens(G) {
     for (const [t, dx] of [[2.65 + i * 0.17, s * 60], [3.05 + i * 0.17, -s * 40]]) G.later(t, () => { if (G.flights.includes(f) && G.state === 'play') { dropWrenFlare(clamp(f.x + dx, 60, W - 60), f.y - 30); Sfx.missile(); } });
   });
   Sfx.flyby();
-  G.later(3.6, () => { if (G.state === 'play') G.say('junoS', "Flares away! They're all yours, Kestrel. Wrens, home we go.", 'chatter'); });
+  G.later(3.6, () => { if (G.state === 'play') G.say('junoS', "Flares away! They're all yours, Kestrel. Wrens, home we go.", 'talk'); });
 }
 
 // ---------------------------------------------------------------------------

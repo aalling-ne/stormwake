@@ -537,7 +537,11 @@ function demoTruck(G, side, t, d) {
   G.ground.push(o);
   if (!G.flags.demoTip) {
     G.flags.demoTip = true;
-    G.later(0.8, () => G.say('tinker', "Truck coming in off the side track, Lead, loaded to the roof with charges! Stop it before it reaches them!", 'chatter'));
+    // (not once it's gone: then it's no use, and the next truck can have it)
+    G.later(0.8, () => {
+      const m = G.say('tinker', "Truck coming in off the side track, Lead, loaded to the roof with charges! Stop it before it reaches them!", 'tip');
+      if (m) { m.still = () => !o.dead; m.onDrop = () => { G.flags.demoTip = false; }; }
+    });
   }
 }
 
@@ -605,7 +609,7 @@ function demoBoat(G, side, x, d) {
   const t = pickStrikeTarget(TW.RX, TW.LEAD_Y, { kinds: ['ground'], minY: 300, maxY: H - 40, near: true });
   if (t) { o.target = t; o.strike = addStrike('ram', o, t); }
   G.ground.push(o);
-  if (!G.flags.boatTip) { G.flags.boatTip = true; G.later(0.6, () => G.say('tinker', "Boats on the river, Lead! Coming down on the bridge site!", 'chatter')); }
+  if (!G.flags.boatTip) { G.flags.boatTip = true; G.later(0.6, () => G.say('tinker', "Boats on the river, Lead! Coming down on the bridge site!", 'tip')); }
 }
 
 function updateDemoBoat(o, dt) {
@@ -648,7 +652,7 @@ function updateMortar(o, dt) {
     if (t) {
       o.strike = addStrike('shell', o, t, { dmg: STRIKE_HALF, shots: 2, gap: 2.4, dur: 3.8 });
       o.cd = rand(8, 10);
-      if (!G.flags.mortarTalk) { G.flags.mortarTalk = true; G.say('enemy', 'Mortar section, the column is on the Tarn road. Range on the trucks!', 'chatter'); }
+      if (!G.flags.mortarTalk) { G.flags.mortarTalk = true; G.say('enemy', 'Mortar section, the column is on the Tarn road. Range on the trucks!', 'talk'); }
     } else o.cd = 1;
   }
   return false;
@@ -732,10 +736,10 @@ function onHalt(G, why) {
   // what comes for a column that sits still
   const g = why, live = () => c.halt === g && G.state === 'play';
   const pack = {
-    roadblock: [[2, () => G.say('marrick', "All stop! Block across the road. Shift it for us, Kestrel. We're sitting ducks here.", 'chatter')],
+    roadblock: [[2, () => G.say('marrick', "All stop! Block across the road. Shift it for us, Kestrel. We're sitting ducks here.", 'tip')],
       [4, () => spawnDemo(G, -1)], [10, () => spawnDemo(G, 1)], [15, () => runWave({ type: 'strike', kind: 'lancer', at: ['ground'], xs: [170, 430] })], [20, () => spawnDemo(G, -1)]],
     mines: [[4, () => spawnDemo(G, 1)], [5, () => spawnDemo(G, -1)], [11, () => runWave({ type: 'strike', kind: 'bomber', minY: 380, maxY: 650, wait: 3 })], [18, () => spawnDemo(G, 1)]],
-    teeth: [[2, () => G.say('marrick', "Tank traps! Can't go round, the verges are mined. Knock them flat, Kestrel!", 'chatter')],
+    teeth: [[2, () => G.say('marrick', "Tank traps! Can't go round, the verges are mined. Knock them flat, Kestrel!", 'tip')],
       [4, () => spawnDemo(G, 1)], [9, () => runWave({ type: 'strike', kind: 'lancer', at: ['ground'], xs: [150, 450] })], [14, () => spawnDemo(G, -1)], [19, () => spawnDemo(G, 1)]],
   }[g.kind];
   for (const [t, fn] of pack) G.later(t, () => { if (live()) fn(); });
@@ -750,7 +754,7 @@ function revealMines(G, g) {
   g.max = g.units.reduce((s, o) => s + o.def.hp, 0);
   G.showNotice('MINES ON THE ROAD', 'Shoot them clear so the column can pass', PC.amber);
   Sfx.warn();
-  G.say('marrick', "Detector's screaming! Mines on the road ahead. All stop! Kestrel, shoot them off the road for us.", 'chatter');
+  G.say('marrick', "Detector's screaming! Mines on the road ahead. All stop! Kestrel, shoot them off the road for us.", 'tip');
 }
 
 function obstacleCleared(G, g) {
@@ -758,14 +762,14 @@ function obstacleCleared(G, g) {
   if (!g.forced) {
     G.objectiveHit('road');
     const c = G.col;
-    if (c.halt === g) G.say('marrick', pick(["Road's clear! Column, forward!", "That's it gone. Move, move!", "Clear! Thank you, Kestrel. Rolling."]), 'chatter');
+    if (c.halt === g) G.say('marrick', pick(["Road's clear! Column, forward!", "That's it gone. Move, move!", "Clear! Thank you, Kestrel. Rolling."]), 'talk');
   }
 }
 
 // the engineers run out of patience and blow it themselves
 function forceObstacle(G, g) {
   g.forcing = true;
-  G.say('marrick', "We can't sit here any longer. Sappers forward, charges on it! Heads down!", 'chatter');
+  G.say('marrick', "We can't sit here any longer. Sappers forward, charges on it! Heads down!", 'talk');
   G.later(3.5, () => {
     if (g.cleared) return;
     g.forced = true;
@@ -777,7 +781,7 @@ function columnLost(G) {
   const c = G.col;
   c.gone = true;
   if (G.bridge && !G.bridge.done) G.bridge.done = true;
-  G.say('varga', "We've lost the column. Every vehicle. Damn it. Push on to the crossing, Kestrel, and make them pay for it.", 'chatter');
+  G.say('varga', "We've lost the column. Every vehicle. Damn it. Push on to the crossing, Kestrel, and make them pay for it.", 'talk');
 }
 
 // ---------------------------------------------------------------------------
@@ -808,7 +812,7 @@ function startBridge(G) {
     G.later(rand(2.4, 3.2) * (b.p > 0.5 ? 0.85 : 1), next);
   };
   G.later(16, next);
-  G.later(10, () => { if (G.bridge && !G.bridge.done) G.say('enemy', 'Engineers at the Tarn crossing! Assault guns to the north bank, fire on the bridge!', 'chatter'); });
+  G.later(10, () => { if (G.bridge && !G.bridge.done) G.say('enemy', 'Engineers at the Tarn crossing! Assault guns to the north bank, fire on the bridge!', 'talk'); });
 }
 
 function bridgeThreat(G, what, x) {
@@ -837,15 +841,15 @@ function bridgeUpdate(G, dt) {
   b.t += dt;
   const layer = G.col.units.find(f => f.kind === 'rbridge');
   const rate = friendAlive(layer) ? 1 : 0.62;
-  if (!friendAlive(layer) && !b.slowTalk) { b.slowTalk = true; G.say('marrick', "Bridge-layer's gone! Pontoons in the water, we'll float it across by hand. It'll take longer!", 'chatter'); }
+  if (!friendAlive(layer) && !b.slowTalk) { b.slowTalk = true; G.say('marrick', "Bridge-layer's gone! Pontoons in the water, we'll float it across by hand. It'll take longer!", 'talk'); }
   b.p = Math.min(1, b.p + dt * rate / TW.BRIDGE_T);
-  if (b.p >= 0.5 && !b.half) { b.half = true; G.say('marrick', "Halfway across! Keep it up, Kestrel!", 'chatter'); }
+  if (b.p >= 0.5 && !b.half) { b.half = true; G.say('marrick', "Halfway across! Keep it up, Kestrel!", 'talk'); }
   if (b.p >= 1) {
     b.done = true; b.on = false;
     G.showBanner('BRIDGE IN', 'The column is crossing', 2.6, PC.greenHi);
     G.objectiveHit('bridge');
     Sfx.pickup();
-    G.say('marrick', "Span's across and she's holding! Column, over the bridge, and don't stop on it!", 'chatter');
+    G.say('marrick', "Span's across and she's holding! Column, over the bridge, and don't stop on it!", 'talk');
   }
 }
 
@@ -934,8 +938,8 @@ const THRESHER = {
     b.hp -= dmg; b.flash = 0.04;
     if (!b.ph2 && b.hp < b.maxHp * 0.5) {
       b.ph2 = true;
-      Game.say('tinker', "She's smoking, Lead! Watch the doors, the gunners are opening up!", 'chatter');
-      Game.later(2.2, () => Game.say('enemy', 'Thresher is hit! Going in low. I will finish that column if it is the last thing I do!', 'chatter'));
+      Game.say('tinker', "She's smoking, Lead! Watch the doors, the gunners are opening up!", 'tip');
+      Game.later(2.2, () => Game.say('enemy', 'Thresher is hit! Going in low. I will finish that column if it is the last thing I do!', 'talk'));
     }
     if (b.hp <= 0) thrDown(b);
   },
@@ -1012,9 +1016,9 @@ function thrPartHit(b, q, dmg) {
   explosion(x, y, 28);
   G.reward(x, y, 1000, 150);
   THRESHER.damage(b, 80);
-  if (q === b.chin) G.say('control', "Her chin gun's out, Kestrel!", 'chatter');
-  else if (b.pods.every(e => !e.alive)) G.say('marrick', "Both her rocket pods are gone! She can't touch us now. Thank you, Kestrel!", 'chatter');
-  else G.say('tinker', "One pod down! Take the other and she's got nothing for the column!", 'chatter');
+  if (q === b.chin) G.say('control', "Her chin gun's out, Kestrel!", 'tip');
+  else if (b.pods.every(e => !e.alive)) G.say('marrick', "Both her rocket pods are gone! She can't touch us now. Thank you, Kestrel!", 'talk');
+  else G.say('tinker', "One pod down! Take the other and she's got nothing for the column!", 'tip');
 }
 
 function thrDown(b) {
@@ -1025,7 +1029,7 @@ function thrDown(b) {
   G.reward(b.x, b.y, 10000, 1600);
   G.objectiveHit('boss');
   G.stats.airKills++;
-  G.say('enemy', 'Thresher is going down! Lift jets failing, I cannot hold her!', 'chatter');
+  G.say('enemy', 'Thresher is going down! Lift jets failing, I cannot hold her!', 'talk');
 }
 
 function thrAttacks(b, dt) {
@@ -1069,7 +1073,7 @@ function thrAttacks(b, dt) {
       const s = k % 2 ? 1 : -1, u = (Math.floor(k / 2) + 0.5) / (n / 2);
       launchMissile(b.x + s * 16, b.y - 20, Math.PI + s * (0.5 + u * 1.1));
     });
-    if (!G.flags.thrSwarmTip) { G.flags.thrSwarmTip = true; G.later(1, () => G.say('tinker', "Missile swarm off her back, Lead! Flares, or cut a hole through them!", 'chatter')); }
+    if (!G.flags.thrSwarmTip) { G.flags.thrSwarmTip = true; G.later(1, () => G.say('tinker', "Missile swarm off her back, Lead! Flares, or cut a hole through them!", 'tip')); }
   }
   // marked rockets at the column: a pair, both from one pod if it has to
   b.strikeT -= dt;
@@ -1083,7 +1087,7 @@ function thrAttacks(b, dt) {
         q.muzzle = 0.1;
         strikeMissile(b.x + q.ox, b.y + q.oy + 14, Math.PI + (i ? 0.3 : -0.3) * q.side, t, STRIKE_HALF);
       }));
-      if (!G.flags.thrStrikeTip) { G.flags.thrStrikeTip = true; G.later(1.2, () => G.say('tinker', "Marked rockets on the column! Shoot them down, Lead, or take out the pods!", 'chatter')); }
+      if (!G.flags.thrStrikeTip) { G.flags.thrStrikeTip = true; G.later(1.2, () => G.say('tinker', "Marked rockets on the column! Shoot them down, Lead, or take out the pods!", 'tip')); }
     }
   }
   // burning: the door gunners spray fans, one side then the other

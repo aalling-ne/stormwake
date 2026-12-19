@@ -113,7 +113,7 @@ function updateSappers(o, dt) {
     if (l > f.def.r + 12) { o.x += dx / l * 26 * dt; o.d += dd / l * 26 * dt; o.rot = headingOf(dx, -dd); }
     else {
       o.strike = addStrike('plant', o, f, { dmg: STRIKE_KILL, dur: HV.SAP_PLANT / G.diff, timed: true });
-      if (!G.flags.hvSap) { G.flags.hvSap = true; G.later(0.3, () => G.say('tinker', "Saboteurs in the yard, Lead! They're planting charges! Get them before the timer runs out!", 'chatter')); }
+      if (!G.flags.hvSap) { G.flags.hvSap = true; G.later(0.3, () => G.say('tinker', "Saboteurs in the yard, Lead! They're planting charges! Get them before the timer runs out!", 'tip')); }
     }
   } else if (!o.strike.done && o.strike.t >= o.strike.dur) {
     o.strike.done = true;
@@ -156,7 +156,7 @@ function hvParadrop(G, side) {
   const dropAt = Array.from({ length: HV.PARA }, (_, k) => 0.2 + k * 0.58 / (HV.PARA - 1) + rand(-0.025, 0.025));
   const e = spawnAir('hvraven', t => [lerp(xs[0], xs[1], t / 6), y0 + 30 * Math.sin(t)], { drops: HV.PARA, dropAt });
   e.ai = hvDropAI; e.rot = L ? Math.PI / 2 : -Math.PI / 2;
-  if (!G.flags.hvDrop) { G.flags.hvDrop = true; G.later(1.2, () => G.say('tinker', "Transport crossing low, Lead! Paratroopers! Get it before it's over the yard!", 'chatter')); }
+  if (!G.flags.hvDrop) { G.flags.hvDrop = true; G.later(1.2, () => G.say('tinker', "Transport crossing low, Lead! Paratroopers! Get it before it's over the yard!", 'tip')); }
 }
 // shot down before it dropped: those teams never land
 AIR_TYPES.hvraven = Object.assign({}, AIR_TYPES.raven, {
@@ -202,7 +202,7 @@ function spawnDrover(w = {}) {
   const e = spawnAir('drover', () => [x0, -60], { ai: droverAI, tgt: t, vx: 0, vy: 80, rot: Math.PI, tag: 'drovers', drop: w.drop || null, side: x0 < 300 ? -1 : 1, off: x0 - t.sx });
   e.x = x0; e.y = -60;
   e.strike = addStrike('carry', e, t, { dmg: STRIKE_KILL, dur: HV.DROVER_T / G.diff, timed: true });
-  if (!G.flags.hvDrover) { G.flags.hvDrover = true; G.later(1.0, () => G.say('varga', "Drone carrier, Kestrel! It'll let its flock go over that building. Bring it down before it gets there!", 'chatter')); }
+  if (!G.flags.hvDrover) { G.flags.hvDrover = true; G.later(1.0, () => G.say('varga', "Drone carrier, Kestrel! It'll let its flock go over that building. Bring it down before it gets there!", 'tip')); }
 }
 WAVE_TYPES.drover = (w, at) => (w.n ? Array.from({ length: w.n }) : [0]).forEach((_, i) => at(i * (w.gap || 1.6), () => spawnDrover(i ? Object.assign({}, w, { drop: null }) : w)));
 
@@ -393,9 +393,9 @@ function hvGyrLaunch(G, i) {
   });
   Sfx.flyby();
   // (with Wren flight along, Pip says it for her)
-  if (i === 0 && !hvWrenOn(G)) G.later(1.4, () => G.say('tinker', "That was Gyrfalcon, Lead! He's shooting at us!", 'chatter'));
+  if (i === 0 && !hvWrenOn(G)) G.later(1.4, () => G.say('tinker', "That was Gyrfalcon, Lead! He's shooting at us!", 'talk'));
   if (i === 0) hvPipChase(G, P);
-  if (i === 2) G.later(1.8, () => G.say('ace', "Kestrel. They keep us both on short leashes, don't they? Next time there won't be one. And I'll have something new to show you.", 'chatter'));
+  if (i === 2) G.later(1.8, () => G.say('ace', "Kestrel. They keep us both on short leashes, don't they? Next time there won't be one. And I'll have something new to show you.", 'talk'));
 }
 // ---------------------------------------------------------------------------
 // Wren flight: Juno and Pip in two of Petrel's old Gannets (their Shrikes are
@@ -495,8 +495,7 @@ function hvRadioSeq(G, lines, then, delay = 0) {
     if (busy) { G.later(0.25, step); return; }
     if (i >= lines.length) { if (then) G.later(0.8, () => { if (live()) then(); }); return; }
     const [who, text] = lines[i++];
-    cur = G.say(who, text, 'chatter');
-    if (cur) cur.keep = true;
+    cur = G.say(who, text, 'talk');
     G.later(0.25, step);
   };
   G.later(delay, step);
@@ -521,7 +520,7 @@ function hvGyrAI(e, dt) {
   if (e.waggle) e.bank = Math.sin(e.t * 9) * 0.7 * Math.sin(clamp(e.t / e.dur, 0, 1) * Math.PI);
   if (e.dead && e.pass === 2) {
     const G = Game;
-    G.later(0.6, () => G.say('tinker', "Something new. Wonderful.", 'chatter'));
+    G.later(0.6, () => G.say('tinker', "Something new. Wonderful.", 'talk'));
     G.later(3.0, () => { if (G.state === 'play') hvWrensHome(G); });
     G.later(2.5, () => { if (G.state === 'play' && !G.flags.bossAt) Sfx.music('hive', { bar: true }); });
   }
@@ -554,7 +553,7 @@ function hvHoldWaves(G) {
   at(8, () => hvFlock(rand(150, 450), -30, 8, 'harass'));
   at(10, () => runWave({ type: 'sabre', xs: [150, 450] }));
   at(13, () => hvParadrop(G, -1));
-  at(16, () => G.say('bram', "Lead, that roundhouse has half my spare parts in it. Just so you know.", 'chatter'));
+  at(16, () => G.say('bram', "Lead, that roundhouse has half my spare parts in it. Just so you know.", 'talk'));
   at(17, () => strikeWave({ kind: 'bomber', minY: 200, maxY: 560 }));
   at(19, () => runWave({ type: 'swarm', n: 10, x: 300 }));
   at(21, () => runWave({ type: 'drover' }));
@@ -577,7 +576,7 @@ function hvHoldWaves(G) {
     if (G.state !== 'play' || !G.hvHoldOn) return;
     const busy = G.air.some(a => !a.dead && a.kind !== 'hauler' && a.y > -20) && G.hvHoldOn.t < HV.HOLD_T + 12;
     if (busy) { G.later(0.5, end); return; }
-    G.say('enemy', 'Nordheim to Hive. Their fighters are committed over the yard. Come in and finish it.', 'chatter');
+    G.say('enemy', 'Nordheim to Hive. Their fighters are committed over the yard. Come in and finish it.', 'talk');
     G.later(3.0, () => { if (G.state === 'play') { G.hvHoldOn = null; G.startBoss(); } });
   };
   G.later(HV.HOLD_T, end);
@@ -673,8 +672,8 @@ const HIVE = {
     b.hp -= dmg; b.flash = 0.04;
     if (!b.ph2 && b.hp < b.maxHp * 0.5) {
       b.ph2 = true;
-      Game.say('enemy', 'Hive, cells four through nine are breached! ...Bring her down to the deck. Empty every bay.', 'chatter');
-      Game.later(1.8, () => Game.say('tinker', "It's coming down at us, Lead! And it's launching faster!", 'chatter'));
+      Game.say('enemy', 'Hive, cells four through nine are breached! ...Bring her down to the deck. Empty every bay.', 'talk');
+      Game.later(1.8, () => Game.say('tinker', "It's coming down at us, Lead! And it's launching faster!", 'tip'));
       hvFlock(b.x, b.y + 40, 6, 'harass');
     }
     if (b.hp <= 0) hvDown(b);
@@ -760,7 +759,7 @@ function hvAttacks(b, dt) {
       if (n > nDive) hvFlock(x, y, n - nDive, 'harass', null, q.side, rand(7, 9));
       q.launchT = rand(HV.LAUNCH[0], HV.LAUNCH[1]) / diff;
       Sfx.launch();
-      if (!G.flags.hvBay) { G.flags.hvBay = true; G.later(0.8, () => G.say('sand', "See the pods slung under it, Kestrel? Ground-targeting sensors. They aim the drones at the yard. Burn them, and the drones hunt the only target left: you.", 'chatter')); }
+      if (!G.flags.hvBay) { G.flags.hvBay = true; G.later(0.8, () => G.say('sand', "See the pods slung under it, Kestrel? Ground-targeting sensors. They aim the drones at the yard. Burn them, and the drones hunt the only target left: you.", 'tip')); }
     }
   }
   // the flank guns
@@ -783,7 +782,7 @@ function hvAttacks(b, dt) {
   if (b.coreT <= 0) {
     b.coreT = rand(5, 6.2) / diff; b.coreOpen = 2.4; b.spin = rand(0, TAU); b.spinN = 0;
     // (crowded off the air: she says it the next time it vents)
-    if (!G.flags.hvCore) { G.flags.hvCore = true; G.later(0.4, () => { const m = G.say('tinker', "The core on its back opens when it vents! Hit it then, Lead!", 'chatter'); if (m) m.onDrop = () => { G.flags.hvCore = false; }; }); }
+    if (!G.flags.hvCore) { G.flags.hvCore = true; G.later(0.4, () => { const m = G.say('tinker', "The core on its back opens when it vents! Hit it then, Lead!", 'tip'); if (m) m.onDrop = () => { G.flags.hvCore = false; }; }); }
   }
   if (b.coreOpen > 0) {
     b.spinT = (b.spinT || 0) - dt;
@@ -807,9 +806,9 @@ function hvPartHit(b, q, dmg) {
   HIVE.damage(b, 60);
   if (b.pods.includes(q)) {
     if (b.pods.every(e => !e.alive)) {
-      G.say('tinker', "That's the last pod! The drones have gone autonomous, Lead. Every one it launches is coming for you now!", 'chatter');
-      G.later(2.6, () => { if (G.boss === b && b.state === 'fight') G.say('varga', "The yard's off their scopes, Kestrel. Now it's you or that ship. Finish it.", 'chatter'); });
-    } else if (!G.flags.hvPodDown) { G.flags.hvPodDown = true; const m = G.say('tinker', "Pod's down! Fewer of them going for the yard, Lead. More of them coming for us.", 'chatter'); if (m) m.onDrop = () => { G.flags.hvPodDown = false; }; }
+      G.say('tinker', "That's the last pod! The drones have gone autonomous, Lead. Every one it launches is coming for you now!", 'tip');
+      G.later(2.6, () => { if (G.boss === b && b.state === 'fight') G.say('varga', "The yard's off their scopes, Kestrel. Now it's you or that ship. Finish it.", 'tip'); });
+    } else if (!G.flags.hvPodDown) { G.flags.hvPodDown = true; const m = G.say('tinker', "Pod's down! Fewer of them going for the yard, Lead. More of them coming for us.", 'tip'); if (m) m.onDrop = () => { G.flags.hvPodDown = false; }; }
   }
 }
 
@@ -822,7 +821,7 @@ function hvDown(b) {
   G.reward(b.x, b.y, 24000, 3400);
   G.objectiveHit('boss');
   G.stats.airKills++;
-  G.say('enemy', 'Hive is going down! Gas cells are— all hands, abandon—', 'chatter');
+  G.say('enemy', 'Hive is going down! Gas cells are— all hands, abandon—', 'talk');
 }
 
 // ---------------------------------------------------------------------------

@@ -634,7 +634,7 @@ function updateVigil(o, dt) {
   const G = Game;
   // her armoured deck shrugs off gunfire until the three main guns are gone
   const guns = G.ground.reduce((n, g) => n + (g.parent === o && g.kind === 'dturret' && !g.dead ? 1 : 0), 0);
-  if (o.guns > 0 && guns === 0 && G.state === 'play') G.say('control', 'Her main guns are silent! Now put her on the bottom, Kestrel!', 'chatter');
+  if (o.guns > 0 && guns === 0 && G.state === 'play') G.say('control', 'Her main guns are silent! Now put her on the bottom, Kestrel!', 'tip');
   o.guns = guns;
   if (o.vstate === 'approach') {
     o.d += 12 * dt;
@@ -1160,7 +1160,7 @@ function hitBoss(b, x, y, dmg) {
         t.alive = false;
         explosion(b.x + t.ox, b.y + t.oy, 40);
         Game.reward(b.x + t.ox, b.y + t.oy, 1000, 150);
-        if (b.turrets.every(tt => !tt.alive)) Game.say('tinker', "Both turrets are scrap! Now hit the core, Lead!", 'chatter');
+        if (b.turrets.every(tt => !tt.alive)) Game.say('tinker', "Both turrets are scrap! Now hit the core, Lead!", 'tip');
       }
       return true;
     }
@@ -1184,7 +1184,7 @@ function damageBoss(b, dmg) {
   if (b.state !== 'fight' && b.state !== 'enter') return;
   const wasPh2 = bossPhase2(b);
   b.hp -= dmg; b.flash = 0.04;
-  if (!wasPh2 && bossPhase2(b)) Game.say('control', "It's venting fuel! Keep hammering it, Kestrel!", 'chatter');
+  if (!wasPh2 && bossPhase2(b)) Game.say('control', "It's venting fuel! Keep hammering it, Kestrel!", 'tip');
   if (b.hp <= 0) {
     b.hp = 0; b.state = 'dying'; b.dyingT = 2.6; b.patRun = null;
     Game.eBullets.length = 0;

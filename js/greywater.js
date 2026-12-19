@@ -186,9 +186,9 @@ function startDrop(G) {
       });
     }
   });
-  G.say('sefa', 'Green light! Go, go, go!', 'chatter');
+  G.say('sefa', 'Green light! Go, go, go!', 'talk');
   G.later(4, () => { for (const e of G.escorts) e.leaving = true; });
-  G.later(5.5, () => G.say('tinker', "Transports are clear and heading home. Nice flying, Lead!", 'chatter'));
+  G.later(5.5, () => G.say('tinker', "Transports are clear and heading home. Nice flying, Lead!", 'talk'));
   // the drop zone set piece
   G.targetScroll = DZ_SCROLL;
   G.dz = { t: 0 };
@@ -217,7 +217,7 @@ function startDrop(G) {
   G.later(29, () => runWave({ type: 'strike', kind: 'bomber' }));
   G.later(31, () => runWave({ type: 'strike', kind: 'lancer', at: ['ground'], xs: [140, 460] }));
   G.later(34, () => runWave({ type: 'hover', xs: [150, 450], drop: 'repair' }));
-  G.later(16, () => G.say('sefa', "Armor on the runway! We've got rifles and harsh language down here, Kestrel. The rest is up to you.", 'chatter'));
+  G.later(16, () => G.say('sefa', "Armor on the runway! We've got rifles and harsh language down here, Kestrel. The rest is up to you.", 'talk'));
   G.later(DZ_TIME, () => endDrop(G));
 }
 
@@ -298,7 +298,7 @@ const CONDOR = {
       b.x = W / 2 + b.swayA * Math.sin(b.t * 0.28);
       b.y = CONDOR_Y - 50 * clamp(lag, 0, 1) + 8 * Math.sin(b.t * 0.9);
       if (G.player.alive && G.state === 'play') condorGuns(b, dt, alive);
-      if (b.escapeT <= 12 && !b.warned) { b.warned = true; G.say('control', "She's nearly out of reach, Kestrel! Ten seconds!", 'chatter'); }
+      if (b.escapeT <= 12 && !b.warned) { b.warned = true; G.say('control', "She's nearly out of reach, Kestrel! Ten seconds!", 'tip'); }
       if (b.escapeT <= 0) { b.state = 'escape'; b.t = 0; b.noBump = true; G.objectives.find(o => o.id === 'condor').escaped = true; G.showNotice('OBJECTIVE FAILED', 'The Condor escaped', PC.redHi); }
     } else if (b.state === 'escape') {
       b.y -= (40 + b.t * 90) * dt;
@@ -405,8 +405,8 @@ function condorEngineHit(b, e, dmg) {
   // a dead engine slows her down: more time to catch her
   b.escapeT = Math.min(CONDOR_TIME, b.escapeT + 12);
   const n = b.engines.filter(x => x.alive).length;
-  if (n === 3) G.say('tinker', "One engine gone! She's slowing down, Lead!", 'chatter');
-  else if (n === 2) G.say('control', "She's down to two engines, Kestrel! She can't stay up much longer.", 'chatter');
+  if (n === 3) G.say('tinker', "One engine gone! She's slowing down, Lead!", 'tip');
+  else if (n === 2) G.say('control', "She's down to two engines, Kestrel! She can't stay up much longer.", 'tip');
   if (n <= 1 || b.hp <= 0) condorDown(b);
 }
 
@@ -418,7 +418,7 @@ function condorDown(b) {
   G.reward(b.x, b.y, 10000, 1400);
   G.objectiveHit('condor');
   G.stats.airKills++;
-  G.say('tinker', "She's going in! The Condor's going in!", 'chatter');
+  G.say('tinker', "She's going in! The Condor's going in!", 'talk');
 }
 
 function condorGuns(b, dt, alive) {
@@ -461,7 +461,7 @@ function condorEscorts(G) {
     G.later(i === 1 ? 6 : 7.5, next);
   };
   G.later(3, next);
-  G.later(5, () => G.say('enemy', 'Condor to all fighters: we are under attack! Form on us, form on us!', 'chatter'));
+  G.later(5, () => G.say('enemy', 'Condor to all fighters: we are under attack! Form on us, form on us!', 'talk'));
 }
 
 function condorBar(G) {

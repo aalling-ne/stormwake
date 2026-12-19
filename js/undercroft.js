@@ -319,8 +319,8 @@ function ucPumpDown(o) {
   for (let k = 0; k < 6; k++) G.later(k * 0.1, () => smokePuff(o.sx + rand(-14, 14), o.sy + rand(-14, 14), rand(12, 18), { spr: SPR.steam, alpha: 0.5, vy: -10 }));
   if (a && !a.dead) {
     const n = a.pumps.filter(q => q.dead || q === o).length;
-    if (n === 1) G.say('tinker', "That's one pump down! It'll run hotter now. The iris has to stay open longer.", 'chatter');
-    else if (n === 4) G.say('tinker', "All four pumps gone, Lead! It's cooking itself. Hit it every time that iris opens!", 'chatter');
+    if (n === 1) G.say('tinker', "That's one pump down! It'll run hotter now. The iris has to stay open longer.", 'tip');
+    else if (n === 4) G.say('tinker', "All four pumps gone, Lead! It's cooking itself. Hit it every time that iris opens!", 'tip');
   }
 }
 
@@ -345,8 +345,8 @@ function updateArgus(o, dt) {
   o.st += dt;
   if (!o.ph2 && o.hp < o.def.hp * 0.5) {
     o.ph2 = true; G.shake(10);
-    G.say('enemy', 'Argus bay: emitter at full power. Hold the beam on him!', 'chatter');
-    G.later(1.6, () => G.say('tinker', "It's burning longer now, Lead, and swinging faster! If it corners you, punch straight through the beam, fast!", 'chatter'));
+    G.say('enemy', 'Argus bay: emitter at full power. Hold the beam on him!', 'talk');
+    G.later(1.6, () => G.say('tinker', "It's burning longer now, Lead, and swinging faster! If it corners you, punch straight through the beam, fast!", 'tip'));
   }
   // its point-defence guns: whenever the beam isn't burning (at full power, then too, but slower)
   o.fanT -= dt;
@@ -394,7 +394,7 @@ function updateArgus(o, dt) {
       if (o.st >= ARG.BURN[ph]) {
         o.mode = 'vent'; o.st = 0; o.deck = false;
         o.ventDur = ARG.VENT + ARG.VENT_PER * dead;
-        if (!G.flags.ucIris) { G.flags.ucIris = true; G.say('tinker', "Iris is open! Now, Lead, hit it now!", 'chatter'); }
+        if (!G.flags.ucIris) { G.flags.ucIris = true; G.say('tinker', "Iris is open! Now, Lead, hit it now!", 'tip'); }
         // venting: at full power it blows off a ring of slow plasma
         if (o.ph2) { const n = 14, a0 = rand(0, TAU); for (let k = 0; k < n; k++) eShot(o.sx, o.sy, a0 + (k / n) * TAU, 120, SPR.bPink, 6, 5); }
       }
@@ -433,7 +433,7 @@ function argusDown(o) {
   o.vstate = 'wreck'; o.deck = true; o.mode = 'dead'; G.hazards = [];
   for (const q of [...o.pumps, ...o.doors, ...o.towers]) if (!q.dead) killGround(q, true);
   G.eBullets.length = 0;
-  G.say('enemy', 'Argus bay, the emitter is breaking up! Get out, get everyone out!', 'chatter');
+  G.say('enemy', 'Argus bay, the emitter is breaking up! Get out, get everyone out!', 'talk');
   for (let k = 0; k < 16; k++) G.later(k * 0.13, () => explosion(o.sx + rand(-60, 60), o.sy + rand(-50, 50), rand(20, 40), { ground: true }));
   G.later(2.3, () => {
     explosion(o.sx, o.sy, 130, { ground: true });
@@ -649,7 +649,7 @@ function undercroftStartBoss(G) {
     if (o.dead) return;
     o.vstate = 'fight'; o.mode = 'idle'; o.st = 0; o.idle = 1.0;
     G.flags.ucFight = true; bossEngage();
-    G.say('tinker', "And those four pumps keep it cool, Lead. Every one you wreck, it has to vent longer after a burn.", 'chatter');
+    G.say('tinker', "And those four pumps keep it cool, Lead. Every one you wreck, it has to vent longer after a burn.", 'tip');
   });
   loopWaves(G, [
     { type: 'sabre', xs: [160, 440] }, { type: 'hover', xs: [170, 430], drop: 'repair' }, { type: 'cross', left: true, n: 5 },

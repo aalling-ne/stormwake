@@ -292,7 +292,7 @@ function updateSwTurret(o, dt) {
     if (t && t.kind === 'lc') {
       o.strike = addStrike('shell', o, t, { dmg: STRIKE_KILL, dur: 5.2 });
       o.cd = rand(7, 8.5);
-      if (!G.flags.swSturm) { G.flags.swSturm = true; G.later(0.3, () => G.say('brask', "Batterie Sturm's laying on the second wave! One of those shells and the boat's gone, Kestrel!", 'chatter')); }
+      if (!G.flags.swSturm) { G.flags.swSturm = true; G.later(0.3, () => G.say('brask', "Batterie Sturm's laying on the second wave! One of those shells and the boat's gone, Kestrel!", 'tip')); }
       return false;
     }
   }
@@ -564,7 +564,7 @@ function swMarine(G, e) {
 function swCrossed(G, e) {
   G.swCrossed = (G.swCrossed || 0) + 1;
   const left = G.escorts.filter(q => q.kind === 'lc' && q.tag === 'wave2' && friendAlive(q) && q.st !== 'landed').length;
-  if (!left) { G.flags.swWave2Done = true; G.later(0.6, () => G.say('brask', "That's the second wave at the quays, Kestrel! The Marines are in Sturmhaven!", 'chatter')); }
+  if (!left) { G.flags.swWave2Done = true; G.later(0.6, () => G.say('brask', "That's the second wave at the quays, Kestrel! The Marines are in Sturmhaven!", 'talk')); }
 }
 
 function drawSwCraft(ctx, e) {
@@ -864,7 +864,7 @@ const LINDWURM = {
       if (R.t >= 0) {
         if (b.state === 'enter') {
           b.state = 'fight'; b.noBump = false;
-          G.say('enemy', 'Lindwurm, in the bay. I see the boats. Beginning my run.', 'chatter');
+          G.say('enemy', 'Lindwurm, in the bay. I see the boats. Beginning my run.', 'talk');
         }
         const [nx, ny] = R.path(R.t);
         b.vx = (nx - b.x) / dt; b.vy = (ny - b.y) / dt;
@@ -926,8 +926,8 @@ const LINDWURM = {
     b.hp -= dmg; b.flash = 0.04;
     if (!b.ph2 && b.hp < b.maxHp * 0.5) {
       b.ph2 = true;
-      Game.say('enemy', 'Lindwurm is hit! Going to war power. Mines away!', 'chatter');
-      Game.later(2.2, () => Game.say('tinker', "It's dropping something in its wake, Lead! Mines! Stay off its track!", 'chatter'));
+      Game.say('enemy', 'Lindwurm is hit! Going to war power. Mines away!', 'talk');
+      Game.later(2.2, () => Game.say('tinker', "It's dropping something in its wake, Lead! Mines! Stay off its track!", 'tip'));
     }
     if (b.hp <= 0) lwDown(b);
   },
@@ -980,9 +980,9 @@ function lwPartHit(b, q, dmg) {
   explosion(x, y, 30);
   G.reward(x, y, 1200, 180);
   LINDWURM.damage(b, 100);
-  if (q.id === 'nose') G.say('tinker', "Its nose gun's gone, Lead!", 'chatter');
-  else if (q.id.startsWith('eng')) G.say('tinker', b.parts.some(e => e.id.startsWith('eng') && e.alive) ? "One of its fans is gone! It's slowing down!" : "Both fans out! It's wallowing, Lead!", 'chatter');
-  else G.say('brask', lwRacks(b).length ? "One of its racks is gone! That's half the missiles off my boats, Kestrel!" : "Both racks gone! It can't touch the boats now. Finish it!", 'chatter');
+  if (q.id === 'nose') G.say('tinker', "Its nose gun's gone, Lead!", 'tip');
+  else if (q.id.startsWith('eng')) G.say('tinker', b.parts.some(e => e.id.startsWith('eng') && e.alive) ? "One of its fans is gone! It's slowing down!" : "Both fans out! It's wallowing, Lead!", 'tip');
+  else G.say('brask', lwRacks(b).length ? "One of its racks is gone! That's half the missiles off my boats, Kestrel!" : "Both racks gone! It can't touch the boats now. Finish it!", 'tip');
 }
 
 function lwAttacks(G, b, dt) {
@@ -1037,7 +1037,7 @@ function lwAttacks(G, b, dt) {
       if (t && t.kind === 'lc' && t.st === 'cross') {
         R.fired = true;
         for (const q of racks) { const [rx, ry] = lwLocal(b, q.ox, q.oy); strikeMissile(rx, ry, headingOf(t.x - rx, t.y - ry), t, STRIKE_HALF); q.muzzle = 0.12; }
-        if (!b.said.boats) { b.said.boats = true; G.later(0.4, () => G.say('brask', "Missiles on my boats! Kestrel, shoot them down! And go for its racks!", 'chatter')); }
+        if (!b.said.boats) { b.said.boats = true; G.later(0.4, () => G.say('brask', "Missiles on my boats! Kestrel, shoot them down! And go for its racks!", 'tip')); }
       }
     }
   }
@@ -1099,7 +1099,7 @@ function lwDown(b) {
   G.stats.airKills++;
   // (keep it on the screen to go in)
   b.x = clamp(b.x, 80, W - 80); b.y = clamp(b.y, 120, H - 160);
-  G.say('enemy', 'Lindwurm is hit! I cannot hold her up... going in!', 'chatter');
+  G.say('enemy', 'Lindwurm is hit! I cannot hold her up... going in!', 'talk');
 }
 function lwDying(G, b, dt) {
   b.dyingT -= dt;
@@ -1151,7 +1151,7 @@ function swBayTick(G, dt) {
   if (!hold.length) return;
   G.swBayT = G.boss && G.boss.state === 'fight' ? 15 : 6;
   hold.slice(0, 2).forEach(e => { e.st = 'cross'; });
-  if (!G.flags.swCross) { G.flags.swCross = true; G.say('brask', "Second wave, go! Across the bay, two at a time! Kestrel, keep that thing off them!", 'chatter'); }
+  if (!G.flags.swCross) { G.flags.swCross = true; G.say('brask', "Second wave, go! Across the bay, two at a time! Kestrel, keep that thing off them!", 'talk'); }
 }
 
 // ---------------------------------------------------------------------------
@@ -1305,7 +1305,7 @@ function seawallUpdate(G, dt) {
       G.flags.swLanded6 = true;
       swLandDone(G);
       const ob = G.objectives.find(o => o.id === 'craft');
-      if (ob && ob.count >= ob.need) G.later(0.5, () => G.say('brask', "First wave's ashore on Red! The Marines are over the wall, Kestrel!", 'chatter'));
+      if (ob && ob.count >= ob.need) G.later(0.5, () => G.say('brask', "First wave's ashore on Red! The Marines are over the wall, Kestrel!", 'talk'));
     }
   }
   // the bot: the Lindwurm's run line is dangerous from its warning on

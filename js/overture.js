@@ -497,7 +497,7 @@ function ovDuelAssign(G, F, live) {
     e.duel = f; e.wpT = 0; e.dshotT = rand(0.7, 1.2); e.dburst = 0;
     const who = ovPilot(f), Lines = OV_DUEL_LINES[who];
     // (the second of a pair speaks up a beat later)
-    if (!f.foe) G.later(n ? 2.6 : 0, () => G.say(who, Lines.first(e.name), 'chatter'));
+    if (!f.foe) G.later(n ? 2.6 : 0, () => G.say(who, Lines.first(e.name), 'talk'));
     else if (f.foe !== e) G.say(who, Lines.swap(e.name), 'chatter');
     else if (chance(0.3) && G.t > (f.againT || 0)) { G.say(who, Lines.again(e.name), 'chatter'); f.againT = G.t + 30; }
     f.state = 'duel'; f.foe = e; f.fireCD = 0.3;
@@ -689,7 +689,7 @@ function ovSideRun(G, n = 2) {
     out.push(spawnAir('sabre', path, { striking: true, fireT: 99 }));
   }
   addStrike('run', out[0], t, { dmg: Math.ceil(STRIKE_KILL / n), group: out });
-  if (!G.flags.ovSide) { G.flags.ovSide = true; G.later(0.8, () => G.say('juno', "Sabres coming across from the side, Lead! Swing over or they'll get the bombers!", 'chatter')); }
+  if (!G.flags.ovSide) { G.flags.ovSide = true; G.later(0.8, () => G.say('juno', "Sabres coming across from the side, Lead! Swing over or they'll get the bombers!", 'tip')); }
 }
 
 function ovDrop(G) {
@@ -705,12 +705,12 @@ function ovDrop(G) {
     const go = () => {
       if (G.briefActive()) { G.later(0.3, go); return; }
       for (const f of G.ovFlight || []) if (f.state === 'form') { f.state = 'leave'; Sfx.woosh(0.5); }
-      G.later(1.6, () => G.say('pip', "Aw. Good luck, Lead! Tinker!", 'chatter'));
+      G.later(1.6, () => G.say('pip', "Aw. Good luck, Lead! Tinker!", 'talk'));
     };
     G.later(1.0, go);
   };
   if (live.length) {
-    G.say('hammer', live.length === 3 ? "All three of us, Kestrel. Hammer flight, bomb doors open... bombs away! Bombs away!" : "Hammer flight, bomb doors open... bombs away! Bombs away!", 'chatter');
+    G.say('hammer', live.length === 3 ? "All three of us, Kestrel. Hammer flight, bomb doors open... bombs away! Bombs away!" : "Hammer flight, bomb doors open... bombs away! Bombs away!", 'talk');
     Sfx.bombDrop(); Sfx.flyby();
     const wait = () => {
       if (G.state !== 'play') return;
@@ -959,7 +959,8 @@ function fwUpdate(G, dt) {
     if (!e.duel || !S.has(e) || e.smoked || e.duel.state === 'last') continue;
     e.smoked = true;
     const f = e.duel, who = ovPilot(f);
-    G.say(who, OV_DUEL_LINES[who].floor(e.name), 'chatter');
+    const m = G.say(who, OV_DUEL_LINES[who].floor(e.name), 'tip');
+    if (m) m.still = () => !e.dead;   // (smoking: only worth saying while it's still flying)
     f.state = 'join'; e.duel = null;
   }
   if (F.man) { fwRun(G, F, dt); return; }
@@ -991,7 +992,7 @@ function fwBegin(G, F, live, kind) {
     M.phase = 'wheel'; M.dur = FW.WHEEL; M.a = rand(0, TAU); M.w = (F.k % 2 ? 1 : -1) * 0.9;
     M.cx = p.x; M.cy = clamp(p.y, 330, 560); M.R0 = 290; M.R1 = 185;
     live.forEach((e, j) => { e.fs = 'wheel'; e.shotT = 0.7 + j * 0.45; });
-    if (!F.said.wheel) { F.said.wheel = true; G.say('tinker', "They're circling us, Lead! Don't let them box you in!", 'chatter'); }
+    if (!F.said.wheel) { F.said.wheel = true; G.say('tinker', "They're circling us, Lead! Don't let them box you in!", 'tip'); }
     return;
   }
   const plan = M.plan;
@@ -1042,8 +1043,8 @@ function fwRun(G, F, dt) {
       // with a pair from behind and a dive at once, both arrive together
       if (M.kind === 'hammer') { M.warnDur = FW.SIX_WARN; if (F.lanes) F.lanes.dur = FW.SIX_WARN; }
       Sfx.warn();
-      if (M.kind === 'strafe' && !F.said.strafe) { F.said.strafe = true; G.say('tinker', "Strafing run! Get between the lanes!", 'chatter'); }
-      if ((M.kind === 'six' || M.kind === 'hammer') && !F.said.six) { F.said.six = true; G.say('tinker', "Lead, check six! They're coming up behind us!", 'chatter'); }
+      if (M.kind === 'strafe' && !F.said.strafe) { F.said.strafe = true; G.say('tinker', "Strafing run! Get between the lanes!", 'tip'); }
+      if ((M.kind === 'six' || M.kind === 'hammer') && !F.said.six) { F.said.six = true; G.say('tinker', "Lead, check six! They're coming up behind us!", 'tip'); }
     }
   } else if (M.phase === 'warn') {
     if (M.st >= M.warnDur) {
@@ -1097,24 +1098,24 @@ function falconDown(e) {
     const f = e.duel, who = ovPilot(f), last = f.state === 'last';
     if (!last) f.state = 'join';
     e.duel = null;
-    if (left.length && !last) { G.later(1.0, () => G.say(who, OV_DUEL_LINES[who].kill(e.name), 'chatter')); wingSaid = true; }
+    if (left.length && !last) { G.later(1.0, () => G.say(who, OV_DUEL_LINES[who].kill(e.name), 'tip')); wingSaid = true; }
   }
   if (e.lead) {
     // Saker punches out: a chute over the field, pinned to the ground
     G.ovChute = { x: clamp(e.x, 60, W - 60), y: clamp(e.y, 120, H - 220), vx: (e.vx || 0) * 0.3, vy: -30, t: 0, ground: true, fall: 0 };
-    G.say('saker', left.length ? "I'm hit... I'm out! Falcons, finish it!" : "I'm hit. I'm out. Tell the Gyrfalcon I kept you busy, Kestrel.", 'chatter');
-    if (left.length) G.later(1.4, () => G.say('enemy', "Saker's out! Falcons, on me! Make them pay for that!", 'chatter'));
+    G.say('saker', left.length ? "I'm hit... I'm out! Falcons, finish it!" : "I'm hit. I'm out. Tell the Gyrfalcon I kept you busy, Kestrel.", 'talk');
+    if (left.length) G.later(1.4, () => G.say('enemy', "Saker's out! Falcons, on me! Make them pay for that!", 'talk'));
   } else if (!saker.dead) {
     const lines = {
       3: `${e.name} is down! Falcons, close up. Fly it the way he taught us.`,
       2: "Two of us left. Very well, Kestrel. Let's see what you're really made of.",
       1: "Just me, then. Four on one, Kestrel? He said you were good. He never said you were this good.",
     };
-    G.say('saker', lines[left.length], 'chatter');
+    G.say('saker', lines[left.length], 'talk');
   } else if (!left.length) {
-    G.say('enemy', 'This is ' + e.name + '... I am hit! I am going in!', 'chatter');
+    G.say('enemy', 'This is ' + e.name + '... I am hit! I am going in!', 'talk');
   }
-  if (left.length === 3 && !wingSaid) G.later(1.2, () => G.say('tinker', "One down, Lead! Three to go!", 'chatter'));
+  if (left.length === 3 && !wingSaid) G.later(1.2, () => G.say('tinker', "One down, Lead! Three to go!", 'tip'));
   if (!left.length) {
     G.eBullets.length = 0;
     G.flags.fwDown = true;
@@ -1144,8 +1145,8 @@ function ovReturn(G) {
 }
 // and when it's over
 function ovVictory(G) {
-  G.say('juno', "That's all four. Falcon Wing's grounded, Lead.", 'chatter');
-  G.later(2.8, () => G.say('pip', "Did you see that? Tell me somebody saw that!", 'chatter'));
+  G.say('juno', "That's all four. Falcon Wing's grounded, Lead.", 'talk');
+  G.later(2.8, () => G.say('pip', "Did you see that? Tell me somebody saw that!", 'talk'));
 }
 
 function falconDraw(ctx, e) {
@@ -1302,7 +1303,7 @@ function overtureStartBoss(G) {
     G.showBanner('WARNING', 'Falcon Wing inbound', 3.5, PC.redHi);
     G.say('saker', "Kestrel flight. Four of you, four of us. The Gyrfalcon would have liked this.", 'brief');
     G.later(2.0, () => fwArrive(G));
-    G.later(4.2, () => G.say('tinker', "Four of them, Lead! Same jets as his!", 'chatter'));
+    G.later(4.2, () => G.say('tinker', "Four of them, Lead! Same jets as his!", 'talk'));
     loopWaves(G, [
       { type: 'transport', x: 160, drop: 'ammoMain', escorts: true }, { type: 'hover', xs: [170, 430], drop: 'repair' }, { type: 'cross', left: true, n: 5 },
       { type: 'transport', x: 440, drop: 'ammoSpecial', escorts: true }, { type: 'hover', xs: [180, 420], drop: 'repair' }, { type: 'uturn', left: false, n: 5 },

@@ -225,12 +225,12 @@ function updateCauldron(o, dt) {
   const live = o.stacks.filter(q => !q.dead).length;
   if (o.deck && live === 0) {
     o.deck = false; Sfx.alarm();
-    G.say('tinker', "All three towers are down! The block's open, Lead. Pour it on!", 'chatter');
+    G.say('tinker', "All three towers are down! The block's open, Lead. Pour it on!", 'tip');
   }
   if (!o.ph2 && o.hp < o.def.hp * 0.5) {
     o.ph2 = true;
     G.shake(10);
-    G.say('enemy', 'Cauldron to Leuna control: pressure in the reactor is climbing! We cannot vent it!', 'chatter');
+    G.say('enemy', 'Cauldron to Leuna control: pressure in the reactor is climbing! We cannot vent it!', 'talk');
   }
   const fighting = () => !o.dead && o.vstate === 'fight' && G.state === 'play';
   // a ring of rounds out of the furnace mouth (the iris opens for it first)
@@ -296,7 +296,7 @@ function cauldronBarrage(o) {
   o.openT = Math.max(o.openT, CAUL.BOMB_DUR - CAUL.BOMB_FLY + spots.length * CAUL.BOMB_GAP + 0.3);
   if (!G.caulSlagSaid) {
     G.caulSlagSaid = true;
-    G.later(0.3, () => G.say('tinker', "The block's lobbing burning slag out of that hatch, Lead! Get clear of the rings!", 'chatter'));
+    G.later(0.3, () => G.say('tinker', "The block's lobbing burning slag out of that hatch, Lead! Get clear of the rings!", 'tip'));
   }
 }
 
@@ -379,8 +379,8 @@ function cstackDown(o) {
   G.shake(8);
   for (let k = 0; k < 4; k++) G.later(k * 0.12, () => explosion(o.sx + rand(-14, 14), o.sy + rand(-20, 10), rand(20, 30), { ground: true }));
   const left = o.core.stacks.filter(q => !q.dead && q !== o).length;
-  if (left === 2) G.say('tinker', "One tower down! Two to go, Lead!", 'chatter');
-  else if (left === 1) G.say('enemy', 'Cauldron: we have lost two ignition towers! Bring the last nozzle onto him!', 'chatter');
+  if (left === 2) G.say('tinker', "One tower down! Two to go, Lead!", 'tip');
+  else if (left === 1) G.say('enemy', 'Cauldron: we have lost two ignition towers! Bring the last nozzle onto him!', 'talk');
 }
 
 function cauldronDown(o) {
@@ -392,7 +392,7 @@ function cauldronDown(o) {
   // slag still in the air comes down harmlessly
   if (G.marks) G.marks = G.marks.filter(mk => !mk.glob);
   G.cPools = [];
-  G.say('enemy', 'The reactor is going! Get out, get out of the block!', 'chatter');
+  G.say('enemy', 'The reactor is going! Get out, get out of the block!', 'talk');
   for (let k = 0; k < 14; k++) G.later(k * 0.16, () => explosion(rand(80, 520), o.sy + rand(-40, 40), rand(26, 48), { ground: true }));
   G.later(2.2, () => {
     explosion(o.sx, o.sy, 140, { ground: true });

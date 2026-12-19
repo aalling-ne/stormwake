@@ -307,7 +307,7 @@ function auArcsUpdate(G, dt) {
           if ((p.x - x0) * nx + (p.y - y0) * ny < 0) { nx = -nx; ny = -ny; }
         }
         p.x = clamp(p.x + nx * 18, 26, W - 26); p.y = clamp(p.y + ny * 18, 70, H - 40);
-        if (!G.flags.auArcHit) { G.flags.auArcHit = true; G.later(0.3, () => G.say('bram', "Lead, those arcs fried half your panel! Keep clear of them!", 'chatter')); }
+        if (!G.flags.auArcHit) { G.flags.auArcHit = true; G.later(0.3, () => G.say('bram', "Lead, those arcs fried half your panel! Keep clear of them!", 'tip')); }
       }
     }
     // sparks off the towers while they're live
@@ -499,8 +499,8 @@ const AURORA = {
       b.armT += dt;
       if (b.armT > 2.0 && G.auFence && G.auFence.t > 1.6 && !G.briefActive()) {
         b.state = 'fight'; b.t = 0;
-        G.say('varga', "Then go through it, Kestrel. Keep off those arcs.", 'chatter');
-        if (b.charge < 0.995) G.later(1.5, () => G.say('tinker', `It's only running at ${Math.round(b.charge * 100)} percent, Lead. The relays did that.`, 'chatter'));
+        G.say('varga', "Then go through it, Kestrel. Keep off those arcs.", 'tip');
+        if (b.charge < 0.995) G.later(1.5, () => G.say('tinker', `It's only running at ${Math.round(b.charge * 100)} percent, Lead. The relays did that.`, 'tip'));
       }
     } else if (b.state === 'fight') {
       if (b.phase > 1) {
@@ -508,7 +508,7 @@ const AURORA = {
         if (b.revT <= 0) {
           b.revT = rand(8, 12); b.dir = -b.dir;
           Sfx.warn();
-          if (!G.flags.auRev) { G.flags.auRev = true; G.say('tinker', "It's reversing! Watch it!", 'chatter'); }
+          if (!G.flags.auRev) { G.flags.auRev = true; G.say('tinker', "It's reversing! Watch it!", 'tip'); }
         }
       }
       if (p.alive && G.state === 'play') auAttacks(b, dt);
@@ -707,7 +707,7 @@ function auAttacks(b, dt) {
     for (let i = 0; i < n; i++) b.dis.push({ k: live[(i0 + Math.round(i * live.length / n)) % live.length], t: 0 });
     if (n) {
       Sfx.zap();
-      if (!G.flags.auNodeTip) { G.flags.auNodeTip = true; G.later(0.9, () => G.say('tinker', "Those bolts come off the nodes round the ring, Lead. They're thin-skinned: shoot them out!", 'chatter')); }
+      if (!G.flags.auNodeTip) { G.flags.auNodeTip = true; G.later(0.9, () => G.say('tinker', "Those bolts come off the nodes round the ring, Lead. They're thin-skinned: shoot them out!", 'tip')); }
     }
   }
   // surges along the rail: from the carriage, both ways round
@@ -717,7 +717,7 @@ function auAttacks(b, dt) {
       b.surgeT = AUR.SURGE.EVERY[b.phase - 1] / diff;
       for (const dir of [-1, 1]) b.surges.push({ th: b.th + dir * 0.25, dir, t: 0, run: 0 });
       Sfx.warn();
-      if (!G.flags.auSurge) { G.flags.auSurge = true; G.later(0.3, () => G.say('sand', "Surges on the rail! Don't be over the track when one comes round!", 'chatter')); }
+      if (!G.flags.auSurge) { G.flags.auSurge = true; G.later(0.3, () => G.say('sand', "Surges on the rail! Don't be over the track when one comes round!", 'tip')); }
     }
   }
 }
@@ -781,16 +781,16 @@ function auPhase2(b) {
   Sfx.zap(); G.shake(6);
   const [cx, cy] = auRingXY(b, b.th + Math.PI);
   auZap(cx, cy, 2);
-  G.say('tinker', "Lead, the carriage across the ring just lit up!", 'chatter');
-  G.later(1.4, () => G.say('sand', "The counterweight! It's an emitter too. When they link, that beam runs right across the ring. Stay ahead of it!", 'chatter'));
+  G.say('tinker', "Lead, the carriage across the ring just lit up!", 'tip');
+  G.later(1.4, () => G.say('sand', "The counterweight! It's an emitter too. When they link, that beam runs right across the ring. Stay ahead of it!", 'tip'));
 }
 
 function auPhase3(b) {
   const G = Game;
   b.phase = 3; b.disT = 1.2; b.surgeT = 2.5;
   G.whiteout = 0.25; G.shake(8);
-  G.say('enemy', 'Tann control, the Mk0 is past safe limits! The ring can\'t take—', 'chatter');
-  G.later(1.6, () => G.say('sand', "They're overcharging it. Everything it has, faster. Hold on, Kestrel, it can't last!", 'chatter'));
+  G.say('enemy', 'Tann control, the Mk0 is past safe limits! The ring can\'t take—', 'talk');
+  G.later(1.6, () => G.say('sand', "They're overcharging it. Everything it has, faster. Hold on, Kestrel, it can't last!", 'tip'));
 }
 
 function auGunHit(b, q, dmg) {
@@ -822,8 +822,8 @@ function auNodeHit(b, k, dmg) {
   G.reward(x, y, 600, 90);
   AURORA.damage(b, AUR.NODE_HULL);
   const left = b.nd.filter(q => q.alive).length;
-  if (left === 0) G.say('sand', "That's every node down. Nothing left to throw bolts across the ring!", 'chatter');
-  else if (left === AUR.NODES / 2 && !G.flags.auNodeHalf) { G.flags.auNodeHalf = true; G.say('tinker', "Half the nodes are out, Lead. Fewer bolts now!", 'chatter'); }
+  if (left === 0) G.say('sand', "That's every node down. Nothing left to throw bolts across the ring!", 'tip');
+  else if (left === AUR.NODES / 2 && !G.flags.auNodeHalf) { G.flags.auNodeHalf = true; G.say('tinker', "Half the nodes are out, Lead. Fewer bolts now!", 'tip'); }
 }
 
 function auCtrHit(b, dmg) {
@@ -837,7 +837,7 @@ function auCtrHit(b, dmg) {
   G.reward(cx, cy, 3000, 450);
   G.shake(8);
   AURORA.damage(b, 150);
-  G.say('tinker', "Counterweight's down! No more bar.", 'chatter');
+  G.say('tinker', "Counterweight's down! No more bar.", 'tip');
 }
 
 function auDown(b) {
@@ -849,7 +849,7 @@ function auDown(b) {
   G.reward(...auRingXY(b, b.th), 30000, 4200);
   G.stats.groundKills++;
   auFenceOff(G);
-  G.say('enemy', 'The Mk0 is losing containment! Everyone off the range—', 'chatter');
+  G.say('enemy', 'The Mk0 is losing containment! Everyone off the range—', 'talk');
 }
 
 // the ring goes up a section at a time, out both ways from the carriage,
@@ -1113,7 +1113,7 @@ function auroraUpdate(G, dt) {
     const r = G.ground.find(o => o.kind === 'aurelay' && !o.dead && o.sy > 140 && o.sy < H - 100);
     if (r && !G.briefActive()) {
       G.flags.auRelayTip = true;
-      G.say('sand', "Those relays feed the ring. Every one you cut is charge the Mk0 won't have when we get there.", 'chatter');
+      G.say('sand', "Those relays feed the ring. Every one you cut is charge the Mk0 won't have when we get there.", 'tip');
     }
   }
 }

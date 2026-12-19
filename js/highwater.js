@@ -648,15 +648,15 @@ function updateVfort(o, dt) {
   const masts = o.parts.filter(q => q.kind === 'vmast' && !q.dead).length;
   if (o.deck && masts === 0) {
     o.deck = false; Sfx.alarm();
-    G.say('tinker', "Both masts are down! The blockhouse is open, Lead. Hit it with everything you've got!", 'chatter');
+    G.say('tinker', "Both masts are down! The blockhouse is open, Lead. Hit it with everything you've got!", 'tip');
   }
   if (!o.ph2 && o.hp < o.def.hp * 0.5) {
     o.ph2 = true; o.spinT = 1.5;
     if (G.fort) G.fort.gates = 0;
     G.shake(10);
     for (let k = 0; k < 5; k++) G.later(k * 0.15, () => explosion(rand(262, 338), groundY(HW.DAM) + rand(-8, 30), rand(18, 30), { ground: true }));
-    G.say('tinker', "You've blown the spillway gates! The whole reservoir's coming over. Keep on that blockhouse!", 'chatter');
-    G.later(3, () => G.say('enemy', 'Fortress to Velmar control: the gates are gone! We cannot close them!', 'chatter'));
+    G.say('tinker', "You've blown the spillway gates! The whole reservoir's coming over. Keep on that blockhouse!", 'tip');
+    G.later(3, () => G.say('enemy', 'Fortress to Velmar control: the gates are gone! We cannot close them!', 'talk'));
   }
   const cx = o.sx, cy = o.sy + 26;
   const ring = (n, speed) => {
@@ -719,7 +719,7 @@ function fortDown(o) {
   for (const q of o.parts) if (!q.dead) killGround(q, true);
   G.eBullets.length = 0;
   if (f && f.gates < 0) f.gates = 0;
-  G.say('enemy', 'Velmar control, the fortress is lost! The turbines are stopping... we are losing the station!', 'chatter');
+  G.say('enemy', 'Velmar control, the fortress is lost! The turbines are stopping... we are losing the station!', 'talk');
   for (let k = 0; k < 12; k++) G.later(k * 0.18, () => explosion(rand(60, 540), groundY(HW.DAM) + rand(-14, 14), rand(24, 44), { ground: true }));
   G.later(2.0, () => {
     explosion(o.sx, o.sy, 120, { ground: true });

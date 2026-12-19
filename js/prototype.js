@@ -151,7 +151,7 @@ function ptFlakFire(o, dt, aim) {
 function ptBatteryHit(o) {
   const G = Game, left = ptBatteryLeft(G).filter(q => q !== o).length;
   if (left > 0) {
-    if (!G.flags.ptBattHit) { G.flags.ptBattHit = true; G.later(0.4, () => G.say('tinker', "One down! The shield over the substation just flickered.", 'chatter')); }
+    if (!G.flags.ptBattHit) { G.flags.ptBattHit = true; G.later(0.4, () => G.say('tinker', "One down! The shield over the substation just flickered.", 'tip')); }
     return;
   }
   const s = G.ground.find(q => q.kind === 'ptsub' && !q.dead);
@@ -160,7 +160,7 @@ function ptBatteryHit(o) {
     FX.add({ kind: 'ring', x: s.sx, y: s.sy, size: 40, grow: 120, life: 0.45, alpha: 0.8, layer: 'low', color: PC.blueHi });
   }
   Sfx.zap(); G.shake(6);
-  G.later(0.5, () => { if (G.state === 'play' && !G.flags.ptFake) G.say('varga', "The battery's silent and the shield is down, Kestrel. Put that substation in the ground.", 'chatter'); });
+  G.later(0.5, () => { if (G.state === 'play' && !G.flags.ptFake) G.say('varga', "The battery's silent and the shield is down, Kestrel. Put that substation in the ground.", 'tip'); });
 }
 
 function ptSubDown(o) {
@@ -229,7 +229,7 @@ function ptFinal(G) {
   G.say('varga', "That's the main substation, Kestrel. The battery round it powers a shield over it: silence the battery, then take it down.", 'brief');
   G.engageWhen(() => {
     const go = bossInView(ptBatteryLeft(G)) && !G.briefActive();
-    if (go) G.say('tinker', "Lance towers up top, flak on the flanks. Here we go, Lead!", 'chatter');
+    if (go) G.say('tinker', "Lance towers up top, flak on the flanks. Here we go, Lead!", 'tip');
     return go;
   });
   loopWaves(G, [
@@ -481,7 +481,7 @@ function mk1Damage(e) {
   if (A.down || !A.duel) return;
   if (!A.half && A.hp <= A.max * 0.7) {
     A.half = true;
-    G.say('ace', "Ha! You see what it can do, Kestrel? This is what the Bureau's been building while you burned its cities.", 'chatter');
+    G.say('ace', "Ha! You see what it can do, Kestrel? This is what the Bureau's been building while you burned its cities.", 'talk');
   }
   if (A.hp <= A.max * PT.BREAK) mk1Retreat(e);
 }
@@ -496,7 +496,7 @@ function mk1Retreat(e) {
   G.objectiveHit('ace');
   G.reward(e.x, e.y, 6000, 800);
   G.say('ace', "...Heat's in the red across the board. All right, Kestrel, you've seen it. It isn't finished yet. When it is, we finish this.", 'brief');
-  G.later(1.5, () => G.say('sand', "He's overheating it. The cooling loop never worked at full load. It still doesn't.", 'chatter'));
+  G.later(1.5, () => G.say('sand', "He's overheating it. The cooling loop never worked at full load. It still doesn't.", 'tip'));
   const done = () => {
     if (G.state !== 'play') return;
     if (G.briefActive() || !e.dead) G.later(0.3, done); else G.onBossKilled();

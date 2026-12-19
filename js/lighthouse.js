@@ -254,7 +254,7 @@ function updateTorpBoat(o, dt) {
       if (tg && tg.fleet && tg.y > o.sy + 140) {
         o.strike = addStrike('torp', o, tg, { dmg: STRIKE_HALF, dur: TB.AIM / G.diff });
         o.tb = 'aim';
-        if (!G.flags.lhTorp) { G.flags.lhTorp = true; G.later(0.4, () => G.say('brask', G.mission.id === 'seawall' ? "Torpedo boats, coming down the coast at us! Kestrel, get them before they launch!" : "Torpedo boats, coming down the fjord at us! Kestrel, get them before they launch!", 'chatter')); }
+        if (!G.flags.lhTorp) { G.flags.lhTorp = true; G.later(0.4, () => G.say('brask', G.mission.id === 'seawall' ? "Torpedo boats, coming down the coast at us! Kestrel, get them before they launch!" : "Torpedo boats, coming down the fjord at us! Kestrel, get them before they launch!", 'tip')); }
       }
     }
     if (o.sy > H - 220 && !o.strike) { o.tb = 'off'; o.side = o.x < 300 ? -1 : 1; }
@@ -415,7 +415,7 @@ function lighthouseScript() {
 
   // the cliffs
   wave(7500, { type: 'sabre', xs: [180, 420] });
-  fn(7900, G => G.say('brask', "Lasers on the cliffs! They're turning on my ships!", 'chatter'));
+  fn(7900, G => G.say('brask', "Lasers on the cliffs! They're turning on my ships!", 'tip'));
   wave(8100, { type: 'hover', xs: [170, 430], drop: 'repair' });
   wave(8400, { type: 'cross', left: true, n: 6 });
   wave(8700, { type: 'kite', xs: [160, 440] });
@@ -504,7 +504,7 @@ function updateLhLong(G, dt) {
       e.leaving = true;
       lhSinkShip(G, e);
       if (L.then) L.then();
-      if (e.name === 'Kasimir') G.later(1.3, () => G.say('brask', "Kasimir's hit! She's breaking up!", 'chatter'));
+      if (e.name === 'Kasimir') G.later(1.3, () => G.say('brask', "Kasimir's hit! She's breaking up!", 'talk'));
     }
   } else if (L.phase === 'fire') {
     const p = G.player;
@@ -589,8 +589,8 @@ function updateLhTower(o, dt) {
   const ph2 = o.hp < o.def.hp * 0.5;
   if (ph2 && !o.ph2) {
     o.ph2 = true; G.shake(8); Sfx.alarm(); o.cyc = 0;
-    G.say('enemy', 'Lighthouse, lamp housing damaged! ...Light the second lens. Light everything.', 'chatter');
-    G.later(1.6, () => G.say('sand', "Two beams now, Kestrel, back to back. Same rhythm: cross them in the dark.", 'chatter'));
+    G.say('enemy', 'Lighthouse, lamp housing damaged! ...Light the second lens. Light everything.', 'talk');
+    G.later(1.6, () => G.say('sand', "Two beams now, Kestrel, back to back. Same rhythm: cross them in the dark.", 'tip'));
   }
   if (!lhLive()) { o.lit = false; return false; }
   // the turn: clockwise, all the way round, like any lighthouse
@@ -633,7 +633,7 @@ function lhCatch(q) {
   q.tm = 'aim'; q.tt = LAMP.THROW_AIM; q.cd = LAMP.THROW_CD;
   q.ta = aimFrom(q.sx, q.sy);
   FX.add({ kind: 'glow', spr: SPR.glowW, x: q.sx, y: q.sy, size: 26, life: 0.3, alpha: 0.9, layer: 'high' });
-  if (!G.flags.lhMirror) { G.flags.lhMirror = true; G.later(0.8, () => G.say('tinker', "Those buoys are mirrors, Lead! They catch the light and throw it back at you!", 'chatter')); }
+  if (!G.flags.lhMirror) { G.flags.lhMirror = true; G.later(0.8, () => G.say('tinker', "Those buoys are mirrors, Lead! They catch the light and throw it back at you!", 'tip')); }
 }
 
 function updateLhBuoy(q, dt) {
@@ -705,7 +705,7 @@ function lighthouseDown(o) {
   G.lhLong = null;
   for (const q of [...o.guns, ...o.buoys]) if (!q.dead && q.sinking === undefined) killGround(q, true);
   G.eBullets.length = 0; G.hazards = [];
-  G.say('enemy', 'Lighthouse... lens is gone... the whole lamp room is—', 'chatter');
+  G.say('enemy', 'Lighthouse... lens is gone... the whole lamp room is—', 'talk');
   for (let k = 0; k < 14; k++) G.later(k * 0.15, () => explosion(o.sx + rand(-30, 30), o.sy + rand(-30, 30), rand(22, 40), { ground: true }));
   G.later(2.2, () => {
     explosion(o.sx, o.sy, 120, { ground: true });

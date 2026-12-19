@@ -168,7 +168,7 @@ function hoHoldBegin(G) {
   if (G.hoHold) return;
   G.hoHold = { t: 0, done: false };
   G.targetScroll = HO.HOLD_SCROLL;
-  G.say('marrick', "They're going for the bridges! Hold over us, Kestrel, the first tanks are crossing now!", 'chatter');
+  G.say('marrick', "They're going for the bridges! Hold over us, Kestrel, the first tanks are crossing now!", 'talk');
   const S = (t, w) => G.later(t, () => { if (G.state === 'play' && G.hoHold && !G.hoHold.done) runWave(w); });
   S(1.5, { type: 'strike', kind: 'bomber', minY: 300, maxY: 700, wait: 4, hp: 100 });
   S(4.5, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [170, 430] });
@@ -184,7 +184,7 @@ function hoHoldEnd(G) {
   if (G.state !== 'play') return;
   G.targetScroll = SCROLL_SPEED;
   const ob = G.objectives.find(o => o.id === 'bridges');
-  G.say('holm', ob && ob.count >= ob.need ? "First company's across! Rolling, Kestrel!" : "We're getting across, what's left of the crossing. Rolling, Kestrel!", 'chatter');
+  G.say('holm', ob && ob.count >= ob.need ? "First company's across! Rolling, Kestrel!" : "We're getting across, what's left of the crossing. Rolling, Kestrel!", 'talk');
 }
 
 // ---------------------------------------------------------------------------
@@ -225,7 +225,7 @@ function hoColumnHalt(G) {
 function hoBrask(G) {
   const o = G.ground.find(g => g.brask && !g.dead && g.active);
   if (!o) return;
-  G.say('brask', "Kestrel, Ferryman. We have the Ring in range from the Nordsee. Shot, over. Heads down, Holm.", 'chatter');
+  G.say('brask', "Kestrel, Ferryman. We have the Ring in range from the Nordsee. Shot, over. Heads down, Holm.", 'talk');
   const marks = [[0, 0], [-46, 30], [44, -26]].map(([dx, dd], k) => ({ x: o.x + dx, d: o.d + dd, r: 34, t: -k * 0.2, dur: 2.6 }));
   G.hoShells.push(...marks);
   Sfx.warn();
@@ -244,7 +244,7 @@ function hoShellTick(G, dt) {
       if (o.dead || !o.active || o.sinking !== undefined || isBossPart(o)) continue;
       if (dist2(o.sx, o.sy, m.x, y) < (m.r + 40) ** 2) killGround(o, true);
     }
-    if (!G.hoShells.length && !G.flags.hoBraskDone) { G.flags.hoBraskDone = true; G.later(1, () => G.say('holm', "Ha! Thank you, Ferryman. That tower's gone.", 'chatter')); }
+    if (!G.hoShells.length && !G.flags.hoBraskDone) { G.flags.hoBraskDone = true; G.later(1, () => G.say('holm', "Ha! Thank you, Ferryman. That tower's gone.", 'talk')); }
   }
 }
 
@@ -554,7 +554,7 @@ function crnLattice(b, dt) {
       const E = crnEsc(b);
       Object.assign(L, { st: 'aim', t: 0, dir: -L.dir, S: E.sweep, passT: E.pass, n: E.passes, k: 0, aimT: E.aim });
       Sfx.lock(1);
-      if (!G.flags.crnLat) { G.flags.crnLat = true; G.say('sand', "All its lances are lining up at once! They'll sweep across together. Get behind the line they start on!", 'chatter'); }
+      if (!G.flags.crnLat) { G.flags.crnLat = true; G.say('sand', "All its lances are lining up at once! They'll sweep across together. Get behind the line they start on!", 'tip'); }
     }
   } else if (L.st === 'aim') {
     if (L.t > (L.k ? L.aimT * 0.6 : L.aimT)) { L.st = 'fire'; L.t = 0; for (const q of b.prongs) q.once = null; Sfx.beamOn(); G.shake(4); }
@@ -597,7 +597,7 @@ function crnHammerTick(b, dt) {
       };
       G.crnHammer.push(e);
       Sfx.flyby();
-      if (b.hN === 1) G.say('hammer', "Hammer One, running in from the south. Keep those lances off me, Kestrel!", 'chatter');
+      if (b.hN === 1) G.say('hammer', "Hammer One, running in from the south. Keep those lances off me, Kestrel!", 'talk');
       else G.later(0.8, () => { if (e.state === 'in' && b.state === 'fight') crnHammerStrike(b, e); });
     }
   }
@@ -610,7 +610,7 @@ function crnHammerTick(b, dt) {
     if (!q) { e.clear = true; continue; }
     q.charge = { e, t: 0, dur: crnEsc(b).charge, dmg: 0 };
     Sfx.lock(1);
-    if (!G.flags.crnLock) { G.flags.crnLock = true; G.say('tinker', "A lance is locking on Hammer! Hit that lance, Lead! Hit it hard!", 'chatter'); }
+    if (!G.flags.crnLock) { G.flags.crnLock = true; G.say('tinker', "A lance is locking on Hammer! Hit that lance, Lead! Hit it hard!", 'tip'); }
   }
   // charges: broken, or fired
   for (const q of b.prongs) {
@@ -635,7 +635,7 @@ function crnHammerTick(b, dt) {
 function crnHammerStrike(b, e) {
   const G = Game;
   strikeRun(e, 2, { kind: crnLeft(b) <= 3 ? 'sabre' : 'dart', dmg: STRIKE_HALF });
-  if (!G.flags.crnStrike) { G.flags.crnStrike = true; G.say('juno', "Fighters diving on Hammer! Lead, get them off the bombers!", 'chatter'); }
+  if (!G.flags.crnStrike) { G.flags.crnStrike = true; G.say('juno', "Fighters diving on Hammer! Lead, get them off the bombers!", 'tip'); }
 }
 // (a strike's hits land here, not in hurtFriend's own handling)
 function crnHammerHurt(e, dmg) {
@@ -649,13 +649,13 @@ function crnHammerLost(b, e, lines) {
   e.state = 'down'; e.dead = true; e.hp = 0; e.downT = 1.6; e.spin = rand(-1.4, 1.4);
   explosion(e.x, e.y, 46); explosion(e.x - 24, e.y + 6, 28); explosion(e.x + 22, e.y - 4, 26);
   if (!b || b.state !== 'fight') return;
-  G.say('hammer', lines[b.lostN++ % lines.length](crnName(e)), 'chatter');
+  G.say('hammer', lines[b.lostN++ % lines.length](crnName(e)), 'talk');
   // each bomber can take one lance: count what's left against what's standing
   const need = crnLeft(b), have = crnHammerLeft(b);
   if (have < need) crnFail(b);
   else if (have === need && !G.flags.crnSpare) {
     G.flags.crnSpare = true;
-    G.later(1.2, () => { if (b.state === 'fight') G.say('hammer', have === 1 ? "Hammer Lead. That's the last of us, Kestrel. I'm coming in myself." : "Hammer Lead. No spares left, Kestrel. Every bomber I've got has to get through.", 'chatter'); });
+    G.later(1.2, () => { if (b.state === 'fight') G.say('hammer', have === 1 ? "Hammer Lead. That's the last of us, Kestrel. I'm coming in myself." : "Hammer Lead. No spares left, Kestrel. Every bomber I've got has to get through.", 'talk'); });
   }
 }
 // not enough of Hammer left to finish the Crown
@@ -690,7 +690,7 @@ function crnHammerMove(b, dt) {
       while (e.y <= e.next && e.next > b.y - 150) {
         if (!e.bombs) {
           G.objectiveHit('hammer');
-          G.say('hammer', CRN_HAMMER_THROUGH[b.thruN++ % CRN_HAMMER_THROUGH.length](crnName(e)), 'chatter');
+          G.say('hammer', CRN_HAMMER_THROUGH[b.thruN++ % CRN_HAMMER_THROUGH.length](crnName(e)), 'talk', 'crnThru');
         }
         G.crnBombs.push({ x: e.x + rand(-8, 8), y: e.y + 4, tx: e.x + rand(-16, 16), ty: e.next - 30, t: 0, dur: 0.55, tgt: e.tgt });
         e.next -= 26; e.bombs++;
@@ -737,7 +737,7 @@ function crnPing(b, x, y) {
   hitSpark(x, y, PC.white); Sfx.ping();
   if (b.state === 'fight' && !G.flags.crnPing) {
     G.flags.crnPing = true;
-    G.say('tinker', "Our guns won't scratch it, Lead! Leave the Crown to Hammer. Keep the lances and the fighters off them!", 'chatter');
+    G.say('tinker', "Our guns won't scratch it, Lead! Leave the Crown to Hammer. Keep the lances and the fighters off them!", 'tip');
   }
 }
 
@@ -760,7 +760,7 @@ function crnProngDie(b, q, quiet) {
   if (left <= 2 && !b.ph2) { b.ph2 = true; b.spT = 2; }
   if (b.lat.st === 'idle') b.lat.next = Math.min(b.lat.next, b.lat.t + 2.5);
   const [who, text] = CRN_DOWN_LINES[left];
-  G.later(1.6, () => { if (b.state === 'fight') G.say(who, text, 'chatter'); });
+  G.later(1.6, () => { if (b.state === 'fight') G.say(who, text, 'talk', 'crnDown'); });   // (a newer count replaces one not yet said)
 }
 function crnBastDie(b, q, quiet) {
   const G = Game;
@@ -768,7 +768,7 @@ function crnBastDie(b, q, quiet) {
   explosion(b.x + q.ox, b.y + q.oy, 34, { ground: true });
   if (quiet) return;
   G.reward(b.x + q.ox, b.y + q.oy, 1500, 220);
-  if (!b.bast.some(c => c.alive) && !G.flags.crnBast) { G.flags.crnBast = true; G.say('tinker', "Hammer's flattened its flak guns while they were at it!", 'chatter'); }
+  if (!b.bast.some(c => c.alive) && !G.flags.crnBast) { G.flags.crnBast = true; G.say('tinker', "Hammer's flattened its flak guns while they were at it!", 'tip'); }
 }
 
 function crnDown(b) {
@@ -779,7 +779,7 @@ function crnDown(b) {
   G.reward(b.x, b.y, 14000, 2000);
   G.objectiveHit('boss');
   G.stats.airKills++;
-  G.say('enemy', "The Crown! The Crown is burning! Wacht to all units, Wacht to all...", 'chatter');
+  G.say('enemy', "The Crown! The Crown is burning! Wacht to all units, Wacht to all...", 'brief');
 }
 
 // the storm comes in off the sea, and Hohenwacht answers the terms
@@ -789,7 +789,7 @@ function hoCrownOut(G) {
   const lines = [
     [0.6, 'tinker', "The Crown's down! Hammer, the Wacht is yours!", 'brief'],
     [1.0, 'control', "All stations, Control. Storm front off the Nordsee, moving fast. Hammer, abort and return to base. Nothing flies in that.", 'brief'],
-    [1.4, 'enemy', "Command to Gyrfalcon. The storm is ours. Bring up the Mk2.", 'chatter'],
+    [1.4, 'enemy', "Command to Gyrfalcon. The storm is ours. Bring up the Mk2.", 'talk'],
     [1.8, 'varga', "Kestrel, Varga. Hohenwacht has answered our terms.", 'brief'],
     [2.2, 'varga', "They refuse. Come home, all of you, before the weather does.", 'brief'],
   ];
@@ -901,7 +901,7 @@ function hohenwachtScript() {
   wave(13050, { type: 'sabre', xs: [150, 450] });
   wave(13150, { type: 'gunbox', n: 2, x: 300 });
   wave(13250, { type: 'strike', kind: 'bomber', minY: 300, maxY: 640, wait: 4, hp: 100 });
-  fn(HO.DROP2, G => { hoDrop(G, HO.PLAZA2); G.say('sefa', "Second wave's jumping! Into the north square, the lot of you!", 'chatter'); });
+  fn(HO.DROP2, G => { hoDrop(G, HO.PLAZA2); G.say('sefa', "Second wave's jumping! Into the north square, the lot of you!", 'talk'); });
   wave(13650, { type: 'kite', xs: [150, 450] });
   wave(13850, { type: 'strike', kind: 'lancer', at: ['ground'], xs: [140, 460] });
   wave(14050, { type: 'transport', x: 300, drop: 'ammoSpecial', escorts: true });
@@ -911,7 +911,7 @@ function hohenwachtScript() {
   wave(14900, { type: 'sabre', xs: [150, 300, 450] });
   fn(HO.QEND, G => {
     G.targetScroll = SCROLL_SPEED; G.flags.hoQEnd = true;
-    G.say('sefa', "The quarter's ours, near enough. The Wacht's straight ahead of you, Kestrel. Go on.", 'chatter');
+    G.say('sefa', "The quarter's ours, near enough. The Wacht's straight ahead of you, Kestrel. Go on.", 'talk');
   });
 
   // --- lull 3: the Crown

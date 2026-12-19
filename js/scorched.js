@@ -223,7 +223,7 @@ function updateSeTorch(o, dt) {
   }
   if (!G.flags.seTorchSeen && o.sy > 60 && o.sy < H - 200) {
     G.flags.seTorchSeen = true;
-    G.say('tinker', "Half-track on the road, Lead, setting the fields alight as it goes! That's a torch crew!", 'chatter');
+    G.say('tinker', "Half-track on the road, Lead, setting the fields alight as it goes! That's a torch crew!", 'tip');
   }
   return true;
 }
@@ -265,7 +265,7 @@ function seBridgesTick(G, dt) {
         br.state = 'lit'; br.fuse = SE.BR_FUSE;
         if (!G.flags.seBridgeSeen) {
           G.flags.seBridgeSeen = true;
-          G.say('tinker', "Pioneers on the bridge, Lead! They're lighting the fuse. Get them before it burns down!", 'chatter');
+          G.say('tinker', "Pioneers on the bridge, Lead! They're lighting the fuse. Get them before it burns down!", 'tip');
         }
       }
     } else if (G.state === 'play') {
@@ -285,7 +285,7 @@ function seBridgeSaved(G, br) {
     ['varga', "Every bridge on the Vorn still standing. Well flown."],
   ];
   const [who, text] = lines[Math.min(n, 4) - 1];
-  if (G.state === 'play') G.later(0.4, () => G.say(who, text, 'chatter'));
+  if (G.state === 'play') G.later(0.4, () => G.say(who, text, 'talk'));
 }
 function seBridgeBlown(G, br) {
   br.state = 'blown';
@@ -297,7 +297,7 @@ function seBridgeBlown(G, br) {
   G.shake(12); Sfx.explode(50);
   G.showNotice('BRIDGE LOST', 'The Vorn bridge is down', PC.redHi);
   const lost = G.seBr.filter(b => b.state === 'blown').length;
-  G.later(0.6, () => G.say(lost > 1 ? 'varga' : 'juno', lost > 1 ? "Another bridge gone. Holm can't afford many more of those, Kestrel." : "Bridge is down! We were too slow on that one.", 'chatter'));
+  G.later(0.6, () => G.say(lost > 1 ? 'varga' : 'juno', lost > 1 ? "Another bridge gone. Holm can't afford many more of those, Kestrel." : "Bridge is down! We were too slow on that one.", 'talk'));
 }
 // the middle of the deck dropped into the river
 function decalSeBridgeGap(x) {
@@ -360,7 +360,7 @@ function seArm(G, s) {
   Sfx.lock(0.4);
   if (!G.seDam.armedSaid) {
     G.seDam.armedSaid = true;
-    G.say('tinker', "Charge armed on the face! Shoot the detonator before the fuse runs out!", 'chatter');
+    G.say('tinker', "Charge armed on the face! Shoot the detonator before the fuse runs out!", 'tip');
   }
 }
 function updateSeCharge(o, dt) {
@@ -372,7 +372,7 @@ function updateSeCharge(o, dt) {
 function seChargeCut(o) {
   const G = Game, D = G.seDam;
   if (o.site) o.site.charge = null;
-  if (D && !D.cutSaid) { D.cutSaid = true; G.later(0.3, () => G.say('varga', "Fuse cut. Good shooting, Kestrel.", 'chatter')); }
+  if (D && !D.cutSaid) { D.cutSaid = true; G.later(0.3, () => G.say('varga', "Fuse cut. Good shooting, Kestrel.", 'talk')); }
 }
 function seDetonate(G, s, o) {
   const D = G.seDam;
@@ -387,8 +387,8 @@ function seDetonate(G, s, o) {
   G.shake(18); Sfx.moab();
   if (D.hits >= SE.DAM_HITS) { seDamBreach(G); return; }
   G.showNotice('CHARGE DETONATED', `The dam can take ${SE.DAM_HITS - D.hits} more`, PC.redHi);
-  if (D.hits === 1) G.later(0.8, () => G.say('varga', "A charge went off on the face! The dam's holding, Kestrel. Don't let another one go.", 'chatter'));
-  else G.later(0.8, () => G.say('sand', "It's cracked right through the upper courses. One more and the whole face comes away!", 'chatter'));
+  if (D.hits === 1) G.later(0.8, () => G.say('varga', "A charge went off on the face! The dam's holding, Kestrel. Don't let another one go.", 'tip'));
+  else G.later(0.8, () => G.say('sand', "It's cracked right through the upper courses. One more and the whole face comes away!", 'tip'));
 }
 // a blown site: a crater in the concrete, cracks, water seeping through
 function decalSeDamCrack() {
@@ -456,7 +456,7 @@ function seDamSaved(G) {
   const D = G.seDam;
   D.done = true;
   G.objectiveHit('dam');
-  G.say('enemy', "Pioneer command, lower dam... there are no teams left. The demolition has failed.", 'chatter');
+  G.say('enemy', "Pioneer command, lower dam... there are no teams left. The demolition has failed.", 'talk');
   const A = G.ace, gyr = A && A.duel && !A.duel.dead && A.duel.state !== 'retreat' ? A.duel : null;
   const sak = G.seSaker && !G.seSaker.dead && !G.seSaker.out ? G.seSaker : null;
   if (gyr) {
@@ -469,7 +469,7 @@ function seDamSaved(G) {
     G.later(2.4, () => G.say('saker', "No charges, no dam, no Gyrfalcon. All right, Kestrel. All right.", 'brief'));
     G.later(3.0, () => { if (!sak.dead) seSakerLeave(sak); });
   }
-  G.later(gyr || sak ? 7 : 2, () => G.say('juno', "Lead, Three. Upper dam's standing too. We'll see you at home.", 'chatter'));
+  G.later(gyr || sak ? 7 : 2, () => G.say('juno', "Lead, Three. Upper dam's standing too. We'll see you at home.", 'talk'));
   const done = () => {
     if (G.state !== 'play') return;
     const left = (gyr && !gyr.dead) || (sak && !sak.dead);
@@ -516,10 +516,10 @@ function seVent(G, e, n) {
   e.state = 'vent'; e.st = 0; e.invuln = true; e.beam = null; e.burst = 0;
   Sfx.woosh(0.6);
   if (n === 1) {
-    G.say('tinker', "He's venting! Hit the sappers while he cools down, Lead!", 'chatter');
-    G.later(2.4, () => G.say('ace', "You're pushing it hard, Kestrel. Good. So am I.", 'chatter'));
+    G.say('tinker', "He's venting! Hit the sappers while he cools down, Lead!", 'tip');
+    G.later(2.4, () => G.say('ace', "You're pushing it hard, Kestrel. Good. So am I.", 'talk'));
   } else {
-    G.say('ace', "Too hot again. Saker, cover me!", 'chatter');
+    G.say('ace', "Too hot again. Saker, cover me!", 'talk');
   }
 }
 function seGyrDriven(G, e) {
@@ -527,8 +527,8 @@ function seGyrDriven(G, e) {
   A.down = true;
   G.reward(e.x, e.y, 6000, 800);
   const sak = G.seSaker && !G.seSaker.dead && !G.seSaker.out;
-  G.say('ace', sak ? "Enough. Whatever is in this valley isn't worth the Mk1. Saker, you have the lead." : "Enough. Whatever is in this valley isn't worth the Mk1. Or you, Kestrel.", 'chatter');
-  G.later(2.2, () => G.say('sand', "That's the cooling loop gone for good. He's done for today.", 'chatter'));
+  G.say('ace', sak ? "Enough. Whatever is in this valley isn't worth the Mk1. Saker, you have the lead." : "Enough. Whatever is in this valley isn't worth the Mk1. Or you, Kestrel.", 'talk');
+  G.later(2.2, () => G.say('sand', "That's the cooling loop gone for good. He's done for today.", 'talk'));
   seGyrLeave(e);
 }
 function seGyrLeave(e) {
@@ -566,11 +566,11 @@ function seSakerDamage(e, dmg) {
 function seSakerDriven(G, e) {
   G.reward(e.x, e.y, 4000, 600);
   const gyr = G.ace && G.ace.duel && !G.ace.duel.dead && G.ace.duel.state !== 'retreat';
-  G.say('saker', "I'm hit... I can still hold it...", 'chatter');
+  G.say('saker', "I'm hit... I can still hold it...", 'talk');
   if (gyr) {
-    G.later(1.6, () => G.say('ace', "Saker, go home. That's an order. I'll be along.", 'chatter'));
-    G.later(4.2, () => G.say('saker', "...Understood. Good hunting.", 'chatter'));
-  } else G.later(1.8, () => G.say('saker', "No. Not today. Breaking off.", 'chatter'));
+    G.later(1.6, () => G.say('ace', "Saker, go home. That's an order. I'll be along.", 'talk'));
+    G.later(4.2, () => G.say('saker', "...Understood. Good hunting.", 'talk'));
+  } else G.later(1.8, () => G.say('saker', "No. Not today. Breaking off.", 'talk'));
   seSakerLeave(e);
 }
 function seSakerLeave(e) {
@@ -796,8 +796,8 @@ function scorchedStartBoss(G) {
     G.say('sand', "They've patched the Mk1's cooling loop, not fixed it. Push it hard and he'll have to stop and vent.", 'brief');
     G.later(26, () => {
       if (G.state !== 'play' || D.done) return;
-      G.say('juno', "Lead, Three. Upper dam is clear. Their pioneers ran when they saw us.", 'chatter');
-      G.later(3.4, () => G.say('pip', "Nobody up here now but us and a lot of very unhappy engineers!", 'chatter'));
+      G.say('juno', "Lead, Three. Upper dam is clear. Their pioneers ran when they saw us.", 'talk');
+      G.later(3.4, () => G.say('pip', "Nobody up here now but us and a lot of very unhappy engineers!", 'talk'));
     });
     loopWaves(G, [
       { type: 'sabre', xs: [150, 300, 450], missile: true }, { type: 'hover', xs: [180, 420], drop: 'repair' },

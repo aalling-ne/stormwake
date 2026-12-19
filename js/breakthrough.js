@@ -454,7 +454,7 @@ function updateAtGun(o, dt) {
     if (t) {
       o.strike = addStrike('shell', o, t, { dmg: STRIKE_HALF, shots: 2, gap: 2.1, dur: 3.4 });
       o.cd = rand(6.5, 8);
-      if (!G.flags.atTalk) { G.flags.atTalk = true; G.say('enemy', 'Anti-tank guns, enemy armor in the wire! Fire at will!', 'chatter'); }
+      if (!G.flags.atTalk) { G.flags.atTalk = true; G.say('enemy', 'Anti-tank guns, enemy armor in the wire! Fire at will!', 'talk'); }
     } else o.cd = 1;
   }
   return false;
@@ -486,7 +486,7 @@ function updateMammoth(o, dt) {
     if (t) {
       o.strike = addStrike('shell', o, t, { dmg: STRIKE_KILL, dur: 5 });
       o.aimHp = o.hp;
-      if (!G.flags.mammothTalk) { G.flags.mammothTalk = true; G.say('holm', "That's a Mammoth laying its gun on one of ours! Hit it hard, Kestrel, and spoil its aim!", 'chatter'); }
+      if (!G.flags.mammothTalk) { G.flags.mammothTalk = true; G.say('holm', "That's a Mammoth laying its gun on one of ours! Hit it hard, Kestrel, and spoil its aim!", 'tip'); }
       return false;
     }
   }
@@ -611,7 +611,7 @@ function updateWarden(o, dt) {
     if (o.wakeT <= 0 && G.state === 'play') {
       o.vstate = 'fight'; o.laneT = 0.6;
       bossEngage();
-      G.say('enemy', 'Warden to all batteries: the enemy is on the heights. Open the shutters. Let us see what she can do.', 'chatter');
+      G.say('enemy', 'Warden to all batteries: the enemy is on the heights. Open the shutters. Let us see what she can do.', 'talk');
     }
   } else if (o.vstate === 'buttoned') {
     // shutters locked; the barrel keeps following you behind them
@@ -641,7 +641,7 @@ function wardenGun(o, dt, aim) {
     o.laneT -= dt;
     if (o.laneT <= 0) {
       o.lane = { t: 0, fired: false, quick: false }; Sfx.warn();
-      if (!o.warned) { o.warned = true; G.say('tinker', "Same gun as the Ostara, Lead, only quicker! Clear the whole cone, and hit her while the shutters are open!", 'chatter'); }
+      if (!o.warned) { o.warned = true; G.say('tinker', "Same gun as the Ostara, Lead, only quicker! Clear the whole cone, and hit her while the shutters are open!", 'tip'); }
     }
     return;
   }
@@ -666,7 +666,7 @@ function wardenShellUpdate(G, dt) {
     if (direct) railDirectHit(G);
     else if (railShockHit(G, WARDEN.SHOCK) && !G.flags.wardenShock) {
       G.flags.wardenShock = true;
-      G.later(0.8, () => G.say('bram', "She hits harder than the Ostara did, Lead! One more like that and I'm building you a new jet!", 'chatter'));
+      G.later(0.8, () => G.say('bram', "She hits harder than the Ostara did, Lead! One more like that and I'm building you a new jet!", 'talk'));
     }
   })) G.wardenShell = null;
 }
@@ -676,20 +676,20 @@ function wardenButtonUp(G, o) {
   o.buttons++; o.phase = o.buttons;
   o.lane = null; o.openT = 0; o.vstate = 'buttoned'; o.hideT = 0;
   if (o.buttons === 1) {
-    G.say('enemy', 'Warden to all squadrons: shutters down, we are taking hits! Every fighter you have, over the heights, now!', 'chatter');
-    G.later(2.6, () => G.say('tinker', "She's buttoned up tight, Lead! Here comes her air cover, and it's a lot of it!", 'chatter'));
+    G.say('enemy', 'Warden to all squadrons: shutters down, we are taking hits! Every fighter you have, over the heights, now!', 'talk');
+    G.later(2.6, () => G.say('tinker', "She's buttoned up tight, Lead! Here comes her air cover, and it's a lot of it!", 'tip'));
   } else {
-    G.say('enemy', 'The Warden is burning! Shutters down! All fighters, protect the gun!', 'chatter');
-    G.later(2.6, () => G.say('control', "Another wave inbound, Kestrel. Hold on. She has to open up to fire.", 'chatter'));
+    G.say('enemy', 'The Warden is burning! Shutters down! All fighters, protect the gun!', 'talk');
+    G.later(2.6, () => G.say('control', "Another wave inbound, Kestrel. Hold on. She has to open up to fire.", 'tip'));
   }
   wardenSurge(G, o.buttons);
 }
 function wardenOpen(G, o) {
   Sfx.alarm();
-  if (o.buttons === 1) G.say('tinker', "Shutters opening, Lead! Watch that cone!", 'chatter');
+  if (o.buttons === 1) G.say('tinker', "Shutters opening, Lead! Watch that cone!", 'tip');
   else {
-    G.say('enemy', 'Warden: open up! Fire until the barrel melts!', 'chatter');
-    G.later(3, () => G.say('holm', "She's burning, Kestrel! Every man on these tanks is cheering you. Finish her!", 'chatter'));
+    G.say('enemy', 'Warden: open up! Fire until the barrel melts!', 'talk');
+    G.later(3, () => G.say('holm', "She's burning, Kestrel! Every man on these tanks is cheering you. Finish her!", 'talk'));
   }
 }
 
@@ -733,7 +733,7 @@ function updateWardenCase(o, dt) {
     if (t) {
       o.strike = addStrike('shell', o, t, { dmg: STRIKE_KILL, dur: 5 });
       o.aimHp = o.hp;
-      if (!G.flags.caseTalk) { G.flags.caseTalk = true; G.say('holm', "The casemate guns are laying on our tanks! Hit them hard and spoil their aim, Kestrel!", 'chatter'); }
+      if (!G.flags.caseTalk) { G.flags.caseTalk = true; G.say('holm', "The casemate guns are laying on our tanks! Hit them hard and spoil their aim, Kestrel!", 'tip'); }
     }
   }
   return false;
@@ -769,7 +769,7 @@ function wardenDown(o) {
   o.vstate = 'wreck'; o.deck = true; o.shutter = 0; o.lane = null; G.hazards = []; G.wardenShell = null;
   for (const q of G.ground) if (q.fort === o && !q.dead) G.later(rand(0.2, 1.4), () => { if (!q.dead) killGround(q, true); });
   G.eBullets.length = 0;
-  G.say('enemy', 'The Warden is hit! Magazine fire! Abandon the gun, abandon the gun!', 'chatter');
+  G.say('enemy', 'The Warden is hit! Magazine fire! Abandon the gun, abandon the gun!', 'talk');
   for (let k = 0; k < 14; k++) G.later(k * 0.18, () => explosion(o.sx + rand(-80, 80), o.sy + rand(-50, 50), rand(30, 56), { ground: true }));
   G.later(2.6, () => {
     explosion(o.sx, o.sy, 150, { ground: true });

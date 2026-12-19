@@ -39,5 +39,5 @@ function act5Tick(G) {
   G.flags.a5LineSeen = true;
   const sp = G.player.special, call = sp && sp.def.kind === 'strike' && sp.ammo > 0;
   G.say('tinker', call ? "Mammoths, Lead, a whole line of them abreast! If you've a call left for the bomber wing, now's the time!"
-    : "Mammoths abreast, Lead! That's more armour than the guns will chew through in passing. Hit them with everything!", 'chatter');
+    : "Mammoths abreast, Lead! That's more armour than the guns will chew through in passing. Hit them with everything!", 'tip');
 }

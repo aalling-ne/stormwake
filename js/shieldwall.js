@@ -67,7 +67,7 @@ function swGenDown(o) {
   const G = Game, dm = o.dome;
   if (!dm) return;
   if (dm.gens.some(g => g !== o && !g.dead)) {
-    G.say('tinker', "One generator down, Lead. That dome's still drawing on another.", 'chatter');
+    G.say('tinker', "One generator down, Lead. That dome's still drawing on another.", 'tip');
     return;
   }
   swDomeDown(G, dm);
@@ -82,7 +82,7 @@ function swDomeDown(G, dm) {
   Sfx.zap();
   if (dm.twin) swDomeDown(G, dm.twin);
   const n = (G.flags.swDomes = (G.flags.swDomes || 0) + 1);
-  if (n === 1) G.later(0.4, () => G.say('sand', "That's it! The dome's down. Everything under it is open to you now.", 'chatter'));
+  if (n === 1) G.later(0.4, () => G.say('sand', "That's it! The dome's down. Everything under it is open to you now.", 'tip'));
 }
 
 // a dome at (x, d), radius R, over `under` (ground units), fed by `gens`
@@ -113,7 +113,7 @@ function updateSwDomes(G, dt) {
     const y = groundY(dm.d);
     if (dm.up && !G.flags.swDomeTip && y > 120 && y < H) {
       G.flags.swDomeTip = true;
-      G.later(0.3, () => G.say('sand', "There's a dome, Kestrel. It'll stop anything you fire into it. Follow the cable to its generator and kill that.", 'chatter'));
+      G.later(0.3, () => G.say('sand', "There's a dome, Kestrel. It'll stop anything you fire into it. Follow the cable to its generator and kill that.", 'tip'));
     }
   }
 }
@@ -540,7 +540,7 @@ function aegNodeHit(b, r, n, dmg) {
   G.reward(x, y, 800, 120);
   AEGIS.damage(b, 40);
   if (r.nodes.some(q => q.alive)) {
-    if (!G.flags.aegNode) { G.flags.aegNode = true; G.say('tinker', "Got an emitter! Two more on that ring and it should drop.", 'chatter'); }
+    if (!G.flags.aegNode) { G.flags.aegNode = true; G.say('tinker', "Got an emitter! Two more on that ring and it should drop.", 'tip'); }
     return;
   }
   r.alive = false; r.fall = 0;
@@ -553,11 +553,11 @@ function aegNodeHit(b, r, n, dmg) {
   }));
   FX.add({ kind: 'ring', x: b.x, y: b.y, size: r.R, grow: 80, life: 0.4, alpha: 0.8, layer: 'low', color: PC.blueHi });
   const left = aegRingsUp(b);
-  if (left === 2) G.say('sand', "The outer ring's down! It's firing through fewer walls now, Kestrel. Expect more of it to get out.", 'chatter');
-  else if (left === 1) G.say('tinker', "One ring left, Lead!", 'chatter');
+  if (left === 2) G.say('sand', "The outer ring's down! It's firing through fewer walls now, Kestrel. Expect more of it to get out.", 'tip');
+  else if (left === 1) G.say('tinker', "One ring left, Lead!", 'tip');
   else {
-    G.say('enemy', 'Aegis, containment is gone! The core is overloading—', 'chatter');
-    G.later(1.6, () => G.say('sand', "Nothing's holding it in now. Hit the core, and mind the spiral!", 'chatter'));
+    G.say('enemy', 'Aegis, containment is gone! The core is overloading—', 'talk');
+    G.later(1.6, () => G.say('sand', "Nothing's holding it in now. Hit the core, and mind the spiral!", 'tip'));
   }
 }
 
@@ -578,7 +578,7 @@ function aegDown(b) {
   G.eBullets.length = 0;
   G.reward(b.x, b.y, 24000, 3400);
   G.stats.groundKills++;
-  G.say('enemy', 'The Aegis is breached! Every dome on the line is going dark—', 'chatter');
+  G.say('enemy', 'The Aegis is breached! Every dome on the line is going dark—', 'talk');
 }
 
 // ---------------------------------------------------------------------------

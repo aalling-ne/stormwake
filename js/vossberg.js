@@ -146,7 +146,6 @@ function vossbergScript() {
   const S = [];
   const brief = (d, who, text) => S.push({ d, say: [who, text, 'brief'] });
   const chat = (d, who, text) => S.push({ d, say: [who, text, 'chatter'] });
-  const talk = (d, who, text) => S.push({ d, say: [who, text, 'chatter', true] });   // (kept: never crowded out)
   const wave = (d, w) => S.push({ d, wave: w });
   const fn = (d, f) => S.push({ d, fn: f });
 
@@ -163,7 +162,7 @@ function vossbergScript() {
 
   // Gyrfalcon, in a new jet
   // (every pass doubles back on itself; the third crosses three times)
-  fn(3100, G => G.say('tinker', "Lead! Fast mover on the scope, coming in high. That's Gyrfalcon. They gave him a new jet. I'll mark his passes.", 'chatter'));
+  fn(3100, G => G.say('tinker', "Lead! Fast mover on the scope, coming in high. That's Gyrfalcon. They gave him a new jet. I'll mark his passes.", 'talk'));
   fn(3350, () => aceFlyby('L', { back: 1 }));
   wave(3800, { type: 'sabre', xs: [150, 450] });
   fn(3900, () => aceFlyby('BR', { back: 1 }));
@@ -172,13 +171,12 @@ function vossbergScript() {
   fn(5000, () => aceFlyby('BL', { back: 1 }));
   wave(5050, { type: 'cross', left: false, n: 5 });
   // the recall: he argues, and goes when he hears who wants him
-  talk(5400, 'enemy', 'Gyrfalcon, this is Nordheim. You are recalled north. Break off and return at once. Acknowledge.');
-  talk(5850, 'ace', "Negative, Nordheim! I nearly have him. Two more minutes and Kestrel is finished.");
-  talk(6300, 'enemy', 'Gyrfalcon, this order comes from the Bureau, not from me. You are needed north tonight, and I will not say why on an open channel. Return. Now.');
+  chat(5400, 'enemy', 'Gyrfalcon, this is Nordheim. You are recalled north. Break off and return at once. Acknowledge.');
+  chat(5850, 'ace', "Negative, Nordheim! I nearly have him. Two more minutes and Kestrel is finished.");
+  chat(6300, 'enemy', 'Gyrfalcon, this order comes from the Bureau, not from me. You are needed north tonight, and I will not say why on an open channel. Return. Now.');
   fn(6900, G => {
     G.ace.recalled = true; G.aceWarn = null;
-    const m = G.say('ace', "...Understood, Nordheim. Kestrel! It seems we finish this another day.", 'chatter');
-    if (m) m.keep = true;
+    G.say('ace', "...Understood, Nordheim. Kestrel! It seems we finish this another day.", 'talk');
     G.later(2.2, () => vfAceSalute(G));
     G.later(5.4, () => { if (G.state === 'play') Sfx.music('vossbergfalls', { bar: true }); });   // he's gone: the city's music again
   });
@@ -298,7 +296,7 @@ function vfSpawnCar(G) {
   const spot = () => {
     if (G.state !== 'play' || !friendAlive(G.vfCar)) return;
     if (G.briefActive()) { G.later(0.25, spot); return; }
-    G.say('tinker', "There she is, Lead, out of the side street on your left! The grey car with the white flag.", 'chatter');
+    G.say('tinker', "There she is, Lead, out of the side street on your left! The grey car with the white flag.", 'tip');
   };
   G.later(1.0, spot);
 }
@@ -365,11 +363,11 @@ function vfRadarDown(o) {
   const G = Game, k = o.keep;
   if (!k || k.dead) return;
   const left = k.radars.filter(q => !q.dead && q !== o).length;
-  if (left === 1) G.say('tinker', "One radar down! Their barrages are getting sloppy. Get the other one!", 'chatter');
+  if (left === 1) G.say('tinker', "One radar down! Their barrages are getting sloppy. Get the other one!", 'tip');
   else if (left === 0) {
     k.deck = false; Sfx.alarm();
-    G.say('enemy', 'Citadel fire control is blind! Both radars are gone!', 'chatter');
-    G.later(1.4, () => G.say('varga', "The keep's open, Kestrel! Bring it down!", 'chatter'));
+    G.say('enemy', 'Citadel fire control is blind! Both radars are gone!', 'talk');
+    G.later(1.4, () => G.say('varga', "The keep's open, Kestrel! Bring it down!", 'tip'));
   }
 }
 
@@ -424,7 +422,7 @@ function updateVfKeep(o, dt) {
   if (o.vstate !== 'fight' || !p.alive || G.state !== 'play') return false;
   if (!o.ph2 && o.hp < o.def.hp * 0.5) {
     o.ph2 = true; G.shake(12);
-    G.say('enemy', 'The keep is burning! Rocket batteries, fire everything!', 'chatter');
+    G.say('enemy', 'The keep is burning! Rocket batteries, fire everything!', 'talk');
   }
   const blind = o.radars.every(q => q.dead);
   o.curT -= dt;
@@ -450,7 +448,7 @@ function vfKeepDown(o) {
   o.vstate = 'wreck'; o.deck = true;
   for (const q of [...o.radars, ...o.towers]) if (!q.dead) killGround(q, true);
   G.eBullets.length = 0; G.marks = [];
-  G.say('enemy', 'Citadel to Vossberg command... the keep is lost. Vossberg is... ', 'chatter');
+  G.say('enemy', 'Citadel to Vossberg command... the keep is lost. Vossberg is... ', 'talk');
   for (let k = 0; k < 18; k++) G.later(k * 0.14, () => explosion(o.sx + rand(-80, 80), o.sy + rand(-70, 70), rand(24, 44), { ground: true }));
   G.later(2.6, () => {
     explosion(o.sx, o.sy, 150, { ground: true });

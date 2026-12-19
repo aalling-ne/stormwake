@@ -145,7 +145,7 @@ function updateSquall(o, dt) {
   if (o.cd <= 0) {
     o.cd = rand(4.6, 5.4) / G.diff; o.muzzle = 0.2;
     llRipple(o.sx, o.sy, o.trot, 6, 0.5, 250, 0.08);
-    if (!G.flags.llSquallTip) { G.flags.llSquallTip = true; G.say('tinker', "Rocket flak! They ripple a fan at you. Get out to the side of it!", 'chatter'); }
+    if (!G.flags.llSquallTip) { G.flags.llSquallTip = true; G.say('tinker', "Rocket flak! They ripple a fan at you. Get out to the side of it!", 'tip'); }
   }
   return false;
 }
@@ -260,8 +260,8 @@ function llJunoTick(G, dt) {
 function llConeBegin(G) {
   const f = llJuno(G);
   if (!f || f.state !== 'form' || G.state !== 'play') return;
-  G.say('juno', "Master light at ten o'clock. Mine.", 'chatter');
-  G.later(0.9, () => G.say('tinker', "Juno, negative! Stay on my wing!", 'chatter'));
+  G.say('juno', "Master light at ten o'clock. Mine.", 'talk');
+  G.later(0.9, () => G.say('tinker', "Juno, negative! Stay on my wing!", 'talk'));
   const y = groundY(LL.CONE_D) + 70;
   llJunoChase(G, LL.CONE_X + 30, y, f2 => {
     f2.state = 'llconed'; f2.ct = 0;
@@ -269,8 +269,8 @@ function llConeBegin(G) {
     G.targetScroll = 18;
     G.showNotice('KESTREL THREE IS CONED', 'Shoot out the lamps holding her', PC.redHi);
     Sfx.warn();
-    G.later(0.4, () => G.say('juno', "Lights! I'm coned, I can't see, I can't see a thing!", 'chatter'));
-    G.later(2.2, () => G.say('tinker', "Lead, the lamps round that master light! Put them out!", 'chatter'));
+    G.later(0.4, () => G.say('juno', "Lights! I'm coned, I can't see, I can't see a thing!", 'talk'));
+    G.later(2.2, () => G.say('tinker', "Lead, the lamps round that master light! Put them out!", 'tip'));
   });
 }
 
@@ -292,7 +292,7 @@ function llConeTick(G, dt) {
     if (r < 17 && G.llJunoHp > LL.JUNO_FLOOR) {
       G.llJunoHp = Math.max(LL.JUNO_FLOOR, G.llJunoHp - 9);
       hitSpark(f.x, f.y);
-      if (!C.hitSaid) { C.hitSaid = true; G.say('juno', "I'm hit! I'm hit, still flying...", 'chatter'); }
+      if (!C.hitSaid) { C.hitSaid = true; G.say('juno', "I'm hit! I'm hit, still flying...", 'talk'); }
     }
   }
   if (!lamps.length) return llConeEnd(G, true);
@@ -307,14 +307,14 @@ function llConeEnd(G, freed) {
   f.state = 'join';
   if (freed) {
     G.objectiveHit('juno');
-    G.say('juno', "I'm out. I'm out. ...Thanks, Lead.", 'chatter');
-    G.later(2.6, () => G.say('tinker', "Three, form on me. Now.", 'chatter'));
-    G.later(4.6, () => G.say('juno', "...Copy, Two.", 'chatter'));
+    G.say('juno', "I'm out. I'm out. ...Thanks, Lead.", 'talk');
+    G.later(2.6, () => G.say('tinker', "Three, form on me. Now.", 'talk'));
+    G.later(4.6, () => G.say('juno', "...Copy, Two.", 'talk'));
   } else {
     G.llJunoHp = Math.max(LL.JUNO_FLOOR, G.llJunoHp - 20);
     G.showNotice('OBJECTIVE FAILED', 'Kestrel Three broke out on her own, badly hit', PC.redHi);
-    G.say('juno', "Breaking out! Breaking... I'm clear. She's shot up, Lead, but she's flying.", 'chatter');
-    G.later(3.2, () => G.say('tinker', "Three, form on me. Now.", 'chatter'));
+    G.say('juno', "Breaking out! Breaking... I'm clear. She's shot up, Lead, but she's flying.", 'talk');
+    G.later(3.2, () => G.say('tinker', "Three, form on me. Now.", 'talk'));
   }
   // the lamps left there go back to hunting you
   for (const o of G.ground) if (o.cone) o.cone = false;
@@ -605,7 +605,7 @@ function nchFight(b, dt) {
     for (let k = 0; k < 6; k++) pts.push([cx + Math.cos(a0 + k * TAU / 6) * 66, cy + Math.sin(a0 + k * TAU / 6) * 66]);
     pts.forEach(([x, y], k) => b.box.push({ x: clamp(x, 14, W - 14), y: clamp(y, 70, H - 14), r: 26, t: -k * 0.05, dur: 1.15 }));
     Sfx.lock(1);
-    if (!G.flags.llBoxTip) { G.flags.llBoxTip = true; G.say('tinker', "It's got you in the lights and it's calling fire on you! Get out of the box!", 'chatter'); }
+    if (!G.flags.llBoxTip) { G.flags.llBoxTip = true; G.say('tinker', "It's got you in the lights and it's calling fire on you! Get out of the box!", 'tip'); }
   }
   // below half: star shells and rocket ripples from the roof
   if (b.ph2 && b.hatch > 0.9) {
@@ -615,7 +615,7 @@ function nchFight(b, dt) {
       const spots = [[clamp(p.x + rand(-60, 60), 60, W - 60), clamp(p.y - rand(40, 120), 380, 700)], [rand(60, 280), rand(420, 700)], [rand(320, 540), rand(420, 700)]];
       spots.forEach(([tx, ty], k) => b.stars.push({ x0: b.x, y0: b.y, x: b.x, y: b.y, tx, ty, t: -k * 0.25, fly: 1.1, life: 9, alive: true, k: rand(0, TAU) }));
       Sfx.cannon();
-      if (!G.flags.llStarTip) { G.flags.llStarTip = true; G.later(1.4, () => G.say('juno', "Star shells! They're lighting up the whole sky. Shoot them down or get clear of them!", 'chatter')); }
+      if (!G.flags.llStarTip) { G.flags.llStarTip = true; G.later(1.4, () => G.say('juno', "Star shells! They're lighting up the whole sky. Shoot them down or get clear of them!", 'tip')); }
     }
     b.rktT -= dt;
     if (b.rktT <= 0) {
@@ -630,7 +630,7 @@ function nchCheckPhase(b) {
   const G = Game;
   if (!b.ph2 && nchFrac(b) < 0.5) {
     b.ph2 = true; b.starT = 2.5; b.rktT = 4;
-    G.say('tinker', "The roof's opening up! Something's coming out of the middle of it!", 'chatter');
+    G.say('tinker', "The roof's opening up! Something's coming out of the middle of it!", 'tip');
     G.shake(10);
   }
 }
@@ -643,8 +643,8 @@ function nchGunHit(b, q, dmg) {
     explosion(b.x + q.ox, b.y + q.oy, 34, { ground: true });
     G.reward(b.x + q.ox, b.y + q.oy, 1500, 220);
     const left = b.guns.filter(g => g.alive).length;
-    if (left === 3 && !G.flags.llGun1) { G.flags.llGun1 = true; G.say('juno', "One of its big guns is gone, Lead.", 'chatter'); }
-    if (left === 0) G.say('tinker', "All four heavy guns are down! It's only got the little ones left!", 'chatter');
+    if (left === 3 && !G.flags.llGun1) { G.flags.llGun1 = true; G.say('juno', "One of its big guns is gone, Lead.", 'tip'); }
+    if (left === 0) G.say('tinker', "All four heavy guns are down! It's only got the little ones left!", 'tip');
   }
   nchCheckPhase(b);
 }
@@ -663,8 +663,8 @@ function nchLampDie(b, q, quiet) {
   for (let k = 0; k < 8; k++) { const a = rand(0, TAU), sp = rand(60, 180); FX.add({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 4, life: rand(0.2, 0.4), size: 1.4, color: PC.white, layer: 'high' }); }
   if (quiet) return;
   G.reward(x, y, 1000, 160);
-  if (q.master) G.say('tinker', "Master light's out! The others will have to find you on their own now.", 'chatter');
-  else if (!G.flags.llLamp1) { G.flags.llLamp1 = true; G.say('juno', "That's one of its lights.", 'chatter'); }
+  if (q.master) G.say('tinker', "Master light's out! The others will have to find you on their own now.", 'tip');
+  else if (!G.flags.llLamp1) { G.flags.llLamp1 = true; G.say('juno', "That's one of its lights.", 'tip'); }
 }
 
 function nchLtHit(b, dmg) {
@@ -678,7 +678,7 @@ function nchLtHit(b, dmg) {
     G.shake(14);
     Terrain.decal(L.x, L.d, 60, decalCrater(54));
     G.reward(L.x, L.y, 4000, 600);
-    G.say('juno', "L-tower's down! Its radar's gone. The big tower's shooting half blind now.", 'chatter');
+    G.say('juno', "L-tower's down! Its radar's gone. The big tower's shooting half blind now.", 'tip');
   }
   nchCheckPhase(b);
 }
@@ -691,7 +691,7 @@ function nchDown(b) {
   G.reward(b.x, b.y, 12000, 1800);
   G.objectiveHit('boss');
   G.stats.airKills++;
-  G.say('enemy', "Nachtwache is burning! Nachtwache is... all batteries, all batteries...", 'chatter');
+  G.say('enemy', "Nachtwache is burning! Nachtwache is... all batteries, all batteries...", 'talk');
 }
 
 // every lamp in the belt goes dark; then the closing lines
@@ -799,9 +799,9 @@ function lastLightScript() {
   fn(4200, G => {
     // Juno goes after an Owl and comes back
     llJunoChase(G, clamp(G.player.x - 160, 60, W - 60), H - 120, f => { f.state = 'join'; });
-    G.say('juno', "Owl on our six. I've got him.", 'chatter');
-    G.later(1.2, () => G.say('tinker', "Juno, hold formation!", 'chatter'));
-    G.later(3.0, () => G.say('juno', "...He's gone. Rejoining.", 'chatter'));
+    G.say('juno', "Owl on our six. I've got him.", 'talk');
+    G.later(1.2, () => G.say('tinker', "Juno, hold formation!", 'talk'));
+    G.later(3.0, () => G.say('juno', "...He's gone. Rejoining.", 'talk'));
   });
   wave(4150, { type: 'owl', offs: [80] });
   wave(4600, { type: 'cross', left: false, n: 6 });

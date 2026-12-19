@@ -176,7 +176,7 @@ function tiSink(o) {
   o.sinking = 2.6; o.iceSunk = true;
   scorePop(o.sx, o.sy - 22, 'THROUGH THE ICE', PC.blueHi);
   for (let k = 0; k < 6; k++) FX.add({ kind: 'smoke', spr: SPR.steam, x: o.sx + rand(-10, 10), y: o.sy + rand(-10, 10), vy: -rand(10, 30), size: rand(5, 9), grow: 10, life: rand(0.8, 1.4), alpha: 0.55, ground: true, layer: 'low' });
-  if (!G.flags.tiSunk) { G.flags.tiSunk = true; G.later(0.6, () => G.say('tinker', "Ha! Straight through! Do that again, Lead!", 'chatter')); }
+  if (!G.flags.tiSunk) { G.flags.tiSunk = true; G.later(0.6, () => G.say('tinker', "Ha! Straight through! Do that again, Lead!", 'tip')); }
   // it takes the ice round it down too: the next tank over goes after it
   const x = o.x, d = o.d;
   G.later(0.2, () => { if (G.tiIce) tiBreak(G, x, d, TI_CHAIN); });
@@ -230,7 +230,7 @@ function updateTiBattery(o, dt) {
       const t = pickStrikeTarget(o.sx, o.sy, { kinds: ['escort'] });
       if (t && (t.tag === 'column' || t.tag === 'fleet') && !t.halted) {
         o.laid = addStrike('shell', o, t, { dmg: STRIKE_HALF, shots: 2, gap: 2.0, dur: 3.8 }); o.laidOn = t;
-        if (!G.flags.tiBat) { G.flags.tiBat = true; if (t.tag === 'column') G.say('holm', "Battery on the shore is ranging on us! Kestrel, silence it!", 'chatter'); else G.say('brask', "Shore battery ranging on us, Kestrel! Silence it!", 'chatter'); }
+        if (!G.flags.tiBat) { G.flags.tiBat = true; if (t.tag === 'column') G.say('holm', "Battery on the shore is ranging on us! Kestrel, silence it!", 'tip'); else G.say('brask', "Shore battery ranging on us, Kestrel! Silence it!", 'tip'); }
       }
       o.layT = rand(6.0, 7.5) / G.diff;
     }
@@ -352,7 +352,7 @@ function thinIceScript() {
 
   // the islands
   wave(7900, { type: 'sabre', xs: [180, 420] });
-  fn(8150, G => G.say('holm', "Lasers on those islands! They're turning on the column!", 'chatter'));
+  fn(8150, G => G.say('holm', "Lasers on those islands! They're turning on the column!", 'tip'));
   wave(8250, { type: 'hover', xs: [170, 430], drop: 'repair' });
   wave(8550, { type: 'cross', left: true, n: 6 });
   wave(8850, { type: 'kite', xs: [160, 440] });
@@ -409,7 +409,7 @@ function tiSpawnColumn(G) {
   const look = () => {
     if (G.state !== 'play') return;
     if (G.briefActive()) { G.later(0.4, look); return; }
-    G.say('tinker', "There's the 2nd Armored, Lead, coming down onto the ice behind us. Holm's tanks have the lead.", 'chatter');
+    G.say('tinker', "There's the 2nd Armored, Lead, coming down onto the ice behind us. Holm's tanks have the lead.", 'talk');
   };
   G.later(2, look);
 }
@@ -608,8 +608,8 @@ function updateNarwhal(o, dt) {
   const ph2 = o.hp < o.def.hp * 0.5;
   if (ph2 && !o.ph2) {
     o.ph2 = true; G.shake(8); Sfx.alarm();
-    G.say('enemy', 'Narwhal, flooding aft! ...We stay in the fight. Surface, surface!', 'chatter');
-    G.later(1.4, () => G.say('holm', "It's hurt, Kestrel! It's coming up faster now. Keep on it!", 'chatter'));
+    G.say('enemy', 'Narwhal, flooding aft! ...We stay in the fight. Surface, surface!', 'talk');
+    G.later(1.4, () => G.say('holm', "It's hurt, Kestrel! It's coming up faster now. Keep on it!", 'tip'));
   }
   if (o.ns === 'under' || o.ns === 'breach') nwTorpedoes(o, dt, ph2);
   if (o.ns === 'under') {
@@ -629,7 +629,7 @@ function updateNarwhal(o, dt) {
     if (o.rise >= 1 && G.player.alive && G.state === 'play') nwFire(o, dt, ph2);
     if (o.nt <= 0) {
       o.ns = 'dive'; o.nt = NW.DIVE; Sfx.woosh(0.6);
-      if (!G.flags.nwDive) { G.flags.nwDive = true; G.say('tinker', "It's going down again! Watch the ice for its shadow!", 'chatter'); }
+      if (!G.flags.nwDive) { G.flags.nwDive = true; G.say('tinker', "It's going down again! Watch the ice for its shadow!", 'tip'); }
     }
   } else if (o.ns === 'dive') {
     o.rise = Math.max(0, o.rise - dt / NW.DIVE);
@@ -663,7 +663,7 @@ function nwTorpedoes(o, dt, ph2) {
     });
   }
   Sfx.launch();
-  if (!G.flags.nwTorp) { G.flags.nwTorp = true; G.later(0.5, () => G.say('holm', "It's firing up through the ice, Kestrel! Get out of those rings!", 'chatter')); }
+  if (!G.flags.nwTorp) { G.flags.nwTorp = true; G.later(0.5, () => G.say('holm', "It's firing up through the ice, Kestrel! Get out of those rings!", 'tip')); }
 }
 
 // up through the ice: a hole its own shape, shards thrown out all round
@@ -680,7 +680,7 @@ function nwSurface(o, ph2) {
   for (let k = 0; k < 14; k++) FX.add({ kind: 'smoke', spr: SPR.steam, x: o.sx + rand(-30, 30), y: o.sy + rand(-110, 110), vx: rand(-40, 40), vy: rand(-40, 10), size: rand(8, 14), grow: 16, life: rand(0.8, 1.4), alpha: 0.6, ground: true, layer: 'low' });
   o.vlsT = 1.0; o.vls2 = ph2; o.tubeT = 2.0;
   o.ups = (o.ups || 0) + 1;
-  if (o.ups === 1) G.later(0.6, () => G.say('tinker', "There it is! Hit it, Lead!", 'chatter'));
+  if (o.ups === 1) G.later(0.6, () => G.say('tinker', "There it is! Hit it, Lead!", 'tip'));
 }
 
 // once up: a missile salvo from its hatches, and its bow tubes on the column
@@ -691,7 +691,7 @@ function nwFire(o, dt, ph2) {
     if (o.vlsT <= 0 && !o.vls.dead) {
       nwSalvo(o, ph2 ? NW.SALVO2 : NW.SALVO);
       if (o.vls2) { o.vls2 = false; o.vlsT = 3.0; }
-      if (!G.flags.nwVls) { G.flags.nwVls = true; G.later(1.2, () => G.say('tinker', "Missiles out of the hatches behind its sail! Wreck that deck and it can't do that.", 'chatter')); }
+      if (!G.flags.nwVls) { G.flags.nwVls = true; G.later(1.2, () => G.say('tinker', "Missiles out of the hatches behind its sail! Wreck that deck and it can't do that.", 'tip')); }
     }
   }
   if (o.tubeT > 0) {
@@ -705,7 +705,7 @@ function nwFire(o, dt, ph2) {
           strikeMissile(bx + (k ? 6 : -6), by, headingOf(t.x - bx, t.y - by) + (k ? 0.25 : -0.25), t, STRIKE_HALF);
           Sfx.launch();
         });
-        if (!G.flags.nwTube) { G.flags.nwTube = true; G.later(0.6, () => G.say('holm', "Torpedoes, skating at us across the ice! Kestrel, knock them down!", 'chatter')); }
+        if (!G.flags.nwTube) { G.flags.nwTube = true; G.later(0.6, () => G.say('holm', "Torpedoes, skating at us across the ice! Kestrel, knock them down!", 'tip')); }
       }
     }
   }
@@ -742,7 +742,7 @@ function narwhalDown(o) {
   o.ns = 'wreck'; nwArmor(o, true); o.deck = true;
   for (const q of [...o.guns, o.vls]) if (!q.dead) killGround(q, true);
   G.eBullets.length = 0; G.hazards = [];
-  G.say('enemy', 'Narwhal... blowing all tanks... we cannot...', 'chatter');
+  G.say('enemy', 'Narwhal... blowing all tanks... we cannot...', 'talk');
   for (let k = 0; k < 14; k++) G.later(k * 0.15, () => explosion(o.sx + rand(-26, 26), o.sy + rand(-100, 100), rand(22, 40), { ground: true }));
   G.later(2.2, () => {
     explosion(o.sx, o.sy, 120, { ground: true });
@@ -915,7 +915,7 @@ function thinIceUpdate(G, dt) {
   // the first of their armor on the ice
   if (!G.flags.tiPack && G.ground.some(o => o.def.update === tiDrive && !o.dead && o.sy > 60 && o.sy < 300)) {
     G.flags.tiPack = true;
-    G.say('tinker', "Tanks on the ice, coming for the column! Bomb the middle of the pack, Lead!", 'chatter');
+    G.say('tinker', "Tanks on the ice, coming for the column! Bomb the middle of the pack, Lead!", 'tip');
     G.showNotice('THIN ICE', 'Bombs and rockets break it. Tanks over a hole go under', PC.blueHi);
   }
   const o = G.narwhal;

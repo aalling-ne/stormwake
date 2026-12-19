@@ -283,16 +283,16 @@ function fireHunter(o, dt, aim) {
 // what the woods send, by seconds on the ground
 const LF_HOLD_SCRIPT = [
   [5, G => { spawnHunter(G, 'top'); spawnHunter(G, 'top'); }],
-  [12, G => { G.lfMortar = 2; G.say('control', 'Mortars in the treeline, Kestrel. They have the range of the clearing. Keep moving.', 'chatter'); }],
+  [12, G => { G.lfMortar = 2; G.say('control', 'Mortars in the treeline, Kestrel. They have the range of the clearing. Keep moving.', 'tip'); }],
   [14, G => { spawnHunter(G, 'left'); spawnHunter(G, 'right'); }],
   [22, G => { spawnHunter(G, 'top'); spawnHunter(G, 'top'); }],
-  [25, G => G.say('dustoff', "Medics have her! Leg's broken, they're bringing her out on a litter. Give them time, Kestrel.", 'chatter')],
+  [25, G => G.say('dustoff', "Medics have her! Leg's broken, they're bringing her out on a litter. Give them time, Kestrel.", 'talk')],
   [30, G => { spawnHunter(G, 'top'); spawnHunter(G, 'left'); spawnHunter(G, 'right'); }],
   [35, G => { spawnHunter(G, 'top'); spawnHunter(G, 'top'); }],
-  [38, G => G.say('enemy', 'All units, the helicopter is on the ground in the Ammer clearing. Destroy it!', 'chatter')],
+  [38, G => G.say('enemy', 'All units, the helicopter is on the ground in the Ammer clearing. Destroy it!', 'talk')],
   [41, G => { spawnHunter(G, 'top'); spawnHunter(G, 'right'); spawnHunter(G, 'left'); }],
   [47, G => lfBomberStrike(G)],
-  [52, G => G.say('tinker', "Lead, I'm on the litter. Don't let them shoot this helicopter. I am not walking home.", 'chatter')],
+  [52, G => G.say('tinker', "Lead, I'm on the litter. Don't let them shoot this helicopter. I am not walking home.", 'talk')],
   [54, G => { spawnHunter(G, 'left'); spawnHunter(G, 'top'); spawnHunter(G, 'right'); }],
   [60, G => { spawnHunter(G, 'top'); }],
   [64, G => { spawnHunter(G, 'top'); spawnHunter(G, 'left'); spawnHunter(G, 'right'); }],
@@ -316,8 +316,8 @@ function lfMortars(G, dt) {
 
 function lfLanded(G) {
   G.lfHold = { t: 0, i: 0 };
-  G.say('dustoff', "Dustoff One, wheels down. Medics are out. Kestrel, keep their armor off my bird.", 'chatter');
-  G.later(7, () => G.say('tinker', "Lead? Lead, is that you up there? I can hear your engine...", 'chatter'));
+  G.say('dustoff', "Dustoff One, wheels down. Medics are out. Kestrel, keep their armor off my bird.", 'talk');
+  G.later(7, () => G.say('tinker', "Lead? Lead, is that you up there? I can hear your engine...", 'talk'));
   // the medics run for the treeline by the wreck
   G.lfMedics = { t: 0 };
 }
@@ -366,7 +366,7 @@ function lifelineUpdate(G, dt) {
     h.mode = 'lift';
     // anything still laying a gun on it has missed its chance
     for (const s of G.strikes) if (s.target === h) s.done = true;
-    G.say('dustoff', "She's aboard! Dustoff One lifting, heading home!", 'chatter');
+    G.say('dustoff', "She's aboard! Dustoff One lifting, heading home!", 'talk');
     if (h.hp >= h.max / 2) G.objectiveHit('clean');
     G.later(4.5, () => {
       if (G.state !== 'play') return;

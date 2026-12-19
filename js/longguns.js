@@ -570,7 +570,7 @@ function updateKgun(o, dt) {
           if (t) {
             o.strike = addStrike('shell', o, t, { dmg: STRIKE_KILL, dur: o.shots ? 4.4 : 5.2 });
             o.shots++; o.cd = 1.2;
-            if (!G.flags.kgunTalk) { G.flags.kgunTalk = true; G.say('enemy', 'Kessel gun one in position on the lateral. Fire for effect!', 'chatter'); }
+            if (!G.flags.kgunTalk) { G.flags.kgunTalk = true; G.say('enemy', 'Kessel gun one in position on the lateral. Fire for effect!', 'talk'); }
           } else o.cd = 1;
         }
       }
@@ -619,8 +619,8 @@ function startHold(G) {
   G.say('holm', "Kestrel, Holm. They're ranging on us now. Here it comes! Every gun you kill is a dugout still standing tonight.", 'brief');
   for (const [t, kind, x, fight] of HOLD_SEQ) G.later(t, () => holdUnit(G, kind, x, fight));
   for (const [t, w] of HOLD_AIR) G.later(t, () => { if (G.hold && G.state === 'play') runWave(w); });
-  G.later(13, () => { if (G.hold) G.say('tinker', "Marker on a trench! Kill the gun that's ranging it before it closes, Lead!", 'chatter'); });
-  G.later(39, () => { if (G.hold) G.say('enemy', 'Rocket battery, ripple fire on the trench line. All tubes!', 'chatter'); });
+  G.later(13, () => { if (G.hold) G.say('tinker', "Marker on a trench! Kill the gun that's ranging it before it closes, Lead!", 'tip'); });
+  G.later(39, () => { if (G.hold) G.say('enemy', 'Rocket battery, ripple fire on the trench line. All tubes!', 'talk'); });
 }
 
 function holdUnit(G, kind, x, fight) {
@@ -738,7 +738,7 @@ function updateOstara(o, dt) {
     if (o.st <= 0) {
       o.vstate = 'fight'; o.deck = false; o.laneT = 1.3; o.outs++;
       bossEngage();
-      if (o.outs === 1) G.say('enemy', 'Ostara to Kessel Deep: rolling out. Main gun loaded, crews to the flak!', 'chatter');
+      if (o.outs === 1) G.say('enemy', 'Ostara to Kessel Deep: rolling out. Main gun loaded, crews to the flak!', 'talk');
     }
   } else if (o.vstate === 'fight') {
     o.deck = false;
@@ -762,19 +762,19 @@ function ostaraRetreat(G, o) {
   o.retreats++; o.phase = o.retreats; o.ph2 = true;
   o.lane = null; o.vstate = 'withdraw'; o.st = 2.8; o.dur = 2.8; o.deck = true; o.retreat = true;
   if (o.retreats === 1) {
-    G.say('enemy', 'Ostara to Kessel Deep: taking hits, pulling back to reload. All fighters, cover the mouth!', 'chatter');
-    G.later(2.6, () => G.say('tinker', "She's backing into the tunnel! Here comes her air cover, Lead, and it's a lot of it!", 'chatter'));
+    G.say('enemy', 'Ostara to Kessel Deep: taking hits, pulling back to reload. All fighters, cover the mouth!', 'talk');
+    G.later(2.6, () => G.say('tinker', "She's backing into the tunnel! Here comes her air cover, Lead, and it's a lot of it!", 'tip'));
   } else {
-    G.say('enemy', 'Ostara is burning! Back inside! Every fighter at Kessel Deep, up, now!', 'chatter');
-    G.later(2.6, () => G.say('control', "Second wave inbound, Kestrel. Hold on. She'll have to come out again.", 'chatter'));
+    G.say('enemy', 'Ostara is burning! Back inside! Every fighter at Kessel Deep, up, now!', 'talk');
+    G.later(2.6, () => G.say('control', "Second wave inbound, Kestrel. Hold on. She'll have to come out again.", 'tip'));
   }
   ostaraSurge(G, o.retreats);
 }
 function ostaraBackOut(G, o) {
-  if (o.retreats === 1) G.say('tinker', "She's rolling out again, Lead! Watch that cone!", 'chatter');
+  if (o.retreats === 1) G.say('tinker', "She's rolling out again, Lead! Watch that cone!", 'tip');
   else {
-    G.say('enemy', 'Ostara to Kessel Deep: keep the door open, we fight from the mouth!', 'chatter');
-    G.later(3, () => G.say('tinker', "She's burning, Lead! Keep on her!", 'chatter'));
+    G.say('enemy', 'Ostara to Kessel Deep: keep the door open, we fight from the mouth!', 'talk');
+    G.later(3, () => G.say('tinker', "She's burning, Lead! Keep on her!", 'tip'));
   }
 }
 
@@ -801,7 +801,7 @@ function ostaraFire(o, dt) {
     o.laneT -= dt;
     if (o.laneT <= 0) {
       o.lane = { t: 0, fired: false }; Sfx.warn();
-      if (!o.warned) { o.warned = true; G.say('tinker', "Lead, that red wedge is her blast cone! Get clear of the whole thing, not just the line of the shell!", 'chatter'); }
+      if (!o.warned) { o.warned = true; G.say('tinker', "Lead, that red wedge is her blast cone! Get clear of the whole thing, not just the line of the shell!", 'tip'); }
     }
   } else {
     const L = o.lane;
@@ -833,7 +833,7 @@ function updateOstaraShell(G, dt) {
     if (direct) railDirectHit(G);
     else if (railShockHit(G, OST.SHOCK) && !G.flags.ostShock) {
       G.flags.ostShock = true;
-      G.later(0.8, () => G.say('bram', "That blast wave near peeled the skin off her, Lead! Stay out of that cone!", 'chatter'));
+      G.later(0.8, () => G.say('bram', "That blast wave near peeled the skin off her, Lead! Stay out of that cone!", 'tip'));
     }
   })) G.ostaraShell = null;
 }
@@ -863,7 +863,7 @@ function ostaraDown(o) {
   o.vstate = 'wreck'; o.deck = true; o.lane = null; G.hazards = [];
   for (const q of o.parts) if (!q.dead) killGround(q, true);
   G.eBullets.length = 0;
-  G.say('enemy', 'Ostara is hit! The magazine... get out, get out!', 'chatter');
+  G.say('enemy', 'Ostara is hit! The magazine... get out, get out!', 'talk');
   for (let k = 0; k < 9; k++) G.later(k * 0.22, () => explosion(o.sx + rand(-30, 30), o.sy + rand(-90, 90), rand(30, 52), { ground: true }));
   G.later(1.8, () => {
     explosion(o.sx, o.sy, 110, { ground: true });

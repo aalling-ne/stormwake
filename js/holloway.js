@@ -339,7 +339,7 @@ function updateMonitor(o, dt) {
       o.vstate = 'hold'; o.holdT = 0; o.dHold = o.d - G.rcam;
       bossEngage();
       G.targetScroll = MONITOR_SCROLL;
-      G.say('enemy', 'Bulwark to bridging companies: hold on, we are coming down to you. All turrets, engage the jet!', 'chatter');
+      G.say('enemy', 'Bulwark to bridging companies: hold on, we are coming down to you. All turrets, engage the jet!', 'talk');
       monitorEscorts(G);
     }
   } else if (o.vstate === 'hold') {
@@ -348,7 +348,7 @@ function updateMonitor(o, dt) {
     o.x = m.riverX(o.d) + 10 * Math.sin(o.holdT * 0.45);
     if (!o.deck && !o.opened) {
       o.opened = true;
-      G.say('control', "Both her turrets are gone! Her deck's open, Kestrel. Put her on the bottom!", 'chatter');
+      G.say('control', "Both her turrets are gone! Her deck's open, Kestrel. Put her on the bottom!", 'tip');
     }
     if (G.player.alive && G.state === 'play') monitorBatteries(o, dt);
   }

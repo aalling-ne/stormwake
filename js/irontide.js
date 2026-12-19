@@ -188,7 +188,7 @@ function ironTideScript() {
 // ---------------------------------------------------------------------------
 function itPetrel(G) {
   radioCue(G, [
-    ['petrel', "Kestrel, Petrel Lead. Four Gannets coming up under you. We'll make one pass at the columns past the river. Mind your heads.", 'chatter'],
+    ['petrel', "Kestrel, Petrel Lead. Four Gannets coming up under you. We'll make one pass at the columns past the river. Mind your heads.", 'talk'],
     () => {
       const x0 = G.player.x < W / 2 ? 330 : 214;
       G.itPetrel = [[0, 0], [-56, 40], [56, 40], [112, 80]].map(([ox, oy], i) => flightJet({
@@ -197,9 +197,9 @@ function itPetrel(G) {
       }));
       Sfx.flyby();
     },
-    ['pipP', "Petrel Four, in hot! Morning, Kestrel!", 'chatter'],
-    ['petrel', "Four. Radio discipline.", 'chatter'],
-    ['tinker', "Was that Juno's cadet? Wings and all. Look at him go, Lead.", 'chatter'],
+    ['pipP', "Petrel Four, in hot! Morning, Kestrel!", 'talk'],
+    ['petrel', "Four. Radio discipline.", 'talk'],
+    ['tinker', "Was that Juno's cadet? Wings and all. Look at him go, Lead.", 'talk'],
   ]);
 }
 function itPetrelSteer(f, dt) {
@@ -309,10 +309,10 @@ function updateBehemoth(o, dt) {
   if (!G.flags.itRail && (behemothFrac(o) <= BH.TINKER || o.hp <= 1)) itRailTinker(G, o);
   if (o.deck && o.mains.every(q => q.dead) && o.battery.dead) {
     o.deck = false; Sfx.alarm();
-    G.say('enemy', 'Behemoth, the main battery is lost! The citadel is exposed!', 'chatter');
-    G.later(1.2, () => G.say('varga', "Her armor's open, Kestrel! Hit the citadel!", 'chatter'));
+    G.say('enemy', 'Behemoth, the main battery is lost! The citadel is exposed!', 'talk');
+    G.later(1.2, () => G.say('varga', "Her armor's open, Kestrel! Hit the citadel!", 'tip'));
   }
-  if (!o.ph2 && o.hp < o.def.hp * 0.5) { o.ph2 = true; G.shake(12); G.say('enemy', 'Fire in the engine rooms! Keep firing, keep firing!', 'chatter'); }
+  if (!o.ph2 && o.hp < o.def.hp * 0.5) { o.ph2 = true; G.shake(12); G.say('enemy', 'Fire in the engine rooms! Keep firing, keep firing!', 'talk'); }
   if (!o.deck && o.lullT <= 0) {
     o.ringT -= dt;
     if (o.ringT <= 0) {
@@ -385,8 +385,8 @@ function btrackDown(o) {
   o.dead = true;
   for (let k = 0; k < 3; k++) G.later(k * 0.15, () => explosion(o.sx + rand(-8, 8), o.sy + rand(-40, 40), rand(18, 26), { ground: true }));
   const n = h.tracks.filter(q => q.dead || q === o).length;
-  if (n === 1) G.say(G.flags.itRail ? 'control' : 'tinker', G.flags.itRail ? "Track's off! She's slowing, Kestrel!" : "Track's off! She's slowing, Lead!", 'chatter');
-  if (n === 4) G.say('enemy', 'Behemoth is immobilised! All tracks are gone!', 'chatter');
+  if (n === 1) G.say(G.flags.itRail ? 'control' : 'tinker', G.flags.itRail ? "Track's off! She's slowing, Kestrel!" : "Track's off! She's slowing, Lead!", 'tip');
+  if (n === 4) G.say('enemy', 'Behemoth is immobilised! All tracks are gone!', 'talk');
   return false;
 }
 
@@ -451,7 +451,7 @@ function itRailTinker(G, o) {
   r.target = 'wing'; r.st = 'track'; r.t = 1.3;
   if (other.st === 'lock') other.st = 'track';
   other.t = Math.max(other.t, BH.LULL);
-  G.later(0.5, () => { if (G.state === 'play' && w.state === 'form') G.say('tinker', "Lead, that beam just swung onto me! I can't shake it, I can't...", 'chatter'); });
+  G.later(0.5, () => { if (G.state === 'play' && w.state === 'form') G.say('tinker', "Lead, that beam just swung onto me! I can't shake it, I can't...", 'brief'); });
   // (if she's somehow not hit, the hull still can't hold out forever)
   G.later(6, () => { delete o.hpFloor; });
 }
@@ -465,7 +465,7 @@ function itTinkerHit(G) {
   w.state = 'shot'; w.st = 0; w.vx = (w.x < Game.player.x ? -1 : 1) * 70; w.vy = 50; w.hp = 0;
   Sfx.playerHit();
   G.showNotice('TINKER IS HIT', 'Her jet is going down', PC.redHi);
-  G.say('tinker', "I'm hit, I'm hit! She won't answer the stick... I'm punching out!", 'chatter');
+  G.say('tinker', "I'm hit, I'm hit! She won't answer the stick... I'm punching out!", 'brief');
   G.later(1.0, () => {
     // her chute drifts out to the side, clear of its tracks
     G.itChute = { x: clamp(w.x, 50, W - 50), y: clamp(w.y, 120, H - 160), vx: w.vx * 0.2, vy: -40, t: 0, fall: 0, ground: true, wind: (w.x < 300 ? -1 : 1) * 46 };
@@ -492,7 +492,7 @@ function behemothDown(o) {
   for (const q of [...o.mains, ...o.secs, o.battery, ...o.tracks]) if (!q.dead) killGround(q, true);
   G.eBullets.length = 0; G.marks = []; G.itStreaks = []; G.hazards = [];
   G.targetScroll = 0;
-  G.say('enemy', 'Behemoth to Orlen... the magazines... ', 'chatter');
+  G.say('enemy', 'Behemoth to Orlen... the magazines... ', 'talk');
   for (let k = 0; k < 18; k++) G.later(k * 0.14, () => explosion(o.sx + rand(-110, 110), o.sy + rand(-150, 150), rand(26, 48), { ground: true }));
   G.later(2.6, () => {
     explosion(o.sx, o.sy, 160, { ground: true });

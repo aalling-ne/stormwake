@@ -287,7 +287,7 @@ function thunderAI(e, dt) {
     e.tailT -= dt * sp;
     if (e.tailT <= 0 && e.y < H - 30 && Math.abs(angleDiff(toT, 0)) < 0.9) {
       e.tb = 4; e.tbT = 0; e.tailT = rand(2.4, 2.9) / G.diff;
-      if (!G.flags.tailTip) { G.flags.tailTip = true; G.say('tinker', "Tail gunner's on you, Lead! Don't sit behind them. Come at them from the side!", 'chatter'); }
+      if (!G.flags.tailTip) { G.flags.tailTip = true; G.say('tinker', "Tail gunner's on you, Lead! Don't sit behind them. Come at them from the side!", 'tip'); }
     }
   }
 }
@@ -310,9 +310,9 @@ function streamLeak(G, e) {
   if (G.state !== 'play') return;
   G.leaks = (G.leaks || 0) + 1;
   const n = G.leaks;
-  if (n === 1) G.say('tinker', "One's through, Lead! Harrow, you've got a heavy coming your way!", 'chatter');
-  else if (n === 3) G.say('control', "Kestrel, three heavies are past you. Harrow is taking bombs. Stop the rest!", 'chatter');
-  else if (n === 5) G.say('control', "Five through! The runway's cratered, Kestrel. We can't take many more.", 'chatter');
+  if (n === 1) G.say('tinker', "One's through, Lead! Harrow, you've got a heavy coming your way!", 'tip');
+  else if (n === 3) G.say('control', "Kestrel, three heavies are past you. Harrow is taking bombs. Stop the rest!", 'tip');
+  else if (n === 5) G.say('control', "Five through! The runway's cratered, Kestrel. We can't take many more.", 'tip');
 }
 
 WAVE_TYPES.thunder = (w, at) => {
@@ -403,8 +403,8 @@ const COLOSSUS = {
     b.hp -= dmg; b.flash = 0.04;
     if (!b.ph2 && b.hp < b.maxHp * 0.5) {
       b.ph2 = true;
-      Game.say('tinker', "She's on fire from wing to wing, Lead! Keep pouring it on!", 'chatter');
-      Game.later(2.5, () => Game.say('enemy', 'Colossus to the stream: we are hit hard. Bomb bay, release everything!', 'chatter'));
+      Game.say('tinker', "She's on fire from wing to wing, Lead! Keep pouring it on!", 'tip');
+      Game.later(2.5, () => Game.say('enemy', 'Colossus to the stream: we are hit hard. Bomb bay, release everything!', 'talk'));
     }
     if (b.hp <= 0) colDown(b);
   },
@@ -460,10 +460,10 @@ function colPartHit(b, q, dmg) {
   if (q.eng) {
     COLOSSUS.damage(b, COL.ENG_HULL);
     const lost = b.engines.filter(e => !e.alive).length;
-    if (lost === 1) G.say('tinker', "Engine one's burning! She's got five left, Lead!", 'chatter');
-    else if (lost === 3) G.say('enemy', 'Colossus: three engines gone, we are losing height! Escort, close in!', 'chatter');
-    else if (lost === 6) G.say('tinker', "That's all six! She's gliding, Lead. Finish her!", 'chatter');
-  } else if (q === b.nose) G.say('control', "Her nose gun's out, Kestrel!", 'chatter');
+    if (lost === 1) G.say('tinker', "Engine one's burning! She's got five left, Lead!", 'tip');
+    else if (lost === 3) G.say('enemy', 'Colossus: three engines gone, we are losing height! Escort, close in!', 'talk');
+    else if (lost === 6) G.say('tinker', "That's all six! She's gliding, Lead. Finish her!", 'tip');
+  } else if (q === b.nose) G.say('control', "Her nose gun's out, Kestrel!", 'tip');
 }
 
 function colDown(b) {
@@ -474,7 +474,7 @@ function colDown(b) {
   G.reward(b.x, b.y, 12000, 1800);
   G.objectiveHit('boss');
   G.stats.airKills++;
-  G.say('enemy', 'Colossus is going down! All bombers, jettison and turn for home!', 'chatter');
+  G.say('enemy', 'Colossus is going down! All bombers, jettison and turn for home!', 'talk');
 }
 
 function colAttacks(b, dt) {
@@ -524,7 +524,7 @@ function colAttacks(b, dt) {
       const x0 = b.x + s * 40, y0 = b.y + 20;
       spawnAir('dart', t => [x0 + s * 70 * t + 40 * Math.sin(t * 2), y0 + 220 * t], {});
     }
-    if (!G.flags.paraTip) { G.flags.paraTip = true; G.say('tinker', "She's launching fighters off her wings! Little ones, but they bite.", 'chatter'); }
+    if (!G.flags.paraTip) { G.flags.paraTip = true; G.say('tinker', "She's launching fighters off her wings! Little ones, but they bite.", 'tip'); }
   }
   // burning: fans from the waist, one side then the other
   if (b.ph2) {
@@ -553,7 +553,7 @@ function colEscorts(G) {
     G.later(12, next);
   };
   G.later(7, next);
-  G.later(2.5, () => G.say('enemy', 'Colossus to escort: the intruders are coming for me. Close up on my wings!', 'chatter'));
+  G.later(2.5, () => G.say('enemy', 'Colossus to escort: the intruders are coming for me. Close up on my wings!', 'talk'));
 }
 
 function thunderheadBar(G) {

@@ -14,6 +14,8 @@ const CHATTER_TTL = 5;       // seconds a chatter line may wait in the queue
 // script due to speak within STORY_AHEAD s.
 const STORY_GAP = 3.5, STORY_AHEAD = 7;
 const STOCK_TTL = 45;        // how long a warning (an `always` callout) may wait its turn
+const TIP_TTL = 12;          // ...and a tip (see say)
+const TALK_TTL = 30;         // a story line ('talk') waits its turn: this is only a backstop
 
 const Game = {
   state: 'idle',             // idle | play | paused | dead | complete
@@ -80,13 +82,24 @@ const Game = {
   // new air waves while it plays. kind 'chatter': incidental, may play mid-
   // fight, and is dropped if it waits too long to be relevant. kind 'stock':
   // the stock callouts (see callout, cast.js), behind everything else: they
-  // wait out a conversation, and a story line cuts one short. A chatter line
-  // marked `keep` (a line in a conversation) never times out in the queue.
-  say(who, text, kind = 'chatter') {
+  // wait out a conversation, and a story line cuts one short.
+  // Two kinds of chatter that matter more: kind 'talk' (the story: a line in a
+  // conversation, someone shot down) is chatter that waits its turn however
+  // long the lines ahead run (up to TALK_TTL, a backstop); kind 'tip' (what a
+  // new threat does, what to shoot) is in with them, in the order said, and
+  // runs out after TIP_TTL (not counting time behind a briefing). A line
+  // given a `key` replaces one with the same key still waiting (a newer
+  // count of what's left supersedes the older). Plain 'chatter'
+  // (repeats: another unit lost) comes after them, and is what drops.
+  // So the queue runs: briefs, story lines and tips, chatter, stock.
+  say(who, text, kind = 'chatter', key = null) {
     const R = this.radio;
     // (a scripted scene can hold the channel: chatter is dropped, not queued)
     if (R.hush && kind !== 'brief') return;
-    const msg = { who, text, kind, t: 0, age: 0, dur: 2.2 + text.length * 0.042 };
+    if (key) for (let i = R.queue.length - 1; i >= 0; i--) if (R.queue[i].key === key) this.dropLine(i);
+    let keep = false, tip = false;
+    if (kind === 'talk') { kind = 'chatter'; keep = true; } else if (kind === 'tip') { kind = 'chatter'; tip = true; }
+    const msg = { who, text, kind, keep, tip, key, t: 0, age: 0, dur: 2.2 + text.length * 0.042 };
     if (kind === 'brief') {
       const i = R.queue.findIndex(m => m.kind !== 'brief');
       if (i < 0) R.queue.push(msg); else R.queue.splice(i, 0, msg);
@@ -95,9 +108,10 @@ const Game = {
       for (let i = R.queue.length - 1; i >= 0; i--) if (R.queue[i].kind === 'stock') this.dropLine(i);
       R.queue.push(msg);
     } else {
-      const chatter = R.queue.filter(m => m.kind === 'chatter' && !m.keep);
-      if (chatter.length >= 3) R.queue.splice(R.queue.indexOf(chatter[0]), 1);
-      const i = R.queue.findIndex(m => m.kind === 'stock');
+      const chatter = R.queue.filter(m => m.kind === 'chatter' && !m.keep && !m.tip);
+      if (!keep && !tip && chatter.length >= 3) this.dropLine(R.queue.indexOf(chatter[0]));
+      const tier = m => m.kind === 'brief' ? 0 : m.kind === 'stock' ? 3 : m.keep || m.tip ? 1 : 2;
+      const i = R.queue.findIndex(m => tier(m) > tier(msg));
       if (i < 0) R.queue.push(msg); else R.queue.splice(i, 0, msg);
     }
     return msg;
@@ -142,7 +156,11 @@ const Game = {
   },
 
   runEvent(ev) {
-    if (ev.say) { const m = this.say(ev.say[0], ev.say[1], ev.say[2]); if (m && ev.say[3]) m.keep = true; }
+    // (a mission script's chatter is the story, placed where it belongs: it waits its turn)
+    if (ev.say) {
+      const m = this.say(ev.say[0], ev.say[1], !ev.say[2] || ev.say[2] === 'chatter' ? 'talk' : ev.say[2]);
+      if (m) m.scripted = true;
+    }
     if (ev.wave) runWave(ev.wave);
     if (ev.banner) this.showBanner(this.mission.banner, `Sortie ${this.sortie}  ·  ${this.mission.sub}`, 3.4);
     if (ev.boss) this.startBoss();
@@ -154,10 +172,10 @@ const Game = {
     this.setPiece = { o, t: 0 };
     this.bossOn = true;   // she's on station: her fight begins
     this.targetScroll = SETPIECE_SCROLL;
-    this.say('enemy', 'Vigil to all stations: we are under air attack! Gun crews, fire at will!', 'chatter');
+    this.say('enemy', 'Vigil to all stations: we are under air attack! Gun crews, fire at will!', 'talk');
     this.later(12, () => { if (this.setPiece) runWave({ type: 'cross', left: chance(0.5), n: 4 }); });
     this.later(24, () => { if (this.setPiece) runWave({ type: 'column', x: chance(0.5) ? 130 : 470, n: 4 }); });
-    this.later(28, () => { if (this.setPiece) this.say('control', "She's making smoke and turning for open sea! Finish her, Kestrel!", 'chatter'); });
+    this.later(28, () => { if (this.setPiece) this.say('control', "She's making smoke and turning for open sea! Finish her, Kestrel!", 'tip'); });
   },
   endSetPiece(result) {
     this.setPiece = null; this.bossOn = false;
@@ -173,6 +191,9 @@ const Game = {
   startBoss() {
     this.flags.bossAt = this.t;
     this.bossOn = false; this.engage = null;
+    // a lead-in the radio hasn't got to yet is moot now the boss is here
+    const R = this.radio;
+    for (let i = R.queue.length - 1; i >= 0; i--) { const m = R.queue[i]; if (m.scripted && m.kind !== 'brief' && m.age > 4) this.dropLine(i); }
     const bm = this.mission.bossMusic || this.mission.id + 'Boss';
     Sfx.alarm(); Sfx.music(Sfx.has(bm) ? bm : 'boss');
     this.mission.startBoss(this);
@@ -337,17 +358,20 @@ const Game = {
 
   updateRadio(dt) {
     const R = this.radio;
+    // (story lines and tips don't run out waiting behind a briefing)
+    const behindBrief = (R.cur && R.cur.kind === 'brief') || (R.queue.length && R.queue[0].kind === 'brief');
+    for (const m of R.queue) if (m.kind !== 'brief' && (!(m.keep || m.tip) || !behindBrief)) m.age += dt;
     for (let i = R.queue.length - 1; i >= 0; i--) {
       const m = R.queue[i];
-      m.age += dt;
-      if (m.kind !== 'brief' && !m.keep && m.age > (m.kind === 'stock' && m.always ? STOCK_TTL : CHATTER_TTL)) this.dropLine(i);
+      if (m.kind !== 'brief' && m.age > (m.keep ? TALK_TTL : m.kind === 'stock' && m.always ? STOCK_TTL : m.tip ? TIP_TTL : CHATTER_TTL)) this.dropLine(i);
     }
     if (R.cur) {
       R.cur.t += dt;
-      // a waiting briefing cuts a chatter line short once it has mostly played;
-      // any story line cuts a stock callout short once it's been heard
+      // a waiting briefing cuts a chatter line (not a story line) short once
+      // it has mostly played; any story line cuts a stock callout short once
+      // it's been heard
       const nx = R.queue[0];
-      const cut = nx && ((R.cur.kind !== 'brief' && nx.kind === 'brief' && R.cur.t > R.cur.dur * 0.6) ||
+      const cut = nx && ((R.cur.kind !== 'brief' && !R.cur.keep && nx.kind === 'brief' && R.cur.t > R.cur.dur * 0.6) ||
                          (R.cur.kind === 'stock' && nx.kind !== 'stock' && R.cur.t > Math.min(1.6, R.cur.dur * 0.4)));
       if (R.cur.t >= R.cur.dur || cut) {
         if (R.cur.kind !== 'stock') R.storyEnd = this.t;

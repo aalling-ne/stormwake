@@ -142,9 +142,9 @@ function archiveScript() {
   fn(BA.CONVOY, G => baSpawnConvoy(G));
   wave(1250, { type: 'cross', left: true, n: 5 });
   wave(1600, { type: 'hover', xs: [170, 430], drop: 'repair' });
-  fn(1950, G => G.say('tinker', "Lead, that tank's wearing some kind of shield! Your rounds are burning it down. Keep at it, it comes back if you let up.", 'chatter'));
+  fn(1950, G => G.say('tinker', "Lead, that tank's wearing some kind of shield! Your rounds are burning it down. Keep at it, it comes back if you let up.", 'tip'));
   wave(2050, { type: 'sabre', xs: [180, 420] });
-  fn(2400, G => G.say('sand', "The truck with the ring on its mast is a ward projector. It shields everything near it. Kill the truck first!", 'chatter'));
+  fn(2400, G => G.say('sand', "The truck with the ring on its mast is a ward projector. It shields everything near it. Kill the truck first!", 'tip'));
 
   // the Grauwald
   wave(2700, { type: 'uturn', left: false, n: 6 });
@@ -185,7 +185,7 @@ function archiveScript() {
   wave(12450, { type: 'hover', xs: [180, 420], drop: 'repair' });
   wave(12600, { type: 'kite', xs: [160, 440] });
   wave(12750, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
-  fn(13250, G => G.say('sand', "Lances ahead! Laser batteries. They draw a line before they fire. Stay out of it, and kill them while they aim!", 'chatter'));
+  fn(13250, G => G.say('sand', "Lances ahead! Laser batteries. They draw a line before they fire. Stay out of it, and kill them while they aim!", 'tip'));
   wave(13450, { type: 'uturn', left: true, n: 6 });
   wave(13750, { type: 'strike', kind: 'lancer', at: ['escort'], xs: [160, 440] });
   fn(14050, G => { const t = pickStrikeTarget(W / 2, 0, { kinds: ['escort'] }); if (t) strikeBomber('raven', t, { dmg: STRIKE_KILL, speed: 135, air: { hp: 80 } }); });
@@ -231,7 +231,7 @@ function baSpawnConvoy(G) {
   const look = () => {
     if (G.state !== 'play') return;
     if (G.briefActive()) { G.later(0.4, look); return; }
-    G.say('tinker', "There's the convoy, Lead, coming up behind us. Sand's in the middle truck, the one with the pennant.", 'chatter');
+    G.say('tinker', "There's the convoy, Lead, coming up behind us. Sand's in the middle truck, the one with the pennant.", 'tip');
   };
   G.later(2, look);
 }
@@ -420,7 +420,7 @@ function furyDive(e, dt) {
       end(); e.ty = 120;
       scorePop(e.x, e.y - 30, 'DRIVEN OFF', PC.greenHi);
       G.reward(e.x, e.y, 300, 40);
-      if (!G.flags.baDriven) { G.flags.baDriven = true; G.say('tinker', "That broke its run! Hit them while they line up, Lead!", 'chatter'); }
+      if (!G.flags.baDriven) { G.flags.baDriven = true; G.say('tinker', "That broke its run! Hit them while they line up, Lead!", 'tip'); }
     } else if (e.st > FURY.AIM) { e.fs = 'dlock'; e.st = 0; Sfx.lock(1); }
   } else if (e.fs === 'dlock') {
     if (e.st > FURY.LOCK) { e.fs = 'dfire'; e.st = 0; e.once = null; Sfx.beamOn(); G.shake(3); }
@@ -447,7 +447,7 @@ function updateFuries(G, dt) {
     if (t) {
       const e = idle.reduce((a, b) => (Math.abs(a.x - t.x) < Math.abs(b.x - t.x) ? a : b));
       e.fs = 'dive'; e.st = 0; e.diveAt = t;
-      if (!G.flags.baDive) { G.flags.baDive = true; G.say('sand', "It's lining up on the convoy! Hit it before it fires!", 'chatter'); }
+      if (!G.flags.baDive) { G.flags.baDive = true; G.say('sand', "It's lining up on the convoy! Hit it before it fires!", 'tip'); }
     }
     F.diveT = (live.length === 1 ? 8.5 : 10) / G.diff;
     return;
@@ -484,8 +484,8 @@ function furyDown(e) {
   G.shake(10);
   const left = F.list.filter(q => !q.dead && q !== e).length;
   F.rage = 1 + (3 - left) * 0.22;
-  if (left === 2) G.say('enemy', 'Fury Two is lost! Furies, close up. Destroy the column!', 'chatter');
-  else if (left === 1) G.later(0.8, () => G.say('tinker', "One left, Lead! It's getting faster. Finish it!", 'chatter'));
+  if (left === 2) G.say('enemy', 'Fury Two is lost! Furies, close up. Destroy the column!', 'talk');
+  else if (left === 1) G.later(0.8, () => G.say('tinker', "One left, Lead! It's getting faster. Finish it!", 'tip'));
   else if (left === 0) {
     G.eBullets.length = 0;
     G.later(1.6, () => G.onBossKilled());

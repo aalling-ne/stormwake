@@ -59,7 +59,7 @@ WAVE_TYPES.spark = (w, at) => (w.offs || pick(CB_SPARK_OFFS)).forEach(([dx, dy],
 function cbSparkWarn(G, dx, dy, drop) {
   const p = G.player;
   G.cbRise.push({ x: clamp(p.x + dx, 50, W - 50), y: clamp(p.y + dy, 110, H - 140), t: 0, dur: CB.SPARK_WARN, drop });
-  if (!G.flags.cbSpark) { G.flags.cbSpark = true; G.say('tinker', "Contacts climbing out of the deck below us! Rocket fighters!", 'chatter'); }
+  if (!G.flags.cbSpark) { G.flags.cbSpark = true; G.say('tinker', "Contacts climbing out of the deck below us! Rocket fighters!", 'tip'); }
 }
 function cbRiseTick(G, dt) {
   for (const r of G.cbRise) {
@@ -171,7 +171,7 @@ function cbPicketAI(e, dt) {
     if (e.vecT <= 0) {
       e.vecT = CB.STREAM * rand(0.85, 1.15) / G.diff;
       cbStreamSpark(G, e);
-      if (!G.flags.cbVec) { G.flags.cbVec = true; G.say('tinker', "That radar plane is calling them up at us! Take the picket down, Lead!", 'chatter'); }
+      if (!G.flags.cbVec) { G.flags.cbVec = true; G.say('tinker', "That radar plane is calling them up at us! Take the picket down, Lead!", 'tip'); }
     }
   }
   // its dorsal gun: aimed threes
@@ -279,7 +279,7 @@ function cbGunAI(e, dt) {
     e.tailT -= dt;
     if (e.tailT <= 0 && Math.abs(angleDiff(toT, Math.PI)) < 0.9) {
       e.tb = 4; e.tbT = 0; e.tailT = rand(2.2, 2.7) / G.diff;
-      if (!G.flags.cbTail) { G.flags.cbTail = true; G.say('tinker', "Tail gunners on us! Get alongside them, Lead, or get past and take them head-on!", 'chatter'); }
+      if (!G.flags.cbTail) { G.flags.cbTail = true; G.say('tinker', "Tail gunners on us! Get alongside them, Lead, or get past and take them head-on!", 'tip'); }
     }
   }
   if (e.nb > 0) {
@@ -436,8 +436,8 @@ const ZENITH = {
     if (!G.cbPipDone) b.hp = Math.max(b.hp, b.maxHp * CB.ZEN_HOLD);
     if (!b.ph2 && b.hp < b.maxHp * 0.5) {
       b.ph2 = true;
-      G.say('sand', "Its bomb bay's open! It's arming the bomb. It won't turn back now.", 'chatter');
-      G.later(2.6, () => G.say('enemy', 'Zenith: arming sequence running. All escorts, close on me!', 'chatter'));
+      G.say('sand', "Its bomb bay's open! It's arming the bomb. It won't turn back now.", 'tip');
+      G.later(2.6, () => G.say('enemy', 'Zenith: arming sequence running. All escorts, close on me!', 'talk'));
     }
     if (b.hp <= 0) zenDown(G, b);
   },
@@ -530,13 +530,13 @@ function zenPartHit(b, q, dmg) {
   if (q.kind === 'eng') {
     ZENITH.damage(b, ZEN.ENG_HULL);
     const lost = b.engines.filter(e => !e.alive).length;
-    if (lost === 1) G.say('tinker', "One engine's burning! It's slowing, Lead!", 'chatter');
-    else if (lost === 2) G.say('sand', "Two engines gone. Every one you take off it buys Nordheim more time.", 'chatter');
-    else if (lost === 4) G.say('tinker', "That's all four! It's gliding, Lead. Finish it!", 'chatter');
+    if (lost === 1) G.say('tinker', "One engine's burning! It's slowing, Lead!", 'tip');
+    else if (lost === 2) G.say('sand', "Two engines gone. Every one you take off it buys Nordheim more time.", 'tip');
+    else if (lost === 4) G.say('tinker', "That's all four! It's gliding, Lead. Finish it!", 'tip');
   } else if (q.kind === 'lance') {
     q.beam = null;
-    G.say('sand', "Its tail lance is gone! Nothing can reach you behind it now but the guns.", 'chatter');
-  } else if (q.kind === 'pod' && !G.flags.cbPod) { G.flags.cbPod = true; G.say('tinker', "One of its missile pods is gone!", 'chatter'); }
+    G.say('sand', "Its tail lance is gone! Nothing can reach you behind it now but the guns.", 'tip');
+  } else if (q.kind === 'pod' && !G.flags.cbPod) { G.flags.cbPod = true; G.say('tinker', "One of its missile pods is gone!", 'tip'); }
 }
 
 function zenAttacks(b, dt) {
@@ -588,7 +588,7 @@ function zenAttacks(b, dt) {
       L.beam = { st: 'wind', t: 0, a0: Math.PI - dir * ZEN.SPAN, a1: Math.PI + dir * ZEN.SPAN, back: b.ph2 };
       L.beam.a = L.beam.a0;
       Sfx.warn();
-      if (!G.flags.cbLance) { G.flags.cbLance = true; G.say('tinker', "Its tail's lighting up... that's a lance! It's going to sweep, Lead!", 'chatter'); }
+      if (!G.flags.cbLance) { G.flags.cbLance = true; G.say('tinker', "Its tail's lighting up... that's a lance! It's going to sweep, Lead!", 'tip'); }
     }
   }
 }
@@ -660,7 +660,7 @@ function zenDown(G, b) {
   G.stats.airKills++;
   for (let k = 0; k < 10; k++) G.later(k * 0.12, () => explosion(b.x + rand(-160, 160), b.y + rand(-40, 40), rand(26, 50)));
   G.whiteout = 0.5; G.shake(20);
-  G.say('enemy', "Zenith is going down... the bomb is safe, repeat, the bomb is safe...", 'chatter');
+  G.say('enemy', "Zenith is going down... the bomb is safe, repeat, the bomb is safe...", 'brief');
   G.later(1.6, () => G.say('sand', "It's falling safe, Kestrel. Without its arming run that bomb is only metal. It won't go off.", 'brief'));
   G.later(3.0, () => cbAcesHome(G));
   const done = () => {
@@ -713,11 +713,11 @@ function cbFalconOut(G, e, quiet) {
     G.reward(e.x, e.y, e.lead ? 4000 : 3000, e.lead ? 600 : 450);
     const gyr = G.ace && G.ace.duel && !G.ace.duel.dead && !G.ace.down;
     if (e.lead) {
-      G.say('saker', "I'm hit... I can't stay with it. Breaking off.", 'chatter');
-      if (gyr) G.later(1.6, () => G.say('ace', "Go home, Saker. That's an order.", 'chatter'));
-    } else if (e.name === 'Laggar') G.say('enemy', "Laggar: I'm hit, I'm hit! Pulling out!", 'chatter');
-    else G.say('enemy', "Barbary here... engine's burning. I'm out of it.", 'chatter');
-    if (G.cbPipDone && !G.flags.cbJunoOut) { G.flags.cbJunoOut = true; G.later(2.4, () => G.say('juno', "That's one. Who's next?", 'chatter')); }
+      G.say('saker', "I'm hit... I can't stay with it. Breaking off.", 'talk');
+      if (gyr) G.later(1.6, () => G.say('ace', "Go home, Saker. That's an order.", 'talk'));
+    } else if (e.name === 'Laggar') G.say('enemy', "Laggar: I'm hit, I'm hit! Pulling out!", 'talk');
+    else G.say('enemy', "Barbary here... engine's burning. I'm out of it.", 'talk');
+    if (G.cbPipDone && !G.flags.cbJunoOut) { G.flags.cbJunoOut = true; G.later(2.4, () => G.say('juno', "That's one. Who's next?", 'talk')); }
   }
   // (off the screen between passes: it just doesn't come back)
   if (e.fs === 'ready' || e.fs === 'out' || (e.fs === 'pass' && e.pt < 0) || e.fs === 'enter') { e.dead = true; return; }
@@ -755,7 +755,7 @@ function cbGyrHit(e) {
   if (A.hp <= 0) { A.hp = 0; cbGyrDriven(G, e); return; }
   if (!A.half && A.hp <= A.max * 0.5) {
     A.half = true;
-    G.say('ace', "You fly angrier today, Kestrel. I don't blame you.", 'chatter');
+    G.say('ace', "You fly angrier today, Kestrel. I don't blame you.", 'talk');
   }
 }
 function cbGyrDriven(G, e) {
@@ -763,8 +763,8 @@ function cbGyrDriven(G, e) {
   A.down = true;
   G.reward(e.x, e.y, 6000, 800);
   const sak = G.fw && G.fw.list.some(q => q.lead);
-  G.say('ace', sak ? "Enough. The Mk1 is holed through and through. Saker, the Zenith is yours." : "Enough. The Mk1 is holed through and through. Falcons, the Zenith is yours.", 'chatter');
-  G.later(2.2, () => G.say('sand', "He's breaking off! The Mk1's leaking coolant all over the sky.", 'chatter'));
+  G.say('ace', sak ? "Enough. The Mk1 is holed through and through. Saker, the Zenith is yours." : "Enough. The Mk1 is holed through and through. Falcons, the Zenith is yours.", 'talk');
+  G.later(2.2, () => G.say('sand', "He's breaking off! The Mk1's leaking coolant all over the sky.", 'talk'));
   cbGyrLeave(e);
 }
 function cbGyrLeave(e) {
