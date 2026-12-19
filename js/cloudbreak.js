@@ -4,9 +4,11 @@
 // Aurora's one finished strategic bomb is airborne in the Zenith, a flying
 // wing bigger than anything the Directorate has flown, bound for the
 // Nordheim bridgehead. All four Kestrels climb through the deck at dawn.
-//   The picket line: radar pickets crossing high up. While one is in view it
-//     calls Spark rocket fighters up out of the cloud at you (a dark patch
-//     on the deck, then one bursts out of it, fires a pair and is gone).
+//   The picket line: radar pickets crossing high up and fast, each with a
+//     fighter escort in formation. The Spark rocket fighters (a dark patch
+//     on the deck, then one bursts out of it, fires a pair and is gone) come
+//     thicker as a picket comes on station, and while it's in view it calls
+//     them up at you in a steady stream.
 //   The gunship box: Bastion gunships flying the same way you are. You
 //     overtake them, so you meet the tail gunners first; abeam is quiet.
 //   The Zenith, with Gyrfalcon in the Mk1 and three Falcons: Saker, Laggar,
@@ -19,7 +21,7 @@
 
 const CB = {
   BOSS: 20900, GEN_END: 24800, LULL1: 6800, LULL2: 12800,
-  PICKET_HP: 340, PICKET_SPEED: 46, VECTOR: 7.5,
+  PICKET_HP: 340, PICKET_SPEED: 78, STREAM: 0.8,
   GUN_HP: 380, GUN_DRIFT: 42,
   SPARK_HP: 30, SPARK_WARN: 1.1,
   RUN: 260, KM: 120,
@@ -69,7 +71,7 @@ function cbRiseTick(G, dt) {
 function cbSparkSpawn(G, r) {
   if (G.state !== 'play') return;
   spawnAir('cbspark', () => [r.x, r.y], {
-    ai: cbSparkAI, draw: cbSparkDraw, ph: 'climb', st: 0, sc: 0.5, rot: aimFrom(r.x, r.y), vx: 0, vy: 0, drop: r.drop || null, shadowOff: [10, 16],
+    ai: cbSparkAI, draw: cbSparkDraw, ph: 'climb', st: 0, sc: 0.5, rot: aimFrom(r.x, r.y), vx: 0, vy: 0, drop: r.drop || null, shadowOff: [10, 16], noBump: true,
   });
   for (let i = 0; i < 7; i++) {
     const a = rand(0, TAU);
@@ -84,7 +86,7 @@ function cbSparkAI(e, dt) {
     e.sc = lerp(0.5, 1, clamp(e.st / 0.45, 0, 1));
     e.y -= 40 * dt;
     e.rot = turnToward(e.rot, aimFrom(e.x, e.y), 4 * dt);
-    if (e.st > 0.45) { e.ph = 'aim'; e.st = 0; }
+    if (e.st > 0.45) { e.ph = 'aim'; e.st = 0; e.noBump = false; }   // (up level with you now: it can be flown into)
   } else if (e.ph === 'aim') {
     e.rot = turnToward(e.rot, aimFrom(e.x, e.y), 5 * dt);
     if (e.st > 0.35) {
@@ -135,17 +137,24 @@ AIR_TYPES.cbpicket = {
   spr: 'cbPicket', hp: CB.PICKET_HP, r: 24, score: 2200, credits: 320, size: 56, big: true, noGlow: true,
   hull: [[0, -36], [6, -24], [54, -8], [56, 0], [6, 4], [5, 24], [20, 30], [20, 35], [0, 36]],
 };
-WAVE_TYPES.picket = (w, at) => {
-  at(0, () => cbPicketSpawn(w));
-  if (w.escorts) for (const s of [-1, 1]) at(1.4, () => spawnAir('dart', Paths.sine(clamp(W / 2 + s * 190, 60, 540), 60, 1.4, 140)));
-};
+WAVE_TYPES.picket = (w, at) => at(0, () => {
+  const pk = cbPicketSpawn(w);
+  for (let i = 0; i < (w.esc || 2); i++) cbEscortSpawn(pk, i);
+});
 function cbPicketSpawn(w) {
   const left = !!w.left, y0 = w.y || 150, x0 = left ? -90 : W + 90, x1 = left ? W + 90 : -90;
   const dur = (W + 180) / CB.PICKET_SPEED;
-  return spawnAir('cbpicket', t => [lerp(x0, x1, t / dur), y0 + 26 * Math.sin(t * 0.4)], {
-    tag: 'pickets', ai: cbPicketAI, draw: cbPicketDraw, dur, dome: rand(0, TAU), vecT: 3.2, gunT: 1.6, burst: 0, burstT: 0, muz: 0,
+  return spawnAir('cbpicket', t => [lerp(x0, x1, t / dur), y0 + 22 * Math.sin(t * 0.7)], {
+    tag: 'pickets', ai: cbPicketAI, draw: cbPicketDraw, dur, left, dome: rand(0, TAU), vecT: 0, side: chance(0.5) ? 1 : -1, gunT: 1.6, burst: 0, burstT: 0, muz: 0,
     rot: left ? Math.PI / 2 : -Math.PI / 2, shadowOff: [30, 46], drop: w.drop || null,
   });
+}
+// Where it calls the next Spark up: somewhere out in front of you, on
+// alternating sides, never right under you
+function cbStreamSpark(G, pk) {
+  pk.side = -pk.side;
+  const a = -Math.PI / 2 + pk.side * rand(0.35, 1.25), r = rand(130, 210);
+  cbSparkWarn(G, Math.cos(a) * r, Math.sin(a) * r, null);
 }
 function cbPicketAI(e, dt) {
   const G = Game, p = G.player;
@@ -156,12 +165,12 @@ function cbPicketAI(e, dt) {
   if (e.t > e.dur + 1) { e.dead = true; return; }
   if (!p.alive || G.state !== 'play') return;
   const on = e.x > 30 && e.x < W - 30;
-  // it calls their rocket fighters up at you
+  // from the moment it's in view it calls their rocket fighters up at you, one after another
   if (on) {
     e.vecT -= dt;
     if (e.vecT <= 0) {
-      e.vecT = CB.VECTOR / G.diff;
-      runWave({ type: 'spark' });
+      e.vecT = CB.STREAM * rand(0.85, 1.15) / G.diff;
+      cbStreamSpark(G, e);
       if (!G.flags.cbVec) { G.flags.cbVec = true; G.say('tinker', "That radar plane is calling them up at us! Take the picket down, Lead!", 'chatter'); }
     }
   }
@@ -174,6 +183,50 @@ function cbPicketAI(e, dt) {
     if (e.gunT <= 0) { e.burst = 3; e.burstT = 0; e.gunT = rand(2.2, 2.8) / G.diff; }
   }
 }
+// Its escort: Sabres holding station on it, ahead of the wing and below,
+// guns on you. If the picket goes down they break and come for you.
+const CB_ESC_SLOTS = [[66, 46], [-60, 60], [8, 92]];   // [ahead, below] the picket, along its line of flight
+function cbEscortSpawn(pk, i) {
+  const [a, b] = CB_ESC_SLOTS[i % CB_ESC_SLOTS.length], dir = pk.left ? 1 : -1;
+  return spawnAir('sabre', () => [pk.x + dir * a, pk.y + b], {
+    ai: cbEscortAI, pk, slotA: a, slotB: b, ph: Math.random() * TAU, rot: pk.rot, fireT: rand(1.2, 2.0), volley: 0, shadowOff: [16, 24],
+  });
+}
+function cbEscortAI(e, dt) {
+  const G = Game, p = G.player, pk = e.pk, dir = pk.left ? 1 : -1;
+  if (pk.dead) {
+    // the picket flew on out of sight: so do they
+    if (pk.t > pk.dur + 0.5 || e.x < -60 || e.x > W + 60) { e.dead = true; return; }
+    cbEscortBreak(e);
+    return;
+  }
+  e.ph += dt;
+  const tx = pk.x + dir * e.slotA + Math.sin(e.ph * 1.3) * 7, ty = pk.y + e.slotB + Math.cos(e.ph * 1.1) * 5;
+  const k = 1 - Math.exp(-7 * dt);
+  e.x = lerp(e.x, tx, k); e.y = lerp(e.y, ty, k);
+  e.rot = turnToward(e.rot, pk.rot, 4 * dt);
+  if (e.x > -20 && e.x < W + 20) e.entered = true;
+  if (!p.alive || G.state !== 'play' || e.x < 20 || e.x > W - 20) return;
+  // twin bursts of three, aimed
+  e.fireT -= dt * (G.lit > 0 ? LIT_FIRE : 1);
+  if (e.fireT > 0) return;
+  if (e.volley < 3) {
+    e.volley++; e.fireT = e.volley < 3 ? 0.11 : rand(1.9, 2.5) / G.diff;
+    const aim = aimFrom(e.x, e.y);
+    for (const s of [-1, 1]) eShot(e.x + s * 5, e.y + 8, aim + rand(-0.03, 0.03), 300, SPR.bRed, 6, 5);
+    Sfx.eshot();
+    if (e.volley === 3) e.volley = 0;
+  }
+}
+// a Sabre's pass from where it is: down at you, a burst, and out the far side
+function cbEscortBreak(e) {
+  const p = Game.player, side = e.x < W / 2 ? -1 : 1;
+  const P1 = [clamp(p.x + rand(-70, 70), 70, W - 70), clamp(p.y - rand(110, 170), 260, 520)];
+  const bz = bezPath([e.x, e.y], P1, [P1[0] - side * 560, rand(80, 220)], 2.5), t0 = e.t;
+  e.path = t => bz(t - t0);
+  e.ai = null; e.volley = 0; e.fireT = rand(0.3, 0.6); e.missile = chance(0.3);
+}
+
 function cbPicketDraw(ctx, e) {
   ctx.globalCompositeOperation = 'lighter';
   for (const k of [-1, 1]) {
@@ -937,6 +990,13 @@ function cloudbreakScript() {
   const brief = (d, who, text) => S.push({ d, say: [who, text, 'brief'] });
   const chat = (d, who, text) => S.push({ d, say: [who, text, 'chatter'] });
   const wave = (d, w) => S.push({ d, wave: w });
+  // a picket coming on station: the Sparks come up thicker for six seconds before it's in sight
+  const picket = (d, w) => {
+    wave(d - 430, { type: 'spark', offs: pick([[[-130, -150], [130, -150]], [[-160, -70], [160, -70]]]) });
+    wave(d - 280, { type: 'spark', offs: [[-100, -200], [0, -240], [100, -200]], gap: 0.3 });
+    wave(d - 130, { type: 'spark', offs: pick([[[-170, -110], [-60, -220], [170, -110]], [[170, -110], [60, -220], [-170, -110]]]), gap: 0.25 });
+    wave(d, Object.assign({ type: 'picket' }, w));
+  };
 
   S.push({ d: 0, banner: true });
   brief(30, 'varga', "Kestrel, Varga. The Zenith is airborne. One bomber, one bomb, and everything they have left flying in front of it.");
@@ -948,21 +1008,20 @@ function cloudbreakScript() {
   wave(1800, { type: 'cross', left: true, n: 6 });
   chat(2000, 'enemy', "Zenith screen, picket line: Republic fighters climbing through the deck. Vector the rocket flights.");
   wave(2050, { type: 'sine', x: 420, n: 6 });
-  wave(2300, { type: 'spark', offs: [[-120, -160], [120, -160]] });
   wave(2500, { type: 'sabre', xs: [150, 450], missile: true });
-  wave(2700, { type: 'picket', left: true, y: 215, escorts: true });
+  picket(2700, { left: true, y: 215 });
   wave(3000, { type: 'uturn', left: false, n: 6 });
   wave(3500, { type: 'kite', xs: [150, 450] });
-  wave(3700, { type: 'picket', left: false, y: 245 });
+  picket(3700, { left: false, y: 245 });
   wave(4000, { type: 'swarm', n: 10, x: 300 });
   wave(4250, { type: 'sabre', xs: [150, 300, 450] });
   wave(4500, { type: 'transport', x: 160, drop: 'ammoMain', escorts: true });
-  wave(4700, { type: 'picket', left: true, y: 205, escorts: true });
+  picket(4700, { left: true, y: 205 });
   wave(5000, { type: 'cross', left: false, n: 8 });
   wave(5200, { type: 'lancer', xs: [150, 450] });
-  wave(5400, { type: 'picket', left: false, y: 235 });
-  wave(5650, { type: 'kite', xs: [150, 300, 450] });
-  wave(5900, { type: 'sine', x: 180, n: 6 });
+  picket(5600, { left: false, y: 235, esc: 3 });
+  wave(6050, { type: 'kite', xs: [150, 300, 450] });
+  wave(6250, { type: 'sine', x: 180, n: 6 });
   // --- a lull: Kestrel Four
   brief(CB.LULL1, 'pip', "Lead, Four. Bram bet me a week's pay I'd bring the sparrow home scratched again.");
   brief(CB.LULL1 + 10, 'juno', "You will.");
@@ -989,15 +1048,13 @@ function cloudbreakScript() {
   // --- the close escort
   wave(13800, { type: 'cross', left: false, n: 8 });
   chat(14000, 'enemy', "Zenith escort: they're through the pickets. Close up on the bomber. Nobody gets near it.");
-  wave(14100, { type: 'picket', left: true, y: 225, escorts: true });
-  wave(14400, { type: 'spark' });
+  picket(14100, { left: true, y: 225, esc: 3 });
   wave(14700, { type: 'kite', xs: [150, 300, 450] });
   wave(15000, { type: 'swarm', n: 12, x: 300 });
   wave(15300, { type: 'sabre', xs: [150, 300, 450], missile: true });
   wave(15600, { type: 'gunbox', n: 2 });
   wave(15900, { type: 'transport', x: 160, drop: 'repair', escorts: true });
-  wave(16100, { type: 'spark' });
-  wave(16300, { type: 'picket', left: false, y: 215 });
+  picket(16300, { left: false, y: 215, esc: 3 });
   wave(16600, { type: 'uturn', left: false, n: 8 });
   wave(16850, { type: 'gunbox', n: 2, x: 300 });
   wave(16900, { type: 'lancer', xs: [150, 450] });
@@ -1008,7 +1065,7 @@ function cloudbreakScript() {
   wave(18200, { type: 'cross', left: true, n: 8 });
   wave(18500, { type: 'swarm', n: 10, x: 420 });
   wave(18750, { type: 'kite', xs: [150, 300, 450] });
-  wave(18900, { type: 'picket', left: true, y: 170 });
+  picket(18900, { left: true, y: 170, esc: 3 });
   wave(19000, { type: 'sine', x: 300, n: 6 });
   // --- the bomber
   chat(19900, 'enemy', "Zenith to Falcon Leader: fighters closing from astern.");

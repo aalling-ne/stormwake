@@ -929,9 +929,16 @@ fly-throughs and wingmen for story beats: nothing hits them, and their kills pay
      `TEAM_HP`, `SE.GYR_HP`/`GYR_RATE`, `SE.SAKER_HP`, the `G.fw` rage in `seSakerSpawn`.
    - **Cloudbreak (mission 33, built Dec 2026), `js/cloudbreak.js`.** A dawn cloud deck (the
      Thunderhead generator with options: cool blue undersides, warm crowns). Kestrel flies as
-     four. New units: the **Watchman** radar picket (`cbpicket`, 340 HP, 6 flown, 4 needed),
+     four. New units: the **Watchman** radar picket (`cbpicket`, 340 HP, 7 flown, 4 needed),
      which vectors **Spark** rockets (`cbspark`, 30 HP) up out of the deck under you (warning
-     rings first, `CB.SPARK_WARN`); and the **Bastion** gunship (`cbgun`, 380 HP, 12 flown, 70%
+     rings first, `CB.SPARK_WARN`; a Spark can't be flown into until it's up at your height).
+     Pickets cross at `CB.PICKET_SPEED` 78 with two or three Sabres in formation
+     (`cbEscortSpawn`, slots `CB_ESC_SLOTS`; they break into a Sabre pass if the picket dies),
+     three Spark waves lead in over the last ~430 units before each (`picket()` in the script),
+     and from the moment one is in view it calls a Spark every `CB.STREAM` 0.8 s. Test pilots
+     (Veteran): the approach went from nearly free (83-100 armor left at the boss) to 50-100
+     with Act V kits; full sorties are still decided at the Zenith (strong 2 of 5 vs 3 of 5
+     before; the rail kit loses at the boss either way); and the **Bastion** gunship (`cbgun`, 380 HP, 12 flown, 70%
      needed) in boxes that drift down past you, tail guns firing back. Lulls at 6800 and 12800.
      Boss: the **Zenith** flying wing (`ZEN`: hull 3,800, four engines, two tail guns, two flak
      turrets, two wingtip seeker pods, a ventral lance that sweeps the sky; phase 2 below 50%

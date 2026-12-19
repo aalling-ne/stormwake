@@ -404,7 +404,7 @@ const Game = {
       }
     }
     for (const e of this.air) {
-      if (e.dead || p.bumpCD > 0) continue;
+      if (e.dead || e.noBump || p.bumpCD > 0) continue;   // (noBump: not up at your height yet)
       const r = e.def.r * 0.8 + 12;
       if (dist2(e.x, e.y, p.x, p.y) < r * r) {
         p.bumpCD = 0.5;
