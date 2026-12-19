@@ -150,13 +150,14 @@ function tiHole(x, d, rx, ry = rx, quiet = false) {
   }
 }
 
-// a hole where we don't mind one: kept clear of the column (only cracks if
-// it's right there) and off the Narwhal
+// a hole where we don't mind one: kept clear of the column and the ice it's
+// about to drive onto (only cracks if it's right there) and off the Narwhal
 function tiBreak(G, x, d, hr) {
   const C = G.tiCol;
   if (C) {
     let near = Infinity;
-    for (const e of C.list) if (!e.dead) near = Math.min(near, Math.hypot(e.x - x, e.d - d));
+    const ahead = C.halted ? 0 : 90;
+    for (const e of C.list) if (!e.dead) near = Math.min(near, Math.hypot(e.x - x, e.d + clamp(d - e.d, 0, ahead) - d));
     if (near - 30 < Math.min(hr, 30)) { Terrain.decal(x, d, hr + 10, decalIceCrack(hr)); return; }
     hr = Math.min(hr, near - 30);
   }
@@ -426,21 +427,83 @@ function updateTiColumn(G, dt) {
   }
 }
 
+// how hard a vehicle of the column takes up a sideways drift of v px/s
+const tiLaneAcc = v => (v > 90 ? v * 3 : Math.max(24, v * 1.6));
+
+// How badly vehicle e would run into open water if it drifted from its lane
+// toward lane L at v px/s: for each hole ahead, how far inside its margin it
+// would be by the time it reaches the hole's near edge (getting up to speed
+// first). Near holes count for far more than distant ones, which it can
+// still weave round later.
+function tiLaneOver(e, L, v, holes, sp, tcap = Infinity, margin = 22) {
+  let pen = 0;
+  const move = L - e.lane, s = Math.sign(move), m = Math.abs(move), a = tiLaneAcc(v), tu = v / a;
+  for (const h of holes) {
+    const t = (h.d - h.ry - 16 - e.d) / sp;
+    if (t <= 0 || t > tcap) continue;   // alongside it already: nothing to choose
+    const went = t < tu ? 0.5 * a * t * t : v * t - 0.5 * v * tu;
+    const x = tiColX(h.d) + e.lane + s * Math.min(m, went);
+    const over = h.rx + margin - Math.abs(x - h.x);
+    if (over > 0) pen += over * 50 * clamp(1.6 - t / 2.5, 0.2, 1);
+  }
+  return pen;
+}
+
+// Pick the lane to drift to: clear of every hole ahead at the slowest drift
+// that gets there in time, near where it is now and its place in the file.
+// (Moving costs less than being out of place, so it eases home once clear.)
+// blocked: even that runs into water in the next second or so (a hole opened
+// just in front, like the wreck of the vehicle ahead): time to brake.
+function tiPlanLane(e, G, C, I) {
+  // halted: nowhere to steer for. Back to its own place if that's solid ice.
+  if (C.halted) {
+    const x = tiColX(e.d) + e.lane0, wet = I.holes.some(h => { const nx = (x - h.x) / (h.rx + 14), nd = (e.d - h.d) / (h.ry + 14); return nx * nx + nd * nd < 1; });
+    return { lane: wet ? e.lane : e.lane0, v: 18, blocked: false };
+  }
+  const holes = I.holes.filter(h => { const dd = h.d - e.d; return dd > -h.ry - 20 && dd < 420; });
+  if (!holes.length) return { lane: e.lane0, v: 18, blocked: false };
+  // the vehicle alongside in the other file: don't drift into its lane
+  // unless the only other way is through open water
+  const beside = C.list.filter(q => q !== e && !q.dead && Math.abs(q.d - e.d) < 44);
+  const sp = Math.max((C.halted ? 0 : C.v) - (e.lagV || 0), 30);
+  let best = { lane: e.lane, v: 18 }, bestCost = Infinity;
+  // (its own place in the file is always allowed, near the shore or not)
+  const tryLane = L => {
+    if (L !== e.lane0 && !G.map.inLake(tiColX(e.d + 80) + L, e.d + 80, -16)) return;
+    let base = Math.abs(L - e.lane) * 0.3 + Math.abs(L - e.lane0) * 0.4;
+    for (const q of beside) base += Math.max(0, 26 - Math.abs(L - q.lane)) * 12;
+    for (const v of [18, 32, 55, 90, 150]) {
+      const cost = base + tiLaneOver(e, L, v, holes, sp) + (v - 18) * 0.8;
+      if (cost < bestCost) { bestCost = cost; best = { lane: L, v }; }
+    }
+  };
+  tryLane(e.lane); tryLane(e.lane0);
+  for (let L = -150; L <= 150; L += 6) tryLane(L);
+  best.blocked = tiLaneOver(e, best.lane, best.v, holes, sp, 1.2, 4) > 0;
+  return best;
+}
+
 function updateTiVehicle(e, dt) {
   const G = Game, C = G.tiCol, I = G.tiIce;
   const d0 = e.d;
-  e.d = C.anchor + e.offD;
-  // steer round open water ahead
-  let want = e.lane0;
-  for (const h of I.holes) {
-    const dd = h.d - e.d;
-    if (dd < -20 || dd > 210) continue;
-    const x = tiColX(h.d) + want, hr = h.rx + 24;
-    if (Math.abs(x - h.x) < hr) want += (x >= h.x ? 1 : -1) * (hr - Math.abs(x - h.x));
-  }
-  want = clamp(want, -150, 150);
-  if (!G.map.inLake(tiColX(e.d + 80) + want, e.d + 80, -16)) want = e.lane0;
-  e.lane = approach(e.lane, want, 46, dt);
+  e.lag = e.lag || 0; e.lagV = e.lagV || 0;
+  e.d = C.anchor + e.offD - e.lag;
+  // steer round open water ahead: planned from well back, so the drift
+  // across is slow and steady, a heavy vehicle easing over, not a swerve.
+  // A hole opened close in front hurries it only as much as it needs.
+  const plan = tiPlanLane(e, G, C, I), gap = plan.lane - e.lane;
+  e.lv = e.lv || 0;
+  e.lv = moveToward(e.lv, clamp(gap * (plan.v > 90 ? 3 : 0.8), -plan.v, plan.v), tiLaneAcc(Math.max(plan.v, Math.abs(e.lv))), dt);
+  e.lane += e.lv * dt;
+  // too close to get round: it brakes short of the water, eases round, then
+  // closes back up to its place. The one behind it in the file keeps its
+  // distance.
+  const brake = plan.blocked && e.lag < 160, fwd = C.halted ? 0 : C.v;
+  e.lagV = moveToward(e.lagV, brake ? fwd : e.lag > 0 ? -28 : 0, brake ? 160 : 60, dt);
+  e.lag = Math.max(0, e.lag + e.lagV * dt);
+  if (e.lag === 0 && e.lagV < 0) e.lagV = 0;
+  const ahead = C.list[e.i - 2];
+  if (ahead && !ahead.dead && ahead.lag > e.lag + 24) e.lag = ahead.lag - 24;
   const nx = tiColX(e.d) + e.lane;
   const dx = nx - e.x, dd = e.d - d0;
   if (dd > 0.05 || Math.abs(dx) > 0.05) e.rot = turnToward(e.rot, headingOf(dx, -Math.max(dd, 0.4)), 5 * dt);
