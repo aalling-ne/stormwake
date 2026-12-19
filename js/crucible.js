@@ -648,7 +648,7 @@ function launchAce(P, first = false, extra = {}) {
   });
   Sfx.flyby();
   const lines = A.lines || { 2: 'Kestrel. They tell me you fly a Shrike. So do I.', 5: "Still flying? Good. I'd hate for this to be easy." };
-  if (lines[k]) G.later(1.6, () => G.say('ace', lines[k], 'chatter'));
+  if (lines[k]) G.later(1.6, () => { const m = G.say('ace', lines[k], 'chatter'); if (m) m.keep = true; });   // (his taunts wait their turn)
 }
 
 function aceFlybyAI(e, dt) {

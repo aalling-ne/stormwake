@@ -146,6 +146,7 @@ function vossbergScript() {
   const S = [];
   const brief = (d, who, text) => S.push({ d, say: [who, text, 'brief'] });
   const chat = (d, who, text) => S.push({ d, say: [who, text, 'chatter'] });
+  const talk = (d, who, text) => S.push({ d, say: [who, text, 'chatter', true] });   // (kept: never crowded out)
   const wave = (d, w) => S.push({ d, wave: w });
   const fn = (d, f) => S.push({ d, fn: f });
 
@@ -171,12 +172,13 @@ function vossbergScript() {
   fn(5000, () => aceFlyby('BL', { back: 1 }));
   wave(5050, { type: 'cross', left: false, n: 5 });
   // the recall: he argues, and goes when he hears who wants him
-  chat(5400, 'enemy', 'Gyrfalcon, this is Nordheim. You are recalled north. Break off and return at once. Acknowledge.');
-  chat(5850, 'ace', "Negative, Nordheim! I nearly have him. Two more minutes and Kestrel is finished.");
-  chat(6300, 'enemy', 'Gyrfalcon, this order comes from the Bureau, not from me. You are needed north tonight, and I will not say why on an open channel. Return. Now.');
+  talk(5400, 'enemy', 'Gyrfalcon, this is Nordheim. You are recalled north. Break off and return at once. Acknowledge.');
+  talk(5850, 'ace', "Negative, Nordheim! I nearly have him. Two more minutes and Kestrel is finished.");
+  talk(6300, 'enemy', 'Gyrfalcon, this order comes from the Bureau, not from me. You are needed north tonight, and I will not say why on an open channel. Return. Now.');
   fn(6900, G => {
     G.ace.recalled = true; G.aceWarn = null;
-    G.say('ace', "...Understood, Nordheim. Kestrel! It seems we finish this another day.", 'chatter');
+    const m = G.say('ace', "...Understood, Nordheim. Kestrel! It seems we finish this another day.", 'chatter');
+    if (m) m.keep = true;
     G.later(2.2, () => vfAceSalute(G));
     G.later(5.4, () => { if (G.state === 'play') Sfx.music('vossbergfalls', { bar: true }); });   // he's gone: the city's music again
   });

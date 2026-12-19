@@ -9,6 +9,11 @@ const SETPIECE_SCROLL = 14;  // while the Vigil holds station
 const BOSS_SCROLL = 30;
 const VTOL_SCROLL = 25;     // slower than this and the Shrikes hover (Game.vtol)
 const CHATTER_TTL = 5;       // seconds a chatter line may wait in the queue
+// Stock callouts (cast.js) keep off the air while a conversation is going:
+// a story line playing or waiting, one ended under STORY_GAP s ago, or the
+// script due to speak within STORY_AHEAD s.
+const STORY_GAP = 3.5, STORY_AHEAD = 7;
+const STOCK_TTL = 45;        // how long a warning (an `always` callout) may wait its turn
 
 const Game = {
   state: 'idle',             // idle | play | paused | dead | complete
@@ -73,7 +78,10 @@ const Game = {
 
   // kind 'brief': mission talk from our side; jumps the queue and holds back
   // new air waves while it plays. kind 'chatter': incidental, may play mid-
-  // fight, and is dropped if it waits too long to be relevant.
+  // fight, and is dropped if it waits too long to be relevant. kind 'stock':
+  // the stock callouts (see callout, cast.js), behind everything else: they
+  // wait out a conversation, and a story line cuts one short. A chatter line
+  // marked `keep` (a line in a conversation) never times out in the queue.
   say(who, text, kind = 'chatter') {
     const R = this.radio;
     // (a scripted scene can hold the channel: chatter is dropped, not queued)
@@ -82,12 +90,30 @@ const Game = {
     if (kind === 'brief') {
       const i = R.queue.findIndex(m => m.kind !== 'brief');
       if (i < 0) R.queue.push(msg); else R.queue.splice(i, 0, msg);
-    } else {
-      const chatter = R.queue.filter(m => m.kind !== 'brief');
-      if (chatter.length >= 3) R.queue.splice(R.queue.indexOf(chatter[0]), 1);
+    } else if (kind === 'stock') {
+      // one waits at a time: the newer remark wins
+      for (let i = R.queue.length - 1; i >= 0; i--) if (R.queue[i].kind === 'stock') this.dropLine(i);
       R.queue.push(msg);
+    } else {
+      const chatter = R.queue.filter(m => m.kind === 'chatter' && !m.keep);
+      if (chatter.length >= 3) R.queue.splice(R.queue.indexOf(chatter[0]), 1);
+      const i = R.queue.findIndex(m => m.kind === 'stock');
+      if (i < 0) R.queue.push(msg); else R.queue.splice(i, 0, msg);
     }
     return msg;
+  },
+  dropLine(i) {
+    const m = this.radio.queue.splice(i, 1)[0];
+    if (m && m.onDrop) m.onDrop();
+  },
+  // A conversation on the air (see STORY_GAP): the stock callouts hold off.
+  talking() {
+    const R = this.radio;
+    if ((R.cur && R.cur.kind !== 'stock') || R.queue.some(m => m.kind !== 'stock')) return true;
+    if (this.t - (R.storyEnd ?? -99) < STORY_GAP) return true;
+    const reach = this.cam + Math.max(0, this.scroll) * STORY_AHEAD;
+    for (let i = this.scriptIdx; i < this.script.length && this.script[i].d <= reach; i++) if (this.script[i].say) return true;
+    return false;
   },
   briefActive() {
     const R = this.radio;
@@ -116,7 +142,7 @@ const Game = {
   },
 
   runEvent(ev) {
-    if (ev.say) this.say(ev.say[0], ev.say[1], ev.say[2]);
+    if (ev.say) { const m = this.say(ev.say[0], ev.say[1], ev.say[2]); if (m && ev.say[3]) m.keep = true; }
     if (ev.wave) runWave(ev.wave);
     if (ev.banner) this.showBanner(this.mission.banner, `Sortie ${this.sortie}  ·  ${this.mission.sub}`, 3.4);
     if (ev.boss) this.startBoss();
@@ -314,15 +340,27 @@ const Game = {
     for (let i = R.queue.length - 1; i >= 0; i--) {
       const m = R.queue[i];
       m.age += dt;
-      if (m.kind !== 'brief' && m.age > CHATTER_TTL) R.queue.splice(i, 1);
+      if (m.kind !== 'brief' && !m.keep && m.age > (m.kind === 'stock' && m.always ? STOCK_TTL : CHATTER_TTL)) this.dropLine(i);
     }
     if (R.cur) {
       R.cur.t += dt;
-      // a waiting briefing cuts a chatter line short once it has mostly played
-      const cut = R.cur.kind !== 'brief' && R.queue.length && R.queue[0].kind === 'brief' && R.cur.t > R.cur.dur * 0.6;
-      if (R.cur.t >= R.cur.dur || cut) R.cur = null;
+      // a waiting briefing cuts a chatter line short once it has mostly played;
+      // any story line cuts a stock callout short once it's been heard
+      const nx = R.queue[0];
+      const cut = nx && ((R.cur.kind !== 'brief' && nx.kind === 'brief' && R.cur.t > R.cur.dur * 0.6) ||
+                         (R.cur.kind === 'stock' && nx.kind !== 'stock' && R.cur.t > Math.min(1.6, R.cur.dur * 0.4)));
+      if (R.cur.t >= R.cur.dur || cut) {
+        if (R.cur.kind !== 'stock') R.storyEnd = this.t;
+        R.cur = null;
+      }
     }
-    if (!R.cur && R.queue.length) { R.cur = R.queue.shift(); R.cur.t = 0; Sfx.radio(); UI.logRadio(R.cur); }
+    // (a stock callout waits for the conversation to finish, and a warning
+    // that's no longer true by then is dropped)
+    while (!R.cur && R.queue.length && R.queue[0].still && !R.queue[0].still()) this.dropLine(0);
+    if (!R.cur && R.queue.length && (R.queue[0].kind !== 'stock' || !this.talking())) {
+      R.cur = R.queue.shift(); R.cur.t = 0; Sfx.radio(); UI.logRadio(R.cur);
+      if (R.cur.onPlay) R.cur.onPlay();
+    }
   },
 
   updateSmokers(dt) {

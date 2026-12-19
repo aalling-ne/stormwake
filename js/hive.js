@@ -295,7 +295,8 @@ function hiveScript() {
   brief(30, 'varga', "Kestrel, Varga. Welcome home. The Bureau's drone carriers have been gutting our rail yards behind the front, and the Kessel yard feeds the whole northern army. Command wants it held.");
   brief(40, 'tinker', "Our own side of the line for once. Feels strange, Lead.");
   brief(50, 'junoS', "Wren flight's with you, Kestrel. Two of Petrel's old Gannets: slow, but four guns apiece.");
-  brief(60, 'pipX', "And we're not chasing anything. I promised.");
+  brief(60, 'junoS', "Remember what you're flying, Kasza. Anything they put up today will outrun a Gannet. No risks.");
+  brief(70, 'pipX', "No risks. Copy, Wren Lead.");
   wave(900, { type: 'cross', left: true, n: 5 });
   wave(1300, { type: 'swarm', n: 8, x: 300 });
   wave(1700, { type: 'sabre', xs: [180, 420] });
@@ -391,16 +392,19 @@ function hvGyrLaunch(G, i) {
     ], () => hvGyrPass(G, 2), 0.8) : null,
   });
   Sfx.flyby();
-  if (i === 0) G.later(1.4, () => G.say('tinker', "That was Gyrfalcon, Lead! He's shooting at us!", 'chatter'));
+  // (with Wren flight along, Pip says it for her)
+  if (i === 0 && !hvWrenOn(G)) G.later(1.4, () => G.say('tinker', "That was Gyrfalcon, Lead! He's shooting at us!", 'chatter'));
   if (i === 0) hvPipChase(G, P);
   if (i === 2) G.later(1.8, () => G.say('ace', "Kestrel. They keep us both on short leashes, don't they? Next time there won't be one. And I'll have something new to show you.", 'chatter'));
 }
 // ---------------------------------------------------------------------------
 // Wren flight: Juno and Pip in two of Petrel's old Gannets (their Shrikes are
 // still waiting on engines), in the slots off your other side like Three and
-// Four later. On Gyrfalcon's first run Pip goes after him, and Juno, Varga and
-// Gyrfalcon himself send him back. They peel off for home once Gyrfalcon has
-// gone, or as the hold starts at the latest (Gannets can't hover).
+// Four later. On Gyrfalcon's first run Pip opens the throttle after him, and
+// the old Gannet gains on the formation only slowly; he holds out ahead until
+// Juno calls him back, then drops back into his slot just as slowly. They peel
+// off for home once Gyrfalcon has gone, or as the hold starts at the latest
+// (Gannets can't hover).
 // ---------------------------------------------------------------------------
 function hvWrens(G) {
   G.hvWren = [['gannetJ', 96, 46], ['gannetP', 160, 90]].map(([spr, ox, oy], i) => flightJet({
@@ -416,15 +420,39 @@ function hvPipChase(G, P) {
     if (G.state !== 'play' || !hvWrenOn(G)) return;
     G.hvPipChased = true;
     G.say('pipX', "That's him! He's the one who got Petrel! I'm going after him!", 'brief');
-    f.state = 'steer'; f.v = 330; f.turn = 2.8; f.chaseT = 0;
-    const tx = P.P2[0] < W / 2 ? 40 : W - 40, ty = P.P2[1] - 60;
+    // out ahead, toward the side Gyrfalcon left by
+    const tx = clamp(W / 2 + (P.P2[0] < W / 2 ? -150 : 150), 70, W - 70), ty = 150;
+    let order = null;
+    f.state = 'steer'; f.chaseT = 0;
     f.steer = (f, dt) => {
       f.chaseT += dt;
-      flightFly(f, tx, ty, dt);
-      if (f.chaseT > 2.2 || dist2(f.x, f.y, tx, ty) < 50 * 50) f.state = 'join';
+      // back once Juno's order is (most of the way) out
+      const heard = order && (G.radio.cur === order ? order.t > order.dur * 0.75 : !G.radio.queue.includes(order));
+      if (heard || f.chaseT > 16 || G.state !== 'play') {
+        f.backT = 0;
+        f.steer = (f, dt) => {
+          f.backT += dt;
+          const [sx, sy] = flightSlot(f);
+          const gx = clamp(sx, 26, W - 26), gy = clamp(sy, 100, H - 30);
+          hvGannetDrift(f, gx, gy, 85, dt);
+          if (dist2(f.x, f.y, gx, gy) < 24 * 24 || f.backT > 14) f.state = 'form';
+        };
+        return;
+      }
+      hvGannetDrift(f, tx, ty, 62, dt);
     };
-    G.later(1.3, () => { if (G.state === 'play') G.say('junoS', "Kasza! Negative! Get back on my wing!", 'brief'); });
+    G.later(1.3, () => { if (G.state === 'play') order = G.say('junoS', "Kasza! Negative! Get back on my wing!", 'brief'); });
   });
+}
+// A Gannet gaining on (or falling back to) the formation: no faster than
+// vmax across the screen, easing in and out, nose a touch into the turn.
+function hvGannetDrift(f, tx, ty, vmax, dt) {
+  const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
+  const sp = Math.min(vmax, d * 0.9), k = 1 - Math.exp(-1.6 * dt);
+  f.vx = lerp(f.vx, d > 1 ? dx / d * sp : 0, k); f.vy = lerp(f.vy, d > 1 ? dy / d * sp : 0, k);
+  f.x += f.vx * dt; f.y += f.vy * dt;
+  f.rot = turnToward(f.rot, clamp(f.vx / 260, -0.25, 0.25), 1.5 * dt);
+  f.bank = lerp(f.bank, clamp(f.vx / 110, -1, 1), 1 - Math.exp(-4 * dt));
 }
 // (once Gyrfalcon's gone: they're at bingo fuel; quick: the hold has started first)
 function hvWrensHome(G, quick = false) {
@@ -445,7 +473,7 @@ function hvWrensHome(G, quick = false) {
     if (G.state !== 'play') return;
     if (!msg) {
       t += 0.15;
-      if ((G.radio.cur || G.radio.queue.length) && t < 9) { G.later(0.15, wait); return; }
+      if (((G.radio.cur && G.radio.cur.kind !== 'stock') || G.radio.queue.some(m => m.kind !== 'stock')) && t < 9) { G.later(0.15, wait); return; }
       msg = G.say('junoS', quick ? "Wren flight's at bingo fuel, Lead. Home we go." : "Bingo fuel, Lead. These old Gannets drink like bombers. Wren flight, home we go.", 'brief');
     }
     if (!msg || G.radio.cur === msg || !G.radio.queue.includes(msg)) go(); else G.later(0.15, wait);
@@ -454,19 +482,21 @@ function hvWrensHome(G, quick = false) {
 }
 
 // Lines said one after another, each once the radio's free and the last has
-// played (so nothing else crowds them out), then `then`.
+// played (so nothing else crowds them out; kept, so none times out waiting),
+// then `then`.
 function hvRadioSeq(G, lines, then, delay = 0) {
   let i = 0, cur = null;
   const live = () => G.state === 'play' && !G.flags.bossAt && !G.hvHoldOn;
   const step = () => {
     if (!live()) return;
     const R = G.radio;
-    const busy = G.briefActive() || R.queue.length > 0 || (cur && R.cur === cur);
+    const story = m => m && m.kind !== 'stock';
+    const busy = G.briefActive() || R.queue.some(story) || (story(R.cur) && R.cur.t < R.cur.dur * 0.85) || (cur && R.cur === cur);
     if (busy) { G.later(0.25, step); return; }
     if (i >= lines.length) { if (then) G.later(0.8, () => { if (live()) then(); }); return; }
     const [who, text] = lines[i++];
-    G.say(who, text, 'chatter');
-    cur = R.queue[R.queue.length - 1];
+    cur = G.say(who, text, 'chatter');
+    if (cur) cur.keep = true;
     G.later(0.25, step);
   };
   G.later(delay, step);
@@ -752,7 +782,8 @@ function hvAttacks(b, dt) {
   b.coreT -= dt;
   if (b.coreT <= 0) {
     b.coreT = rand(5, 6.2) / diff; b.coreOpen = 2.4; b.spin = rand(0, TAU); b.spinN = 0;
-    if (!G.flags.hvCore) { G.flags.hvCore = true; G.later(0.4, () => G.say('tinker', "The core on its back opens when it vents! Hit it then, Lead!", 'chatter')); }
+    // (crowded off the air: she says it the next time it vents)
+    if (!G.flags.hvCore) { G.flags.hvCore = true; G.later(0.4, () => { const m = G.say('tinker', "The core on its back opens when it vents! Hit it then, Lead!", 'chatter'); if (m) m.onDrop = () => { G.flags.hvCore = false; }; }); }
   }
   if (b.coreOpen > 0) {
     b.spinT = (b.spinT || 0) - dt;
@@ -778,7 +809,7 @@ function hvPartHit(b, q, dmg) {
     if (b.pods.every(e => !e.alive)) {
       G.say('tinker', "That's the last pod! The drones have gone autonomous, Lead. Every one it launches is coming for you now!", 'chatter');
       G.later(2.6, () => { if (G.boss === b && b.state === 'fight') G.say('varga', "The yard's off their scopes, Kestrel. Now it's you or that ship. Finish it.", 'chatter'); });
-    } else if (!G.flags.hvPodDown) { G.flags.hvPodDown = true; G.say('tinker', "Pod's down! Fewer of them going for the yard, Lead. More of them coming for us.", 'chatter'); }
+    } else if (!G.flags.hvPodDown) { G.flags.hvPodDown = true; const m = G.say('tinker', "Pod's down! Fewer of them going for the yard, Lead. More of them coming for us.", 'chatter'); if (m) m.onDrop = () => { G.flags.hvPodDown = false; }; }
   }
 }
 

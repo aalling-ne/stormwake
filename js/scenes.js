@@ -1446,7 +1446,7 @@ const SCENES = {
         type: 'talk', who: 'junoS', set: 'apron',
         lines: [
           ['junoS', "Wren flight's coming south with you, Lead. Our Shrikes are still waiting on engines, so it's two of Petrel's old Gannets. Kasza and me."],
-          ['junoS', "He's promised me he won't chase anything. I've promised him I'll shoot him down myself if he does."],
+          ['junoS', "He's a natural, Lead. Best hands I ever taught. Excitable, though, and a Gannet's too slow to forgive much."],
         ],
       },
       {
