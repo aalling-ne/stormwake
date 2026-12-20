@@ -17,10 +17,18 @@ const STOCK_TTL = 45;        // how long a warning (an `always` callout) may wai
 const TIP_TTL = 12;          // ...and a tip (see say)
 const TALK_TTL = 30;         // a story line ('talk') waits its turn: this is only a backstop
 
+// the game's own fields, as they stand before the first sortie (see start)
+let GAME_KEYS = null;
+
 const Game = {
   state: 'idle',             // idle | play | paused | dead | complete
 
   start(sortie, missionId, difficulty = 'normal') {
+    // Every sortie starts clean, as the first one after loading the page does:
+    // whatever the last sortie's mission hung on the game (its flights, boss
+    // parts, warning lanes...) is dropped, so a retry can't inherit any of it.
+    if (!GAME_KEYS) GAME_KEYS = new Set(Object.keys(this));
+    else for (const k of Object.keys(this)) if (!GAME_KEYS.has(k)) delete this[k];
     const M = this.mission = MISSIONS[missionId] || MISSIONS.saltline;
     this.sortie = sortie;
     this.seed = (Date.now() ^ Math.imul(sortie, 7919)) >>> 0;

@@ -826,6 +826,7 @@ function scorchedInit(G) {
   // (she can't be knocked out of the two-on-two)
   if (G.wing) G.wing.floor = Math.ceil(G.wing.max * 0.4);
   ovFlightInit(G);
+  G.fw = null; G.fwFloor = new Set();   // (Saker's, once she's up)
   G.seFires = G.map.seBlazes.map(b => ({ x: b.x, d: b.d, r: b.r, t: rand(0, 2), life: Infinity, ph: rand(0, TAU), fx: 0 }));
   G.seBr = SE_BRIDGES.map((d, i) => ({ i, d, x: seRiverX(d), crews: [], state: 'wait', fuse: 0 }));
   for (const o of G.ground) if (o.kind === 'sesapper' && o.br !== undefined) G.seBr[o.br].crews.push(o);
