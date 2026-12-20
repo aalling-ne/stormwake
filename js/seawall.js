@@ -851,6 +851,8 @@ function lwQueue(G, b, kind, warn) {
 const lwPace = b => 1 - 0.13 * b.parts.filter(q => q.id.startsWith('eng') && !q.alive).length;
 
 const LINDWURM = {
+  // it skims a few feet over the water, so it and its shadow pass over the boats
+  overEscorts: true,
   update(b, dt) {
     const G = Game, p = G.player;
     b.t += dt; b.flash -= dt;

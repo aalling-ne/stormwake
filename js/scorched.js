@@ -25,7 +25,10 @@ const SE = {
 SE.DAM = SE.BOSS + 610;          // where the crest sits once the ground stops (about y 270)
 SE.GEN_END = SE.DAM + 900;
 SE.SPILL = 300;
-SE.SITES = [70, 160, 240, 360, 440, 530];
+SE.SITES = [70, 160, 240, 340, 470, 550];   // (340 and 470 leave the road's ramp room between them)
+// the ramp: the valley road straightens onto it at the foot of the dam, and it
+// climbs the face and turns west into the crest road
+SE.RAMP = { x: 425, top: 350, a: 32, b: 46 };
 const SE_BRIDGES = [SE.BR1, SE.BR2, SE.BR3, SE.BR4];
 const SE_RIVER_HW = 30;
 const SE_STOPS = [[-1e9, [70, 66, 52]], [SE.DEPOT0, [64, 58, 46]], [SE.RES0, [62, 63, 56]], [1e9, [60, 62, 56]]];
@@ -35,9 +38,12 @@ const SE_STOPS = [[-1e9, [70, 66, 52]], [SE.DEPOT0, [64, 58, 46]], [SE.RES0, [62
 const seRiverX = d => lerp(205 + 44 * Math.sin(d * 0.0008 + 0.6) + 16 * Math.sin(d * 0.0021 + 1.3), SE.SPILL, smooth(SE.DAM - 1500, SE.DAM - 350, d));
 
 function generateScorched(seed) {
+  // the road up the east of the valley, straightening onto the dam's ramp
+  const rph = makeRng(seed ^ 0x5e70ad)() * TAU;
+  const roadX = d => lerp(452 + 18 * Math.sin(d * 0.0009 + rph) + 6 * Math.sin(d * 0.0031 + 1.1), SE.RAMP.x, smooth(SE.DAM - 1400, SE.DAM - 300, d));
   const m = act3Map(seed, {
     salt: 0x5c0a7ed, stops: SE_STOPS, end: SE.GEN_END,
-    road: { x: 452, amp: 18, from: -200, to: SE.DAM - 80 },
+    road: { fn: roadX, from: -200, to: SE.DAM - 80 },
     canal: { fn: seRiverX, hw: SE_RIVER_HW + 8, from: -300, to: SE.DAM - 60, selfDrawn: true },
     streets: SE_BRIDGES,
     fields: [[300, 2200], [2900, 5300], [8200, 10300]],
@@ -148,11 +154,83 @@ function paintScorchedExtra(g, c) {
       g.fillStyle = '#7d6c57'; g.fillRect(gx - 18, top - 22, 34, 4);
       g.fillStyle = '#2a2c28'; for (let i = 0; i < 3; i++) g.fillRect(gx - 14 + i * 10, top - 12, 5, 5);
     }
-    // the road up to the east end
-    g.strokeStyle = '#4f4e48'; g.lineWidth = 26; g.lineCap = 'butt';
-    const rx = m.roadX(SE.DAM - 80);
-    g.beginPath(); g.moveTo(rx, -(SE.DAM - 80)); g.quadraticCurveTo(rx, -(SE.DAM + 4), Math.min(640, rx + 120), -(SE.DAM + 4)); g.stroke();
+    seDrawRamp(g, top, face0, face1, Math.max(m.road0, d0 - 60));
   }
+}
+
+// The ramp: a concrete deck built out from the face, taking the valley road
+// (asphalt, 30 wide) up to the crest road (10 wide between its parapets),
+// narrowing as it climbs and turning west into the crest.
+function seRampPts() {
+  const R = SE.RAMP, y0 = -(SE.DAM - 80), y3 = -(SE.DAM + 3);
+  const P = [[R.x, y0], [R.x, y0 - R.a], [R.top + R.b, y3], [R.top, y3]];
+  const pts = [];
+  for (let i = 0; i <= 48; i++) {
+    const t = i / 48, u = 1 - t;
+    const x = u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0];
+    const y = u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1];
+    const dx = 3 * u * u * (P[1][0] - P[0][0]) + 6 * u * t * (P[2][0] - P[1][0]) + 3 * t * t * (P[3][0] - P[2][0]);
+    const dy = 3 * u * u * (P[1][1] - P[0][1]) + 6 * u * t * (P[2][1] - P[1][1]) + 3 * t * t * (P[3][1] - P[2][1]);
+    const l = Math.hypot(dx, dy) || 1;
+    pts.push({ x, y, nx: -dy / l, ny: dx / l, k: smooth(0.05, 0.75, t) });
+  }
+  return pts;
+}
+// a band along the ramp: half-width h0 at the foot to h1 at the crest, offset (ox, oy)
+function seRampBand(g, pts, h0, h1, ox = 0, oy = 0) {
+  g.beginPath();
+  pts.forEach((p, i) => { const h = lerp(h0, h1, p.k); g[i ? 'lineTo' : 'moveTo'](p.x + p.nx * h + ox, p.y + p.ny * h + oy); });
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i], h = lerp(h0, h1, p.k); g.lineTo(p.x - p.nx * h + ox, p.y - p.ny * h + oy); }
+  g.closePath();
+}
+function seRampEdge(g, pts, side, h0, h1) {
+  g.beginPath();
+  pts.forEach((p, i) => { const h = side * lerp(h0, h1, p.k); g[i ? 'lineTo' : 'moveTo'](p.x + p.nx * h, p.y + p.ny * h); });
+}
+function seDrawRamp(g, top, face0, face1, lo) {
+  const pts = seRampPts(), y0 = pts[0].y, rx = SE.RAMP.x;
+  // the valley road's last stretch to the foot of the ramp (the road painter
+  // stops up to a step short of its end), its centre dashes kept in step
+  // (it runs dead straight here, so the dash phase is just distance from lo)
+  const a = SE.DAM - 112, b = SE.DAM - 79;
+  if (a > lo) {
+    g.fillStyle = '#4f4e48'; g.fillRect(rx - 15, -b, 30, b - a);
+    g.fillStyle = '#2f302b'; g.fillRect(rx - 12, -b, 24, b - a);
+    g.save(); g.setLineDash([12, 12]); g.lineDashOffset = (a - lo) % 24; g.lineCap = 'butt';
+    g.strokeStyle = 'rgba(199,154,46,0.6)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(rx, -a); g.lineTo(rx, -b); g.stroke(); g.restore();
+  }
+  // its shadow down the face, and the side wall it stands out from the face on
+  g.save();
+  g.beginPath(); g.rect(-40, face0, 680, face1 - face0 + 6); g.clip();
+  seRampBand(g, pts, 15, 9, 5, 4); g.fillStyle = 'rgba(0,0,0,0.32)'; g.fill();
+  seRampBand(g, pts, 15, 9, 2, 2); g.fillStyle = '#5f5c52'; g.fill();
+  g.restore();
+  // the deck, in the crest's concrete
+  seRampBand(g, pts, 15, 9); g.fillStyle = '#9a978a'; g.fill();
+  // the roadway: the valley road's asphalt, weathering to the crest road's grey
+  const rg = g.createLinearGradient(0, y0, 0, face0);
+  rg.addColorStop(0, '#2f302b'); rg.addColorStop(1, '#4f4e48');
+  seRampBand(g, pts, 12, 5); g.fillStyle = rg; g.fill();
+  // the expansion joint where it meets the valley road
+  g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(rx - 15, y0 - 2, 30, 2);
+  // parapets on both edges, down to where they meet the crest's
+  g.save();
+  g.beginPath(); g.rect(-40, face0 + 2, 680, y0 - face0); g.clip();
+  g.setLineDash([9, 7]); g.strokeStyle = '#b5b1a2'; g.lineWidth = 2;
+  for (const s of [-1, 1]) { seRampEdge(g, pts, s, 14, 8); g.stroke(); }
+  g.restore();
+  // the centre line up the ramp, meeting the crest road's (put back where the ramp covered it)
+  g.save();
+  g.beginPath(); g.rect(-40, face0, 680, y0 - face0); g.clip();
+  g.setLineDash([12, 12]); g.lineDashOffset = ((SE.DAM - 80) - lo) % 24; g.strokeStyle = 'rgba(199,154,46,0.6)'; g.lineWidth = 2;
+  seRampEdge(g, pts, 0, 0, 0); g.stroke();
+  g.restore();
+  g.save();
+  seRampBand(g, pts, 12, 5); g.clip();
+  g.setLineDash([12, 12]); g.strokeStyle = 'rgba(199,154,46,0.55)'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(-40, top + 9); g.lineTo(640, top + 9); g.stroke();
+  g.restore();
 }
 
 const SE_ZONES = [

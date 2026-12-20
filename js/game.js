@@ -505,7 +505,9 @@ const Game = {
     drawBombs(ctx);
     for (const e of this.air) drawAirShadow(ctx, e);
     drawEscortShadows(ctx);
-    if (this.boss) drawBossShadow(ctx, this.boss);
+    // (a boss that skims over the escorts brings its shadow up over them too)
+    const bossOver = this.boss && this.boss.impl && this.boss.impl.overEscorts;
+    if (this.boss && !bossOver) drawBossShadow(ctx, this.boss);
     drawWingShadow(ctx);
     drawFlightShadows(ctx);
     drawPlayerShadow(ctx, this.player);
@@ -517,8 +519,9 @@ const Game = {
     // impact rings are a warning, so they sit above the darkness (as does the Scythe's guide)
     drawMarks(ctx);
     drawScytheGuide(ctx);
-    if (this.boss) drawBoss(ctx, this.boss);
+    if (this.boss && !bossOver) drawBoss(ctx, this.boss);
     drawEscorts(ctx);
+    if (bossOver) { drawBossShadow(ctx, this.boss); drawBoss(ctx, this.boss); }
     drawFlights(ctx, false);
     for (const e of this.air) drawAir(ctx, e);
     if (this.mission.drawAir) this.mission.drawAir(ctx, this);

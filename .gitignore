@@ -5,3 +5,6 @@ dev/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Exported writing edits from tools/writing.html
+tools/stormwake-writing-edits*.json
