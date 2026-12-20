@@ -27,7 +27,7 @@ const CB = {
   RUN: 260, KM: 120,
   GYR_HP: 3600, GYR_RATE: 1.0, GYR_HOLD: 0.55,
   SAKER_HP: 1700, FAL_HP: 1300, FAL_FLOOR: 0.25,
-  PIP_MIN: 28, PIP_T: 48, PIP_K: 0.74, ZEN_HOLD: 0.6,
+  PIP_MIN: 20, PIP_T: 48, PIP_K: 0.74, ZEN_HOLD: 0.6,   // (Pip's scene can come 20 s in: with the lighter Zenith, 28 left its hull stuck at the hold)
   LOOP: 13,
 };
 const CB_STOPS = [[-1e9, [140, 158, 168]], [1e9, [136, 154, 166]]];
@@ -322,7 +322,7 @@ function cbGunDraw(ctx, e) {
 // screen and out of reach, and you catch it up again afterwards.
 // ---------------------------------------------------------------------------
 const ZEN = {
-  HULL: 3800, ENG: 320, TUR: 300, FLAK: 300, POD: 260, LANCE: 480, ENG_HULL: 140,
+  HULL: 2660, ENG: 224, TUR: 210, FLAK: 210, POD: 182, LANCE: 336, ENG_HULL: 98,   // (all 70% of the first cut: the fight's long enough with the Falcons in it)
   Y: 228, SWAY: 70, HW: 10, DMG: 12,
   // the lance: tracking you (slower and slower), held, then burning straight
   AIM: 1.5, LOCK: 0.45, BURN: 0.6, TRACK: 1.3, ARC: 1.0,
