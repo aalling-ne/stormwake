@@ -711,7 +711,7 @@ function stwDropTick(G, dt) {
     if (!e.dropped && e.y < 440) {
       e.dropped = true;
       if (e.kind !== 'spare') spawnPickup(e.kind, e.x, e.y + 20);
-      else if (G.player.loadout && G.player.loadout.special === 'emp') { spawnPickup('repair', e.x - 18, e.y + 20); spawnPickup('ammoSpecial', e.x + 18, e.y + 20); }
+      else if (G.player.loadout && ['emp', 'moab'].includes(G.player.loadout.special)) { spawnPickup('repair', e.x - 18, e.y + 20); spawnPickup('ammoSpecial', e.x + 18, e.y + 20); }
       else spawnPickup('repair', e.x, e.y + 20);
     }
   }

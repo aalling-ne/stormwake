@@ -349,8 +349,8 @@ function ringrailScript() {
   wave(9500, { type: 'uturn', left: true, n: 8 });
   chat(9650, 'tinker', "Viaduct coming up, Lead. Put the middle span in the river and we cut the ring in two.");
   wave(9800, { type: 'vulture', xs: [200, 400] });
-  wave(9950, { type: 'gunbox', n: 2, x: 300 });
   wave(10050, { type: 'cross', left: true, n: 8 });
+  wave(10150, { type: 'gunbox', n: 2, x: 300 });   // (once the mammoths below are well on screen)
   wave(10300, { type: 'hover', xs: [180, 420], drop: 'repair' });
   wave(10500, { type: 'sabre', xs: [150, 300, 450], missile: true });
   wave(10700, { type: 'rrtrain', dir: 1, cars: ['boxcar', 'rrflak', 'boxcar', 'tankcar'] });

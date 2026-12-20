@@ -790,10 +790,10 @@ function scorchedScript() {
   wave(12300, { type: 'vulture', xs: [200, 400] });
   wave(12500, { type: 'uturn', left: true, n: 8 });
   wave(12700, { type: 'transport', x: 440, drop: 'ammoMain', escorts: true });
-  wave(12850, { type: 'gunbox', n: 3, x: 300 });
+  wave(12850, { type: 'kite', xs: [150, 300, 450] });
   wave(12900, { type: 'sabre', xs: [150, 300, 450], missile: true });
   wave(13100, { type: 'cross', left: true, n: 8 });
-  wave(13300, { type: 'kite', xs: [150, 300, 450] });
+  wave(13300, { type: 'gunbox', n: 3, x: 300 });   // (once the mammoths below are well on screen)
   wave(13500, { type: 'hover', xs: [180, 420], drop: 'repair' });
   wave(13700, { type: 'swarm', n: 12, x: 420 });
   wave(13900, { type: 'strike', kind: 'run', n: 3, plane: 'sabre' });

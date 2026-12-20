@@ -139,9 +139,9 @@ const WEAPONS = {
     },
     arc: {
       kind: 'arc', name: 'Arc projector', short: 'ARC', tag: 'Chain lightning, recharges', tier: 4,
-      desc: 'Throws a bolt of lightning at the nearest aircraft or missile ahead, which then jumps to up to four more nearby. Holds five charges and makes a new one every 3 seconds, so it never runs dry for long. Aircraft and missiles only.',
+      desc: 'Throws a bolt of lightning at the nearest aircraft or missile ahead, which then jumps to up to four more nearby. Holds three charges and makes a new one every 4 seconds, so it never runs dry for long. Aircraft and missiles only.',
       quip: "Capacitor bank off a coastal radar, wound into the pods. Don't touch the pods. I mean it.",
-      ammo: 5, recharge: 3, refire: 0.35, dmg: 40, chainDmg: 30, chains: 4, reach: 430, cone: 45 * DEG, jump: 170,
+      ammo: 3, recharge: 4, refire: 0.35, dmg: 40, chainDmg: 30, chains: 4, reach: 430, cone: 45 * DEG, jump: 170,
       empty: 'CHARGING',
     },
     // a carrier that flies straight, then breaks into `subs` smart seekers
@@ -169,7 +169,7 @@ const WEAPONS = {
       desc: "Throws a ball of plasma straight ahead. It drifts up the screen slowly, burning every aircraft it passes through and swallowing every enemy shell and missile it touches, then bursts at the end of its run. Holds three charges and makes a new one every 3.5 seconds. Aircraft only: it passes over the ground.",
       quip: "Dr. Sand calls it a confined plasmoid. I call it the sun on a string. Don't fly into your own.",
       shopQuip: "Projector's wired. Throw one ahead of you and hide behind it if you have to.",
-      ammo: 3, recharge: 3.5, refire: 0.5, speed: 230, r: 24, life: 2.6, hitDmg: 40, dps: 340, burstR: 80, burstDmg: 70,
+      ammo: 3, recharge: 3.5, refire: 0.5, speed: 230, r: 28, life: 2.6, hitDmg: 40, dps: 340, burstR: 80, burstDmg: 70,
       empty: 'CHARGING',
     },
   },
@@ -210,7 +210,7 @@ const WEAPONS = {
     moab: {
       kind: 'bomb', moab: true, name: 'MOAB', short: 'MOAB', tag: 'Flattens most of the screen', spr: 'moabBomb',
       desc: 'A single massive bomb. It lands ahead of you and destroys everything on the ground across most of the screen. Three on the rack. Ground targets only; bosses and their guns take only a fraction of the blast.',
-      quip: "Two on the rack. Whatever's under it when it lands has a very bad day. So does everything near it.",
+      quip: "Three on the rack. Whatever's under it when it lands has a very bad day. So does everything near it.",
       ammo: 3, cooldown: 2.0, ahead: 270, fall: 1.4, radius: 240, dmg: 250, bossDmg: 60, blast: 110, crater: 95,
     },
     hammer: {
@@ -223,10 +223,10 @@ const WEAPONS = {
     // jet in `sweep` seconds: `dmg` to everything on the line, once each
     scythe: {
       kind: 'scythe', name: 'Scythe beam', short: 'SCYTHE', tag: 'Sweeps a beam across the ground ahead', tier: 4,
-      desc: "A belly emitter from the Aurora files. Each press sweeps a cutting beam across the whole width of the ground ahead of you, from one side to the other, burning everything on the line. Holds three charges and makes a new one every 7 seconds. Ground targets only; bosses and their guns take reduced damage.",
+      desc: "A belly emitter from the Aurora files. Each press sweeps a cutting beam across the whole width of the ground ahead of you, from one side to the other, burning everything on the line. Holds two charges and makes a new one every 8 seconds. Ground targets only; bosses and their guns take reduced damage.",
       quip: "Dr. Sand says it's their lance turned on its side and pointed at the dirt. Works for me.",
       shopQuip: "Scythe's wired in under the belly. One press and the whole row ahead of you goes.",
-      ammo: 3, recharge: 7, cooldown: 0.7, ahead: 230, sweep: 0.45, wid: 16, dmg: 110, bossDmg: 45,
+      ammo: 2, recharge: 8, cooldown: 0.7, ahead: 230, sweep: 0.45, wid: 16, dmg: 110, bossDmg: 45,
       empty: 'CHARGING',
     },
     emp: {
@@ -408,7 +408,7 @@ function weaponStats(slot, w) {
     ['Blast damage', w.dmg / 250, w.count ? `${w.dmg} x${w.count}` : String(w.dmg)],
     ['Blast radius', w.radius / 240, w.radius >= 200 ? 'Most of the screen' : w.radius >= 100 ? 'Huge' : 'Medium'],
     ['Ammo', w.ammo / 10, w.count ? `${w.ammo} sticks of ${w.count}` : `${w.ammo} bombs`],
-  ].concat(w.shock ? [['Shockwave', 1, 'Wipes enemy shots in the blast']] : []);
+  ].concat(w.shock ? [['Shockwave', 1, `Wipes enemy shots in the blast, ${w.shockAir || 0} to aircraft`]] : []);
 }
 
 // ============================== FIRING =====================================
@@ -1544,11 +1544,16 @@ function moabBlast(x, y, d, water, def) {
   Game.whiteout = Math.max(Game.whiteout, 0.65);
   Game.shake(18);
   Sfx.moab();
-  // shockwave: enemy shots inside the blast are swept out of the air
+  // shockwave: enemy shots inside the blast are swept out of the air, and
+  // aircraft caught in it take a jolt (enough for mites and the lightest jets)
   if (def.shock) {
     for (const b of Game.eBullets) {
       if (b.dead || dist2(b.x, b.y, x, y) > R * R) continue;
       if (b.missile) killEnemyMissile(b); else b.dead = true;
+    }
+    if (def.shockAir) for (const e of Game.air) {
+      if (e.dead || e.y < -20 || dist2(e.x, e.y, x, y) > R * R) continue;
+      damageAir(e, def.shockAir);
     }
   }
   if (!water) Terrain.decal(x, d, def.crater + 14, decalCrater(def.crater));

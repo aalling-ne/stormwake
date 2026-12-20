@@ -207,9 +207,9 @@ function overtureScript() {
   wave(3400, { type: 'uturn', left: false, n: 6 });
   wave(3700, { type: 'sabre', xs: [150, 300, 450], missile: true });
   wave(4000, { type: 'transport', x: 160, drop: 'ammoMain', escorts: true });
-  wave(4150, { type: 'gunbox', n: 2, x: 300 });
+  wave(4150, { type: 'lancer', xs: [160, 300, 440] });
   wave(4300, { type: 'swarm', n: 8, x: 420 });
-  wave(4650, { type: 'lancer', xs: [160, 300, 440] });
+  wave(4575, { type: 'gunbox', n: 2, x: 300 });   // (once the line below is well on screen)
   chat(4800, 'enemy', 'Second belt is falling back! The jets are on top of us! Where is our air cover?');
   wave(4950, { type: 'cross', left: false, n: 6 });
   wave(5250, { type: 'vulture', xs: [300] });

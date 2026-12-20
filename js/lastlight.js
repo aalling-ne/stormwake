@@ -794,8 +794,8 @@ function lastLightScript() {
   chat(2200, 'tinker', "Searchlights, Lead. One catches you, every gun on the ground fires faster. Break out sideways or shoot the lamp.");
   wave(2700, { type: 'sabre', xs: [150, 450] });
   wave(3300, { type: 'owl', offs: [-70, 70] });
-  wave(3450, { type: 'gunbox', n: 2, x: 300 });
   wave(3700, { type: 'transport', x: 300, drop: 'repair', escorts: true });
+  wave(3850, { type: 'gunbox', n: 2, x: 300 });   // (once the line below is well on screen)
   fn(4200, G => {
     // Juno goes after an Owl and comes back
     llJunoChase(G, clamp(G.player.x - 160, 60, W - 60), H - 120, f => { f.state = 'join'; });
@@ -839,8 +839,8 @@ function lastLightScript() {
   chat(14000, 'juno', "Tower at eleven o'clock, Lead. I'll take the left guns.");
   wave(14300, { type: 'sabre', xs: [150, 450] });
   wave(14900, { type: 'transport', x: 160, drop: 'ammoSpecial', escorts: true });
-  wave(15000, { type: 'gunbox', n: 3, x: 300 });
-  wave(15300, { type: 'owl', offs: [0, -90, 90] });
+  wave(15300, { type: 'gunbox', n: 3, x: 300 });   // (once the line below is well on screen)
+  wave(15500, { type: 'owl', offs: [0, -90, 90] });
   wave(15800, { type: 'kite', xs: [150, 300, 450] });
   wave(16300, { type: 'cross', left: true, n: 8 });
   wave(16700, { type: 'transport', x: 440, drop: 'repair', escorts: true });
