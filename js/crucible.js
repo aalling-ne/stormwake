@@ -774,6 +774,7 @@ function aceDamage(e, dmg) {
   const G = Game, A = G.ace;
   if (!A || e.invuln) return;
   e.flash = 0.05;
+  if (e.hold) return;   // (a scene playing out: the hit shows, nothing more)
   const floor = e.duel ? 0 : A.max * (A.passFloor ?? 0.85);
   A.hp = Math.max(Math.min(floor, A.hp), A.hp - dmg);
   // fully armed (Eyrie) the mission decides what each loss of health does

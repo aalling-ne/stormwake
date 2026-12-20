@@ -316,12 +316,18 @@ function cbGunDraw(ctx, e) {
 // The Zenith: a flying wing, nose up, flying away from you toward the Nord.
 // Four buried engines (each one lost slows it and tears at the hull), two
 // tail guns, two dorsal flak turrets, a missile pod at each wingtip, and an
-// Aurora lance in the tail that sweeps the sky behind it. Below half, its
-// bomb bay opens: it's arming, and it fights harder.
+// Aurora lance in the tail that finds you, holds, and fires straight down the
+// line. Below half, its bomb bay opens: it's arming, and it fights harder.
+// While Kestrel Four's scene plays it pulls ahead, up off the top of the
+// screen and out of reach, and you catch it up again afterwards.
 // ---------------------------------------------------------------------------
 const ZEN = {
   HULL: 3800, ENG: 320, TUR: 300, FLAK: 300, POD: 260, LANCE: 480, ENG_HULL: 140,
-  Y: 228, SWAY: 70, SPAN: 0.78, WIND: 1.3, SWEEP: 2.4, HW: 9, DMG: 12,
+  Y: 228, SWAY: 70, HW: 10, DMG: 12,
+  // the lance: tracking you (slower and slower), held, then burning straight
+  AIM: 1.5, LOCK: 0.45, BURN: 0.6, TRACK: 1.3, ARC: 1.0,
+  // pulling ahead off the screen, and caught up again
+  GONE: -320, AWAY: 3.6, BACK: 4.5,
 };
 // half the outline (x ≥ 0), nose at the top, the sawtooth trailing edge below
 const ZEN_HALF = [[0, -64], [40, -44], [100, -14], [160, 10], [206, 22], [210, 28], [196, 32], [170, 24], [140, 36], [116, 42], [86, 28], [60, 24], [34, 40], [0, 52]];
@@ -366,19 +372,35 @@ const ZENITH = {
       const u = clamp(b.st / 5, 0, 1);
       b.y = lerp(-170, ZEN.Y, easeOutCubic(u));
       if (u >= 1) { b.state = 'fight'; b.st = 0; b.noBump = false; }
-    } else if (b.state === 'fight') {
+    } else if (b.state === 'fight' || b.state === 'away' || b.state === 'back') {
       b.sway += dt * 0.22;
       b.swayA = approach(b.swayA, ZEN.SWAY - lost * 8, 0.7, dt);
       b.sag = approach(b.sag, lost * 6 + (b.ph2 ? 10 : 0), 0.7, dt);
       b.x = W / 2 + b.swayA * Math.sin(b.sway);
-      b.y = ZEN.Y + b.sag + 8 * Math.sin(b.t * 0.5);
+      const station = ZEN.Y + b.sag + 8 * Math.sin(b.t * 0.5);
       b.bay = approach(b.bay, b.ph2 ? 1 : 0, 0.8, dt);
-      if (G.state === 'play' && G.bossOn) {
-        b.run -= dt * (1 - lost * 0.1);
-        if (b.run <= 0) { zenThrough(G, b); return; }
-        if (p.alive && !G.cbEase) zenAttacks(b, dt);
+      if (b.state === 'away') {
+        // opening the throttles while Four's scene plays: up off the top of
+        // the screen and out of reach (the run to the Nord waits for you)
+        const u = clamp(b.st / ZEN.AWAY, 0, 1);
+        b.y = lerp(b.y0, ZEN.GONE, u * u);
+        b.burn = approach(b.burn || 0, 1, 2.5, dt);
+        if (b.st > 60) zenReturn(b);   // (never left out there)
+      } else if (b.state === 'back') {
+        // and you catch it up: down out of the haze ahead into its station
+        const u = clamp(b.st / ZEN.BACK, 0, 1);
+        b.y = lerp(ZEN.GONE, station, easeOutCubic(u));
+        b.burn = approach(b.burn || 0, 0, 1.2, dt);
+        if (u >= 1) { b.state = 'fight'; b.st = 0; b.noBump = false; zenRearm(b); }
+      } else {
+        b.y = station;
+        if (G.state === 'play' && G.bossOn) {
+          b.run -= dt * (1 - lost * 0.1);
+          if (b.run <= 0) { zenThrough(G, b); return; }
+          if (p.alive && !G.cbEase) zenAttacks(b, dt);
+        }
+        zenLance(b, dt);
       }
-      zenLance(b, dt);
     } else if (b.state === 'dying') {
       // rolling over and falling away through the deck
       b.fall += dt;
@@ -405,7 +427,7 @@ const ZENITH = {
   },
 
   hit(b, x, y, dmg) {
-    if (b.state !== 'fight' && b.state !== 'enter') return false;
+    if (b.state === 'dying') return false;
     const dx = x - b.x, dy = y - b.y;
     if (Math.abs(dx) > 215 || dy < -70 || dy > 66) return false;
     // anything flying over it takes the round first (they're above it)
@@ -413,7 +435,11 @@ const ZENITH = {
     for (const q of zenParts(b)) {
       if (!q.alive) continue;
       const r = q.kind === 'eng' ? 15 : q.kind === 'lance' ? 13 : 11;
-      if ((dx - q.ox) ** 2 + (dy - q.oy) ** 2 < r * r) { zenPartHit(b, q, dmg); return true; }
+      if ((dx - q.ox) ** 2 + (dy - q.oy) ** 2 < r * r) {
+        // (pulling away: the hit shows, and that's all)
+        if (b.state === 'away') q.flash = 0.05; else zenPartHit(b, q, dmg);
+        return true;
+      }
     }
     if (dy > 52 && dy < 66 && Math.abs(dx) < 10) return false;
     if (!zenInside(dx, dy)) return false;
@@ -423,14 +449,15 @@ const ZENITH = {
 
   // a bomb bursting near it (bombs air-burst up here)
   blast(b, x, y, r, dmg) {
-    if (b.state !== 'fight') return;
+    if (b.state !== 'fight' && b.state !== 'back') return;
     for (const q of zenParts(b)) if (q.alive && Math.hypot(x - b.x - q.ox, y - b.y - q.oy) < r + 12) zenPartHit(b, q, dmg);
     if (Math.abs(x - b.x) < 210 + r && y - b.y > -64 - r && y - b.y < 52 + r) this.damage(b, dmg * 0.5);
   },
 
   damage(b, dmg) {
     const G = Game;
-    if (b.state !== 'fight' && b.state !== 'enter') return;
+    if (b.state === 'away') { b.flash = 0.04; return; }
+    if (b.state !== 'fight' && b.state !== 'enter' && b.state !== 'back') return;
     b.hp -= dmg; b.flash = 0.04;
     // (not past this until Kestrel Four has gone)
     if (!G.cbPipDone) b.hp = Math.max(b.hp, b.maxHp * CB.ZEN_HOLD);
@@ -450,11 +477,14 @@ const ZENITH = {
     const sc = b.sc;
     if (b.state !== 'dying') {
       ctx.globalCompositeOperation = 'lighter';
+      const burn = b.burn || 0;
       for (const q of b.engines) {
         if (!q.alive) continue;
-        const x = b.x + q.ox, y = b.y + zenTrail(q.ox) + 2, fl = rand(0.8, 1.2);
+        const x = b.x + q.ox, y = b.y + zenTrail(q.ox) + 2, fl = rand(0.8, 1.2) * (1 + burn * 0.7);
         ctx.drawImage(SPR.glowO.img, x - 9 * fl, y - 4, 18 * fl, 18 * fl);
         ctx.drawImage(SPR.glowW.img, x - 4, y - 2, 8, 6);
+        // (throttles open: a long flame out of each)
+        if (burn > 0.05) { ctx.globalAlpha = burn; ctx.drawImage(SPR.glowO.img, x - 5 * fl, y + 2, 10 * fl, 34 * fl); ctx.globalAlpha = 1; }
       }
       ctx.globalCompositeOperation = 'source-over';
     }
@@ -504,7 +534,7 @@ const ZENITH = {
     else {
       drawSpr(ctx, SPR.cbLance, lx, ly);
       if (L.flash > 0) drawSpr(ctx, SPR.cbLance, lx, ly, 0, 1, 0.7, 1, 'white');
-      const k = L.beam ? (L.beam.st === 'fire' ? 1 : 0.4 + 0.6 * clamp(L.beam.t / ZEN.WIND, 0, 1)) : 0.25 + 0.1 * Math.sin(b.t * 3);
+      const k = L.beam ? (L.beam.st === 'aim' ? 0.4 + 0.6 * clamp(L.beam.t / ZEN.AIM, 0, 1) : 1) : 0.25 + 0.1 * Math.sin(b.t * 3);
       ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k;
       ctx.drawImage(SPR.glowC.img, lx - 12, ly - 6, 24, 24);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -512,7 +542,7 @@ const ZENITH = {
   },
 
   aims(b, L) {
-    if (b.state !== 'fight') return;
+    if (b.state !== 'fight' && b.state !== 'back') return;
     pushParts(L, b, zenParts(b));
     L.push({ ref: b, x: b.x, y: b.y + 10, seek: true });
   },
@@ -540,8 +570,8 @@ function zenPartHit(b, q, dmg) {
 }
 
 function zenAttacks(b, dt) {
-  const G = Game, p = G.player, sp = b.ph2 ? 1.3 : 1;
-  // tail guns: aimed fours at anything behind (below) it
+  const G = Game, p = G.player, sp = b.ph2 ? 1.2 : 1;
+  // tail guns: aimed threes at anything behind (below) it
   for (const q of b.guns) {
     if (!q.alive) continue;
     const [x, y] = zenPartXY(b, q);
@@ -551,7 +581,7 @@ function zenAttacks(b, dt) {
       if (q.burstT <= 0) { q.burst--; q.burstT = 0.1; q.muzzle = 0.05; eShot(x + dirX(q.rot) * 12, y + dirY(q.rot) * 12, q.rot + rand(-0.04, 0.04), 270, SPR.bOrange, 6); Sfx.eshot(); }
     } else {
       q.fireT -= dt * sp;
-      if (q.fireT <= 0 && p.y > y) { q.burst = 4; q.burstT = 0; q.fireT = rand(2.4, 2.9) / G.diff; }
+      if (q.fireT <= 0 && p.y > y) { q.burst = 3; q.burstT = 0; q.fireT = rand(3.3, 3.9) / G.diff; }
     }
   }
   // dorsal turrets: aimed flak
@@ -561,7 +591,7 @@ function zenAttacks(b, dt) {
     q.rot = turnToward(q.rot, aimFrom(x, y), 2 * dt);
     q.fireT -= dt * sp;
     if (q.fireT <= 0) {
-      q.fireT = rand(5.6, 6.6) / G.diff; q.muzzle = 0.12;
+      q.fireT = rand(8.2, 9.4) / G.diff; q.muzzle = 0.12;
       flakShell(x + dirX(q.rot) * 12, y + dirY(q.rot) * 12, p.x + rand(-30, 30), p.y + rand(-24, 16), 260, 10);
       Sfx.cannon();
     }
@@ -569,7 +599,7 @@ function zenAttacks(b, dt) {
   // wingtip pods: a pair of seekers, one wing then the other
   b.podT -= dt * sp;
   if (b.podT <= 0) {
-    b.podT = rand(4.0, 4.6) / G.diff;
+    b.podT = rand(6.2, 7.0) / G.diff;
     const live = b.pods.filter(q => q.alive);
     if (live.length) {
       const q = live[b.podK++ % live.length], [x, y] = zenPartXY(b, q);
@@ -577,52 +607,55 @@ function zenAttacks(b, dt) {
       q.muzzle = 0.15;
     }
   }
-  // the tail lance
+  // the tail lance: one shot at a time, straight at you
   const L = b.lance;
   if (L.alive && !L.beam) {
     L.fireT -= dt * sp;
     if (L.fireT <= 0) {
-      L.fireT = (b.ph2 ? 10 : 12.5) / G.diff;
-      const [ex] = zenLanceEye(b), dir = p.x < ex ? 1 : -1;
-      // it starts on the far side of you and sweeps across (and below half, back again)
-      L.beam = { st: 'wind', t: 0, a0: Math.PI - dir * ZEN.SPAN, a1: Math.PI + dir * ZEN.SPAN, back: b.ph2 };
-      L.beam.a = L.beam.a0;
+      L.fireT = (b.ph2 ? 10 : 12) / G.diff;
+      L.beam = { st: 'aim', t: 0, a: zenLanceWant(b) };
       Sfx.warn();
-      if (!G.flags.cbLance) { G.flags.cbLance = true; G.say('tinker', "Its tail's lighting up... that's a lance! It's going to sweep, Lead!", 'tip'); }
+      if (!G.flags.cbLance) { G.flags.cbLance = true; G.say('tinker', "Its tail's lighting up... that's a lance! Don't sit on that red line, Lead!", 'tip'); }
     }
   }
 }
+// where the lance would point to be on you (it can't swing round past its arc)
+function zenLanceWant(b) {
+  const [ex, ey] = zenLanceEye(b);
+  return Math.PI + clamp(angleDiff(Math.PI, aimFrom(ex, ey)), -ZEN.ARC, ZEN.ARC);
+}
+// it finds you, turning slower and slower as it settles, holds, and burns
+// straight down the line it settled on
 function zenLance(b, dt) {
   const L = b.lance, B = L.beam;
   if (!B) return;
   if (!L.alive || b.state !== 'fight') { L.beam = null; return; }
   B.t += dt;
   const [ex, ey] = zenLanceEye(b);
-  if (B.st === 'wind') {
-    if (B.t > ZEN.WIND) { B.st = 'fire'; B.t = 0; L.once = null; Sfx.beamOn(); }
+  if (B.st === 'aim') {
+    B.a = turnToward(B.a, zenLanceWant(b), ZEN.TRACK * (1 - clamp(B.t / ZEN.AIM, 0, 1)) * dt);
+    if (B.t > ZEN.AIM) { B.st = 'lock'; B.t = 0; }
+  } else if (B.st === 'lock') {
+    if (B.t > ZEN.LOCK) { B.st = 'fire'; B.t = 0; L.once = null; Sfx.beamOn(); }
   } else {
-    const n = B.back ? 2 : 1, u = clamp(B.t / ZEN.SWEEP, 0, n);
-    B.a = u <= 1 ? lerp(B.a0, B.a1, u) : lerp(B.a1, B.a0, u - 1);
     burnLine(L, ex, ey, B.a, ZEN.HW, dt, { dmg: ZEN.DMG, tick: 0.2, wingDmg: 18 });
-    if (u >= n) L.beam = null;
+    if (B.t > ZEN.BURN) L.beam = null;
   }
 }
 function zenHazards(G) {
   const b = G.boss;
   if (!b || b.impl !== ZENITH || !b.lance.beam) return;
   const B = b.lance.beam, [ex, ey] = zenLanceEye(b);
-  const to = B.st === 'fire' && B.back && B.t > ZEN.SWEEP ? B.a0 : B.a1;
-  G.hazards.push({ sweep: true, x: ex, y: ey, ang: B.a, dir: Math.sign(to - B.a) || 1, span: Math.abs(to - B.a) + 0.15 });
+  G.hazards.push({ lane: true, x: ex, y: ey, ang: B.a, hw: ZEN.HW + 14 });
 }
 function zenDrawLance(ctx, G) {
   const b = G.boss;
   if (!b || b.impl !== ZENITH || !b.lance.beam) return;
   const B = b.lance.beam, [ex, ey] = zenLanceEye(b);
-  if (B.st === 'wind') {
-    drawSweepWarn(ctx, ex, ey, B.a0, B.a1, clamp(B.t / 0.35 + 0.25, 0.25, 1));
+  if (B.st !== 'fire') {
+    // the aim line: searching while it tracks you, solid once it holds
+    drawAimLine(ctx, ex, ey, B.a, 1100, B.st === 'lock', B.st === 'aim' ? clamp(B.t / 0.3, 0.3, 1) : 1);
   } else {
-    // what's still ahead of it (and below half, the way back)
-    drawSweepWarn(ctx, ex, ey, B.a, B.back && B.t > ZEN.SWEEP ? B.a0 : B.a1, 1, { firing: true });
     drawBeam(ctx, ex, ey, B.a, BEAM_FAR, ZEN.HW, 1, false);
     // the emitter glaring and crackling as it burns
     ctx.globalCompositeOperation = 'lighter';
@@ -635,6 +668,26 @@ function zenDrawLance(ctx, G) {
     ctx.stroke();
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
+}
+
+// Four's scene: it opens the throttles and pulls ahead, off the top of the
+// screen, where nothing can reach it; then you catch it up again
+function zenPullAway(b) {
+  if (b.state !== 'fight') return;
+  b.state = 'away'; b.st = 0; b.y0 = b.y; b.noBump = true;
+  b.lance.beam = null;
+  for (const q of b.guns) q.burst = 0;
+}
+function zenReturn(b) {
+  if (b.state !== 'away') return;
+  b.state = 'back'; b.st = 0;
+}
+// (back in its station: a moment before it opens up again)
+function zenRearm(b) {
+  for (const q of b.guns) { q.fireT = Math.max(q.fireT, rand(1.6, 2.6)); q.burst = 0; }
+  for (const q of b.flak) q.fireT = Math.max(q.fireT, rand(3.5, 5));
+  b.podT = Math.max(b.podT, 3.5);
+  b.lance.fireT = Math.max(b.lance.fireT, 6);
 }
 
 // It reached the release point over the Nord
@@ -819,6 +872,7 @@ function cbPipBegin(G) {
   }
   G.cbPip.foe = bar || null;
   cbHush(G);
+  zenPullAway(G.boss);
   G.say('pip', bar ? "Barbary's breaking off! I've got him, Lead, I've got him!" : "I'm going after their wingman, Lead! I've got him!", 'brief');
   // the Mk1 comes round once Pip has had his say, so Juno's warning plays
   // while it swings in (each step waits for the radio: the lines queue, and
@@ -845,7 +899,8 @@ function cbGyrTurn(G) {
   if (!e || e.dead || !pip || pip.state === 'gone' || G.state !== 'play') { cbPipHit(G); return; }
   pip.state = 'last';
   const side = e.x < pip.x ? -1 : 1;
-  e.state = 'hunt'; e.st = 0; e.invuln = true; e.beam = null; e.burst = 0; e.ghosts.length = 0;
+  // (not invulnerable: the scene holds everyone's armor where it is, so your hits show but don't count)
+  e.state = 'hunt'; e.st = 0; e.beam = null; e.burst = 0; e.ghosts.length = 0;
   e.hunt = { p0: [e.x, e.y], p1: [clamp(pip.x + side * 190, 40, W - 40), clamp(pip.y + 320, 200, H + 40)], dur: 2.8, phase: 'swing', fireT: 0, shots: 0, said: false, sayT: 0 };
   Sfx.woosh(0.6);
   cbHush(G);
@@ -913,7 +968,7 @@ function cbPipHit(G) {
   if (F) F.cap = 1;
   if (pip && pip.state !== 'gone') {
     explosion(pip.x, pip.y, 30); G.shake(8);
-    G.cbFall = { x: pip.x, y: pip.y, vx: (pip.vx || 0) * 0.3 + (pip.x < W / 2 ? -40 : 40), vy: 20, rot: 0, spin: (pip.x < W / 2 ? -1 : 1) * 2.4, t: 0, sc: 1 };
+    G.cbFall = { x: pip.x, y: pip.y, vx: (pip.vx || 0) * 0.2 + (pip.x < W / 2 ? -22 : 22), vy: 6, rot: 0, spin: (pip.x < W / 2 ? -1 : 1) * 1.8, t: 0, sc: 1 };
     pip.state = 'gone';
   }
   for (const q of (F ? F.list : [])) if (q.duel === pip) q.duel = null;
@@ -929,7 +984,12 @@ function cbPipHit(G) {
   G.later(5.6, () => G.say('tinker', "...No chute. Lead, there's no chute.", 'brief'));
   G.later(8.6, () => G.say('juno', "...Pip.", 'brief'));
   G.later(10.6, () => G.say('ace', "Kestrel. Your number four was the boy in the old Gannet at the Kessel yard. He flew well. Another year and I'd never have caught him. A shame.", 'brief'));
-  G.later(18.6, () => G.say('varga', "Kestrel, Varga. ...The Zenith is still flying. Stay on it. All of you.", 'brief'));
+  // (and as she says it, you catch the Zenith up again)
+  G.later(18.6, () => {
+    G.say('varga', "Kestrel, Varga. ...The Zenith is still flying. Stay on it. All of you.", 'brief');
+    const b = G.boss;
+    if (b && b.impl === ZENITH) zenReturn(b);
+  });
   G.later(20.6, () => {
     G.radio.hush = false;
     if (G.state !== 'play') return;
@@ -938,16 +998,24 @@ function cbPipHit(G) {
     Sfx.music('cloudbreakBoss');
   });
 }
-// Four going down: burning, spinning, and through the deck
+// Four going down: burning, spinning slowly, falling away toward the deck,
+// long enough on the screen for you to see what's happened
+const CB_FALL = 8.5;
 function cbFallTick(G, dt) {
   const f = G.cbFall;
   if (!f) return;
-  f.t += dt; f.vy += 50 * dt;
-  f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.spin * dt;
-  f.sc = Math.max(0.3, 1 - f.t * 0.17);
-  if (chance(dt * 40)) smokePuff(f.x + rand(-4, 4), f.y + rand(-4, 4), rand(5, 9) * f.sc, { alpha: 0.6, layer: 'high' });
-  if (chance(dt * 22)) FX.add({ kind: 'glow', spr: SPR.glowO, x: f.x, y: f.y, size: rand(8, 14) * f.sc, life: 0.2, alpha: 0.9, layer: 'high' });
-  if (f.t > 4.2) {
+  f.t += dt; f.vy += 7 * dt; f.vx *= Math.exp(-0.6 * dt);
+  f.x = clamp(f.x + f.vx * dt, 40, W - 40); f.y = Math.min(f.y + f.vy * dt, H - 50); f.rot += f.spin * dt;
+  f.sc = Math.max(0.45, 1 - f.t * 0.065);
+  // a thick black trail hanging in the sky behind it, and the fire
+  f.smokeT = (f.smokeT || 0) - dt;
+  if (f.smokeT <= 0) {
+    f.smokeT = 0.03;
+    FX.add({ kind: 'smoke', spr: chance(0.25) ? SPR.smoke : SPR.dmgSmoke, x: f.x + rand(-3, 3), y: f.y + rand(-3, 3), vx: rand(-8, 8), vy: rand(-14, -4), drag: 0.5,
+      size: rand(5, 7) * f.sc, grow: rand(14, 20) * f.sc, life: rand(1.4, 2.0), alpha: 0.85, layer: 'high' });
+  }
+  if (chance(dt * 30)) FX.add({ kind: 'glow', spr: SPR.glowO, x: f.x + rand(-3, 3), y: f.y + rand(-3, 3), size: rand(10, 18) * f.sc, life: 0.18, alpha: 1, layer: 'high' });
+  if (f.t > CB_FALL) {
     for (let i = 0; i < 8; i++) {
       const a = rand(0, TAU);
       FX.add({ kind: 'smoke', spr: SPR.steam, x: f.x + Math.cos(a) * 6, y: f.y + Math.sin(a) * 4, vx: Math.cos(a) * rand(30, 70), vy: Math.sin(a) * rand(20, 40), drag: 2, size: rand(8, 12), grow: 22, life: rand(0.6, 1.0), alpha: 0.5, layer: 'high' });
@@ -959,10 +1027,10 @@ function cbDrawFall(ctx, G) {
   const f = G.cbFall;
   if (!f) return;
   ctx.globalCompositeOperation = 'lighter';
-  const fl = rand(0.8, 1.2) * f.sc;
-  ctx.drawImage(SPR.glowO.img, f.x - 12 * fl, f.y - 12 * fl, 24 * fl, 24 * fl);
+  const fl = rand(0.8, 1.2) * f.sc * clamp((CB_FALL - f.t) / 1.4, 0, 1);
+  ctx.drawImage(SPR.glowO.img, f.x - 16 * fl, f.y - 16 * fl, 32 * fl, 32 * fl);
   ctx.globalCompositeOperation = 'source-over';
-  drawSpr(ctx, SPR.k4, f.x, f.y, f.rot, f.sc, clamp((4.2 - f.t) / 0.6, 0, 1), 1 - Math.abs(Math.sin(f.t * 5)) * 0.4);
+  drawSpr(ctx, SPR.k4, f.x, f.y, f.rot, f.sc, clamp((CB_FALL - f.t) / 1.4, 0, 1), 1 - Math.abs(Math.sin(f.t * 3.6)) * 0.4);
 }
 
 // during the boss: what comes in to keep the racks full, and to bother you
@@ -975,7 +1043,7 @@ function cbLoop(G) {
   let i = 0;
   const next = () => {
     const b = G.boss;
-    if (G.state !== 'play' || !b || b.impl !== ZENITH || b.state !== 'fight') return;
+    if (G.state !== 'play' || !b || b.impl !== ZENITH || b.state === 'dying') return;
     if (!G.cbEase) runWave(seq[i++ % seq.length]);
     G.later(G.cbEase ? 1.5 : CB.LOOP, next);
   };
@@ -1124,6 +1192,11 @@ function cloudbreakUpdate(G, dt) {
     for (const e of G.fw.list) { e.shotT = Math.max(e.shotT, 0.6); e.burst = 0; }
     G.fw.manT = Math.max(G.fw.manT, 2);
   }
+  // Four's scene: the Falcons' and Gyrfalcon's armor holds where it is while
+  // it plays (your hits still show), and the Falcons dodge your fire
+  const hold = !!G.cbEase, gy = G.ace && G.ace.duel;
+  if (G.fw) { G.fw.evade = hold; for (const e of G.fw.list) e.hold = hold; }
+  if (gy) gy.hold = hold;
   G.cbFog = Math.max(0, G.cbFog - dt * 0.4);
   const F = G.fw;
   if (F && F.lanes) for (const x of F.lanes.xs) G.hazards.push({ lane: true, x, y: 0, ang: Math.PI, hw: 30 });
@@ -1172,7 +1245,7 @@ function cloudbreakDrawAir(ctx, G) {
 function cloudbreakDrawHud(ctx, G) {
   fwDrawWarns(ctx, G);
   const b = G.boss;
-  if (!b || b.impl !== ZENITH || b.state !== 'fight' || !G.bossOn) return;
+  if (!b || b.impl !== ZENITH || b.state === 'enter' || b.state === 'dying' || !G.bossOn) return;
   const k = clamp(b.run / CB.RUN, 0, 1), km = Math.ceil(CB.KM * k);
   const col = k < 0.2 ? (Math.floor(G.t * 4) % 2 ? PC.redHi : PC.bone) : k < 0.4 ? PC.amber : PC.bone;
   Font.draw(ctx, `THE NORD ${km} KM`, LW - 5, 14, col, { align: 'right' });

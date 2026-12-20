@@ -878,18 +878,21 @@ function fwLoose(e, dt) {
     e.shotT = rand(2.3, 3.1) / G.diff;
   }
 }
+// (F.evade: a scene's playing and they can't be hurt; they sidestep anything
+// lined up on them, quicker and sooner, so it doesn't look like they're sitting there)
 function fwJink(e) {
+  const ev = Game.fw.evade;
   e.jinkCD -= 1 / 60;
   if (e.jinkCD > 0) return;
   let threat = 0;
   for (const b of Game.pBullets) {
     if (b.y < e.y || b.y > e.y + 300 || b.vy >= 0) continue;
-    if (Math.abs(b.x + b.vx * (b.y - e.y) / -b.vy - e.x) < 24) threat++;
+    if (Math.abs(b.x + b.vx * (b.y - e.y) / -b.vy - e.x) < (ev ? 34 : 24)) threat++;
   }
-  if (threat < 5) return;
+  if (threat < (ev ? 2 : 5)) return;
   const dir = e.x < 120 ? 1 : e.x > W - 120 ? -1 : (chance(0.5) ? -1 : 1);
   e.tx = clamp(e.x + dir * rand(110, 170), 50, W - 50); e.vx = dir * 330; e.wpT = rand(0.8, 1.2);
-  e.jinkCD = rand(1.6, 2.4) / Game.fw.rage;
+  e.jinkCD = ev ? rand(0.5, 0.8) : rand(1.6, 2.4) / Game.fw.rage;
 }
 
 // out of the screen the quickest way, to start a pass from somewhere else

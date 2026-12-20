@@ -560,6 +560,7 @@ function damageAir(e, dmg) {
   // a flying boss (Act IV): untouchable until its fight begins, and it shrugs off half of what the racks throw
   if (e.def.bossAir) {
     if (!Game.bossOn || e.invuln) return;
+    if (e.hold) { e.flash = 0.05; return; }   // (a scene playing out: the hit shows, the armor doesn't move)
     if (rackHit()) { onBoss(dmg, k => damageAir(e, k)); return; }
     if (e.def.onDamage) e.def.onDamage(e, dmg);
   }
