@@ -445,7 +445,7 @@ function undertowScript() {
   wave(7900, { type: 'uturn', left: true, n: 5 });
   wave(8200, { type: 'hover', xs: [150, 300, 450] });
 
-  brief(8900, 'tinker', "Lead, there's a carrier north of the spit! The Dominion, and she's putting fighters on her deck. If they get up, the convoy never sails.");
+  brief(8900, 'tinker', "Lead, there's a carrier north of the spit! The Dominion, and she's putting fighters on her deck. Take them out before they get up in the air.");
   S.push({ d: UZ.BOSS, boss: true });
   return S.sort((a, b) => a.d - b.d);
 }

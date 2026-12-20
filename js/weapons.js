@@ -42,13 +42,13 @@ const WEAPONS = {
     },
     heavy: {
       name: 'Heavy gun', short: 'HEAVY', tag: 'Slow, hard-hitting shells',
-      desc: 'A big-bore cannon. Slow rate of fire and slower shells, but each one hits as hard as eight from the double gun. The most damage per second of the early guns, though with so few rounds in the air it is poor at swatting missiles.',
+      desc: 'A big-bore cannon. Slow rate of fire and slower shells, but each one hits as hard as eight from the double gun. A lot of firepower, though with so few rounds in the air it is poor at swatting missiles.',
       quip: "Thirty-mil thumper. You'll feel every round in your teeth, and so will they.",
       rate: 0.22, dmg: 12, speed: 760, heat: 4.2, cool: 12, barrels: [0], shell: true,
     },
     rotary: {
       name: 'Rotary cannon', short: 'ROTARY', tag: 'Spins up into a hose of fire', tier: 3,
-      desc: 'A six-barrel rotary cannon. It takes a second to spin up to speed, then pours out more rounds than any gun before it, scattered a little either side of the line. Short taps keep the barrels turning. Overheats after about 10 seconds at full speed.',
+      desc: 'A six-barrel rotary cannon. It takes a second to spin up to speed, then pours out lead unlike anything else, scattered a little either side of the line. Short taps keep the barrels turning. Overheats quickly at full speed.',
       quip: "Six barrels off a wrecked Directorate gunship. Give her a second to wind up, then hang on.",
       shopQuip: "She's in. Squeeze and wait for the whine, then everything in front of you stops existing.",
       rate: 0.035, rate0: 0.13, spin: 1.0, dmg: 2.6, speed: 1050, heat: 0.91, cool: 16, barrels: [0], spread: 1.8 * DEG,
@@ -63,19 +63,19 @@ const WEAPONS = {
     },
     pulse: {
       name: 'Pulse laser', short: 'PULSE', tag: 'Hits the instant you fire', tier: 4,
-      desc: 'A focused laser from the Aurora files. Each pulse strikes the first thing in line the instant it fires, all the way up the screen, so there is nothing to lead and nothing to dodge. Hits hard and fast, and runs hot: about 12 seconds of nonstop fire.',
+      desc: 'A focused laser from the Aurora files. Each pulse strikes the first thing in line the instant it fires, all the way up the screen, so there is nothing to lead and nothing to dodge. Hits hard and fast, and runs hot.',
       quip: "Dr. Sand's drawings, my soldering. No travel time, no drop. Runs hot as a kettle, mind.",
       rate: 0.06, dmg: 4.6, heat: 1.58, cool: 18, barrels: [0], beam: true,
     },
     rail: {
       name: 'Rail cannon', short: 'RAIL', tag: 'Punches through everything', tier: 5,
       desc: 'An electromagnetic cannon. Each slug arrives the instant it fires and goes straight through everything in its path, aircraft, missiles and ground targets alike, all the way up the screen. Three heavy slugs a second: slow to cycle and hot, so line them up.',
-      quip: "Came off a test range in a crate marked 'do not open'. I opened it. Keep it fed and keep it cool.",
+      quip: "Came off a test range in an unmarked crate. Keep it fed and keep it cool.",
       rate: 1 / 3, dmg: 28.6, heat: 7.14, cool: 13, barrels: [0], rail: true,   // (was 0.28 / 24 / 6: slower, harder, same DPS and heat per second)
     },
     tracker: {
       name: 'Tracking railgun', short: 'TRACKER', tag: 'Swings onto targets, hits instantly', tier: 4,
-      desc: "A railgun in a fast turret under the nose. Its targeting laser shows where it points: it swings onto the nearest target up to 15° either side, quickly but not instantly, and each slug strikes the first thing on that line the moment it fires. Slow to cycle and hits very hard. Overheats after about 15 seconds of nonstop fire.",
+      desc: "A railgun in a fast turret under the nose. Its targeting laser shows where it points: it swings onto the nearest target up to 15° either side, quickly but not instantly, and each slug strikes the first thing on that line the moment it fires. Slow to cycle and hits very hard.",
       quip: "Rail off a test rig, turret off a gunship, and a laser so you can see what she's thinking. Hold the trigger and let her pick.",
       shopQuip: "Tracker's mounted. Watch the laser: wherever it settles, the next slug goes.",
       rate: 0.4, dmg: 25, heat: 7.5, cool: 12, barrels: [0], trk: true, track: 15 * DEG, slew: 3.0,

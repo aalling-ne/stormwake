@@ -660,7 +660,7 @@ function zenDown(G, b) {
   G.stats.airKills++;
   for (let k = 0; k < 10; k++) G.later(k * 0.12, () => explosion(b.x + rand(-160, 160), b.y + rand(-40, 40), rand(26, 50)));
   G.whiteout = 0.5; G.shake(20);
-  G.say('enemy', "Zenith is going down... the bomb is safe, repeat, the bomb is safe...", 'brief');
+  G.say('enemy', "Zenith is going down... the bomb is not armed, repeat, the bomb is safe...", 'brief');
   G.later(1.6, () => G.say('sand', "It's falling safe, Kestrel. Without its arming run that bomb is only metal. It won't go off.", 'brief'));
   G.later(3.0, () => cbAcesHome(G));
   const done = () => {

@@ -62,7 +62,7 @@ const SCENES = {
         lines: [
           ['bram', "Two good engines, a new canopy and more patches than a scarecrow. She'll fly, Lead."],
           ['bram', "I've racked what we've got: guns, dumbfire missiles, bomblets. Anything fancier is still in crates on a ship somewhere."],
-          ['bram', "So bring her back in one piece. I'm out of pieces."],
+          ['bram', "So bring her back in one piece. I'm out of spares."],
         ],
       },
       {
@@ -133,7 +133,7 @@ const SCENES = {
       {
         type: 'talk', who: 'bram', set: 'shop',
         lines: [
-          ['bram', "Good news, Lead. The Quartermaster's open for business. That's me, with a ledger."],
+          ['bram', "Good news, Lead. The Quartermaster's open for business. That's me."],
           ['bram', 'Every credit you bring home buys something off my shelf. A heavy gun, heatseekers, or a flare pod if you are tired of missiles up your tailpipe.'],
         ],
       },
@@ -247,7 +247,7 @@ const SCENES = {
         type: 'talk', who: 'bram', set: 'shop',
         lines: [
           ['bram', 'The convoy came in at dawn, Lead. Three days, no sleep, and a great deal of bad language.'],
-          ['bram', "Kestrel Two is ready. Same Shrike as yours, with a green stripe down her back so you can tell who to blame."],
+          ['bram', "Kestrel Two is ready. Same Shrike as yours, with a green stripe down her back so you can find her in a furball."],
         ],
       },
       {
@@ -310,7 +310,7 @@ const SCENES = {
       {
         type: 'talk', who: 'varga', set: 'ops', front: 'kessel',
         lines: [
-          ['varga', "Kestrel Squadron has four jets again, Kestrel One. And you're still the one I'm counting on."],
+          ['varga', "Kestrel Squadron is the tip of the spear, Kestrel One. And you're still the one I'm counting on."],
         ],
       },
       {
@@ -321,7 +321,7 @@ const SCENES = {
           { at: 2.2, mark: 'yard' },
           { at: 2.8, mark: 'corran' },
         ],
-        lines: [['varga', 'Every night the armored train Juggernaut hauls fresh heavy tanks down from the foundries to the line. Intelligence says she runs again tonight.']],
+        lines: [['varga', "Every night the armored train Juggernaut hauls fresh heavy tanks down from the foundries to the line. Intelligence says she'll run again tonight."]],
       },
       {
         type: 'talk', who: 'tinker', set: 'scope',
@@ -1273,7 +1273,7 @@ const SCENES = {
         type: 'talk', who: 'junoS', set: 'apron',
         lines: [
           ['junoS', "Kasza heard about Petrel at breakfast. All four of them. He asked to go south and fly against Gyrfalcon, today, in a jet he can barely land."],
-          ['junoS', "I said no. Then I sat with him until he stopped shaking. Two weeks, Lead. Two weeks, and he'd have been up there with them."],
+          ['junoS', "I said no. Two weeks, Lead. Two weeks, and he'd have been up there with them."],
         ],
       },
       {
@@ -1391,7 +1391,7 @@ const SCENES = {
       {
         type: 'talk', who: 'sand', set: 'lab',
         lines: [
-          ['sand', "The Lighthouse worries me, Kestrel. There was a drawing in the vault for a tower on that rock: a great lamp, and nothing at all about what it burns."],
+          ['sand', "The Lighthouse worries me, Kestrel. There was a drawing in the vault for a tower on that rock: a great lamp, but nothing at all about its final specifications."],
           ['sand', "I've told the commander. He says the landing can't wait for my guesses."],
         ],
       },
@@ -1445,13 +1445,13 @@ const SCENES = {
       {
         type: 'talk', who: 'junoS', set: 'apron',
         lines: [
-          ['junoS', "Wren flight's coming south with you, Lead. Our Shrikes are still waiting on engines, so it's two of Petrel's old Gannets. Kasza and me."],
+          ['junoS', "Wren flight's coming with you, Lead. Our Shrikes are still waiting on engines, so it's two of Petrel's old Gannets. Kasza and me."],
           ['junoS', "He's a natural, Lead. Best hands I ever taught. Excitable, though, and a Gannet's too slow to forgive much."],
         ],
       },
       {
         type: 'talk', who: 'varga', set: 'ops', front: 'north3', pins: [[98, 29], [60, 46], [150, -40]],
-        lines: [['varga', "If he shows himself over the yard, you do not chase him. The yard comes first. Wheels up at 1340."]],
+        lines: [['varga', "If Gyrfalcon shows himself over the yard, you do not chase him. The yard comes first. Wheels up at 1340."]],
       },
     ],
   },
@@ -1562,12 +1562,12 @@ const SCENES = {
     shots: [
       {
         type: 'talk', who: 'varga', set: 'ops', front: 'north4', pins: [[116, -57], [150, -40]],
-        lines: [['varga', "You met the Mk1 and came home, Kestrel. Not many pilots will ever be able to say that."]],
+        lines: [['varga', "You met the Mk1 and came home, Kestrel. Not many pilots would be able to say that."]],
       },
       {
         type: 'talk', who: 'sand', set: 'lab',
         lines: [
-          ['sand', "I've watched your gun camera film until it wore through. That was the Mk1, and it isn't finished. It bled heat on every turn, and its lances wouldn't hold a charge."],
+          ['sand', "I've been watching your gun camera film on repeat. That was the Mk1, and it isn't finished. It bled heat on every turn, and its lances wouldn't hold a charge."],
           ['sand', "Which means everything it still needs is at Tann: the labs, the spares, and the test ring that charges it."],
         ],
       },
@@ -1605,7 +1605,7 @@ const SCENES = {
     shots: [
       {
         type: 'card', view: 'capital', front: 'north4', kicker: 'End of Act IV', title: 'STORMWAKE', sub: 'Three weeks after Tann',
-        lines: [['varga', "Tann is gone, Kestrel. All that's left of Aurora in the north is what the Gyrfalcon flew away with."]],
+        lines: [['varga', "Tann is gone, Kestrel. All that's left of Aurora in the north is what Gyrfalcon flew away with."]],
       },
       {
         type: 'map', view: 'capital', front: 'north4', caption: 'THEATER · THE NORDMARK',
@@ -1638,7 +1638,7 @@ const SCENES = {
       {
         type: 'talk', who: 'tinker', set: 'scope',
         lines: [
-          ['tinker', "A full flight, Lead. Four Shrikes. Six years I've waited to say that."],
+          ['tinker', "A full flight, Lead. Four Shrikes. It's been a while since I could say that."],
           ['tinker', "Juno taught me to land in a crosswind, so be nice to her. And the kid's still keen. Too keen. I'll watch him."],
         ],
       },
@@ -1665,7 +1665,7 @@ const SCENES = {
         ],
         lines: [
           ['varga', "Break the line ahead of the tanks. Hammer flight's heavies carpet the river at Nordheim, and you get them there. Then the city's guns."],
-          ['varga', "Past the city is Falkenhorst. Falcon Wing's field: the Gyrfalcon's own squadron. Wheels up at 0500, Kestrel."],
+          ['varga', "Past the city is Falkenhorst. Falcon Wing's field: Gyrfalcon's own squadron. Wheels up at 0500, Kestrel."],
         ],
       },
     ],
@@ -1689,7 +1689,7 @@ const SCENES = {
         type: 'talk', who: 'tinker', set: 'scope',
         lines: [
           ['tinker', "Intercept off the Falkenhorst net last night, Lead. Their hospital lists."],
-          ['tinker', "Two of Falcon Wing are in a ward in Hohenwacht. The third... the one Pip hit. Hobby. His chute didn't open."],
+          ['tinker', "Two of Falcon Wing are in a ward in Hohenwacht. The third... Hobby. His chute didn't open."],
         ],
       },
       {
@@ -1716,7 +1716,7 @@ const SCENES = {
       {
         type: 'talk', who: 'sand', set: 'lab',
         lines: [
-          ['sand', "The Bureau kept a yard at Sturmhaven, Kestrel. Boats for the bay, they said. Boats that don't touch the water."],
+          ['sand', "The Bureau kept a yard at Sturmhaven, Kestrel. Boats to defend the bay, they said."],
           ['sand', "I only ever saw a name on a requisition. The Lindwurm. If it's finished, it will be waiting for the landing craft."],
         ],
       },

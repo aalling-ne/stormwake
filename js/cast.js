@@ -58,8 +58,8 @@ const CALLOUTS = {
     "Strike's inbound on your mark, Kestrel. Keep your nose clear of the box.",
   ] },
   ammo: { who: 'bram', lines: [
-    "Ha! Their crates fit our racks. Tinker will swear it fell off a truck.",
-    "Free ammunition, courtesy of the Directorate. Don't tell the quartermaster.",
+    "Ha! Their crates fit our racks. Lock and load, Lead.",
+    "Free ammunition, courtesy of the Directorate. Don't tell the accounting department.",
     "Racks topped up from their own stores. I do love a generous enemy.",
     "That's their ammo in your racks now, Lead. Send it back to them.",
   ] },
@@ -70,7 +70,7 @@ const CALLOUTS = {
     "That's the heat cut-out, Lead. Feather the trigger. You're not watering a garden.",
   ] },
   smoke: { who: 'bram', always: true, still: G => G.player.alive && G.player.armor < G.player.maxArmor * 0.5, lines: [
-    "You're trailing smoke, Lead! Don't you dare bend my airplane.",
+    "You're trailing smoke, Lead! Don't you dare break my airplane.",
     "That's smoke off your wing root, Lead. I only just patched that!",
     "She's hurt, Lead. Bring her home in one piece and I'll fix the rest.",
     "Your armor's going, Lead! Every hole you take, I'm the one riveting it shut.",

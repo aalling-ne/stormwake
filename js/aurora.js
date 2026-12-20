@@ -209,7 +209,7 @@ function auMk1Out(G) {
     def: Object.assign({}, AIR_TYPES.ace),
   });
   G.say('tinker', "Lead, something's lifting off the far pad. VTOL... It's the Mk1!", 'brief');
-  G.say('ace', "Not today, Kestrel. They've ordered me north with it before you burn the rest. Go on, burn it all. I won't miss this place.", 'brief');
+  G.say('ace', "Not today, Kestrel. They've ordered me away with it before you burn the rest. Go on, I won't miss this place.", 'brief');
   G.say('varga', "Let him go, Kestrel. The ring is the target.", 'brief');
   G.say('sand', "If he's taking it out, it's the only one they have. Without Tann, they'll never build another.", 'brief');
 }

@@ -605,7 +605,7 @@ function shieldwallStartBoss(G) {
   spawnAegisCore(G);
   G.showBanner('WARNING', 'The Aegis', 3.5, PC.redHi);
   G.later(1.0, () => G.say('sand', "That's the Aegis, the core that powers the line. Shoot through the gaps in its rings, or kill the emitters on them. Its fire comes out through the same gaps.", 'brief'));
-  G.later(1.5, () => G.say('tinker', "So when we can hit it, it can hit us. Fair enough. And it's dug into the ground, Lead: bombs and rockets, not missiles.", 'brief'));
+  G.later(1.5, () => G.say('tinker', "So when we can hit it, it can hit us. Fair enough.", 'brief'));
   G.engageWhen(() => G.boss && G.boss.impl === AEGIS && G.boss.state === 'fight');
   loopWaves(G, [
     { type: 'sabre', xs: [160, 440] }, { type: 'cross', left: true, n: 5 }, { type: 'hover', xs: [170, 430], drop: 'repair' },

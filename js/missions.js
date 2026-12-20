@@ -767,7 +767,7 @@ const MISSIONS = {
     win: { who: 'varga', text: "Falcon Wing is finished and Nordheim is open. That's the overture, Kestrel. Now the rest of it. Bring them home.", sub: 'The Nordheim line is broken.' },
     debrief: {
       lost: ['bram', "We dragged you out of the mud south of Nordheim, Lead. The guns are still going. So are we, once you're patched up."],
-      all: ['varga', "The line's broken, Nordheim has fallen and Falcon Wing will never fly again. Our tanks are across the Nord by noon. The road to Hohenwacht is open."],
+      all: ['varga', "The line's broken, Nordheim has fallen and Falcon Wing is out of action. Our tanks are across the Nord by noon. The road to Hohenwacht is open."],
       some: ['varga', "Falcon Wing is gone and the line is broken, even with some of their guns still firing in Nordheim. Our tanks are across the Nord. The road to Hohenwacht is open."],
     },
     hub: {

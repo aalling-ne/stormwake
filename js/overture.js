@@ -1301,9 +1301,9 @@ function overtureStartBoss(G) {
   const go = () => {
     if (G.briefActive()) { G.later(0.3, go); return; }
     G.showBanner('WARNING', 'Falcon Wing inbound', 3.5, PC.redHi);
-    G.say('saker', "Kestrel flight. Four of you, four of us. The Gyrfalcon would have liked this.", 'brief');
+    G.say('saker', "Kestrel flight. Four of you, four of us. The Gyrfalcon would have liked to be here.", 'brief');
     G.later(2.0, () => fwArrive(G));
-    G.later(4.2, () => G.say('tinker', "Four of them, Lead! Same jets as his!", 'talk'));
+    G.later(4.2, () => G.say('tinker', "Four of them, Lead! Gyrfalcon isn't with them!", 'talk'));
     loopWaves(G, [
       { type: 'transport', x: 160, drop: 'ammoMain', escorts: true }, { type: 'hover', xs: [170, 430], drop: 'repair' }, { type: 'cross', left: true, n: 5 },
       { type: 'transport', x: 440, drop: 'ammoSpecial', escorts: true }, { type: 'hover', xs: [180, 420], drop: 'repair' }, { type: 'uturn', left: false, n: 5 },
