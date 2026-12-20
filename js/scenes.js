@@ -2073,7 +2073,7 @@ const SCENES = {
         type: 'talk', who: 'ace', set: 'apron',
         lines: [
           ['ace', "They let me out onto the apron to watch. I asked to. Your Major Varga said yes, which I didn't expect."],
-          ['ace', "Your number four should have been in that formation, Kestrel. I hope they paint his bird on every jet you ever fly."],
+          ['ace', "I carry the names of my fallen, and I will carry yours too, so that neither of us ever forgets what this peace cost."],
           ['ace', "When they let me fly again, I'd like it to be on the same side as you. I think I've had enough of the other."],
         ],
       },

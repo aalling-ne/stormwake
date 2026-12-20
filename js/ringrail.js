@@ -242,7 +242,7 @@ function rrSpanDown(o) {
   });
   for (let i = 0; i < 12; i++) FX.add({ kind: 'smoke', spr: SPR.steam, x: o.sx + rand(-20, 20), y: o.sy + rand(-50, 50), vy: -rand(10, 40), size: rand(8, 14), grow: 26, life: 1.4, alpha: 0.5, layer: 'low' });
   G.shake(12);
-  G.later(0.8, () => G.say('varga', "The viaduct's in the river. Nothing crosses the Hohen on that line for a month. Good.", 'talk'));
+  G.later(0.8, () => G.say('varga', "The viaduct's in the river. Nothing crosses the Hohen on that line any time soon. Good.", 'talk'));
 }
 
 function placeRingrail(m, seed) {
@@ -347,7 +347,7 @@ function ringrailScript() {
   wave(9100, { type: 'kite', xs: [150, 300, 450] });
   wave(9300, { type: 'rrcart', x: 0 });
   wave(9500, { type: 'uturn', left: true, n: 8 });
-  chat(9650, 'tinker', "Viaduct coming up, Lead. Put the middle span in the river and nothing crosses for a month.");
+  chat(9650, 'tinker', "Viaduct coming up, Lead. Put the middle span in the river and we cut the ring in two.");
   wave(9800, { type: 'vulture', xs: [200, 400] });
   wave(9950, { type: 'gunbox', n: 2, x: 300 });
   wave(10050, { type: 'cross', left: true, n: 8 });
@@ -364,7 +364,7 @@ function ringrailScript() {
   wave(12350, { type: 'sabre', xs: [150, 300, 450] });
   // --- a lull before the yards
   brief(12700, 'pip', "Lead? When this is over... do you think they'd ever let me lead a flight? Not now. Someday.");
-  brief(12710, 'tinker', "Ask me again after the war, kid. I'll buy the drinks.");
+  brief(12710, 'tinker', "Ask again after the war, kid.");
   wave(14000, { type: 'swarm', n: 12, x: 420 });
   chat(14150, 'enemy', 'Ring yards, Ring yards! Get the tank trains out! Move them, move them!');
   wave(14200, { type: 'rrtrain', dir: -1, cars: ['tankcar', 'tankcar', 'tankcar', 'rrflak', 'tankcar'] });
