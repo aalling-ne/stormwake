@@ -597,6 +597,8 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .ghost:active { border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
 
 /* ------------------------------------------------------------------ debrief */
+.db-actions { margin-top: 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.db-actions .launch, .db-actions .ghost { margin-top: 0; }
 #debrief.active {
   display: block; overflow-y: auto;
   background: repeating-conic-gradient(#1f211d 0 25%, #1b1d1a 0 50%) 0 0 / 4px 4px;

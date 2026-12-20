@@ -120,6 +120,7 @@ const UI = {
     $('btn-resume').addEventListener('click', () => Game.togglePause());
     $('btn-abort').addEventListener('click', () => Game.abort());
     $('btn-return').addEventListener('click', () => { Sfx.ui(); this.show('hub'); });
+    $('btn-checkpoint').addEventListener('click', () => { Sfx.ui(); Checkpoint.restore(); });
     this.syncMute();
     this.syncCrt();
   },
@@ -730,12 +731,13 @@ const UI = {
     const s = Store.load(), free = r.mode === 'freeplay';
     const before = s.credits;
     if (!free) s.credits += r.total;
-    s.sorties += 1;
+    // (a sortie restarted from its checkpoint was counted when it was lost)
+    if (r.resumed == null) s.sorties += 1;
     if (r.won) s.wins += 1;
     s.best = Math.max(s.best, Math.floor(r.stats.score));
     s.bestBy = s.bestBy || {};
     s.bestBy[r.mission.id] = Math.max(s.bestBy[r.mission.id] || 0, Math.floor(r.stats.score));
-    s.kills += r.stats.airKills + r.stats.groundKills;
+    s.kills += Math.max(0, r.stats.airKills + r.stats.groundKills - (r.resumed || 0));
     Store.save(s);
     // campaign: a win moves the story on and may unlock weapons
     const prog = !free && r.won ? Progress.complete(r.mission.id) : null;
@@ -782,6 +784,10 @@ const UI = {
     this.shopFocused = false;
     camp.querySelectorAll('canvas[data-icon]').forEach(cv => drawWeaponIcon(cv, cv.dataset.icon));
     $('btn-return').textContent = prog ? 'Continue' : 'Return to Harrow Field';
+    // lost after the boss fight began: fly it again from just before the boss
+    const cp = !!r.checkpoint;
+    $('btn-checkpoint').hidden = !cp;
+    $('btn-return').className = cp ? 'ghost' : 'launch';
 
     const allDone = r.objs.every(o => o.done), q = r.mission.debrief;
     const [who, quote] = !r.won ? (r.failed && q.failed) || q.lost : allDone ? q.all : q.some;
@@ -789,7 +795,7 @@ const UI = {
     $('db-who').textContent = CAST[who].name;
     $('db-quote').textContent = quote;
     this.show('debrief');
-    setTimeout(() => $('btn-return').focus({ preventScroll: true }), 0);
+    setTimeout(() => $(cp ? 'btn-checkpoint' : 'btn-return').focus({ preventScroll: true }), 0);
   },
 };
 

@@ -243,6 +243,7 @@ function ptFinal(G) {
 function ptFakeWin(G) {
   if (G.flags.ptFake || G.state !== 'play') return;
   G.flags.ptFake = true; G.ptBattery = false;
+  G.bossOn = false;   // the battery's fight is over (a checkpoint can be taken before the real one)
   G.eBullets.length = 0;
   for (const e of G.air) e.fireT = 99;
   // the garrison's done too: it looks every bit like a won sortie

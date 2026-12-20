@@ -77,6 +77,7 @@ const Game = {
     this.endT = 0; this.outcome = null; this.prevState = 'play';
     this.dealt = null;   // the simulator's damage counter hooks in here
     if (M.init) M.init(this);
+    Checkpoint.reset();
     FX.clear();
     Input.hold();   // whatever was clicked to get here doesn't steer the jet
     this.state = 'play';
@@ -199,6 +200,7 @@ const Game = {
   startBoss() {
     this.flags.bossAt = this.t;
     this.bossOn = false; this.engage = null;
+    Checkpoint.mark(this);   // the moment a lost fight can come back to (checkpoint.js)
     // a lead-in the radio hasn't got to yet is moot now the boss is here
     const R = this.radio;
     for (let i = R.queue.length - 1; i >= 0; i--) { const m = R.queue[i]; if (m.scripted && m.kind !== 'brief' && m.age > 4) this.dropLine(i); }
@@ -281,6 +283,7 @@ const Game = {
       won, failed: won ? null : this.failReason || null,
       sortie: this.sortie, mission: this.mission, difficulty: this.difficulty, mode: this.mode || 'campaign', stats: this.stats, objs, bonus, armorBonus,
       total: won ? this.stats.credits + bonus + armorBonus : 0,
+      checkpoint: !won && Checkpoint.ready(), resumed: Checkpoint.resumed,
       accuracy: this.stats.shots ? this.stats.hits / this.stats.shots : 0,
       armor: this.player.armor,
     });
@@ -358,6 +361,7 @@ const Game = {
     this.whiteout = Math.max(0, this.whiteout - dt * 0.9);
 
     if (this.state === 'complete' && this.departed()) this.endT = Math.min(this.endT, 0.7);
+    Checkpoint.tick(this);
     if (this.state === 'dead' || this.state === 'complete') {
       this.endT -= dt;
       if (this.endT <= 0) this.finish();
@@ -555,7 +559,7 @@ const Game = {
 
   // The ground boss's fight begins once ready() holds (typically: it's fully
   // on screen and about to open fire).
-  engageWhen(ready) { this.bossOn = false; this.engage = ready; },
+  engageWhen(ready) { this.bossOn = false; this.engage = ready; Checkpoint.mark(this); },
 
   // Testing helper: skip ahead, e.g. Game.debugJump(13800) to reach the boss.
   debugJump(d) {
@@ -568,6 +572,7 @@ const Game = {
     this.pMissiles.length = 0; this.bombs.length = 0; this.beams.length = 0; this.pOrd.length = 0; this.zaps.length = 0;
     this.radio.queue.length = 0; this.radio.cur = null; this.heldWaves.length = 0;
     this.aceWarn = null;
+    Checkpoint.jumped();
     if (this.mission.jumped) this.mission.jumped(this, d);
   },
 };
