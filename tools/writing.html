@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stormwake · Writing</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1b1d1a; --panel: #292b27; --panel-2: #33352f; --line: #3d3f38;
+    --ink: #d3cbb4; --mute: #88867b; --dim: #6a685f;
+    --rust: #c75b26; --yellow: #e3c24e; --mustard: #c79a2e; --green: #8fbf5c; --red: #b8483a;
+    --mono: 'Courier New', ui-monospace, monospace;
+    --text: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--text); display: grid; grid-template-rows: auto 1fr; }
+  button { font: inherit; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 3px; padding: 5px 11px; cursor: pointer; }
+  button:hover { border-color: var(--mute); }
+  button.primary { background: #4a3b16; border-color: var(--mustard); color: var(--yellow); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px; }
+
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 12px 0 0; font: 700 15px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--yellow); }
+  header h1 small { color: var(--mute); font-weight: 400; }
+  #q { width: 260px; }
+  header label { display: flex; align-items: center; gap: 6px; color: var(--mute); font-size: 14px; }
+  .spacer { flex: 1; }
+  #count { font: 13px var(--mono); color: var(--mute); }
+  #count b { color: var(--yellow); }
+
+  .main { display: grid; grid-template-columns: 270px 1fr; min-height: 0; }
+  nav { overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 8px 0 30px; }
+  nav h3 { margin: 14px 14px 4px; font: 700 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rust); }
+  nav a { display: flex; justify-content: space-between; gap: 8px; padding: 4px 14px 4px 18px; color: var(--ink); text-decoration: none; font-size: 14px; border-left: 3px solid transparent; }
+  nav a:hover { background: var(--panel-2); }
+  nav a.on { background: var(--panel-2); border-left-color: var(--yellow); color: var(--yellow); }
+  nav a .n { font: 12px var(--mono); color: var(--dim); }
+  nav a .n.ed { color: var(--yellow); }
+
+  #page { overflow-y: auto; padding: 18px 28px 80px; }
+  .notice { margin: 0 0 16px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--mustard); border-radius: 3px; font-size: 14px; }
+  .notice.warn { border-left-color: var(--red); }
+  .notice code { font: 13px var(--mono); background: var(--bg); padding: 1px 5px; border-radius: 2px; }
+  .notice ul { margin: 6px 0 0; padding-left: 20px; }
+  #page > h2 { margin: 0 0 2px; font: 700 20px var(--mono); color: var(--yellow); }
+  #page > .sub { margin: 0 0 18px; color: var(--mute); font-size: 14px; }
+  .group { margin: 26px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); font: 700 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rust); }
+  .ctx { margin: 16px 0 4px; font: 12px var(--mono); color: var(--dim); }
+
+  .row { display: grid; grid-template-columns: 170px 1fr 74px; gap: 4px 12px; align-items: start; padding: 3px 6px; border-left: 3px solid transparent; border-radius: 2px; }
+  .row:hover { background: #22241f; }
+  .row.edited { border-left-color: var(--yellow); background: #2a2715; }
+  .row.bad { border-left-color: var(--red); }
+  .who { padding-top: 4px; font-size: 13px; font-weight: 600; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who.label { font-weight: 400; color: var(--mute); font-style: italic; }
+  .who .kind { display: block; font: 400 11px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; }
+  textarea { width: 100%; resize: none; overflow: hidden; font: 15px/1.45 var(--text); color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 3px; padding: 3px 6px; }
+  textarea:hover { border-color: var(--line); }
+  textarea:focus { outline: none; border-color: var(--mustard); background: var(--bg); }
+  .row.edited textarea { color: #f1e6c2; }
+  .meta { padding-top: 5px; font: 11px var(--mono); color: var(--dim); text-align: right; }
+  .meta button { padding: 0 6px; font-size: 12px; margin-bottom: 3px; }
+  .was { grid-column: 2; margin: -2px 0 4px; padding: 0 7px; font-size: 13px; color: var(--mute); text-decoration: line-through; text-decoration-color: #6a685f88; }
+  .err { grid-column: 2; margin: -2px 0 4px; padding: 0 7px; font-size: 13px; color: var(--red); }
+  .hint { grid-column: 2; margin: -2px 0 4px; padding: 0 7px; font-size: 12px; color: var(--dim); }
+  .hole { color: var(--green); }
+  .more { margin: 20px 0; color: var(--mute); }
+  .empty { margin: 40px 0; color: var(--mute); }
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } nav { display: none; } .row { grid-template-columns: 1fr; } .who, .meta { text-align: left; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stormwake <small>· writing</small></h1>
+  <input id="q" type="search" placeholder="Search all text and speakers" autocomplete="off">
+  <label>Speaker <select id="who"><option value="">Anyone</option></select></label>
+  <label><input id="onlyEd" type="checkbox"> Edited only</label>
+  <span class="spacer"></span>
+  <span id="count"></span>
+  <button id="copy" title="Copy the edits, to paste into a message to Claude">Copy edits</button>
+  <button id="export" class="primary" title="Save the edits as a file">Export edits</button>
+  <button id="discard" title="Throw away every edit not yet in the game">Discard all</button>
+</header>
+<div class="main">
+  <nav id="nav"></nav>
+  <main id="page"></main>
+</div>
+
+<script src="writing-data.js"></script>
+<script>
+'use strict';
+const W = window.WRITING;
+const STORE = 'stormwake.writing.edits';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// ---- lines and their ids
+W.lines.forEach((l, i) => { l.i = i; l.id = `${l.file}#${l.n}#${l.text}`; });
+const secById = Object.fromEntries(W.sections.map(s => [s.id, s]));
+// identical text in the same place (a table of act names, say) shows once,
+// and an edit to it changes every copy
+const ROWS = [];
+{
+  const first = {};
+  for (const l of W.lines) {
+    const k = [l.file, l.sec, l.group, l.key, l.who, l.where, l.shot, l.text].join('\u0001');
+    if (first[k]) { first[k].copies.push(l.n); continue; }
+    l.copies = [l.n]; first[k] = l; ROWS.push(l);
+  }
+}
+// pages that gather several files show them in this order
+const FILE_RANK = ['weapons.js', 'upgrades.js', 'campaign.js', 'weaponart.js', 'index.html', 'ui.js', 'hud.js', 'virtual.js', 'main.js', 'input.js',
+  'game.js', 'entities.js', 'friendly.js', 'act3.js', 'act4.js', 'act5.js'];
+const rank = f => { const i = FILE_RANK.indexOf(f); return i < 0 ? 99 : i; };
+const linesBySec = {};
+for (const l of ROWS) (linesBySec[l.sec] = linesBySec[l.sec] || []).push(l);
+for (const L of Object.values(linesBySec)) L.sort((a, b) => rank(a.file) - rank(b.file) || a.i - b.i);
+
+// ---- edits: { id: { file, n, from, to } }, kept in this browser until applied
+let edits = {};
+try { edits = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { edits = {}; }
+const save = () => localStorage.setItem(STORE, JSON.stringify(edits));
+// edits now in the game drop away; edits whose line has changed since are kept apart
+const byId = Object.fromEntries(W.lines.map(l => [l.id, l]));
+let landed = 0;
+const orphans = [];
+// (cnt: how many times the original text was in its file when edited, so an
+// edit to one of several identical lines can tell when it has gone in)
+for (const [id, e] of Object.entries(edits)) {
+  const now = W.lines.filter(l => l.file === e.file && l.text === e.from).length;
+  const there = W.lines.some(l => l.file === e.file && l.text === e.to);
+  if (there && now < (e.cnt || 1)) { delete edits[id]; landed++; continue; }
+  if (byId[id]) continue;
+  orphans.push(e);
+}
+save();
+
+// ---- labels
+const KEY_LABEL = {
+  label: 'Objective', banner: 'Banner', showBanner: 'Banner', sub: 'Subtitle', caption: 'Map caption', title: 'Title', kicker: 'Kicker',
+  desc: 'Description', quip: "Bram's quip", shopQuip: "Bram's shop line", name: 'Name', role: 'Role', note: 'Note', des: 'Designation',
+  hud: 'HUD label', tab: 'Mission list', where: 'Time and place', story: 'Mission summary', short: 'Short name', act: 'Act', actName: 'Act name',
+  text: 'Text', textContent: 'Text', innerHTML: 'Text', toast: 'Message', empty: 'Empty label', keys: 'Controls', tag: 'Tagline',
+  lost: 'Debrief: jet lost', all: 'Debrief: every objective', some: 'Debrief: some objectives', hub: 'Hub summary', scorePop: 'Popup',
+};
+const KIND_LABEL = { brief: 'priority', talk: 'story', tip: 'tip', chatter: 'chatter', stock: 'callout' };
+const GROUP_LABEL = { briefing: 'Briefing', card: 'Mission card and debrief', flight: 'In the mission' };
+const FILE_GROUP = {
+  'weapons.js': 'Weapons', 'upgrades.js': 'Upgrades and airframe', 'campaign.js': 'Systems and campaign', 'weaponart.js': 'Weapon art',
+  'ui.js': 'Screens', 'index.html': 'Page layout', 'hud.js': 'Flight display', 'main.js': 'Start-up', 'virtual.js': 'Virtual sortie', 'input.js': 'Controls',
+  'missions.js': 'Missions', 'scenes.js': 'Scenes', 'game.js': 'Game', 'entities.js': 'Enemies and pickups', 'friendly.js': 'Friendly units',
+  'act3.js': 'Act III enemies', 'act4.js': 'Act IV enemies', 'act5.js': 'Act V enemies', 'fx.js': 'Effects', 'cast.js': 'Characters', 'codex.js': 'Enemy catalog',
+  'warmap.js': 'War map',
+};
+const ROOTS = new Set(['SCENES', 'MISSIONS', 'CAST', 'CALLOUTS', 'UI', 'WEAPONS', 'SYSTEMS', 'UPGRADES', 'CODEX']);
+// the name a speaker goes by: the callsign if they have one
+const shortName = k => {
+  if (k === 'narrator') return 'Narrator';
+  const n = (W.cast[k] || {}).name || k, m = n.match(/"([^"]+)"/);
+  return m ? m[1] : n;
+};
+const words = s => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+function whoCell(l) {
+  if (l.who) {
+    const c = W.cast[l.who] || { name: 'Narrator', color: '#b0aa96' };
+    const kind = KIND_LABEL[l.kind] ? `<span class="kind">${KIND_LABEL[l.kind]}</span>` : '';
+    return `<div class="who" style="color:${c.color}" title="${esc(c.name)}">${esc(shortName(l.who))}${kind}</div>`;
+  }
+  const parent = (l.where || '').split(' › ').pop();
+  let lab = KEY_LABEL[l.key] || (l.key ? words(l.key) : '');
+  if (parent === 'win' && l.key === 'text') lab = 'Victory line';
+  if (parent === 'win' && l.key === 'sub') lab = 'Victory subtitle';
+  return `<div class="who label">${esc(lab)}</div>`;
+}
+const SHOT = { card: 'title card', map: 'war map', talk: 'portrait' };
+function ctxOf(l) {
+  if (l.timeline) return 'The mission, in the order it plays';
+  if (l.shot) return `Shot ${l.shot} · ${SHOT[l.shotType] || l.shotType || ''}`;
+  if (l.file === 'scenes.js') return '';
+  const parts = (l.where || '').split(' › ').filter(p => p && !ROOTS.has(p) && p !== 'lines' && p !== 'rows');
+  if (l.file === 'scenes.js' || l.file === 'missions.js') parts.shift();
+  if (l.group === 'flight') return parts.length ? 'Other moments · ' + words(parts[0]) : 'Other moments';
+  if (l.sec === 'shared' || l.sec === 'interface' || l.sec === 'gear') return parts.slice(0, 1).map(words).join(' › ');
+  return parts.slice(0, 2).map(words).join(' › ');
+}
+const airTime = l => (l.who && l.kind ? `${(2.2 + l.text.length * 0.042).toFixed(1)} s` : '');
+
+// ---- checks on an edit: ${...} parts kept, no tags in page text
+function problem(l, text) {
+  if (!text.trim()) return 'This line is empty. Put the old text back, or write something.';
+  if (l.holes) for (const h of l.holes) if (!text.includes(h)) return `Keep ${h} exactly as it is: the game fills it in.`;
+  if (l.file === 'index.html' && /[<>]/.test(text)) return 'Page text cannot contain < or >.';
+  return null;
+}
+const showHoles = s => esc(s).replace(/\$\{[^}]*\}/g, m => `<span class="hole">${m}</span>`);
+
+// ---- navigation
+function renderNav() {
+  const out = [];
+  for (const s of W.sections) {
+    if (s.head) { out.push(`<h3>${esc(s.head)}</h3>`); continue; }
+    const L = linesBySec[s.id] || [];
+    if (!L.length) continue;
+    const ne = L.filter(l => edits[l.id]).length;
+    out.push(`<a href="#${s.id}" data-sec="${s.id}" class="${s.id === cur ? 'on' : ''}"><span>${esc(s.title)}</span><span class="n${ne ? ' ed' : ''}" title="${ne ? ne + ' edited' : L.length + ' pieces of text'}">${ne ? '✎ ' + ne : L.length}</span></a>`);
+  }
+  $('#nav').innerHTML = out.join('');
+}
+
+// ---- the page
+let cur = (location.hash || '').slice(1);
+if (!secById[cur] || !linesBySec[cur]) cur = W.sections.find(s => linesBySec[s.id])?.id;
+const LIMIT = 600;
+
+function rowHtml(l) {
+  const e = edits[l.id], text = e ? e.to : l.text, bad = e && problem(l, e.to);
+  const where = `${l.file}:${l.line}`;
+  return `<div class="row${e ? ' edited' : ''}${bad ? ' bad' : ''}" data-i="${l.i}">` +
+    whoCell(l) +
+    `<textarea rows="1" spellcheck="true" data-i="${l.i}">${esc(text)}</textarea>` +
+    `<div class="meta">${e ? '<button class="undo" title="Put the original back">undo</button><br>' : ''}<span title="${esc(where)}">${esc(airTime(l))}</span>` +
+    (l.copies.length > 1 ? `<span title="This text appears ${l.copies.length} times here. An edit changes all of them.">×${l.copies.length}</span>` : '') + '</div>' +
+    (e ? `<div class="was">${showHoles(l.text)}</div>` : '') +
+    (bad ? `<div class="err">${esc(bad)}</div>` : l.holes ? `<div class="hint">Keep the green parts as they are: ${l.holes.map(h => `<span class="hole">${esc(h)}</span>`).join(' ')}</div>` : '') +
+    '</div>';
+}
+
+function filtered() {
+  const q = $('#q').value.trim().toLowerCase(), who = $('#who').value, only = $('#onlyEd').checked;
+  if (!q && !who && !only) return null;
+  return ROWS.filter(l => {
+    if (only && !edits[l.id]) return false;
+    if (who && (!l.who || shortName(l.who) !== who)) return false;
+    if (q) {
+      const name = l.who ? ((W.cast[l.who] || {}).name || '') + ' ' + shortName(l.who) : '';
+      const hay = ((edits[l.id] ? edits[l.id].to : l.text) + ' ' + l.text + ' ' + name + ' ' + (l.key || '')).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderPage() {
+  const out = [];
+  if (landed) out.push(`<p class="notice">${landed} edit${landed > 1 ? 's are' : ' is'} now in the game, so ${landed > 1 ? 'they have' : 'it has'} been cleared from this list.</p>`);
+  if (orphans.length) {
+    out.push(`<div class="notice warn">${orphans.length} edit${orphans.length > 1 ? 's' : ''} no longer match${orphans.length > 1 ? '' : 'es'} the game: the original line was changed in the code after you edited it. They are still in your export. <button id="dropOrphans">Discard ${orphans.length > 1 ? 'them' : 'it'}</button><ul>` +
+      orphans.slice(0, 8).map(e => `<li><b>${esc(e.file)}</b>: “${esc(e.to.slice(0, 120))}”</li>`).join('') + '</ul></div>');
+  }
+  const list = filtered();
+  let html = '';
+  if (list) {
+    out.push(`<h2>${list.length} line${list.length === 1 ? '' : 's'} found</h2><p class="sub">Across the whole game. Clear the search to go back to ${esc(secById[cur]?.title || 'the list')}.</p>`);
+    let last = null;
+    for (const l of list.slice(0, LIMIT)) {
+      if (l.sec !== last) { last = l.sec; out.push(`<div class="group">${esc(secById[l.sec]?.title || l.sec)}${l.group ? ' · ' + esc(GROUP_LABEL[l.group]) : ''}</div>`); }
+      out.push(rowHtml(l));
+    }
+    if (list.length > LIMIT) out.push(`<p class="more">Showing the first ${LIMIT}. Narrow the search to see the rest.</p>`);
+    if (!list.length) out.push('<p class="empty">Nothing matches.</p>');
+  } else {
+    const s = secById[cur], L = linesBySec[cur] || [];
+    const actHead = s.act ? W.sections.find(x => x.id === 'act:' + s.act)?.head : '';
+    out.push(`<h2>${esc(s.title)}</h2><p class="sub">${esc(actHead || '')}${actHead ? ' · ' : ''}${L.length} pieces of text</p>`);
+    const order = s.id.startsWith('m:') ? ['briefing', 'card', 'flight'] : [null];
+    const oneFile = new Set(L.map(l => l.file)).size === 1;
+    for (const g of order) {
+      let G = L.filter(l => (g ? l.group === g : true));
+      // in the mission: the script first, in the order it plays, then the rest
+      if (g === 'flight') {
+        let d = -1e9;
+        const T = G.filter(l => l.timeline).map((l, k) => { if (l.d != null) d = l.d; return { l, d, k }; });
+        T.sort((a, b) => a.d - b.d || a.k - b.k);
+        G = T.map(x => x.l).concat(G.filter(l => !l.timeline));
+      }
+      if (!G.length) continue;
+      let lastGroup = null, lastCtx = null;
+      if (g) out.push(`<div class="group">${GROUP_LABEL[g]}</div>`);
+      for (const l of G) {
+        if (!g && !oneFile) { const fg = FILE_GROUP[l.file] || l.file; if (fg !== lastGroup) { lastGroup = fg; lastCtx = null; out.push(`<div class="group">${esc(fg)}</div>`); } }
+        const c = ctxOf(l);
+        if (c !== lastCtx) { lastCtx = c; if (c) out.push(`<div class="ctx">${esc(c)}</div>`); }
+        out.push(rowHtml(l));
+      }
+    }
+  }
+  $('#page').innerHTML = out.join('');
+  $('#page').querySelectorAll('textarea').forEach(fit);
+  const d = $('#dropOrphans');
+  if (d) d.onclick = () => { for (const e of orphans) delete edits[`${e.file}#${e.n}#${e.from}`]; orphans.length = 0; save(); renderAll(); };
+}
+
+function fit(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+
+function renderCount() {
+  const n = Object.keys(edits).length;
+  $('#count').innerHTML = n ? `<b>${n}</b> edit${n > 1 ? 's' : ''} not yet in the game` : 'No edits yet';
+  $('#export').disabled = $('#copy').disabled = $('#discard').disabled = !n;
+}
+function renderAll() { renderNav(); renderPage(); renderCount(); }
+
+// ---- editing
+function setText(l, text) {
+  if (text === l.text) delete edits[l.id];
+  else edits[l.id] = { file: l.file, n: l.n, ns: l.copies.length > 1 ? l.copies : undefined, cnt: W.lines.filter(x => x.file === l.file && x.text === l.text).length, from: l.text, to: text, who: l.who || undefined, where: secById[l.sec]?.title };
+  save();
+}
+$('#page').addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.tagName !== 'TEXTAREA') return;
+  fit(t);
+  const l = W.lines[+t.dataset.i];
+  setText(l, t.value);
+  const row = t.closest('.row'), was = !!row.querySelector('.was'), now = !!edits[l.id];
+  const bad = now && problem(l, t.value), hadBad = !!row.querySelector('.err');
+  // re-draw the row only when its state changes, so typing isn't interrupted
+  if (was !== now || !!bad !== hadBad || (bad && row.querySelector('.err').textContent !== bad)) {
+    const pos = t.selectionStart;
+    row.outerHTML = rowHtml(l);
+    const nt = document.querySelector(`textarea[data-i="${l.i}"]`);
+    fit(nt); nt.focus(); nt.setSelectionRange(pos, pos);
+  }
+  renderNav(); renderCount();
+});
+$('#page').addEventListener('click', ev => {
+  if (!ev.target.classList.contains('undo')) return;
+  const l = W.lines[+ev.target.closest('.row').dataset.i];
+  delete edits[l.id]; save();
+  ev.target.closest('.row').outerHTML = rowHtml(l);
+  const nt = document.querySelector(`textarea[data-i="${l.i}"]`); fit(nt);
+  renderNav(); renderCount();
+});
+
+// ---- export
+function payload() {
+  // one entry for each copy of the text the edit covers
+  const list = Object.values(edits).flatMap(e => (e.ns || [e.n]).map(n => ({ ...e, n, ns: undefined })));
+  return { game: 'stormwake', kind: 'writing-edits', exported: new Date().toISOString(), data: W.generated, edits: list };
+}
+function problems() { return Object.values(edits).map(e => { const l = byId[`${e.file}#${e.n}#${e.from}`]; return l && problem(l, e.to); }).filter(Boolean); }
+function confirmProblems() {
+  const p = problems();
+  return !p.length || confirm(`${p.length} edit${p.length > 1 ? 's have' : ' has'} a problem (marked in red) and won't be applied as it stands. Export anyway?`);
+}
+$('#export').onclick = () => {
+  if (!confirmProblems()) return;
+  const d = new Date(), pad = x => String(x).padStart(2, '0');
+  const name = `stormwake-writing-edits-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload(), null, 1)], { type: 'application/json' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('#copy').onclick = async () => {
+  if (!confirmProblems()) return;
+  const text = 'Apply these Stormwake writing edits:\n' + JSON.stringify(payload());
+  try { await navigator.clipboard.writeText(text); flash('#copy', 'Copied'); } catch (e) { prompt('Copy this:', text); }
+};
+$('#discard').onclick = () => {
+  const n = Object.keys(edits).length;
+  if (!n || !confirm(`Throw away all ${n} edit${n > 1 ? 's' : ''}? This can't be undone.`)) return;
+  edits = {}; orphans.length = 0; save(); renderAll();
+};
+function flash(sel, msg) { const b = $(sel), old = b.textContent; b.textContent = msg; setTimeout(() => { b.textContent = old; }, 1400); }
+
+// ---- filters and navigation
+let qTimer = 0;
+$('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(renderPage, 150); });
+$('#who').onchange = renderPage;
+$('#onlyEd').onchange = renderPage;
+$('#nav').addEventListener('click', ev => {
+  const a = ev.target.closest('a'); if (!a) return;
+  ev.preventDefault();
+  cur = a.dataset.sec; history.replaceState(null, '', '#' + cur);
+  $('#q').value = ''; $('#who').value = ''; $('#onlyEd').checked = false;
+  renderAll(); $('#page').scrollTop = 0;
+});
+// speakers, most lines first
+{
+  const n = {};
+  for (const l of W.lines) if (l.who) { const s = shortName(l.who); n[s] = (n[s] || 0) + 1; }
+  const opts = Object.keys(n).sort((a, b) => n[b] - n[a]).map(s => `<option value="${esc(s)}">${esc(s)} (${n[s]})</option>`);
+  $('#who').insertAdjacentHTML('beforeend', opts.join(''));
+}
+window.addEventListener('hashchange', () => {
+  const id = location.hash.slice(1);
+  if (!linesBySec[id] || id === cur) return;
+  cur = id; $('#q').value = ''; $('#who').value = ''; $('#onlyEd').checked = false;
+  renderAll(); $('#page').scrollTop = 0;
+});
+window.addEventListener('resize', () => document.querySelectorAll('#page textarea').forEach(fit));
+renderAll();
+</script>
+</body>
+</html>

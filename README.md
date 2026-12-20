@@ -33,6 +33,33 @@ Then open http://localhost:8765.
 | Gamepad | Left stick / D-pad to move, A or RT guns, B or RB missiles, X, LB or LT bombs, Y flares, Back repair kit, Start to pause |
 | Touch | Drag to move (guns fire automatically; the jet catches up with a fast drag at top speed). A second finger on the left half fires missiles, on the right half drops a bomb |
 
+## Editing the writing
+
+Every piece of text the game shows can be read and edited in one place: radio lines, briefings, mission cards and debriefs, gear descriptions, the enemy catalog and the menus. Open `tools/writing.html` in a browser, from this folder or at https://aalling-ne.github.io/stormwake/tools/writing.html.
+
+- **Missions** are listed in campaign order. Each shows its briefing shot by shot, then its mission card and debrief lines, then its radio lines. The scripted lines come first, in the order they play. After them come the lines set off by events, such as a boss part breaking or a bomber getting through, grouped by the code that says them.
+- **Everything else** has its own page: radio callouts, shared in-flight text, characters, gear and the Quartermaster, the enemy catalog, the war map, and the menus.
+- **Search** finds text anywhere in the game. *Speaker* lists everything one character says, and *Edited only* shows your changes.
+- **Editing:** click a line and type. An edited line is highlighted with the old text under it, and *undo* puts it back. Edits are kept in that browser until they're in the game.
+- **Repeated text:** text that appears several times in one table, such as the act names, shows once, marked ×N. An edit changes every copy.
+- **Air time:** radio lines show roughly how long they stay on air: 2.2 seconds plus about 0.04 seconds a character.
+- **Green parts** such as `${n}` are filled in by the game. Keep them exactly as they are.
+
+To put the edits into the game:
+
+1. Click *Export edits* to save `stormwake-writing-edits-<date>.json`. Or click *Copy edits* to put the same thing on the clipboard, to paste to Claude.
+2. In the stormwake folder, run `node tools/writing.js apply`. With no file named, it takes the newest export in your Downloads folder. `node tools/writing.js check` shows what would change without changing anything.
+3. Reload the editor. Edits that are now in the game are cleared from its list.
+
+Apply only changes the exact lines you edited, keeping each line's quote marks valid. It refuses an edit, and says why, in these cases:
+- the original line has changed in the code since the export;
+- a `${...}` part is missing;
+- the file would no longer parse.
+
+Running the same export twice changes nothing the second time.
+
+The editor reads `tools/writing-data.js`. `node tools/writing.js extract` rebuilds it from the game's code; apply does this itself. Rebuild it after changing text in the code, before committing.
+
 ## What's in the proof of concept
 
 - **Campaign:** the missions run in story order. Act I is complete: Saltline → Holloway → Undertow → Greywater. Act II is complete: Anvil → Switchback → Lantern → Long Guns → Highwater → Thunderhead → Tripwire → Breakthrough. Act III is complete: Crucible → Smokestack → Eyrie → Lockstep → Iron Tide → Lifeline → Undercroft → Vossberg Falls. Act IV is complete: Black Archive → Thin Ice → Northlight → Lighthouse → Hive → Shieldwall → Prototype → Aurora. Act V is complete: Overture → Seawall → Ringrail → Scorched Earth → Cloudbreak → Last Light → Hohenwacht → Stormwake. Winning the last mission ends the war: the epilogue plays once (Harrow's flyover and the credits), and the hub then offers *Watch the ending*, Freeplay or a restart. Win to move on; lose and you fly the same mission again, with no pay for the lost sortie (the debrief shows what was forfeit). In Lifeline and Vossberg Falls the sortie also ends if the unit you're protecting is destroyed: the debrief reads *Mission failed* and names what was lost. The mission list under the mode tabs shows which missions are flown (green), next (highlighted) and still classified. Credits, purchases, sorties flown, best score and campaign progress (the list of missions won) are saved in the browser, so a pilot who had already flown past a newly added mission gets it next. *Restart campaign* (on the hub once you've won a mission; click twice) starts the story over and resets purchases and credits, but keeps sorties flown and best score. [PLAN.md](PLAN.md) sets out how this grows into a 36-mission game in five acts, with the economy, upgrade and pricing plan.
@@ -236,6 +263,9 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/codex.js` | Intelligence: the enemy catalog data (`CODEX_UNITS`), kill records per pilot file, and the Enemy forces screen |
 | `js/ui.js` | Hub (campaign and freeplay), hangar, Quartermaster, side panels, pause, debrief, hub backdrop |
 | `js/main.js` | Boot, low-res canvas scaling, scanline overlay, frame loop |
+| `tools/writing.html` | The writing editor: every piece of the game's text, mission by mission, editable, with export. Not loaded by the game |
+| `tools/writing.js` | Node script: `extract` finds the player-facing text in the code (a small JavaScript lexer, speakers and context), `apply` writes exported edits back into the code |
+| `tools/writing-data.js` | The text `extract` found, for the editor. Generated: don't edit it by hand |
 
 Testing shortcuts: use Freeplay to fly any mission with any weapon. To start the campaign from scratch, use *Reset progress* on the Pilot files screen, or start a new pilot in an empty file. During a sortie, run `Game.player.invuln = 9999` to be invulnerable, or skip ahead with `Game.debugJump(distance)`. In Saltline, `2900` is the Vigil and `13800` the boss. In Holloway, `4000` is the batteries, `7400` the crossings and `10300` the *Bulwark*. In Undertow, `4200` is the anchorage, `6300` Merrow Spit and `9500` the *Dominion*. In Greywater, `4700` is the drop and `5700` the *Condor*. In Anvil, `4100` is the dam, `7250` the laager, `9800` the rail yard and `12100` the Juggernaut. In Switchback, `3800` is the escarpment, `9000` the Brannock gorge, `11300` Rook airstrip, `15200` the high road, `20200` Hagen Pass and `24300` the *Bastion*. In Lantern, `3150` is the first Owl, `4000` the sidings, `9500` the Kessel Deep tunnel and `11300` the *Lamplighter*. In Long Guns, `1440` is the barrage hold, `3000` the trench belt, `4750` the artillery park, `7450` the sidings and `10170` the *Ostara*. In Highwater, `2600` is the first radar SAM, `3800` the Lattice, `7000` Velmar station and `10250` the dam fortress. In Thunderhead, `1800` is the bomber stream and `9050` the *Colossus*. In Tripwire, `2050` is the roadblock, `4300` the minefield, `6200` the dragon's teeth, `7900` the bridge and `9000` the *Thresher*. In Breakthrough, `1600` is the Kessel belt, `4300` the reserve line, `8200` open country, `12500` Halden, `16200` Grau airfield, `20400` the heights and `25400` the *Warden*. In Crucible, `4300` is the gasworks, `5200` Gyrfalcon's first pass, `7200` the foundry district with tracked passes, `10900` the power station and `12000` the duel. In Smokestack, `1500` is the Ostbahn yards, `4900` the Leuna plant and `9400` the *Cauldron*. In Eyrie, `2600` is the airfield, `6100` the shelters and `8700` the duel. In Lockstep, `2000` is the first lock, `4700` the Grauweiher and `13500` the *Ironside*. In Iron Tide, `5200` is the Tarn crossing, `6400` the iron tide, `13000` Grenz and `19500` the *Behemoth*. In Lifeline, `3000` is the river, `3900` Ammerdorf and `6700` the clearing. In Undercroft, `2400` is the first row of doors, `4300` the halls and `8600` the *Argus*. In Vossberg Falls, `1900` is the Stadtpark, `3200` the old town and Gyrfalcon, `6700` Dr. Sand's car on the Kaiserallee and `11900` the *Citadel*.
 
