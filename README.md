@@ -260,7 +260,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/scenes.js` | Scene scripts, the talk settings (ops room, workshop, scope, dugout, flight line, bridging park, Sand's workroom, the bridge of the RNS Halvard), the epilogue's Harrow flyover and credits roll, and the scene player (typing, map marks, dissolves, scaling) |
 | `js/hud.js` | In-game HUD |
 | `js/game.js` | Sortie state, update loop, collisions, end-of-mission flow |
-| `js/checkpoint.js` | Restart from checkpoint: rolling snapshots of the sortie before a boss fight, picking the one before the boss is in view, and restoring it in place |
+| `js/checkpoint.js` | Restart from checkpoint: rolling snapshots of the sortie on the approach to a boss (the last 1,800 px before the mission's `end`), picking the one before the boss is in view, and restoring it in place |
 | `js/codex.js` | Intelligence: the enemy catalog data (`CODEX_UNITS`), kill records per pilot file, and the Enemy forces screen |
 | `js/ui.js` | Hub (campaign and freeplay), hangar, Quartermaster, side panels, pause, debrief, hub backdrop |
 | `js/main.js` | Boot, low-res canvas scaling, scanline overlay, frame loop |

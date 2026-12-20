@@ -4,8 +4,9 @@
 // before the boss came on, with everything as it stood then: armor, ammo,
 // heat, objectives, score and pay so far, Tinker, the enemies about.
 //
-// While no boss fight is on, the sortie is snapshotted every CP_EVERY seconds
-// (the last CP_KEEP are kept). When a boss fight is set up (Game.startBoss,
+// On the approach to the boss (the last CP_AHEAD of the map before the
+// mission's `end`, where every boss comes in) and while no boss fight is on,
+// the sortie is snapshotted every CP_EVERY seconds (the last CP_KEEP are kept). When a boss fight is set up (Game.startBoss,
 // Game.engageWhen) the latest snapshot at least CP_LEAD seconds old with no
 // boss in sight becomes the checkpoint, and it counts (is armed) once the
 // fight goes live (Game.bossOn). The debrief of a sortie lost after that
@@ -26,6 +27,7 @@ const CP_KEEP = 6;       // ...and how many are kept (the last 12 s)
 const CP_LEAD = 2;       // the checkpoint is at least this far ahead of the boss
 const CP_SHIELD = 2.5;   // seconds you can't be hit on resuming (the jet blinks)
 const CP_SCENERY = 200;  // a map list longer than this is scenery: not snapshotted
+const CP_AHEAD = 1800;   // snapshots start this far short of the boss (~25 s of scrolling)
 
 let CP_SKIP = null;
 const cpSkip = () => CP_SKIP || (CP_SKIP = new Set([UI, App, Sfx, Input, Terrain, FX, Store, Codex, Loadout, Mode, Progress, Freeplay, Virtual, Upgrades, Difficulty, Scene, SPR, MISSIONS, CAMPAIGN, CAST, PORTRAITS, AIR_TYPES, GROUND_TYPES, Font, Checkpoint]));
@@ -73,7 +75,7 @@ function cpBossInSight(G) {
 }
 
 const Checkpoint = {
-  ring: [], lastT: -1e9, scenery: null,
+  ring: [], lastT: -1e9, scenery: null, from: -Infinity,
   pending: null,   // chosen for the boss fight being set up
   armed: null,     // ...and once that fight is live: what the debrief offers
   resumed: null,   // once restarted: the kills already counted by a lost debrief
@@ -81,7 +83,8 @@ const Checkpoint = {
   // a new sortie: nothing carried over
   reset() {
     this.ring = []; this.lastT = -1e9; this.pending = this.armed = this.resumed = null;
-    const m = Game.map;
+    const M = Game.mission, m = Game.map;
+    this.from = typeof M.end === 'number' ? M.end - CP_AHEAD : -Infinity;
     this.scenery = new Set(m ? Object.values(m).filter(v => Array.isArray(v) && v.length > CP_SCENERY) : []);
   },
   // the testing jump (Game.debugJump): snapshots from before it are no use
@@ -98,7 +101,7 @@ const Checkpoint = {
   tick(G) {
     if (G.mission.virtual) return;
     if (this.pending && G.bossOn) { this.armed = this.pending; this.pending = null; }
-    if (G.state !== 'play' || G.bossOn || G.engage || G.setPiece || G.flags.bossAt || this.pending) return;
+    if (G.state !== 'play' || G.cam < this.from || G.bossOn || G.engage || G.setPiece || G.flags.bossAt || this.pending) return;
     if (G.t - this.lastT < CP_EVERY) return;
     this.lastT = G.t;
     this.ring.push(this.take(G));
