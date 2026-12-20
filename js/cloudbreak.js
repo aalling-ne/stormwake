@@ -1023,9 +1023,9 @@ function cloudbreakScript() {
   wave(6050, { type: 'kite', xs: [150, 300, 450] });
   wave(6250, { type: 'sine', x: 180, n: 6 });
   // --- a lull: Kestrel Four
-  brief(CB.LULL1, 'pip', "Lead, Four. Bram bet me a week's pay I'd bring the sparrow home scratched again.");
-  brief(CB.LULL1 + 10, 'juno', "You will.");
-  brief(CB.LULL1 + 20, 'pip', "Not this time. This time she comes home with a bomber painted under her.");
+  brief(CB.LULL1, 'pip', "Lead, Four. Bram told me he's not repainting it if I bring the sparrow home scratched again.");
+  brief(CB.LULL1 + 10, 'juno', "Stay close and keep your head up. Nobody's getting scratched on my watch.");
+  brief(CB.LULL1 + 20, 'pip', "Yes ma'am. This time she comes home with a bomber painted under her.");
   brief(CB.LULL1 + 30, 'varga', "Heavies ahead, Kestrel, flying your way. Gunships: no bombs, all guns. Stay off their tails.");
   // --- the gunship box
   wave(8100, { type: 'gunbox', n: 3 });
