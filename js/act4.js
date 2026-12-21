@@ -456,6 +456,7 @@ function kiteAI(e, dt) {
 // ============================== HOOKS ======================================
 function act4Init(G) {
   G.hazards = [];
+  G.act4 = true;   // (so Game doesn't run these hooks a second time in NG+)
 }
 
 // The lances' and kites' lines go into G.hazards (the test pilot's warnings);

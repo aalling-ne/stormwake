@@ -79,6 +79,7 @@ const Game = {
     this.shakeAmt = 0; this.hurt = 0; this.whiteout = 0;
     this.endT = 0; this.outcome = null; this.prevState = 'play';
     this.dealt = null;   // the simulator's damage counter hooks in here
+    this.act4 = false;   // (act4Init sets it: the mission runs Act IV's shared hooks itself)
     if (M.init) M.init(this);
     Checkpoint.reset();
     FX.clear();
@@ -347,6 +348,9 @@ const Game = {
     if (this.ngp) ngpBossTick(this, dt);   // (NG+ boss attacks, ngp2.js)
     tickOwlWarns(this, dt);
     updateEmp(dt);
+    // NG+ sends Kites, warded tanks and Aegis projectors into missions from
+    // before Act IV: their wards and beams live in Act IV's shared hooks
+    if (this.ngp && !this.act4) act4Update(this, dt);
     if (this.mission.update) this.mission.update(this, dt);
     this.collide();
     updatePickups(dt);
@@ -543,6 +547,7 @@ const Game = {
     drawFlights(ctx, false);
     for (const e of this.air) drawAir(ctx, e);
     if (this.mission.drawAir) this.mission.drawAir(ctx, this);
+    if (this.ngp && !this.act4) act4DrawAir(ctx, this);   // (the Kites' aim lines and beams)
     drawPlayerBullets(ctx);
     drawOrdnance(ctx);
     drawPlayerMissiles(ctx);
