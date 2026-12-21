@@ -358,7 +358,7 @@ function drawEnemyBullets(ctx) {
     ctx.drawImage(SPR.glowO.img, b.x - s / 2, b.y - s / 2, s, s);
   }
   ctx.globalCompositeOperation = 'source-over';
-  for (const b of Game.eBullets) if (!b.missile) drawSpr(ctx, b.spr, b.x, b.y);
+  for (const b of Game.eBullets) if (b.orb) drawNgpOrb(ctx, b); else if (!b.missile) drawSpr(ctx, b.spr, b.x, b.y);
 }
 
 function updatePlayerBullets(dt) {
@@ -821,8 +821,8 @@ function fireGround(o, dt, aim) {
     case 'mcar':
       // a ripple of six seekers fanned around the aim
       if (o.fireT <= 0 && aligned) {
-        o.fireT = rand(5.2, 6.4) / diff; o.muzzle = 0.15;
-        for (const a of [-1.1, -0.65, -0.22, 0.22, 0.65, 1.1]) launchMissile(o.tx + a * 6, o.ty, o.trot + a);
+        o.fireT = rand(5.2, 6.4) / diff / ngpMslR('mcar'); o.muzzle = 0.15;
+        for (const a of ngpSpread([-1.1, -0.65, -0.22, 0.22, 0.65, 1.1], 'mcar')) launchMissile(o.tx + a * 6, o.ty, o.trot + a);
       }
       break;
     case 'gcar':

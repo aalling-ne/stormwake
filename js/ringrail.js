@@ -543,7 +543,7 @@ function rgAttacks(G, b, t, dt) {
       if (t.rage > 1.2) flakShell(mx, my, p.x + rand(-90, 90), p.y + rand(-60, 30), 260, 8);
       Sfx.cannon();
     } else if (q.kind === 'missile') {
-      for (const s of [-1, 0, 1]) launchMissile(q.x + s * 8, q.y, q.trot + s * 0.5);
+      for (const s of ngpSpread([-1, 0, 1])) launchMissile(q.x + s * 8, q.y, q.trot + s * 0.5);
       Sfx.missile();
     } else if (q.kind === 'rocket') {
       const pts = [[p.x + (p.vx || 0) * 0.5, p.y]];
@@ -562,7 +562,7 @@ function rgAttacks(G, b, t, dt) {
     if (e.fanT <= 0) {
       e.fanT = 1.8 / k;
       eFan(e.x, e.y, aimFrom(e.x, e.y), 9, 1.2, 180, SPR.bPink, 7);
-      if ((e.fanK = (e.fanK || 0) + 1) % 2) for (const s of [-1, 1]) launchMissile(e.x + s * 12, e.y, e.rot + s * 1.3);
+      if ((e.fanK = (e.fanK || 0) + 1) % 2) for (const s of ngpSpread([-1, 1])) launchMissile(e.x + s * 12, e.y, e.rot + s * 1.3);
       Sfx.cannon();
     }
   }

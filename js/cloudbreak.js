@@ -599,11 +599,11 @@ function zenAttacks(b, dt) {
   // wingtip pods: a pair of seekers, one wing then the other
   b.podT -= dt * sp;
   if (b.podT <= 0) {
-    b.podT = rand(6.2, 7.0) / G.diff;
+    b.podT = rand(6.2, 7.0) / G.diff / ngpMslR('pods');
     const live = b.pods.filter(q => q.alive);
     if (live.length) {
       const q = live[b.podK++ % live.length], [x, y] = zenPartXY(b, q);
-      for (const k of [-1, 1]) launchMissile(x + k * 5, y + 10, Math.PI + k * 0.4);
+      for (const k of ngpSpread([-1, 1], 'pods')) launchMissile(x + k * 5, y + 10, Math.PI + k * 0.4);
       q.muzzle = 0.15;
     }
   }

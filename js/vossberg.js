@@ -434,8 +434,9 @@ function updateVfKeep(o, dt) {
   if (o.ph2) {
     o.rktT -= dt;
     if (o.rktT <= 0) {
-      o.rktT = 5.3 / G.diff;
-      for (let k = 0; k < 7; k++) G.later(k * 0.14, () => { if (!o.dead && o.vstate === 'fight') launchMissile(o.sx + (k - 3) * 16, o.sy + 40, Math.PI + (k - 3) * 0.26, {}); });
+      o.rktT = 5.3 / G.diff / ngpMslR('keep');
+      const n = ngpMslN(7, 'keep');   // (7 across 96px and 1.56 rad; more in NG+, the same fan)
+      for (let k = 0; k < n; k++) G.later(k * 0.14 * 7 / n, () => { if (!o.dead && o.vstate === 'fight') launchMissile(o.sx + (k / (n - 1) - 0.5) * 96, o.sy + 40, Math.PI + (k / (n - 1) - 0.5) * 1.56, {}); });
       Sfx.missile();
     }
     if (chance(dt * 5)) smokePuff(o.sx + rand(-50, 50), o.sy + rand(-40, 40), rand(10, 14), { alpha: 0.45 });

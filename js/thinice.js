@@ -712,6 +712,7 @@ function nwFire(o, dt, ph2) {
 }
 function nwSalvo(o, n) {
   const G = Game, v = o.vls;
+  n = ngpMslN(n);
   v.muzzle = 0.25;
   for (let k = 0; k < n; k++) G.later(k * 0.14, () => {
     if (v.dead || o.ns !== 'up' || G.state !== 'play') return;

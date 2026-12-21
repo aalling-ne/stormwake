@@ -518,9 +518,9 @@ function updateTrain(o, dt) {
         const back = o.rot + Math.PI, half = tail === o ? 62 : 44;
         const rx = tail.sx + dirX(back) * half, ry = tail.sy + dirY(back) * half;
         const behind = p.y > ry && Math.abs(p.x - rx) < 110;
-        const spread = behind ? [-0.5, -0.17, 0.17, 0.5] : [-0.6, 0, 0.6];
+        const spread = ngpSpread(behind ? [-0.5, -0.17, 0.17, 0.5] : [-0.6, 0, 0.6]);
         for (const a of spread) launchMissile(rx + a * 14, ry, back + a);
-        o.rearT = (behind ? 2.0 : 3.8) / G.diff;
+        o.rearT = (behind ? 2.0 : 3.8) / G.diff / ngpMslR();
       }
     }
     if (!o.armored && p.alive && G.state === 'play') {
@@ -531,7 +531,7 @@ function updateTrain(o, dt) {
         eFan(fx, fy, aimFrom(fx, fy), 9, 1.2, 175, SPR.bPink, 7);
         // its own pair of seekers with every other fan
         o.fanK = (o.fanK || 0) + 1;
-        if (o.fanK % 2) for (const s of [-1, 1]) launchMissile(o.sx + s * 14, o.sy, o.rot + s * 1.3);
+        if (o.fanK % 2) for (const s of ngpSpread([-1, 1])) launchMissile(o.sx + s * 14, o.sy, o.rot + s * 1.3);
         Sfx.cannon();
       }
     }

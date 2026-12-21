@@ -371,10 +371,11 @@ function updateBmsl(o, dt) {
   if (!live) return false;
   o.fireT -= dt;
   if (o.fireT <= 0) {
-    o.fireT = rand(6.0, 7.0) / (G.diff * h.rate); o.muzzle = 0.2;
-    for (let k = 0; k < 5; k++) G.later(k * 0.18, () => {
+    o.fireT = rand(6.0, 7.0) / (G.diff * h.rate) / ngpMslR(); o.muzzle = 0.2;
+    const n = ngpMslN(5);   // (5, fanned across 1.68 rad; more in NG+, the same fan)
+    for (let k = 0; k < n; k++) G.later(k * 0.18 * 5 / n, () => {
       if (o.dead || G.state !== 'play') return;
-      launchMissile(o.sx + (k % 2 ? 9 : -9), o.sy + 6, Math.PI + (k - 2) * 0.42);
+      launchMissile(o.sx + (k % 2 ? 9 : -9), o.sy + 6, Math.PI + (k / (n - 1) - 0.5) * 1.68);
     });
   }
   return false;

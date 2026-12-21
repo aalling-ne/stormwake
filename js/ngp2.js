@@ -106,7 +106,7 @@ const NGP2 = {
     ground: [['htank', 1300, 3], ['rsam', 2000, 2], ['wtank', 3300, 2], ['aegis', 3350, 1], ['mammoth', 4700, 1],
       ['hailstorm', 5300, 1], ['flak', 6600, 2], ['mammoth', 7300, 1], ['ripsaw', 9200, 1], ['wtank', 10000, 2], ['rsam', 10600, 2]],
     boss: [
-      { from: 'fcar', atk: o => ngpFlak(o, 2), every: 5.2, first: 3 },
+      { from: 'fcar', atk: o => ngpFlak(o, 2), every: 4.4, first: 3 },
       { from: 'core', atk: o => ngpSpiral(o, 2.0, 3), every: 7.5, first: 4 },
     ],
   },
@@ -213,7 +213,7 @@ const NGP2 = {
       [8850, { type: 'sabre', xs: [130, 470] }],
     ],
     boss: [
-      { from: 'core', atk: o => ngpOrbRow(o, 7, 40), every: 4.6, first: 2 },
+      { from: 'core', atk: o => ngpOrbRow(o, 7, 40), every: 3.8, first: 2 },
       { from: 'core', atk: o => ngpSpiral(o, 2.2, 3), every: 8, first: 5 },
     ],
   },
@@ -397,7 +397,7 @@ function ngpOrbRow(o, n, gap) { for (let i = 0; i < n; i++) ngpOrb(clamp(o.x + (
 function ngpOrbFan(o, n, spread) {
   for (let i = 0; i < n; i++) {
     const a = Math.PI + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread);
-    Game.eBullets.push({ x: o.x, y: o.y + 10, vx: Math.sin(a) * 120, vy: -Math.cos(a) * 120, spr: SPR.ngpOrb, glow: SPR.glowR, gs: 44, dmg: NGP_ORB_DMG, r: 10, orb: true });
+    Game.eBullets.push({ x: o.x, y: o.y + 10, vx: Math.sin(a) * 120, vy: -Math.cos(a) * 120, spr: SPR.ngpOrb, glow: SPR.glowR, gs: 40, dmg: NGP_ORB_DMG, r: 10, orb: true });
   }
   Sfx.eshot();
 }

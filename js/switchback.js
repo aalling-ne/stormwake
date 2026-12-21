@@ -688,8 +688,8 @@ function updateSilo(o, dt) {
   if (!b || b.vstate !== 'hold' || !G.player.alive || G.state !== 'play') return;
   o.fireT -= dt;
   if (o.fireT <= 0) {
-    o.fireT = rand(5.2, 6.2) / G.diff;
-    for (const s of [-1, 1]) launchMissile(o.sx + s * 6, o.sy, Math.PI + s * 0.7);
+    o.fireT = rand(5.2, 6.2) / G.diff / ngpMslR();
+    for (const s of ngpSpread([-1, 1])) launchMissile(o.sx + s * 6, o.sy, Math.PI + s * 0.7);
     smokePuff(o.sx, o.sy, 10, { alpha: 0.5 });
   }
 }

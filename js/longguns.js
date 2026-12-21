@@ -851,8 +851,8 @@ function updateOstaraPart(o, dt) {
     o.fireT = (b.ph2 ? rand(2.8, 3.4) : rand(3.4, 4.2)) / G.diff;
     flakShell(o.sx + dirX(o.trot) * 14, o.sy + dirY(o.trot) * 14, p.x + rand(-30, 30), p.y + rand(-24, 16), 250, 10);
   } else {
-    o.fireT = (b.ph2 ? 5.5 : 6.5) / G.diff;
-    const spread = b.ph2 ? [-0.6, -0.2, 0.2, 0.6] : [-0.35, 0.35];
+    o.fireT = (b.ph2 ? 5.5 : 6.5) / G.diff / ngpMslR();
+    const spread = ngpSpread(b.ph2 ? [-0.6, -0.2, 0.2, 0.6] : [-0.35, 0.35]);
     for (const a of spread) launchMissile(o.sx + a * 10, o.sy, o.trot + a);
   }
   return false;

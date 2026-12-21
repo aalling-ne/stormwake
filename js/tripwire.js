@@ -1066,8 +1066,8 @@ function thrAttacks(b, dt) {
   // on you, and taking her pods off doesn't stop them
   b.swarmT -= dt * sp;
   if (b.swarmT <= 0) {
-    b.swarmT = (b.ph2 ? rand(3.0, 3.5) : rand(3.8, 4.4)) / G.diff;
-    const n = b.ph2 ? 8 : 6;
+    b.swarmT = (b.ph2 ? rand(3.0, 3.5) : rand(3.8, 4.4)) / G.diff / ngpMslR();
+    const n = ngpMslN(b.ph2 ? 8 : 6);
     for (let k = 0; k < n; k++) G.later(k * 0.09, () => {
       if (G.boss !== b || b.state !== 'fight') return;
       const s = k % 2 ? 1 : -1, u = (Math.floor(k / 2) + 0.5) / (n / 2);

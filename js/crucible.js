@@ -692,12 +692,12 @@ function aceFire(e, kind) {
   const aim = aimFrom(e.x, e.y), c = Math.cos(e.rot), s = Math.sin(e.rot);
   if (kind === 'missiles') {
     if (e.y > p.y - 100) return;   // never into your back
-    for (const k of [-1, 1]) launchMissile(e.x + c * 18 * k, e.y + s * 18 * k, aim + k * 0.5);
+    for (const k of ngpSpread([-1, 1])) launchMissile(e.x + c * 18 * k, e.y + s * 18 * k, aim + k * 0.5);
     // hurt in the duel, he ripples a second pair off the outer rails
     if (e.duel && G.ace.hp / G.ace.max < 0.8 && !e.noSecond) {
       G.later(0.35, () => {
         if (e.dead || e.state !== 'fight' || G.state !== 'play') return;
-        for (const k of [-1, 1]) launchMissile(e.x + Math.cos(e.rot) * 24 * k, e.y + Math.sin(e.rot) * 24 * k, aimFrom(e.x, e.y) + k * 0.9);
+        for (const k of ngpSpread([-1, 1])) launchMissile(e.x + Math.cos(e.rot) * 24 * k, e.y + Math.sin(e.rot) * 24 * k, aimFrom(e.x, e.y) + k * 0.9);
       });
     }
   } else if (kind === 'flak') {

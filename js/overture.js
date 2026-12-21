@@ -925,7 +925,7 @@ function fwShot(e, kind) {
   if (kind === 'burst') { e.burst = 3; e.burstT = 0; }
   else if (kind === 'missiles') {
     if (e.y > p.y - 100) return;   // never into your back
-    for (const k of [-1, 1]) launchMissile(e.x + c * 18 * k, e.y + s * 18 * k, aim + k * 0.5);
+    for (const k of ngpSpread([-1, 1])) launchMissile(e.x + c * 18 * k, e.y + s * 18 * k, aim + k * 0.5);
   } else if (kind === 'flak') flakShell(e.x, e.y, p.x, p.y, 300, 10);
   else if (kind === 'fan') { eFan(e.x, e.y + 14, aim, 7, 0.9, 210, SPR.bPink, 6); Sfx.eshot(); }
 }

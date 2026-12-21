@@ -757,8 +757,8 @@ function updateWardenRack(o, dt) {
   if (!wardenAwake(f) || G.state !== 'play' || !p.alive) return false;
   o.cd = (o.cd === undefined ? 4 : o.cd) - dt;
   if (o.cd <= 0) {
-    o.cd = (f.phase >= 2 ? 5.4 : rand(6, 6.8)) / G.diff; o.muzzle = 0.15;
-    const spread = f.phase ? [-0.6, -0.2, 0.2, 0.6] : [-0.35, 0, 0.35];
+    o.cd = (f.phase >= 2 ? 5.4 : rand(6, 6.8)) / G.diff / ngpMslR(); o.muzzle = 0.15;
+    const spread = ngpSpread(f.phase ? [-0.6, -0.2, 0.2, 0.6] : [-0.35, 0, 0.35]);
     for (const a of spread) launchMissile(o.sx + a * 10, o.sy + 10, o.trot + a);
   }
   return false;

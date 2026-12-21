@@ -254,7 +254,8 @@ function updateUcDoor(o, dt) {
 function ucLaunch(o) {
   const G = Game;
   if (o.load === 'msl') {
-    for (let k = 0; k < 2; k++) G.later(k * 0.25, () => { if (!o.dead) launchMissile(o.sx + (k ? 10 : -10), o.sy + 8, Math.PI + (k ? 0.35 : -0.35), {}); });
+    const n = ngpMslN(2);   // (a pair; more in NG+, fanned a little wider)
+    for (let k = 0; k < n; k++) G.later(k * (n > 2 ? 0.14 : 0.25), () => { if (!o.dead) launchMissile(o.sx + (k % 2 ? 10 : -10), o.sy + 8, Math.PI + (n > 2 ? (k / (n - 1) - 0.5) * 1.1 : k ? 0.35 : -0.35), {}); });
     Sfx.missile();
   } else if (o.load === 'jet') {
     const side = o.sx < W / 2 ? 1 : -1;

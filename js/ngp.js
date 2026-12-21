@@ -42,6 +42,47 @@ const NGP_BOSS_MUL = {
   lighthouse: 0.7,
 };
 
+// Missile bosses: in NG+ their salvos are heavier (n: times as many missiles
+// in each) and come round sooner (r: times as many salvos a second), by
+// mission; one source can have its own numbers. A NG+ pilot flies with
+// flares, the ECM pod and the point defence laser, which make the regular
+// counts light. Bosses that don't lean on missiles aren't listed.
+const NGP_MSL = {
+  // the Juggernaut's tail battery back to its first (and much-nerfed) rate,
+  // with heavier salvos; the missile car's ripples bigger and sooner
+  anvil: { n: 1.4, r: 2, mcar: { n: 1.5, r: 1.3 } },
+  switchback: { n: 2, r: 1.5 },        // the Bastion's silos
+  longguns: { n: 1.75, r: 1.4 },       // the Ostara's racks
+  tripwire: { n: 1.75, r: 1.3 },       // the Thresher's swarms
+  breakthrough: { n: 1.75, r: 1.4 },   // the Warden's racks
+  crucible: { n: 2 }, eyrie: { n: 2 },  // Gyrfalcon's pairs: fours
+  irontide: { n: 1.8, r: 1.3 },        // the Behemoth's racks
+  undercroft: { n: 2.5 },              // the Argus launch tubes
+  vossbergfalls: { n: 2.5, keep: { n: 1.6, r: 1.3 } },   // Gyrfalcon; the Citadel's ripple
+  thinice: { n: 1.75 },                // the Narwhal's hatches
+  northlight: { n: 1.75 },             // the Wraith
+  hive: { n: 1.5 }, prototype: { n: 2 },   // Gyrfalcon's passes
+  overture: { n: 1.5 },                // four Falcons at once
+  ringrail: { n: 2 },                  // the ring train's missile cars and engine
+  cloudbreak: { pods: { n: 2.5, r: 1.5 } },   // the Zenith's wingtip pods
+  stormwake: { n: 2.5 },               // the Aurora Mk2
+};
+function ngpMslF(src) {
+  const G = Game, e = G.ngp && G.mission && NGP_MSL[G.mission.id];
+  return e ? (src && e[src]) || e : null;
+}
+// a salvo of n missiles, in NG+; and how many times sooner the next one comes
+const ngpMslN = (n, src) => { const f = ngpMslF(src); return f && f.n ? Math.max(n, Math.round(n * f.n)) : n; };
+const ngpMslR = src => { const f = ngpMslF(src); return (f && f.r) || 1; };
+// a salvo's list of offsets (angles, sides), filled out to the NG+ count
+// across the same span
+function ngpSpread(list, src) {
+  const n = ngpMslN(list.length, src);
+  if (n === list.length) return list;
+  const lo = Math.min(...list), hi = Math.max(...list), mid = (lo + hi) / 2, half = Math.max((hi - lo) / 2, 0.3);
+  return Array.from({ length: n }, (_, i) => mid - half + 2 * half * i / (n - 1));
+}
+
 function ngpBegin(G, M, missionId) {
   for (let i = NGP.saved.length - 1; i >= 0; i--) { const [o, k, v] = NGP.saved[i]; if (o.set) o.set(v); else o[k] = v; }
   NGP.saved.length = 0;
@@ -283,7 +324,7 @@ const NGP_ATK = {
 // a plasma orb: slow, big, straight down, not aimed: it takes the space under
 // whatever fired it away from you
 function ngpOrb(x, y) {
-  Game.eBullets.push({ x, y, vx: 0, vy: 125, spr: SPR.ngpOrb, glow: SPR.glowR, gs: 44, dmg: NGP_ORB_DMG, r: 10, orb: true });
+  Game.eBullets.push({ x, y, vx: 0, vy: 125, spr: SPR.ngpOrb, glow: SPR.glowR, gs: 40, dmg: NGP_ORB_DMG, r: 10, orb: true });
   Sfx.eshot();
 }
 
@@ -363,14 +404,57 @@ function ngpWave(w, at) {
   at(1.6, () => runWave(e));
 }
 
+// The enemy plasma orb: the player's Plasma projector ball, smaller and in
+// reds. A see-through red shell, a hot core, and a containment field of arcs
+// turning round it (two rings spun opposite ways). The shell and both rings
+// are put together once into 24 frames, so each orb costs one image (and its
+// glow) however many are on screen.
+const NGP_ORB_R = 10;   // (its hit radius: a third of the player's ball)
 function buildNgpSprites() {
-  SPR.ngpOrb = new PSprite(28, 28, g => {
-    g.beginPath(); g.arc(0, 0, 12.5, 0, TAU); g.fillStyle = '#8e2b26'; g.fill();
-    g.beginPath(); g.arc(0, 0, 10.5, 0, TAU); g.fillStyle = '#b8483a'; g.fill();
-    g.beginPath(); g.arc(-0.5, -0.5, 7.5, 0, TAU); g.fillStyle = '#d0614a'; g.fill();
-    g.beginPath(); g.arc(-1, -1, 4.8, 0, TAU); g.fillStyle = '#c2577a'; g.fill();
-    g.beginPath(); g.arc(-1.6, -1.6, 2.4, 0, TAU); g.fillStyle = '#fff6d6'; g.fill();
-  }, { dither: 0 });
+  const R = NGP_ORB_R;
+  SPR.ngpOrb = new PSprite(26, 26, g => {
+    g.globalAlpha = 0.62; g.fillStyle = PC.redHi;
+    g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+    g.globalAlpha = 0.92; g.fillStyle = '#e0674a';
+    g.beginPath(); g.arc(0, 0, R * 0.66, 0, TAU); g.fill();
+    g.globalAlpha = 1; g.fillStyle = PC.white;
+    g.beginPath(); g.arc(0, 0, R * 0.36, 0, TAU); g.fill();
+    g.fillStyle = PC.hot;
+    g.beginPath(); g.arc(-R * 0.06, -R * 0.08, R * 0.2, 0, TAU); g.fill();
+  }, { dither: 0, outline: null });
+  // the field's arcs: one sprite turning one way, one the other
+  const arcs = ks => g => {
+    for (const k of ks) {
+      const a0 = k * 2.1;
+      g.strokeStyle = k === 2 ? PC.hot : k ? '#e0674a' : PC.redHi; g.lineWidth = k === 2 ? 1.2 : 2.2;
+      g.beginPath(); g.ellipse(0, 0, R * (1.15 - k * 0.08), R * (0.75 + k * 0.12), a0 * 0.25, a0, a0 + 1.9); g.stroke();
+    }
+  };
+  SPR.ngpOrbFieldA = new PSprite(28, 28, arcs([0, 2]), { dither: 0, outline: null });
+  SPR.ngpOrbFieldB = new PSprite(28, 28, arcs([1]), { dither: 0, outline: null });
+}
+let ngpOrbFrames = null;
+function buildNgpOrbFrames() {
+  const N = 24, out = [];
+  for (let k = 0; k < N; k++) {
+    const a = k * TAU / N;
+    // (the second ring turns twice as fast the other way, so the loop closes)
+    const parts = [SPR.ngpOrb.get(0).img, SPR.ngpOrbFieldA.get(a).img, SPR.ngpOrbFieldB.get(1 - 2 * a).img];
+    const w = Math.max(...parts.map(p => p.width)), h = Math.max(...parts.map(p => p.height));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    for (const p of parts) g.drawImage(p, Math.round((w - p.width) / 2), Math.round((h - p.height) / 2));
+    out.push(c);
+  }
+  return out;
+}
+function drawNgpOrb(ctx, b) {
+  const F = ngpOrbFrames || (ngpOrbFrames = buildNgpOrbFrames());
+  const ph = b.ph === undefined ? (b.ph = Math.random() * TAU) : b.ph;
+  const u = (((Game.t * 5 + ph) / TAU) % 1 + 1) % 1, img = F[Math.floor(u * F.length) % F.length];
+  ctx.setTransform(1, 0, 0, 1, Render.ox, Render.oy);
+  ctx.drawImage(img, Math.round(b.x * PX - img.width / 2), Math.round(b.y * PX - img.height / 2));
+  ctx.setTransform(PX, 0, 0, PX, Render.ox, Render.oy);
 }
 
 // ---------------------------------------------------------------------------

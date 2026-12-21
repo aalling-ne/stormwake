@@ -474,7 +474,7 @@ function wraithAI(e, dt) {
       nlReveal(e, 0.7);
       if (e.wt > 0.5 && !e.f1) {
         e.f1 = true;
-        const n = WR.SALVO + (ph2 ? 2 : 0);
+        const n = ngpMslN(WR.SALVO + (ph2 ? 2 : 0));
         for (let k = 0; k < n; k++) G.later(k * 0.13, () => { if (!e.dead && G.state === 'play') launchMissile(e.x + (k % 2 ? 22 : -22), e.y + 10, Math.PI + (k / (n - 1) - 0.5) * 2.4); });
       }
       if (e.wt > 1.6) wraithDone(e, ph2);
