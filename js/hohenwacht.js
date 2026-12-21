@@ -392,8 +392,8 @@ const CROWN = {
         for (let k = 0; k < 10; k++) explosion(b.x + rand(-110, 110), b.y + rand(-100, 100), rand(36, 64), { ground: true });
         explosion(b.x, b.y, 170, { ground: true });
         G.whiteout = 0.55; G.shake(28);
-        Terrain.decal(b.x, b.d, 120, decalCrater(110));
         G.boss = null;
+        G.crnWreck = b.d;   // (the fort stands, the Crown in pieces on its roof: as Stormwake finds it)
         hoCrownOut(G);
         return;
       }
@@ -954,7 +954,7 @@ function hohenwachtInit(G) {
   G.ovFlight = G.ovFlight.filter(f => f.i === 0);   // Kestrel flies as three
   G.hoHold = null; G.hoColumn = false; G.hoHalt = false;
   G.hoPlanes = []; G.hoChutes = []; G.hoShells = [];
-  G.hoStorm = 0; G.hoStormOn = false; G.crnSpawned = false; G.crnBombs = []; G.crnHammer = [];
+  G.hoStorm = 0; G.hoStormOn = false; G.crnSpawned = false; G.crnBombs = []; G.crnHammer = []; G.crnWreck = null;
 }
 
 function hohenwachtUpdate(G, dt) {
@@ -1003,6 +1003,7 @@ function hohenwachtBar(G) {
 }
 
 function hohenwachtDrawGround(ctx, G) {
+  if (G.crnWreck !== null) crnDrawWreck(ctx, G, CRN.X, groundY(G.crnWreck));
   for (const m of G.hoShells) nchDrawMarker(ctx, { x: m.x, y: groundY(m.d), r: m.r, t: m.t, dur: m.dur }, G);
 }
 function hohenwachtDrawSky(ctx, G) { ovDrawFlight(ctx, G, true); }
@@ -1084,6 +1085,20 @@ function drawCrnProng(g, wreck) {
   g.beginPath(); g.moveTo(-7, 4); g.lineTo(-4, -20); g.lineTo(4, -20); g.lineTo(7, 4); g.closePath(); fillStroke(g, '#47463f', '#141512', 0.9);
   for (let i = 0; i < 3; i++) { g.fillStyle = '#b8794a'; g.fillRect(-6 + i * 0.8, -2 - i * 6, 12 - i * 1.6, 2.5); }
   g.beginPath(); g.arc(0, -21, 4, 0, TAU); fillStroke(g, '#efb055', '#7a4c34', 0.8);
+}
+
+// The Wacht once the Crown has burned: every lance and flak gun wrecked, the
+// core a dark hole, still smoking. Hohenwacht leaves it so; Stormwake flies
+// over it again.
+function crnDrawWreck(ctx, G, x, y) {
+  if (y < -260 || y > H + 260) return;
+  drawSpr(ctx, SPR.crnFort, x, y);
+  for (const [bx, by] of CRN_BAST) drawSpr(ctx, SPR.llHGunWreck, x + bx, y + by, Math.PI);
+  CRN_PRONGS.forEach((a, i) => drawPartWreck(ctx, x + CRN.R * Math.sin(a), y + CRN.R * Math.cos(a), 15, Math.PI - a, i + 2));
+  // the core burned out: a dark hole, embers
+  ctx.fillStyle = '#16110c'; ctx.beginPath(); ctx.arc(x, y, 18, 0, TAU); ctx.fill();
+  if (chance(G.dt * 6)) smokePuff(x + rand(-40, 40), y + rand(-40, 40), rand(8, 14), { alpha: 0.35, layer: 'low' });
+  if (chance(G.dt * 3)) FX.add({ kind: 'glow', spr: SPR.glowO, x: x + rand(-20, 20), y: y + rand(-20, 20), size: rand(6, 10), life: 0.5, alpha: 0.6, layer: 'low' });
 }
 
 function crnDrawFort(ctx, b) {

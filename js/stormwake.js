@@ -721,17 +721,7 @@ function stwDropTick(G, dt) {
 // ---------------------------------------------------------------------------
 // The Wacht under the duel: the fortress, the Crown in pieces on its roof
 // ---------------------------------------------------------------------------
-function stwDrawWacht(ctx, G) {
-  const y = groundY(STW.FORT_D), x = 300;
-  if (y < -260 || y > H + 260) return;
-  drawSpr(ctx, SPR.crnFort, x, y);
-  for (const [bx, by] of CRN_BAST) drawSpr(ctx, SPR.llHGunWreck, x + bx, y + by, Math.PI);
-  CRN_PRONGS.forEach((a, i) => drawPartWreck(ctx, x + CRN.R * Math.sin(a), y + CRN.R * Math.cos(a), 15, Math.PI - a, i + 2));
-  // the core burned out: a dark hole, embers
-  ctx.fillStyle = '#16110c'; ctx.beginPath(); ctx.arc(x, y, 18, 0, TAU); ctx.fill();
-  if (chance(G.dt * 6)) smokePuff(x + rand(-40, 40), y + rand(-40, 40), rand(8, 14), { alpha: 0.35, layer: 'low' });
-  if (chance(G.dt * 3)) FX.add({ kind: 'glow', spr: SPR.glowO, x: x + rand(-20, 20), y: y + rand(-20, 20), size: rand(6, 10), life: 0.5, alpha: 0.6, layer: 'low' });
-}
+function stwDrawWacht(ctx, G) { crnDrawWreck(ctx, G, CRN.X, groundY(STW.FORT_D)); }   // (as Hohenwacht left it: hohenwacht.js)
 
 // ---------------------------------------------------------------------------
 // Script
