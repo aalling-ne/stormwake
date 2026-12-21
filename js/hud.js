@@ -47,6 +47,7 @@ function drawHUD(ctx) {
   ctx.fillStyle = HUD_BG; ctx.fillRect(0, 0, LW, 21);
   ctx.fillStyle = '#383a35'; ctx.fillRect(0, 21, LW, 1);
   Font.draw(ctx, String(Math.floor(G.stats.score)).padStart(7, '0'), 4, 3, PC.white);
+  if (G.ngp) Font.draw(ctx, 'NG+', 4, 11, PC.yellow);
   const M = G.mission;
   if (M.endless) {
     // the simulator: no pay and no end, so no credits and no progress strip

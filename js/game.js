@@ -30,6 +30,8 @@ const Game = {
     if (!GAME_KEYS) GAME_KEYS = new Set(Object.keys(this));
     else for (const k of Object.keys(this)) if (!GAME_KEYS.has(k)) delete this[k];
     const M = this.mission = MISSIONS[missionId] || MISSIONS.saltline;
+    // NG+ first: boss armor is scaled before anything is made (ngp.js)
+    ngpBegin(this, M, missionId);
     this.sortie = sortie;
     this.seed = (Date.now() ^ Math.imul(sortie, 7919)) >>> 0;
     this.map = M.generate(this.seed);
@@ -42,7 +44,7 @@ const Game = {
     this.train = null; this.ace = null; this.aceWarn = null;
     this.objectives = buildObjectives(this.ground, M.objectives, this.friends);
     // hazard pay: later acts pay more for the same objectives (campaign.js)
-    this.hazard = hazardPay(M.id);
+    this.hazard = hazardPay(M.id) * (this.ngp ? NGP.PAY : 1);
     for (const o of this.objectives) o.bonus = Math.round(o.bonus * this.hazard);
     this.script = M.script(); this.scriptIdx = 0;
     this.cam = 0; this.rcam = 0; this.t = 0;
@@ -68,8 +70,8 @@ const Game = {
     this.radio = { queue: [], cur: null };
     this.banner = null; this.notice = null;
     this.flags = {}; this.failReason = null;
-    // enemy fire rate, tuned per mission (both are 1 for now)
-    this.diff = M.diff;
+    // enemy fire rate, tuned per mission (all 1 for now); NG+ turns it up by act
+    this.diff = M.diff * (this.ngp ? NGP.RATE[this.ngpAct] || 1 : 1);
     // the difficulty setting scales the damage the player takes
     this.difficulty = DIFFICULTY[difficulty] ? difficulty : 'normal';
     this.dmgMul = DIFFICULTY[this.difficulty].dmg;
@@ -147,7 +149,7 @@ const Game = {
 
   reward(x, y, score, credits) {
     if (this.noPay) return;   // (a scripted flight's kill: theirs, not yours)
-    const c = Math.round(credits * (this.salvage || 1));
+    const c = Math.round(credits * (this.salvage || 1) * (this.ngp ? NGP.PAY : 1));
     this.stats.score += score;
     this.stats.credits += c;
     if (c > 0) scorePop(x, y - 12, '+' + fmt(c) + ' ¢', '#e3c24e');   // what the kill paid (salvage included)
@@ -281,7 +283,7 @@ const Game = {
     // a lost aircraft is paid nothing: combat pay and bonuses are forfeit
     UI.showDebrief({
       won, failed: won ? null : this.failReason || null,
-      sortie: this.sortie, mission: this.mission, difficulty: this.difficulty, mode: this.mode || 'campaign', stats: this.stats, objs, bonus, armorBonus,
+      sortie: this.sortie, mission: this.mission, difficulty: this.difficulty, mode: this.mode || 'campaign', stats: this.stats, objs, bonus, armorBonus, ngp: !!this.ngp,
       total: won ? this.stats.credits + bonus + armorBonus : 0,
       checkpoint: !won && Checkpoint.ready(), resumed: Checkpoint.resumed,
       accuracy: this.stats.shots ? this.stats.hits / this.stats.shots : 0,

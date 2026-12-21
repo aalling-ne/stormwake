@@ -1,0 +1,357 @@
+'use strict';
+// ===========================================================================
+// NG+ (New Game Plus). Once the campaign is won, the whole war can be flown
+// again, tougher (Tier, campaign.js, keeps its progress). Everything here
+// sits on top of the regular game and only applies while Game.ngp is on (or,
+// for the weapons, NGP.gear): with it off, every mission, weapon and boss is
+// exactly as tuned. NG+ changes are multipliers and additions over the
+// regular numbers, so tuning the regular game carries into NG+.
+//   - weapons: the Act I-III racks are brought up to the late war's (and the
+//     Act IV-V ones a touch), each with a role of its own: NGP_GEAR
+//   - enemy fire: every mission's attack-rate number (Game.diff), by act
+//   - elites: some of every regular type come in a Falcon Wing livery, far
+//     tougher, with an attack of their own on top: NGP_ELITE
+//   - escorts: air waves bring company from later in the war: NGP_ESCORT
+//   - bosses: their armor (hull and parts) scaled by act: NGP_BOSS
+//   - pay: everything pays half again as much
+// ===========================================================================
+
+const NGP = {
+  PAY: 1.5,                                 // every kill and bonus pays this much more
+  RATE: [1, 1.2, 1.2, 1.15, 1.15, 1.1],     // enemy fire rate, by act (Game.diff)
+  BOSS: [1, 3.6, 3.4, 2.6, 2.0, 1.3],       // boss armor, by act (the late war's racks against early bosses)
+  ELITE_PAY: 3,                             // an elite pays this many of its kind
+  ESCORT: [0, 0.4, 0.4, 0.4, 0.35, 0.35],   // chance an air wave brings company, by act
+  ESCORT_GAP: 5,                            // seconds between escorts at most
+  gear: false,    // NG+ weapon stats in force: the sortie's, or what the hangar shows
+  force: null,    // (testing: true or false overrides the hub's track for the next sortie)
+  saved: [],      // [object, key, regular value] scaled for this sortie, put back at the next
+};
+
+// Set up a sortie: called first thing from Game.start, before the map is
+// placed (ground units and boss parts read their armor as they're made).
+// per-mission trims on top of the act's boss multiplier, from timed test runs
+// (NG+ boss fight against the same fight in regular mode, aiming for ~1.25-1.4x)
+const NGP_BOSS_MUL = { holloway: 1.35, highwater: 0.85, lighthouse: 0.7 };
+
+function ngpBegin(G, M, missionId) {
+  for (let i = NGP.saved.length - 1; i >= 0; i--) { const [o, k, v] = NGP.saved[i]; if (o.set) o.set(v); else o[k] = v; }
+  NGP.saved.length = 0;
+  const virt = missionId === 'virtual', on = NGP.force != null ? !!NGP.force : Tier.ngp();
+  NGP.gear = on;                // (the simulator flies NG+ weapons too, against regular targets)
+  G.ngp = on && !virt;
+  G.ngpAct = (campaignEntry(M.id) || { actN: 1 }).actN;
+  G.ngpEscortT = -99; G.ngpWaveN = 0;
+  if (!G.ngp) return;
+  const k = (NGP.BOSS[G.ngpAct] || 1) * (NGP_BOSS_MUL[M.id] || 1);
+  const tables = NGP_BOSS[M.id] ? NGP_BOSS[M.id]() : [];
+  for (const t of tables) {
+    // a plain number (a top-level let): { get, set }
+    if (t.set) { const v = t.get(); NGP.saved.push([t, null, v]); t.set(Math.round(v * k * (t.mul || 1))); continue; }
+    const [o, keys, mul = 1] = t;
+    for (const key of keys) {
+      if (!o || typeof o[key] !== 'number') continue;
+      NGP.saved.push([o, key, o[key]]);
+      o[key] = Math.round(o[key] * k * mul);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Weapons: tag says what NG+ does to it (shown in the hangar and shop), mod
+// changes the built stats, after its upgrades (so upgrades still count).
+// ---------------------------------------------------------------------------
+const NGP_GEAR = {
+  // guns
+  single: { tag: 'Hot loads and a deep heat sink: far harder hitting, and it almost never overheats.',
+    mod: w => { w.dmg *= 1.85; w.heat *= 0.5; } },
+  double: { tag: 'Heavier feed through converged mounts: the most firepower straight ahead of any gun.',
+    mod: w => { w.dmg *= 1.8; w.converge = w.converge || 360; } },
+  auto: { tag: 'A wider gimbal with radar lead, and heavier rounds: the easiest gun to hit with.',
+    mod: w => { w.dmg *= 1.8; w.track += 20 * DEG; w.lead = true; } },
+  heavy: { tag: 'Tungsten shells: far heavier, and each punches through one more target.',
+    mod: w => { w.dmg *= 1.85; w.pierce = (w.pierce || 0) + 1; w.heat *= 0.85; } },
+  smart: { tag: 'Bigger rounds with sharper seekers: hits hard wherever you point it.',
+    mod: w => { w.dmg *= 1.55; w.seekCone *= 1.3; w.seekMax *= 1.2; } },
+  rotary: { tag: 'Heavier rounds and a quicker spin-up: the hardest-hitting gun once it\'s turning.',
+    mod: w => { w.dmg *= 1.42; w.spin *= 0.7; } },
+  pulse: { tag: 'Tuned emitters: a little more power per pulse.', mod: w => { w.dmg *= 1.1; } },
+  tracker: { tag: 'Tuned capacitors: a little more power per shot.', mod: w => { w.dmg *= 1.1; } },
+  // missiles
+  dumbfire: { tag: 'Bigger warheads and blasts, and deeper pods.',
+    mod: w => { w.dmg *= 1.6; w.splash *= 1.3; w.splashDmg *= 1.6; w.ammo += 6; } },
+  seeker: { tag: 'Bigger warheads, much tighter turns and a wider lock, and more of them.',
+    mod: w => { w.dmg *= 1.65; w.turn *= 1.8; w.cone *= 1.25; w.ammo += 4; } },
+  cluster: { tag: 'Heavier rockets with bigger blasts, and more racks.',
+    mod: w => { w.dmg *= 1.6; w.splash *= 1.25; w.splashDmg *= 1.6; w.ammo += 16; } },
+  flak: { tag: 'Heavier shells with much bigger bursts, and more of them.',
+    mod: w => { w.dmg *= 1.55; w.radius *= 1.3; w.ammo += 6; } },
+  micro: { tag: 'Two more missiles a salvo, with bigger warheads, and twice the magazine.',
+    mod: w => { w.salvo += 2; w.dmg *= 1.3; w.ammo *= 2; } },
+  volley: { tag: 'Paints four more targets, with bigger warheads and more missiles.',
+    mod: w => { w.locks += 4; w.dmg *= 1.3; w.ammo += 8; } },
+  split: { tag: 'Bigger sub-munitions.', mod: w => { w.dmg *= 1.1; } },
+  // bombs
+  bomblets: { tag: 'Longer sticks of heavier bomblets.',
+    mod: w => { w.count += 4; w.dmg *= 1.75; w.radius *= 1.15; } },
+  rockets: { tag: 'Two more rockets a salvo, with heavier warheads.',
+    mod: w => { w.count += 2; w.dmg *= 1.55; w.splashDmg *= 1.5; } },
+  bombs: { tag: 'Heavier bombs with bigger blasts, and one more on the racks.',
+    mod: w => { w.dmg *= 1.7; w.radius *= 1.15; w.ammo += 1; } },
+  jdam: { tag: 'Heavier bombs, and two more of them.', mod: w => { w.dmg *= 1.6; w.ammo += 2; } },
+  moab: { tag: 'A heavier charge, and Bram finds you another one every 50 seconds.',
+    mod: w => { w.dmg *= 1.5; w.recharge = w.recharge ? Math.min(w.recharge, 50) : 50; } },
+  napalm: { tag: 'Hotter gel over a longer strip, burning half as long again.',
+    mod: w => { w.dps *= 1.7; w.len *= 1.3; w.burn *= 1.5; } },
+  hammer: { tag: 'Heavier sub-munitions.', mod: w => { w.dmg *= 1.1; } },
+};
+// a mission's best score is kept for each track
+const bestKey = (id, ngp) => (ngp ? 'ngp:' + id : id);
+
+function ngpGear(id, w) {
+  const g = NGP.gear && NGP_GEAR[id];
+  if (g) g.mod(w);
+}
+const ngpGearTag = id => (NGP.gear && NGP_GEAR[id] ? NGP_GEAR[id].tag : '');
+
+// ---------------------------------------------------------------------------
+// Elites: a Falcon Wing livery on a regular type, much more armor, and an
+// attack or two on top of its own. chance: how many of the type come elite.
+// kit: [attack, seconds between]. Bosses, objectives and set pieces never do.
+// ---------------------------------------------------------------------------
+const NGP_ELITE = {
+  // aircraft
+  dart:    { hp: 22, chance: 0.25, kit: [['triple', 2.3]] },
+  hornet:  { hp: 70, chance: 0.35, kit: [['orb', 2.8]] },
+  raven:   { hp: 560, chance: 0.9, kit: [['orbs', 3.1], ['missiles', 5.5]] },
+  lancer:  { hp: 120, chance: 0.35, kit: [['orb', 2.6]] },
+  vulture: { hp: 260, chance: 0.45, kit: [['orbs', 3.8]] },
+  owl:     { hp: 130, chance: 0.35, kit: [['triple', 2.2]] },
+  thunder: { hp: 720, chance: 0.5, kit: [['orbs', 3.4], ['missiles', 6]] },
+  sabre:   { hp: 150, chance: 0.3, kit: [['missiles', 5]] },
+  kite:    { hp: 160, chance: 0.3, kit: [['orb', 3.4]] },
+  ghost:   { hp: 160, chance: 0.3, kit: [['triple', 2.4]] },
+  // armour
+  tank:    { hp: 110, chance: 0.3, kit: [['gtriple', 2.6]] },
+  atank:   { hp: 110, chance: 0.3, kit: [['gtriple', 2.6]] },
+  htank:   { hp: 300, chance: 0.35, kit: [['gflak', 4.2]] },
+  ahtank:  { hp: 300, chance: 0.35, kit: [['gflak', 4.2]] },
+  hunter:  { hp: 260, chance: 0.3, kit: [['gtriple', 2.6]] },
+  mammoth: { hp: 640, chance: 0.35, kit: [['gflak', 3.8], ['gmissile', 6]] },
+  wtank:   { hp: 300, chance: 0.3, kit: [['gflak', 4.2]] },
+  // guns and launchers
+  aa:      { hp: 45, chance: 0.3, kit: [['gtriple', 2.4]] },
+  bunker:  { hp: 70, chance: 0.3, kit: [['gflak', 4.4]] },
+  sam:     { hp: 50, chance: 0.3, kit: [['gmissile', 5.5]] },
+  flak:    { hp: 120, chance: 0.3, kit: [['gtriple', 2.6]] },
+  ftower:  { hp: 180, chance: 0.3, kit: [['gmissile', 6]] },
+  rsam:    { hp: 140, chance: 0.3, kit: [['gtriple', 2.6]] },
+  nlsam:   { hp: 110, chance: 0.3, kit: [['gtriple', 2.6]] },
+  howitzer: { hp: 150, chance: 0.3, kit: [['gflak', 4.4]] },
+  spg:     { hp: 160, chance: 0.3, kit: [['gflak', 4.4]] },
+  howler:  { hp: 170, chance: 0.3, kit: [['gflak', 4.4]] },
+  mortar:  { hp: 110, chance: 0.3, kit: [['gtriple', 2.8]] },
+  atgun:   { hp: 120, chance: 0.3, kit: [['gtriple', 2.6]] },
+  hailstorm: { hp: 150, chance: 0.3, kit: [['gmissile', 6]] },
+  ripsaw:  { hp: 200, chance: 0.3, kit: [['gflak', 4.4]] },
+  // boats
+  boat:    { hp: 40, chance: 0.3, kit: [['gtriple', 2.6]] },
+  aboat:   { hp: 40, chance: 0.3, kit: [['gtriple', 2.6]] },
+  corvette: { hp: 220, chance: 0.3, kit: [['gflak', 4.4]] },
+  lgunboat: { hp: 280, chance: 0.3, kit: [['gflak', 4.4]] },
+  ltboat:  { hp: 120, chance: 0.3, kit: [['gtriple', 2.6]] },
+};
+// what each extra attack is, for the intelligence file
+const NGP_ATK_INFO = {
+  triple: ['Elite triple shot', '3 aimed rounds at once, 6 each'],
+  orb: ['Plasma orb', 'A slow red orb straight down, 18'],
+  orbs: ['Plasma salvo', 'Three slow red orbs straight down, side by side, 18 each'],
+  missiles: ['Elite missiles', 'Pair of homing missiles, 16 each'],
+  gtriple: ['Elite triple shot', '3 aimed rounds at once, 6 each'],
+  gflak: ['Elite flak', 'Flak shell: 10 on a direct hit, bursts into 10 fragments of 4'],
+  gmissile: ['Elite missile', 'One homing missile, 16'],
+};
+const NGP_ORB_DMG = 18;
+
+// Make o (an aircraft or ground unit just made) an elite, maybe. Never one
+// whose armor its mission set itself, or one sent after a friendly unit
+// (a strike has to be stoppable in one run).
+function ngpMaybeElite(o, kind, opts) {
+  const E = Game.ngp && NGP_ELITE[kind];
+  if (!E || opts.boss || opts.noElite || o.friend || o.parent || o.tag === 'boss') return;
+  if (opts.hp !== undefined || opts.strikeAt || opts.strike || opts.striking || opts.target || !chance(E.chance)) return;
+  ngpMakeElite(o, kind);
+}
+function ngpMakeElite(o, kind) {
+  const E = NGP_ELITE[kind];
+  if (!E) return;
+  o.elite = { kit: E.kit.map(([k, every]) => ({ k, every, t: every * rand(0.5, 1.0) })) };
+  o.hp = Math.max(o.hp, E.hp);
+  o.eliteMax = o.hp;
+}
+
+// An elite's extra attacks: on top of whatever its type does.
+function ngpEliteTick(e, dt, ground) {
+  const G = Game, p = G.player, E = e.elite;
+  if (!E || !p.alive || G.state !== 'play' || e.dead) return;
+  const x = ground ? e.sx : e.x, y = ground ? e.sy : e.y;
+  // the same windows its own guns use
+  if (ground ? !(y > 30 && y < H - 140 && y < p.y - 50) || bossGated(e) : !(y > 30 && y < H * 0.62 && x > 10 && x < W - 10)) return;
+  if (!ground && e.def.stealth && !(e.reveal > 0.3)) return;   // (a Ghost fires only when it shows itself)
+  for (const a of E.kit) {
+    a.t -= dt * (G.lit > 0 ? LIT_FIRE : 1);
+    if (a.t > 0) continue;
+    a.t = a.every * rand(0.85, 1.15) / G.diff;
+    NGP_ATK[a.k](e, x, y);
+  }
+}
+const NGP_ATK = {
+  triple(e, x, y) { eFan(x, y + 12, aimFrom(x, y), 3, 0.2, 250, SPR.bOrange, 6); Sfx.eshot(); },
+  gtriple(e, x, y) { eFan(x, y, aimFrom(x, y), 3, 0.2, 240, SPR.bOrange, 6); Sfx.eshot(); },
+  orb(e, x, y) { ngpOrb(x, y + 14); },
+  orbs(e, x, y) { const s = e.def.big ? 30 : 22; for (const k of [-1, 0, 1]) ngpOrb(x + k * s, y + 14 - Math.abs(k) * 6); },
+  missiles(e, x, y) { for (const s of [-1, 1]) launchMissile(x + s * 14, y + 8, Math.PI + s * 0.35); },
+  gflak(e, x, y) { const p = Game.player; flakShell(x, y, p.x + rand(-20, 20), p.y + rand(-20, 20), 250, 10); },
+  gmissile(e, x, y) { launchMissile(x, y, aimFrom(x, y)); },
+};
+// a plasma orb: slow, big, straight down, not aimed: it takes the space under
+// whatever fired it away from you
+function ngpOrb(x, y) {
+  Game.eBullets.push({ x, y, vx: 0, vy: 125, spr: SPR.ngpOrb, glow: SPR.glowR, gs: 44, dmg: NGP_ORB_DMG, r: 10, orb: true });
+  Sfx.eshot();
+}
+
+// The Falcon Wing livery: a sprite's hull in dark gunmetal, its markings in
+// gold. Greys, greens, sands and blues go to a darker grey; reds and rusts to
+// gold; bright highlights, ambers, glows and canopies stay as they were.
+const ELITE_GREYS = [PC.ink, PC.coal, PC.dark, PC.iron, PC.steel, PC.grey, PC.ash].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+const ELITE_GOLD_LO = [0xc7, 0x9a, 0x2e], ELITE_GOLD_HI = [0xe3, 0xc2, 0x4e], ELITE_GOLD_DK = [0x7a, 0x5a, 0x22];
+const eliteMap = new Map();
+function eliteColor(r, g, b) {
+  const key = (r << 16) | (g << 8) | b;
+  let v = eliteMap.get(key);
+  if (v) return v;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const s = d === 0 ? 0 : d / (255 - Math.abs(mx + mn - 255));
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  let out = [r, g, b];
+  if (l > 205) out = [r, g, b];                                         // highlights, white
+  else if (s > 0.35 && (h < 22 || h > 335)) out = l < 70 ? ELITE_GOLD_DK : l < 115 ? ELITE_GOLD_LO : ELITE_GOLD_HI;   // red markings: gold
+  else if (s > 0.45 && h >= 22 && h < 60 && l > 110) out = [r, g, b];   // ambers, oranges, yellows (glows, canopies)
+  else if (s > 0.3 && h >= 290 && h <= 335) out = [r, g, b];            // pinks
+  else {
+    const t = l * 0.74;
+    let best = ELITE_GREYS[0], bd = 1e9;
+    for (const c of ELITE_GREYS) { const cl = (c[0] + c[1] + c[2]) / 3, dd = Math.abs(cl - t); if (dd < bd) { bd = dd; best = c; } }
+    out = best;
+  }
+  v = out;
+  eliteMap.set(key, v);
+  return v;
+}
+function eliteRecolor(img) {
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  if (!c.width || !c.height) return c;
+  const id = g.getImageData(0, 0, c.width, c.height), D = id.data;
+  for (let i = 0; i < D.length; i += 4) {
+    if (D[i + 3] < 8) continue;
+    const o = eliteColor(D[i], D[i + 1], D[i + 2]);
+    D[i] = o[0]; D[i + 1] = o[1]; D[i + 2] = o[2];
+  }
+  g.putImageData(id, 0, 0);
+  return c;
+}
+
+// ---------------------------------------------------------------------------
+// Escorts: an air wave in NG+ may bring company from later in the war, a
+// second or two behind it. By act: what can come.
+// ---------------------------------------------------------------------------
+const NGP_ESCORT = [null,
+  [x => ({ type: 'sabre', xs: [x, W - x] }), x => ({ type: 'lancer', xs: [x, W - x] }), x => ({ type: 'vulture', xs: [x] }), x => ({ type: 'hover', xs: [x, W - x] })],
+  [x => ({ type: 'sabre', xs: [x, W - x] }), x => ({ type: 'vulture', xs: [x] }), x => ({ type: 'kite', xs: [x, W - x] }), () => ({ type: 'owl', offs: [0], tag: false })],
+  [x => ({ type: 'kite', xs: [x, W - x] }), () => ({ type: 'owl', offs: [0], tag: false }), x => ({ type: 'ghost', xs: [x, W - x] }), x => ({ type: 'vulture', xs: [x, W - x] })],
+  [x => ({ type: 'ghost', xs: [x, W - x] }), x => ({ type: 'kite', xs: [x, W / 2, W - x] }), () => ({ type: 'owl', offs: [-90, 90], tag: false }), x => ({ type: 'sabre', xs: [x, W / 2, W - x] })],
+  [x => ({ type: 'ghost', xs: [x, W / 2, W - x] }), x => ({ type: 'kite', xs: [x, W - x] }), x => ({ type: 'vulture', xs: [x, W - x] }), () => ({ type: 'owl', offs: [-90, 90], tag: false })],
+];
+// the waves that can bring one (air waves of the regular kinds)
+const NGP_ESCORTED = new Set(['column', 'uturn', 'cross', 'sine', 'hover', 'bomber', 'lancer', 'transport', 'sabre', 'kite', 'ghost', 'vulture', 'thunder', 'swarm', 'drover', 'owl']);
+function ngpWave(w, at) {
+  const G = Game;
+  if (!G.ngp || w.ngpEscort || !NGP_ESCORTED.has(w.type)) return;
+  if (G.boss && G.bossOn) return;   // (a boss fight is its own: NGP_BOSS toughens it)
+  if (G.t - G.ngpEscortT < NGP.ESCORT_GAP) return;
+  const n = G.ngpWaveN++;
+  // (the same waves get company every time you fly it)
+  const h = Math.sin((n + 1) * 12.9898 + G.ngpAct * 78.233) * 43758.5453, u = h - Math.floor(h);
+  if (u > (NGP.ESCORT[G.ngpAct] || 0)) return;
+  const opts = NGP_ESCORT[G.ngpAct], make = opts[Math.floor(u * 97) % opts.length];
+  const e = make(pick([110, 140, 170]));
+  e.ngpEscort = true;
+  G.ngpEscortT = G.t;
+  at(1.6, () => runWave(e));
+}
+
+function buildNgpSprites() {
+  SPR.ngpOrb = new PSprite(28, 28, g => {
+    g.beginPath(); g.arc(0, 0, 12.5, 0, TAU); g.fillStyle = '#8e2b26'; g.fill();
+    g.beginPath(); g.arc(0, 0, 10.5, 0, TAU); g.fillStyle = '#b8483a'; g.fill();
+    g.beginPath(); g.arc(-0.5, -0.5, 7.5, 0, TAU); g.fillStyle = '#d0614a'; g.fill();
+    g.beginPath(); g.arc(-1, -1, 4.8, 0, TAU); g.fillStyle = '#c2577a'; g.fill();
+    g.beginPath(); g.arc(-1.6, -1.6, 2.4, 0, TAU); g.fillStyle = '#fff6d6'; g.fill();
+  }, { dither: 0 });
+}
+
+// ---------------------------------------------------------------------------
+// Bosses: which numbers make up each boss's armor (hull, parts, and the aces
+// flying with it), by mission: [table, keys] or { get, set } for a plain
+// number. Scaled by NGP.BOSS for the act when the sortie starts, and put back
+// at the next start. Where a type's armor was copied from a constant when
+// the game loaded, both are listed (the constant may feed its health bar).
+// Shared types (daa, flak, flakturm, ucdoor) stay as they are: they're
+// regular units elsewhere in the same mission.
+// ---------------------------------------------------------------------------
+const GT = k => [GROUND_TYPES[k], ['hp']], AT = k => [AIR_TYPES[k], ['hp']];
+const NGP_BOSS = {
+  saltline: () => [{ get: () => BOSS_HP, set: v => { BOSS_HP = v; } }, { get: () => BOSS_TURRET_HP, set: v => { BOSS_TURRET_HP = v; } }, [GROUND_TYPES.destroyer, ['hp'], 0.5], [GROUND_TYPES.dturret, ['hp'], 0.5]],   // (the Vigil, mid-mission: half the boss's scale)
+  holloway: () => [GT('monitor'), GT('mturret'), GT('mrack')],
+  undertow: () => [GT('carrier'), GT('cisland'), GT('csam'), GT('cciws'), GT('cjet')],
+  greywater: () => [{ get: () => CONDOR_HP, set: v => { CONDOR_HP = v; } }, { get: () => CONDOR_ENGINE_HP, set: v => { CONDOR_ENGINE_HP = v; } }],
+  anvil: () => [GT('loco'), GT('gcar'), GT('mcar'), GT('fcar')],
+  switchback: () => [GT('bastion'), GT('bgun'), GT('bflak'), GT('bsilo')],
+  lantern: () => [{ get: () => LAMP_HP, set: v => { LAMP_HP = v; } }, { get: () => LAMP_DOME_HP, set: v => { LAMP_DOME_HP = v; } }, { get: () => LAMP_TAIL_HP, set: v => { LAMP_TAIL_HP = v; } }],
+  longguns: () => [GT('ostara'), [OST, ['HP']], GT('oflak'), GT('orack')],
+  highwater: () => [GT('vfort'), [FORT, ['HP']], GT('vmast'), GT('vflak'), GT('vcase')],
+  thunderhead: () => [[COL, ['HULL', 'ENG', 'TUR', 'NOSE', 'ENG_HULL']]],
+  tripwire: () => [[THR, ['HULL', 'POD', 'CHIN']]],
+  breakthrough: () => [GT('warden'), GT('wcase'), GT('wflak'), GT('wrack'), [WARDEN, ['HP', 'CASE', 'FLAK', 'RACK']]],
+  crucible: () => [[CR_ACE, ['HP']]],
+  smokestack: () => [GT('cauldron'), GT('cstack'), [CAUL, ['HP', 'STACK']]],
+  eyrie: () => [[EY, ['HP']]],
+  lockstep: () => [GT('ironside'), GT('iturret'), GT('sgate')],
+  irontide: () => [GT('behemoth'), GT('bmain'), GT('bsec'), GT('bmsl'), GT('btrack')],
+  undercroft: () => [GT('argus'), GT('ucpump')],
+  vossbergfalls: () => [GT('vfkeep'), GT('vfradar'), GT('vftower')],
+  blackarchive: () => [AT('fury'), [BA, ['FURY_HP']]],
+  thinice: () => [GT('narwhal'), GT('nwgun'), GT('nwvls'), [TI, ['NW_HP', 'GUN_HP', 'VLS_HP']]],
+  northlight: () => [AT('wraith'), [NL, ['WRAITH_HP']]],
+  lighthouse: () => [GT('lhtower'), GT('lhgun'), GT('lhbuoy'), [LTH, ['TOWER_HP', 'GUN_HP', 'BUOY_HP']]],
+  hive: () => [[HV, ['HULL', 'POD', 'GUN']]],
+  shieldwall: () => [[AEG, ['CORE', 'NODE', 'GUN']]],
+  prototype: () => [[PT, ['HP', 'LANCE_HP', 'FLAK_HP']], GT('ptlance'), GT('ptflak'), GT('ptsub')],
+  aurora: () => [[AUR, ['HULL', 'GUN', 'CTR', 'NODE_HP', 'NODE_HULL']]],
+  overture: () => [[FW, ['LEAD', 'HP']]],
+  seawall: () => [[LWM, ['HULL']], ...LW_PARTS.map(p => [p, ['hp']])],
+  ringrail: () => [[RG, ['ENGINE', 'CAR']]],
+  scorched: () => [[SE, ['GYR_HP', 'SAKER_HP']], AT('sesaker')],
+  cloudbreak: () => [[ZEN, ['HULL', 'ENG', 'TUR', 'FLAK', 'POD', 'LANCE', 'ENG_HULL']], [CB, ['GYR_HP', 'SAKER_HP', 'FAL_HP']]],
+  lastlight: () => [[NCH, ['HULL', 'GUN', 'LAMP', 'MLAMP', 'LT']]],
+  // (no boss: Dustoff One's armor instead, against the tougher hold)
+  lifeline: () => [[LF, ['HP'], 0.6]],
+  // (hohenwacht: the Crown has no armor; only Hammer can bring it down)
+  stormwake: () => [[MK2, ['HP']]],
+};

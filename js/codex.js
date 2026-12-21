@@ -242,13 +242,18 @@ const Codex = {
     return this.alias[kind];
   },
   begin(M) { this.on = !M.virtual && !Mode.free(); this.run = {}; },
-  kill(kind) {
+  // (an NG+ elite goes on file as its type, and as the elite: key ':elite')
+  kill(kind, elite) {
     if (!this.on) return;
     const k = this.key(kind);
     if (!k) return;
-    // a new type goes on file at once; the tallies wait for the end of the sortie
-    const fresh = !this.run[k] && !(Progress.get().codex || {})[k];
-    this.run[k] = (this.run[k] || 0) + 1;
+    const file = Progress.get().codex || {};
+    let fresh = false;
+    for (const key of elite ? [k, k + ':elite'] : [k]) {
+      // a new type goes on file at once; the tallies wait for the end of the sortie
+      if (!this.run[key] && !file[key]) fresh = true;
+      this.run[key] = (this.run[key] || 0) + 1;
+    }
     if (fresh) this.flush();
   },
   flush() {
@@ -272,12 +277,14 @@ function drawCodexUnit(cv, u) {
   const air = !!AIR_TYPES[u.kind], def = AIR_TYPES[u.kind] || GROUND_TYPES[u.kind];
   if (!def) return false;
   const rot = air || !def.rect ? Math.PI : 0;
-  let parts = (u.parts || []).map(([k, x, y, m]) => SPR[k] && { img: SPR[k].get(0, m || 1).img, x, y }).filter(Boolean);
+  // (an elite: the same sprites in the Falcon Wing livery)
+  const im = (s, a, m) => { const v = s.get(a, m); return u.elite ? s.variant(v, 'elite') : v.img; };
+  let parts = (u.parts || []).map(([k, x, y, m]) => SPR[k] && { img: im(SPR[k], 0, m || 1), x, y }).filter(Boolean);
   if (!u.parts) {
     const base = def.spr && SPR[def.spr], tur = def.turret && SPR[def.turret];
-    if (base) parts.push({ img: base.get(rot, 1).img, x: 0, y: 0 });
+    if (base) parts.push({ img: im(base, rot, 1), x: 0, y: 0 });
     const t = def.tOff || 0;
-    if (tur) parts.push({ img: tur.get(Math.PI, 1).img, x: -dirX(rot) * t, y: -dirY(rot) * t });
+    if (tur) parts.push({ img: im(tur, Math.PI, 1), x: -dirX(rot) * t, y: -dirY(rot) * t });
   }
   if (!parts.length) return false;
   // fit the lot, in whole-pixel steps
@@ -322,10 +329,25 @@ function renderCodex() {
     h.append(sm);
     const grid = document.createElement('div');
     grid.className = 'codex-grid';
-    for (const u of us) grid.append(codexCard(u, free ? 0 : file[u.kind]));
+    for (const u of us) {
+      grid.append(codexCard(u, free ? 0 : file[u.kind]));
+      // its NG+ elite, once you've met one (freeplay: once NG+ is open)
+      const ek = u.kind + ':elite';
+      if (NGP_ELITE[u.kind] && (free ? Tier.open() : file[ek] > 0)) grid.append(codexCard(codexElite(u), free ? 0 : file[ek]));
+    }
     sec.append(h, grid);
     list.append(sec);
   }
+}
+
+// The NG+ elite of a type: Falcon Wing colours, its armor, its extra attacks
+function codexElite(u) {
+  const E = NGP_ELITE[u.kind];
+  const extra = [...new Set(E.kit.map(([k]) => k))].map(k => NGP_ATK_INFO[k]);
+  return Object.assign({}, u, {
+    name: 'Elite ' + u.name, des: u.des + 'E', hp: E.hp, elite: true, attacks: u.attacks.concat(extra),
+    note: `NG+ only, in Falcon Wing colours. About ${Math.round(E.chance * 100)}% of the ${u.name}s you meet in NG+ are elites, and each pays ${NGP.ELITE_PAY} times as much.`,
+  });
 }
 
 function codexCard(u, count) {

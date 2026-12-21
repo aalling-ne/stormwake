@@ -226,7 +226,8 @@ const Font = {
 // to the palette, outlined, and cached per rotation step (32 directions).
 // ---------------------------------------------------------------------------
 const ROT_STEPS = 32;
-const Render = { ox: 0, oy: 0 };
+// elite: while an NG+ elite is drawn, its sprites come in the Falcon Wing livery (ngp.js)
+const Render = { ox: 0, oy: 0, elite: false };
 
 class PSprite {
   constructor(w, h, draw, opt = {}) {
@@ -263,6 +264,7 @@ class PSprite {
     return c;
   }
   variant(v, kind) {
+    if (kind === 'elite') return v.elite || (v.elite = eliteRecolor(v.img));
     if (!v[kind]) v[kind] = silhouette(v.img, kind === 'shadow' ? '#000000' : kind === 'white' ? PC.white : '#2a2018');
     return v[kind];
   }
@@ -281,7 +283,7 @@ function silhouette(img, color) {
 // Draw a pixel sprite centred at logical (x, y). kind: undefined | 'shadow' | 'white' | 'dark'
 function drawSpr(ctx, spr, x, y, rot = 0, scale = 1, alpha = 1, sx = 1, kind) {
   const v = spr.get(rot, sx);
-  const img = kind ? spr.variant(v, kind) : v.img;
+  const img = kind ? spr.variant(v, kind) : Render.elite ? spr.variant(v, 'elite') : v.img;
   const iw = Math.round(img.width * scale), ih = Math.round(img.height * scale);
   ctx.setTransform(1, 0, 0, 1, Render.ox, Render.oy);
   if (alpha !== 1) ctx.globalAlpha = alpha;

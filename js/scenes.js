@@ -2823,7 +2823,7 @@ const Scene = {
     if (!def) return false;
     const M = MISSIONS[def.mission], e = campaignEntry(def.mission);
     this.cur = { id, def, opts, shot: -1, line: 0, t: 0, fade: 0, ended: false, from: {} };
-    $('scene-kicker').textContent = [e ? e.act : '', M.name, def.title + (def.draft ? ' (stand-in)' : '')].filter(Boolean).join(' · ');
+    $('scene-kicker').textContent = [Tier.ngp() ? 'NG+' : '', e ? e.act : '', M.name, def.title + (def.draft ? ' (stand-in)' : '')].filter(Boolean).join(' · ');
     $('scene-end').classList.remove('on');
     $('scene-next').hidden = false;
     $('btn-scene-skip').style.visibility = '';

@@ -67,6 +67,9 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .chip span { font-family: var(--pixel); font-size: 10px; color: var(--mute); line-height: 1.3; text-transform: uppercase; }
 .chip b { font-family: var(--body); font-size: 27px; line-height: 1; font-weight: 400; color: var(--ink); }
 .chip.credits b { color: var(--yellow); }
+/* NG+: the hub's track switch lights gold on the NG+ track */
+#btn-tier.ngp { border-color: var(--yellow); }
+#btn-tier.ngp b { color: var(--yellow); }
 .icon-btn { text-align: left; }
 .icon-btn:hover { background: var(--panel-2); }
 .icon-btn:active { border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
@@ -294,6 +297,8 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 .wd-head .kicker { margin: 0 0 4px; }
 .wd-head h3 { font-size: 19px; text-transform: uppercase; }
 .wd-desc { margin: 0; }
+.wd-ngp { margin: 6px 0 0; color: var(--yellow); }
+.wd-ngp b { display: inline-block; margin-right: 6px; padding: 0 5px; border: 1px solid var(--yellow); }
 .wd-stats { margin: 0; display: grid; gap: 7px; }
 .wd-stats div { display: grid; gap: 2px; }
 .wd-stats dt { font-family: var(--pixel); font-size: 10px; color: var(--mute); text-transform: uppercase; }

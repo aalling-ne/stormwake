@@ -261,7 +261,7 @@ function drawChutes(ctx, G) {
 // She overtakes you from behind and climbs away north. Knock out engines to
 // slow her (each one buys time); bring her down before she's out of reach.
 // ---------------------------------------------------------------------------
-const CONDOR_HP = 820, CONDOR_ENGINE_HP = 130, CONDOR_TIME = 70, CONDOR_Y = 190;
+let CONDOR_HP = 820, CONDOR_ENGINE_HP = 130, CONDOR_TIME = 70, CONDOR_Y = 190;   // (let: NG+ scales the HP, ngp.js)
 // a flat-out chase: the ground streams past at about twice the usual rate
 const CONDOR_SCROLL = 140;
 

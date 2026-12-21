@@ -228,6 +228,7 @@ function weaponDef(slot, id, l) {
     if (w.refire) w.refire /= k;
     if (w.cooldown) w.cooldown /= k;
   }
+  ngpGear(id, w);   // NG+: the racks brought up to the late war's (ngp.js)
   return w;
 }
 function systemDef(id, l) {

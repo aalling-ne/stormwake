@@ -153,13 +153,32 @@ function campaignIdx(c) {
   return i < 0 ? CAMPAIGN.length : i;
 }
 
+// NG+: once the campaign is won, the whole war can be flown again in a
+// tougher form (ngp.js). It's a second track through the same missions: its
+// own progress and scenes seen (s.ngp), with the hangar, the Quartermaster,
+// credits and the intelligence file shared with the first. s.tier says which
+// track the hub is on: 'regular' or 'ngp'. Freeplay flies the same one.
+const Tier = {
+  // open for good once the first campaign has been won
+  open(s = Store.load()) { return !!s.ngpOpen || campaignIdx(s.campaign || {}) >= CAMPAIGN.length; },
+  ngp(s = Store.load()) { return s.tier === 'ngp' && this.open(s); },
+  set(t) {
+    const s = Store.load();
+    if (t === 'ngp' && !this.open(s)) return;
+    s.tier = t === 'ngp' ? 'ngp' : 'regular';
+    if (s.tier === 'ngp') { s.ngpOpen = true; s.ngp = Object.assign({ won: [], seen: [] }, s.ngp || {}); }
+    Store.save(s);
+  },
+  label(s) { return this.ngp(s) ? 'NG+' : 'Regular'; },
+};
+
 const Progress = {
   // ups: weapon and system upgrades bought; frame: airframe tier bought per
   // line. off: bought upgrades and systems switched off in the hangar; fit:
   // airframe lines flown at a lower tier than bought.
   fresh() { return { idx: 0, won: [], seen: [], owned: [], ups: [], frame: {}, off: [], fit: {}, codex: {} }; },
   get() {
-    const raw = Store.load().campaign || {};
+    const s = Store.load(), raw = s.campaign || {};
     const c = Object.assign(this.fresh(), raw);
     // older saves unlocked weapons by winning missions: keep what was earned
     if (Array.isArray(raw.unlocked)) { for (const id of raw.unlocked) if (!c.owned.includes(id)) c.owned.push(id); delete c.unlocked; }
@@ -169,9 +188,26 @@ const Progress = {
     if (!c.frame || typeof c.frame !== 'object') c.frame = {};
     if (!Array.isArray(c.off)) c.off = [];
     if (!c.fit || typeof c.fit !== 'object') c.fit = {};
+    // NG+: the missions won and scenes seen are its own; the rest is shared
+    if (Tier.ngp(s)) {
+      const n = s.ngp || {};
+      c.won = Array.isArray(n.won) ? n.won.slice() : [];
+      c.seen = Array.isArray(n.seen) ? n.seen.slice() : [];
+      c.idx = campaignIdx(c);
+    }
     return c;
   },
-  put(c) { const s = Store.load(); s.campaign = c; Store.save(s); },
+  put(c) {
+    const s = Store.load();
+    if (Tier.ngp(s)) {
+      // (the first campaign's record stays as it was)
+      const reg = s.campaign || {};
+      s.ngp = { won: c.won.slice(), seen: c.seen.slice() };
+      s.campaign = Object.assign({}, c, { won: wonList(reg).slice(), seen: (reg.seen || []).slice() });
+      s.campaign.idx = campaignIdx(s.campaign);
+    } else s.campaign = c;
+    Store.save(s);
+  },
   // the campaign mission up next, or null once every built mission is won
   entry() { return CAMPAIGN[this.get().idx] || null; },
   done() { return this.get().idx >= CAMPAIGN.length; },
@@ -192,15 +228,18 @@ const Progress = {
     return { next: CAMPAIGN[c.idx] || null };
   },
   // progress, scenes, purchases and credits start over; stats are kept
+  // (NG+ starts its own track over and keeps everything else)
   restart() {
     const s = Store.load();
-    s.campaign = this.fresh(); s.credits = 0; s.loadout = null;
+    if (Tier.ngp(s)) s.ngp = { won: [], seen: [] };
+    else { s.campaign = this.fresh(); s.credits = 0; s.loadout = null; }
     Store.save(s);
   },
   owns(id) { return START_KIT.includes(id) || this.get().owned.includes(id); },
   has(id) { return this.owns(id); },
   // the act the campaign has reached (the last one once it's all flown)
-  act() { const c = this.get(); return CAMPAIGN[Math.min(c.idx, CAMPAIGN.length - 1)].actN; },
+  // (in NG+ the war's been won once: Bram has everything in stock)
+  act() { if (Tier.ngp()) return CAMPAIGN[CAMPAIGN.length - 1].actN; const c = this.get(); return CAMPAIGN[Math.min(c.idx, CAMPAIGN.length - 1)].actN; },
   inStock(id) { const it = shopItem(id); return !!it && !(it.act > this.act()); },
   // 'ok', 'owned', 'poor', 'later' (not in stock until a later act) or 'none'
   canBuy(id) {

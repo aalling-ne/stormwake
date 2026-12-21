@@ -59,10 +59,13 @@ const UI = {
       if (id) { Sfx.ui(); Scene.play(campaignEntry(id).scene, { mode: Mode.get() }); }
       else if (Progress.done()) { Sfx.ui(); Scene.play('epilogue', { mode: 'campaign' }); }
     });
+    // NG+: the hub's switch between the two tracks, and the way in once the war's won
+    $('btn-tier').addEventListener('click', () => { Sfx.ui(); Tier.set(Tier.ngp() ? 'regular' : 'ngp'); NGP.gear = Tier.ngp(); this.renderHub(); });
+    $('btn-ngp').addEventListener('click', () => { Sfx.ui(); Tier.set('ngp'); this.show('hub'); });
     $('btn-restart').addEventListener('click', () => {
       const b = $('btn-restart');
       if (!Progress.done() && !b.classList.contains('armed')) {
-        Sfx.ui(); b.classList.add('armed'); b.textContent = 'Click again: progress, purchases and credits reset';
+        Sfx.ui(); b.classList.add('armed'); b.textContent = Tier.ngp() ? 'Click again: NG+ starts over (purchases and credits are kept)' : 'Click again: progress, purchases and credits reset';
         clearTimeout(this.restartT);
         this.restartT = setTimeout(() => this.renderHub(), 4000);
         return;
@@ -126,6 +129,7 @@ const UI = {
   },
 
   show(name) {
+    NGP.gear = Tier.ngp();   // (the hangar and shop show NG+ weapons on the NG+ track)
     // the virtual loadout only lives in the hangar and the simulator
     if (Virtual.on && name !== 'hangar' && name !== 'game') { Virtual.exit(); this.hangarSel = null; }
     // the campaign's next scene plays on the way into the hub, once
@@ -157,9 +161,14 @@ const UI = {
     { const n = Object.keys(c.codex || {}).filter(k => Codex.key(k)).length;
       $('codex-sub').textContent = free ? 'Every enemy type' : n ? `${n} enemy type${n === 1 ? '' : 's'} on file` : 'Enemy forces on file'; }
     $('hub-sorties').textContent = fmt(s.sorties);
-    // best score: freeplay only, for the mission picked
+    const ngp = Tier.ngp(s), tag = ngp ? 'NG+ · ' : '';
+    $('btn-tier').hidden = !Tier.open(s);
+    $('btn-tier').setAttribute('aria-pressed', String(ngp));
+    $('btn-tier').classList.toggle('ngp', ngp);
+    $('tier-label').textContent = ngp ? 'NG+' : 'Regular';
+    // best score: freeplay only, for the mission picked (NG+ keeps its own)
     $('chip-best').hidden = !free || !id;
-    if (free && id) { const b = (s.bestBy || {})[id]; $('hub-best').textContent = b ? fmt(b) : '—'; }
+    if (free && id) { const b = (s.bestBy || {})[bestKey(id, ngp)]; $('hub-best').textContent = b ? fmt(b) : '—'; }
     document.querySelectorAll('#modes [data-mode]').forEach(b => b.setAttribute('aria-selected', String((b.dataset.mode === 'freeplay') === free)));
     // the missions in order: progress in the campaign, a picker in freeplay
     const track = $('track');
@@ -183,35 +192,40 @@ const UI = {
 
     const body = ['brief-objs', 'brief-loadout', 'brief-diff', 'brief-hint', 'brief-where'];
     $('btn-restart').classList.remove('armed');
-    $('btn-restart').textContent = 'Restart campaign';
+    $('btn-restart').textContent = ngp ? 'Restart NG+' : 'Restart campaign';
+    $('btn-ngp').hidden = true;
     if (!id) {
-      // the campaign is won
-      $('brief-kicker').textContent = 'Campaign complete · The war is over';
+      // the campaign is won (NG+ waits for a second go)
+      $('brief-kicker').textContent = ngp ? 'NG+ complete · The war is won again' : 'Campaign complete · The war is over';
       $('brief-title').textContent = 'Stormwake';
-      $('brief-story').textContent = `Hohenwacht took the terms under the storm, and the Directorate signed at dawn. Kestrel flew ${fmt(s.sorties)} sortie${s.sorties === 1 ? '' : 's'} from the Merrow coast to the Wacht. Watch the ending again, fly any mission in Freeplay, or start the campaign over.`;
+      $('brief-story').textContent = ngp
+        ? `Kestrel flew the whole war a second time, against Falcon Wing's colours and heavier guns, and brought it home again. Watch the ending, fly any NG+ mission in Freeplay, or start NG+ over.`
+        : `Hohenwacht took the terms under the storm, and the Directorate signed at dawn. Kestrel flew ${fmt(s.sorties)} sortie${s.sorties === 1 ? '' : 's'} from the Merrow coast to the Wacht. Watch the ending again, fly any mission in Freeplay, start the campaign over, or begin NG+: the whole war again from the first sortie, tougher, with elite enemies in Falcon Wing colours, heavier bosses and your early weapons brought up to the late war's. You keep everything you've bought, and it all pays half again as much. Campaign, at the top of the hub, switches between the two.`;
       $('brief-note').hidden = true;
       body.forEach(k => { $(k).hidden = true; });
       $('btn-sortie').hidden = true;
+      $('btn-ngp').hidden = ngp;
       $('btn-scene').hidden = false; $('btn-scene').textContent = 'Watch the ending';
-      $('btn-restart').hidden = false; $('btn-restart').className = 'launch';
-      setTimeout(() => $('btn-restart').focus({ preventScroll: true }), 0);
+      $('btn-restart').hidden = false; $('btn-restart').className = ngp ? 'launch' : 'ghost';
+      setTimeout(() => $(ngp ? 'btn-restart' : 'btn-ngp').focus({ preventScroll: true }), 0);
       return;
     }
     body.forEach(k => { $(k).hidden = false; });
     $('btn-scene').textContent = 'Replay briefing';
     $('btn-restart').className = 'ghost';
     const M = MISSIONS[id], hb = M.hub, e = campaignEntry(id), n = missionNumber(id);
-    $('brief-kicker').textContent = free
+    $('brief-kicker').textContent = tag + (free
       ? `Freeplay · Mission ${n} · ${e.act} · Sortie ${s.sorties + 1}`
-      : `${e.act} · ${e.actName} · Mission ${n} of ${CAMPAIGN.length} · Sortie ${s.sorties + 1}`;
+      : `${e.act} · ${e.actName} · Mission ${n} of ${CAMPAIGN.length} · Sortie ${s.sorties + 1}`);
     $('brief-title').textContent = M.name;
     $('brief-where').textContent = hb.where;
     $('brief-story').textContent = hb.story;
     $('brief-objs').innerHTML = hb.objectives.map(o => `<li>${o}</li>`).join('');
-    const note = free ? 'Every weapon, system and upgrade is yours to fit in the hangar. Credits and campaign progress are not affected.' : '';
+    const note = (free ? 'Every weapon, system and upgrade is yours to fit in the hangar. Credits and campaign progress are not affected.' : '') +
+      (ngp ? `${free ? ' ' : ''}NG+: elite enemies, heavier bosses and NG+ weapons${free ? '' : ', and everything pays half again as much'}.` : '');
     $('brief-note').textContent = note;
     $('brief-note').hidden = !note;
-    $('hangar-op').textContent = free ? 'Freeplay · ' + M.name : M.name;
+    $('hangar-op').textContent = tag + (free ? 'Freeplay · ' + M.name : M.name);
     $('hub-loadout').textContent = Loadout.summary(l);
     const dif = Difficulty.get();
     document.querySelectorAll('#diff-opts [data-diff]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.diff === dif)));
@@ -433,20 +447,20 @@ const UI = {
       `<small>${it ? `¢ ${fmt(it.price)} · you have ¢ ${fmt(Store.load().credits)}` : 'Not for sale yet'}</small></div>`;
     $('wdetail').innerHTML = this.itemCard({
       kicker: (sys ? 'Systems' : RACKS[slot].title) + state, w, rows: statRows(slot, id, l),
-      extra: lock, after: this.upgradeBlock(id, 'hangar'), quip: w.quip,
+      extra: lock, after: this.upgradeBlock(id, 'hangar'), quip: w.quip, ngp: sys ? '' : ngpGearTag(id),
     });
     drawWeaponIcon($('wdetail').querySelector('canvas'), id);
   },
 
   // the detail card shared by the hangar and the Quartermaster
-  itemCard({ kicker, w, rows, extra = '', after = '', quip }) {
+  itemCard({ kicker, w, rows, extra = '', after = '', quip, ngp = '' }) {
     const stats = rows.map(([label, v, text]) => {
       const n = Math.max(v > 0 ? 1 : 0, Math.round(clamp(v, 0, 1) * 10));
       return `<div><dt>${label}</dt><dd><span class="segs" aria-hidden="true">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(10 - n)}</span><b>${esc(text)}</b></dd></div>`;
     }).join('');
     return `<div class="wd-head"><canvas class="ico big" width="36" height="36" aria-hidden="true"></canvas>` +
       `<div><p class="kicker">${esc(kicker)}</p><h3>${esc(w.name)}</h3></div></div>` + extra +
-      `<p class="wd-desc">${esc(w.desc)}</p><dl class="wd-stats">${stats}</dl>` + after +
+      `<p class="wd-desc">${esc(w.desc)}</p>` + (ngp ? `<p class="wd-ngp"><b>NG+</b> ${esc(ngp)}</p>` : '') + `<dl class="wd-stats">${stats}</dl>` + after +
       `<blockquote class="wd-quip"><img src="${this.bramFace || (this.bramFace = PORTRAITS.bram.toDataURL())}" alt=""><div><cite>${esc(CAST.bram.name)}</cite><p>${esc(quip)}</p></div></blockquote>`;
   },
 
@@ -517,13 +531,15 @@ const UI = {
     const html = [];
     for (let n = 1; n <= Store.FILES; n++) {
       const raw = Store.peek(n), cur = n === Store.slot;
-      const c = (raw && raw.campaign) || {}, idx = campaignIdx(c), e = CAMPAIGN[idx];
+      // (a file on the NG+ track shows where it is in NG+)
+      const ngp = !!raw && Tier.ngp(Object.assign(Store.defaults(), raw));
+      const c = (raw && raw.campaign) || {}, idx = campaignIdx(ngp ? { won: (raw.ngp && raw.ngp.won) || [] } : c), e = CAMPAIGN[idx];
       const started = raw && (idx > 0 || (raw.sorties | 0) > 0 || (raw.credits | 0) > 0);
       let title, kicker, stats = '';
       if (!started) { title = cur ? 'New pilot' : 'Empty'; kicker = `Starts at ${CAMPAIGN[0].act} · Mission 1`; }
       else {
-        title = e ? MISSIONS[e.mission].name : 'Campaign complete';
-        kicker = e ? `${e.act} · Mission ${idx + 1} of ${CAMPAIGN.length}` : 'The war is over';
+        title = e ? MISSIONS[e.mission].name : ngp ? 'NG+ complete' : 'Campaign complete';
+        kicker = (ngp ? 'NG+ · ' : '') + (e ? `${e.act} · Mission ${idx + 1} of ${CAMPAIGN.length}` : 'The war is over');
         const kit = (c.owned || []).length + (c.ups || []).length + Object.values(c.frame || {}).reduce((a, t) => a + (t | 0), 0);
         const when = raw.savedAt ? new Date(raw.savedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '-';
         stats = `<dl class="file-stats">${stat('Credits', '¢ ' + fmt(raw.credits | 0))}${stat('Sorties flown', fmt(raw.sorties | 0))}` +
@@ -664,7 +680,7 @@ const UI = {
     const rack = info.slot === 'system' ? 'Systems' : RACKS[info.slot].title;
     $('sdetail').innerHTML = this.itemCard({
       kicker: rack + (st === 'owned' ? ' · Owned' : ''), w: info, rows: statRows(info.slot, id, Loadout.get('campaign')),
-      extra: act, after: this.upgradeBlock(id, 'shop'), quip,
+      extra: act, after: this.upgradeBlock(id, 'shop'), quip, ngp: info.slot === 'system' ? '' : ngpGearTag(id),
     });
     drawWeaponIcon($('sdetail').querySelector('canvas'), id);
     this.focusShop(bought);
@@ -736,13 +752,14 @@ const UI = {
     if (r.won) s.wins += 1;
     s.best = Math.max(s.best, Math.floor(r.stats.score));
     s.bestBy = s.bestBy || {};
-    s.bestBy[r.mission.id] = Math.max(s.bestBy[r.mission.id] || 0, Math.floor(r.stats.score));
+    const bk = bestKey(r.mission.id, r.ngp);
+    s.bestBy[bk] = Math.max(s.bestBy[bk] || 0, Math.floor(r.stats.score));
     s.kills += Math.max(0, r.stats.airKills + r.stats.groundKills - (r.resumed || 0));
     Store.save(s);
     // campaign: a win moves the story on and may unlock weapons
     const prog = !free && r.won ? Progress.complete(r.mission.id) : null;
 
-    $('db-kicker').textContent = `${free ? 'Freeplay · ' : ''}${r.mission.name} · Sortie ${r.sortie} · ${DIFFICULTY[r.difficulty].name}`;
+    $('db-kicker').textContent = `${r.ngp ? 'NG+ · ' : ''}${free ? 'Freeplay · ' : ''}${r.mission.name} · Sortie ${r.sortie} · ${DIFFICULTY[r.difficulty].name}`;
     const title = $('db-title');
     title.textContent = r.won ? 'Mission complete' : r.failed ? 'Mission failed' : 'Aircraft lost';
     title.className = r.won ? 'win' : 'loss';
@@ -771,7 +788,7 @@ const UI = {
     let html = '';
     if (free) html = '<p>Freeplay: campaign progress is unchanged.</p>';
     else if (prog && prog.next) html = `<p>Mission ${missionNumber(r.mission.id)} of ${CAMPAIGN.length} complete. Next: <b>${esc(MISSIONS[prog.next.mission].name)}</b>.</p>`;
-    else if (prog) html = '<p><b>Campaign complete.</b> The war is over. Continue for the ending.</p>';
+    else if (prog) html = r.ngp ? '<p><b>NG+ complete.</b> The war is won again. Continue for the ending.</p>' : '<p><b>Campaign complete.</b> The war is over. Continue for the ending.</p>';
     else if (!r.won) html = `<p>${esc(r.mission.name)} is still on the board. Fly it again when you're ready.</p>`;
     // what this sortie's pay put within reach at the Quartermaster
     const reach = free ? [] : Upgrades.buyables().filter(b => b.price > before && b.price <= s.credits).sort((a, b) => b.price - a.price).slice(0, 5);
@@ -904,7 +921,7 @@ function drawHubBg() {
 
   // the jet, drawn from its vector art at the backdrop's resolution; once the
   // war's won, a little sparrow rides on the nose ahead of the cockpit
-  const spr = makeSprite(60, 68, Progress.done() ? g => { drawShrike(g); drawNoseSparrow(g, -1.65, -24.9, 1.15); } : drawShrike, size / k);
+  const spr = makeSprite(60, 68, Tier.open() ? g => { drawShrike(g); drawNoseSparrow(g, -1.65, -24.9, 1.15); } : drawShrike, size / k);
   const shadow = silhouette(spr.img, '#000');
   const jw = 60 * size, jh = 68 * size;
   g.save(); g.translate(jx + size * 3, jy + size * 4); g.rotate(rot); g.globalAlpha = 0.5;

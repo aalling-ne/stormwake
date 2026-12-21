@@ -568,7 +568,7 @@ function drawFlares(ctx, G) {
 // dish; the hull only takes full damage once the dish is gone (the wings
 // take half). The dish vectors Owls onto you and lays the flak tight.
 // ---------------------------------------------------------------------------
-const LAMP_HP = 950, LAMP_DOME_HP = 240, LAMP_TAIL_HP = 130, LAMP_Y = 205, LAMP_SCROLL = 52;
+let LAMP_HP = 950, LAMP_DOME_HP = 240, LAMP_TAIL_HP = 130, LAMP_Y = 205, LAMP_SCROLL = 52;   // (let: NG+ scales the HP, ngp.js)
 
 function spawnLamplighter(G) {
   G.boss = {

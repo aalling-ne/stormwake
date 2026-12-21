@@ -350,7 +350,7 @@ function drawEnemyBullets(ctx) {
   }
   ctx.globalCompositeOperation = 'lighter';
   for (const b of Game.eBullets) {
-    if (b.glow) { const s = 15 + 3 * Math.sin(Game.t * 30 + b.x); ctx.globalAlpha = 0.8; ctx.drawImage(b.glow.img, b.x - s / 2, b.y - s / 2, s, s); ctx.globalAlpha = 1; }
+    if (b.glow) { const s = (b.gs || 15) + 3 * Math.sin(Game.t * 30 + b.x); ctx.globalAlpha = 0.8; ctx.drawImage(b.glow.img, b.x - s / 2, b.y - s / 2, s, s); ctx.globalAlpha = 1; }
     if (!b.flak) continue;
     const s = 14 + 6 * Math.sin(b.fuse * 30);
     ctx.drawImage(SPR.glowO.img, b.x - s / 2, b.y - s / 2, s, s);
@@ -470,11 +470,13 @@ function spawnAir(kind, path, opts = {}) {
     kind, def, path, x, y, t: 0, hp: def.hp, rot: Math.PI, flash: 0,
     fireT: rand(0.8, 1.8), entered: false, dead: false, drop: null, volley: 0,
   }, opts);
+  ngpMaybeElite(e, kind, opts);   // (NG+: some come in Falcon Wing colours)
   Game.air.push(e);
   return e;
 }
 
 function updateAir(e, dt) {
+  if (e.elite) ngpEliteTick(e, dt, false);
   if (e.ai) { e.t += dt; e.flash -= dt; e.ai(e, dt); return; }
   e.t += dt;
   const [nx, ny] = e.path(e.t);
@@ -537,6 +539,9 @@ function drawAirShadow(ctx, e) {
   drawSpr(ctx, s, e.x + o[0], e.y + o[1], e.rot, 0.8, 0.28, 1, 'shadow');
 }
 function drawAir(ctx, e) {
+  if (e.elite) { Render.elite = true; drawAirBody(ctx, e); Render.elite = false; } else drawAirBody(ctx, e);
+}
+function drawAirBody(ctx, e) {
   if (e.draw) { e.draw(ctx, e); return; }
   const s = SPR[e.spr || e.def.spr];
   ctx.globalCompositeOperation = 'lighter';
@@ -574,9 +579,10 @@ function killAir(e) {
   const def = e.def;
   explosion(e.x, e.y, def.size);
   if (def.big) { explosion(e.x - 30, e.y, 30); explosion(e.x + 30, e.y + 6, 30); }
-  Game.reward(e.x, e.y, def.score, def.credits);
+  const k = e.elite ? NGP.ELITE_PAY : 1;
+  Game.reward(e.x, e.y, def.score * k, def.credits * k);
   Game.stats.airKills++;
-  Codex.kill(e.kind);
+  Codex.kill(e.kind, !!e.elite);
   if (e.tag) Game.objectiveHit(e.tag);
   if (def.onKill) def.onKill(e);
   if (e.drop) spawnPickup(e.drop, e.x, e.y);
@@ -665,10 +671,12 @@ function updateVigil(o, dt) {
 
 function makeGround(kind, x, d, opts = {}) {
   const def = GROUND_TYPES[kind];
-  return Object.assign({
+  const o = Object.assign({
     kind, def, x, d, x0: x, hp: def.hp, rot: 0, trot: Math.PI, fireT: rand(0.6, 2.0),
     flash: 0, t: 0, active: false, dead: false, sx: x, sy: -999, muzzle: 0, burst: 0, burstT: 0,
   }, opts);
+  ngpMaybeElite(o, kind, opts);   // (NG+: some come in Falcon Wing colours)
+  return o;
 }
 
 function updateGround(o, dt) {
@@ -719,6 +727,7 @@ function updateGround(o, dt) {
     updateTrain(o, dt);
     if (o.dead) return;
   }
+  if (o.elite) ngpEliteTick(o, dt, true);
   // mission-specific units bring their own behaviour (and may skip the rest)
   if (def.update) { if (def.update(o, dt) === false || o.dead) return; }
 
@@ -878,6 +887,9 @@ function updateSinking(o, dt) {
 }
 
 function drawGround(ctx, o) {
+  if (o.elite && !o.dead) { Render.elite = true; drawGroundBody(ctx, o); Render.elite = false; } else drawGroundBody(ctx, o);
+}
+function drawGroundBody(ctx, o) {
   const def = o.def;
   if (o.sy < -160 || o.sy > H + 170) return;
   const sink = o.sinking !== undefined ? clamp(o.sinking / 2.6, 0, 1) : 1;
@@ -934,9 +946,10 @@ function killGround(o, silent = false, bare = false) {
   if (o.dead || o.sinking !== undefined) return;
   const def = o.def;
   if (!silent) {
-    Game.reward(o.sx, o.sy, def.score, def.credits);
+    const k = o.elite ? NGP.ELITE_PAY : 1;
+    Game.reward(o.sx, o.sy, def.score * k, def.credits * k);
     Game.stats.groundKills++;
-    Codex.kill(o.kind);
+    Codex.kill(o.kind, !!o.elite);
     if (o.tag) Game.objectiveHit(o.tag);
   }
   if (!bare && def.onKill && def.onKill(o) === false) return;
@@ -1019,7 +1032,7 @@ function decalRubble(hx, hy) {
 // ============================== BOSS =======================================
 
 // tuned for the fixed hangar guns (25-36 dps) rather than stacked gun pickups
-const BOSS_HP = 620, BOSS_TURRET_HP = 70;
+let BOSS_HP = 620, BOSS_TURRET_HP = 70;   // (let: NG+ scales them, ngp.js)
 
 function spawnBoss() {
   Game.boss = {

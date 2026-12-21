@@ -81,6 +81,7 @@ const WAVE_TYPES = {};
 
 function runWave(w) {
   const at = (t, fn) => Game.later(t, fn);
+  ngpWave(w, at);   // NG+: company from later in the war, maybe (ngp.js)
   if (WAVE_TYPES[w.type]) { WAVE_TYPES[w.type](w, at); return; }
   switch (w.type) {
     case 'column':
