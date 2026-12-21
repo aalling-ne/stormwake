@@ -46,7 +46,8 @@ const Game = {
     // hazard pay: later acts pay more for the same objectives (campaign.js)
     this.hazard = hazardPay(M.id) * (this.ngp ? NGP.PAY : 1);
     for (const o of this.objectives) o.bonus = Math.round(o.bonus * this.hazard);
-    this.script = M.script(); this.scriptIdx = 0;
+    this.script = ngpScript(M.script(), M); this.scriptIdx = 0;   // (NG+: hand-made waves, ngp2.js)
+    ngpPlace(this, M);   // (NG+: and ground units)
     this.cam = 0; this.rcam = 0; this.t = 0;
     this.scroll = SCROLL_SPEED; this.targetScroll = SCROLL_SPEED; this.vtol = 0;
     this.loadout = Loadout.get();
@@ -329,8 +330,9 @@ const Game = {
 
     this.aimList = buildAimList();
     updatePlayer(this.player, dt);
-    for (const e of this.air) updateAir(e, dt);
-    for (const o of this.ground) updateGround(o, dt);
+    // (a unit burning or jolted, NG+: its tick runs after it, ngp.js)
+    for (const e of this.air) { const n = e.ngpFx ? this.eBullets.length : 0; updateAir(e, dt); if (e.ngpFx) ngpFxTick(e, n, dt, false); }
+    for (const o of this.ground) { const n = o.ngpFx ? this.eBullets.length : 0; updateGround(o, dt); if (o.ngpFx) ngpFxTick(o, n, dt, true); }
     updateAllies(dt);
     updateFlights(dt);
     this.lit = Math.max(0, this.lit - dt);
@@ -342,6 +344,7 @@ const Game = {
     updateBeams(dt);
     updateEnemyBullets(dt);
     updateMarks(dt);
+    if (this.ngp) ngpBossTick(this, dt);   // (NG+ boss attacks, ngp2.js)
     tickOwlWarns(this, dt);
     updateEmp(dt);
     if (this.mission.update) this.mission.update(this, dt);
@@ -457,6 +460,7 @@ const Game = {
       this.noPay = false;
       if (hit) {
         hitSpark(bl.x, bl.y);
+        if (bl.fire && hit !== b) ngpIgnite(hit, bl.fire);   // (NG+ incendiaries)
         if (!bl.wing) { Sfx.hit(); this.stats.hits++; }
         if (bl.burst) { airburstAt(bl.x, bl.y, bl, hit); P[i] = P[P.length - 1]; P.pop(); continue; }
         // an AP shell carries on through its first target (armor stops it)

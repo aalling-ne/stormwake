@@ -95,6 +95,10 @@ const UI = {
     $('btn-shop-hangar').addEventListener('click', () => { Sfx.ui(); this.show('hangar'); });
     this.buildShop();
     $('btn-hangar').addEventListener('click', () => { Sfx.ui(); this.show('hangar'); });
+    $('btn-ngp-notice').addEventListener('click', () => {
+      Sfx.ui(); $('ngp-notice').hidden = true;
+      const s = Store.load(); s.ngpHangarSeen = true; Store.save(s);
+    });
     // in the virtual hangar, Back returns to the real hangar and its loadout
     $('btn-hangar-back').addEventListener('click', () => {
       Sfx.ui();
@@ -137,7 +141,7 @@ const UI = {
     for (const [k, el] of Object.entries(this.screens)) el.classList.toggle('active', k === name);
     this.current = name;
     if (name === 'hub') { this.renderHub(); drawHubBg(); Sfx.music('hub'); }
-    if (name === 'hangar') { this.renderHangar(); Sfx.music('hub'); }
+    if (name === 'hangar') { this.renderHangar(); Sfx.music('hub'); this.ngpNotice(); }
     if (name === 'shop') { this.shopFocused = false; this.renderShop(); Sfx.music('hub'); }
     if (name === 'files') { this.renderFiles(); Sfx.music('hub'); }
     if (name === 'codex') { renderCodex(); this.screens.codex.scrollTop = 0; Sfx.music('hub'); }
@@ -336,6 +340,13 @@ const UI = {
   markPinned() {
     const [slot, id] = this.pinned();
     document.querySelectorAll('#racks .opt').forEach(o => o.classList.toggle('pinned', o.dataset.slot === slot && o.dataset.id === id));
+  },
+
+  // the first time this pilot file opens the hangar in NG+: what's changed
+  ngpNotice() {
+    const show = NGP.gear && !Virtual.on && !Store.load().ngpHangarSeen;
+    $('ngp-notice').hidden = !show;
+    if (show) setTimeout(() => $('btn-ngp-notice').focus(), 0);
   },
 
   renderHangar() {

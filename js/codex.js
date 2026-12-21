@@ -346,7 +346,8 @@ function codexElite(u) {
   const extra = [...new Set(E.kit.map(([k]) => k))].map(k => NGP_ATK_INFO[k]);
   return Object.assign({}, u, {
     name: 'Elite ' + u.name, des: u.des + 'E', hp: E.hp, elite: true, attacks: u.attacks.concat(extra),
-    note: `NG+ only, in Falcon Wing colours. About ${Math.round(E.chance * 100)}% of the ${u.name}s you meet in NG+ are elites, and each pays ${NGP.ELITE_PAY} times as much.`,
+    note: E.keep ? `NG+ only, in Falcon Wing colours. About ${Math.round(E.chance * 100)}% of the ${u.name}s you meet in NG+ are elites, and each pays ${NGP.ELITE_PAY} times as much.`
+      : `NG+ only, in Falcon Wing colours. Up to ${Math.round(E.chance * 100)}% of the ${u.name}s you meet in NG+ are elites (fewer early in the war), and each pays ${NGP.ELITE_PAY} times as much.`,
   });
 }
 

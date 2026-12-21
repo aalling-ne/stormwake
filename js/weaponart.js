@@ -228,7 +228,9 @@ function drawGunMount(g, id, aim = 0) {
   const turret = (r, T) => {
     g.beginPath(); g.arc(0, T.y, r, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
     g.fillStyle = '#7d7e74'; g.fillRect(-r * 0.5, T.y - r * 0.6, r * 0.5, r * 0.35);
-    if (aim !== null) { g.save(); g.translate(0, T.y); g.rotate(aim); drawGunBarrel(g, id); g.restore(); }
+    // (the NG+ auto-gun is a twin: two barrels side by side on the one turret)
+    const twin = id === 'auto' && typeof NGP !== 'undefined' && NGP.gear;
+    if (aim !== null) for (const ox of twin ? [-2.5, 2.5] : [0]) { g.save(); g.translate(ox, T.y); g.rotate(aim); drawGunBarrel(g, id); g.restore(); }
   };
   switch (id) {
     case 'single': fair(-28, 2.4, -34, 0.75); barrel(0, -33.5, -38, 1.4); break;

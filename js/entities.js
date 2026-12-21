@@ -213,19 +213,21 @@ function drawPlayer(ctx, p) {
   // that squeezing it would wipe it out of the pixel art.
   const T = p.loadout && p.gun ? gunTurret(p.gun) : null;
   const barrel = T && SPR.gunBarrel[p.gun.trk ? 'tracker' : 'auto'];
+  // (the NG+ twin auto-gun: two barrels side by side, each on its own aim)
+  const bars = !barrel ? [] : p.gun.twin ? [[p.gun.barrels[0], p.gunAng], [p.gun.barrels[1], p.gunAng2 || 0]] : [[0, p.gunAng]];
   if (!blink) {
     drawSpr(ctx, spr, p.x, p.y, 0, 1, 1, sx);
-    if (barrel) drawSpr(ctx, barrel, p.x, p.y + T.y, p.gunAng);
+    for (const [ox, a] of bars) drawSpr(ctx, barrel, p.x + ox, p.y + T.y, a);
     if (p.flash > 0) {
       drawSpr(ctx, spr, p.x, p.y, 0, 1, 0.8, sx, 'white');
-      if (barrel) drawSpr(ctx, barrel, p.x, p.y + T.y, p.gunAng, 1, 0.8, 1, 'white');
+      for (const [ox, a] of bars) drawSpr(ctx, barrel, p.x + ox, p.y + T.y, a, 1, 0.8, 1, 'white');
     }
   }
   drawShrikeRcs(ctx, p.x, p.y, sx, v);
   if (p.muzzle > 0) {
     ctx.globalCompositeOperation = 'lighter';
     const g = p.gun, glow = g.beam ? SPR.glowC : SPR.glowY, s = g.shell ? 22 : 14;
-    if (T) { const m = turretMuzzle(p, T); ctx.drawImage(glow.img, m.x - s / 2, m.y - s / 2, s, s); }
+    if (T) for (const [ox, a] of bars.length ? bars : [[0, p.gunAng]]) { const m = turretMuzzle(p, T, a); ctx.drawImage(glow.img, m.x + ox - s / 2, m.y - s / 2, s, s); }
     else for (const ox of g.barrels) ctx.drawImage(glow.img, p.x + ox * sx - s / 2, p.y - 38 - s / 2, s, s);
     ctx.globalCompositeOperation = 'source-over';
   }

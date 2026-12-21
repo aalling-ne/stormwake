@@ -18,21 +18,29 @@
 
 const NGP = {
   PAY: 1.5,                                 // every kill and bonus pays this much more
-  RATE: [1, 1.2, 1.2, 1.15, 1.15, 1.1],     // enemy fire rate, by act (Game.diff)
+  RATE: [1, 1.1, 1.1, 1.15, 1.15, 1.1],     // enemy fire rate, by act (Game.diff)
+  ELITE_ACT: [0, 0.55, 0.7, 0.85, 1, 1],    // elite odds scale, by act (Ravens: `keep`, nearly always)
   BOSS: [1, 3.6, 3.4, 2.6, 2.0, 1.3],       // boss armor, by act (the late war's racks against early bosses)
   ELITE_PAY: 3,                             // an elite pays this many of its kind
-  ESCORT: [0, 0.4, 0.4, 0.4, 0.35, 0.35],   // chance an air wave brings company, by act
+  ESCORT: [0, 0.2, 0.2, 0.4, 0.35, 0.35],   // chance an air wave brings company, by act (Acts I-II have hand-made waves too, ngp2.js)
   ESCORT_GAP: 5,                            // seconds between escorts at most
   gear: false,    // NG+ weapon stats in force: the sortie's, or what the hangar shows
   force: null,    // (testing: true or false overrides the hub's track for the next sortie)
   saved: [],      // [object, key, regular value] scaled for this sortie, put back at the next
+  eliteUntil: -1, // aircraft spawned before this sortie time come as elites (a hand-made wave's)
 };
 
 // Set up a sortie: called first thing from Game.start, before the map is
 // placed (ground units and boss parts read their armor as they're made).
 // per-mission trims on top of the act's boss multiplier, from timed test runs
 // (NG+ boss fight against the same fight in regular mode, aiming for ~1.25-1.4x)
-const NGP_BOSS_MUL = { holloway: 1.35, highwater: 0.85, lighthouse: 0.7 };
+// (Acts I-II also have NG+ boss attacks, ngp2.js, which make the fights run
+// longer for the same armor: they're trimmed with those in)
+const NGP_BOSS_MUL = {
+  saltline: 0.83, holloway: 0.95, undertow: 0.5, greywater: 0.5, anvil: 0.9,
+  switchback: 0.58, lantern: 0.78, longguns: 0.48, highwater: 0.7, thunderhead: 0.55, tripwire: 0.61, breakthrough: 0.6,
+  lighthouse: 0.7,
+};
 
 function ngpBegin(G, M, missionId) {
   for (let i = NGP.saved.length - 1; i >= 0; i--) { const [o, k, v] = NGP.saved[i]; if (o.set) o.set(v); else o[k] = v; }
@@ -41,7 +49,7 @@ function ngpBegin(G, M, missionId) {
   NGP.gear = on;                // (the simulator flies NG+ weapons too, against regular targets)
   G.ngp = on && !virt;
   G.ngpAct = (campaignEntry(M.id) || { actN: 1 }).actN;
-  G.ngpEscortT = -99; G.ngpWaveN = 0;
+  G.ngpEscortT = -99; G.ngpWaveN = 0; NGP.eliteUntil = -1; G.ngpBoss = null;
   if (!G.ngp) return;
   const k = (NGP.BOSS[G.ngpAct] || 1) * (NGP_BOSS_MUL[M.id] || 1);
   const tables = NGP_BOSS[M.id] ? NGP_BOSS[M.id]() : [];
@@ -63,20 +71,24 @@ function ngpBegin(G, M, missionId) {
 // ---------------------------------------------------------------------------
 const NGP_GEAR = {
   // guns
-  single: { tag: 'Hot loads and a deep heat sink: far harder hitting, and it almost never overheats.',
-    mod: w => { w.dmg *= 1.85; w.heat *= 0.5; } },
-  double: { tag: 'Heavier feed through converged mounts: the most firepower straight ahead of any gun.',
-    mod: w => { w.dmg *= 1.8; w.converge = w.converge || 360; } },
-  auto: { tag: 'A wider gimbal with radar lead, and heavier rounds: the easiest gun to hit with.',
-    mod: w => { w.dmg *= 1.8; w.track += 20 * DEG; w.lead = true; } },
-  heavy: { tag: 'Tungsten shells: far heavier, and each punches through one more target.',
-    mod: w => { w.dmg *= 1.85; w.pierce = (w.pierce || 0) + 1; w.heat *= 0.85; } },
+  single: { tag: 'Hot loads, a deep heat sink and incendiary rounds: every hit sets its target burning, 50 a second for 2.5 seconds, and it never overheats.',
+    mod: w => { w.dmg *= 1.85; w.heat *= 0.5; w.fire = { dps: 50, t: 2.5 }; } },
+  double: { tag: 'Heavier feed through converged mounts, in a liquid-cooled jacket: it never overheats.',
+    mod: w => { w.dmg *= 1.8; w.converge = w.converge || 360; w.heat = 0; } },
+  // two gimbal guns side by side, each swinging onto its own target, 45 a
+  // second apiece whatever upgrades are fitted
+  auto: { tag: 'A second gimbal gun beside the first, a wider swing and radar lead: each gun picks its own target, 45 a second apiece.',
+    mod: w => { w.track += 20 * DEG; w.lead = true; w.twin = true; w.barrels = [-2.5, 2.5]; w.dmg = 45 * w.rate; } },
+  heavy: { tag: 'Tungsten shells: much heavier, and each punches through one more target.',
+    mod: w => { w.dmg *= 2.2; w.pierce = (w.pierce || 0) + 1; w.heat *= 0.85; } },
   smart: { tag: 'Bigger rounds with sharper seekers: hits hard wherever you point it.',
     mod: w => { w.dmg *= 1.55; w.seekCone *= 1.3; w.seekMax *= 1.2; } },
   rotary: { tag: 'Heavier rounds and a quicker spin-up: the hardest-hitting gun once it\'s turning.',
-    mod: w => { w.dmg *= 1.42; w.spin *= 0.7; } },
-  pulse: { tag: 'Tuned emitters: a little more power per pulse.', mod: w => { w.dmg *= 1.1; } },
-  tracker: { tag: 'Tuned capacitors: a little more power per shot.', mod: w => { w.dmg *= 1.1; } },
+    mod: w => { w.dmg *= 1.63; w.spin *= 0.7; } },
+  // jolt: what a pulse hits fires nothing for this long (ngpJolt)
+  pulse: { tag: 'Tuned emitters with an arc discharge: each hit jolts its target\'s guns silent for a second. On a boss it silences the gun or launcher it hits, not the hull.',
+    mod: w => { w.dmg *= 1.1; w.jolt = 1; } },
+  tracker: { tag: 'Heavier slugs on bigger capacitors: much harder hitting.', mod: w => { w.dmg *= 1.38; } },
   // missiles
   dumbfire: { tag: 'Bigger warheads and blasts, and deeper pods.',
     mod: w => { w.dmg *= 1.6; w.splash *= 1.3; w.splashDmg *= 1.6; w.ammo += 6; } },
@@ -115,6 +127,57 @@ function ngpGear(id, w) {
 const ngpGearTag = id => (NGP.gear && NGP_GEAR[id] ? NGP_GEAR[id].tag : '');
 
 // ---------------------------------------------------------------------------
+// Burning and jolted units (the NG+ single gun's incendiaries, the NG+ pulse
+// laser's jolt). Both mark the unit (o.ngpFx) and Game.update runs
+// ngpFxTick after the unit's own update, with where the enemy shot list stood
+// before it: anything the unit fired while jolted is struck off.
+// A boss's hull or core, and the aces, can't be jolted; the guns and
+// launchers mounted on a boss can, since they fire for themselves.
+// ---------------------------------------------------------------------------
+const NGP_BOSS_CORE = new Set(['destroyer', 'monitor', 'carrier', 'loco', 'bastion', 'ostara', 'vfort', 'warden', 'cauldron',
+  'ironside', 'behemoth', 'argus', 'vfkeep', 'narwhal', 'lhtower']);
+const ngpJoltable = o => !!o && !o.missile && !o.dead && o !== Game.boss && o.tag !== 'boss' && !!o.def
+  && !o.def.bossAir && !o.def.ace && !NGP_BOSS_CORE.has(o.kind);
+function ngpJolt(o, secs) {
+  if (!ngpJoltable(o)) return;
+  if (!(o.jolt > 0)) empSparks(o.sx !== undefined ? o.sx : o.x, o.sy !== undefined ? o.sy : o.y);
+  o.jolt = Math.max(o.jolt || 0, secs); o.ngpFx = true;
+}
+// set alight: a fresh hit restarts the clock (burns don't stack)
+function ngpIgnite(o, fire) {
+  if (!o || o.missile || o.dead || o === Game.boss || !o.def || o.armored || o.sinking !== undefined) return;
+  o.burnT = fire.t; o.burnDps = fire.dps; o.burnTick = o.burnTick || 0; o.ngpFx = true;
+}
+function ngpFxTick(o, n0, dt, ground) {
+  const G = Game, x = ground ? o.sx : o.x, y = ground ? o.sy : o.y;
+  if (o.jolt > 0) {
+    if (G.eBullets.length > n0) {
+      for (let i = n0; i < G.eBullets.length; i++) hitSpark(G.eBullets[i].x, G.eBullets[i].y, PC.blueHi);
+      G.eBullets.length = n0;
+    }
+    o.jolt -= dt;
+    if (!o.dead && chance(dt * 12)) {
+      const a = rand(0, TAU), sp = rand(60, 160);
+      FX.add({ kind: 'spark', x: x + rand(-10, 10), y: y + rand(-10, 10), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 5, life: rand(0.12, 0.25), size: 1.3, color: PC.blueHi, layer: 'high' });
+    }
+  }
+  if (o.burnT > 0) {
+    o.burnT -= dt; o.burnTick += dt;
+    while (o.burnTick >= 0.1 && !o.dead) {
+      o.burnTick -= 0.1;
+      if (ground) { if (!o.armored && o.sinking === undefined) damageGround(o, o.burnDps * 0.1); }
+      else damageAir(o, o.burnDps * 0.1);
+    }
+    if (!o.dead && chance(dt * 22) && y > -20 && y < H + 20) {
+      const r = o.def.rect ? Math.min(o.def.rect[0], 14) : Math.min(o.def.r || 10, 14);
+      FX.add({ kind: 'glow', spr: chance(0.55) ? SPR.glowO : SPR.glowY, x: x + rand(-r, r), y: y + rand(-r, r), vy: rand(-30, -10), size: rand(6, 11), grow: 14, life: rand(0.2, 0.35), alpha: 0.85, layer: 'high' });
+      if (chance(0.3)) FX.add({ kind: 'smoke', x, y, vx: rand(-8, 8), vy: rand(-30, -14), size: rand(3, 5), grow: 10, life: rand(0.4, 0.7), alpha: 0.4, layer: 'high' });
+    }
+  }
+  if (o.dead || (!(o.jolt > 0) && !(o.burnT > 0))) o.ngpFx = false;
+}
+
+// ---------------------------------------------------------------------------
 // Elites: a Falcon Wing livery on a regular type, much more armor, and an
 // attack or two on top of its own. chance: how many of the type come elite.
 // kit: [attack, seconds between]. Bosses, objectives and set pieces never do.
@@ -123,11 +186,11 @@ const NGP_ELITE = {
   // aircraft
   dart:    { hp: 22, chance: 0.25, kit: [['triple', 2.3]] },
   hornet:  { hp: 70, chance: 0.35, kit: [['orb', 2.8]] },
-  raven:   { hp: 560, chance: 0.9, kit: [['orbs', 3.1], ['missiles', 5.5]] },
+  raven:   { hp: 560, chance: 0.65, keep: true, kit: [['orbs', 3.7], ['missiles', 6.5]] },
   lancer:  { hp: 120, chance: 0.35, kit: [['orb', 2.6]] },
   vulture: { hp: 260, chance: 0.45, kit: [['orbs', 3.8]] },
   owl:     { hp: 130, chance: 0.35, kit: [['triple', 2.2]] },
-  thunder: { hp: 720, chance: 0.5, kit: [['orbs', 3.4], ['missiles', 6]] },
+  thunder: { hp: 720, chance: 0.3, kit: [['orbs', 3.4], ['missiles', 6]] },
   sabre:   { hp: 150, chance: 0.3, kit: [['missiles', 5]] },
   kite:    { hp: 160, chance: 0.3, kit: [['orb', 3.4]] },
   ghost:   { hp: 160, chance: 0.3, kit: [['triple', 2.4]] },
@@ -179,7 +242,10 @@ const NGP_ORB_DMG = 18;
 function ngpMaybeElite(o, kind, opts) {
   const E = Game.ngp && NGP_ELITE[kind];
   if (!E || opts.boss || opts.noElite || o.friend || o.parent || o.tag === 'boss') return;
-  if (opts.hp !== undefined || opts.strikeAt || opts.strike || opts.striking || opts.target || !chance(E.chance)) return;
+  // (a hand-made NG+ wave can ask for elites: NGP.eliteUntil, ngp2.js)
+  const force = Game.t < NGP.eliteUntil && o.d === undefined;   // (aircraft only)
+  const odds = E.keep ? E.chance : E.chance * (NGP.ELITE_ACT[Game.ngpAct] || 1);
+  if (opts.hp !== undefined || opts.strikeAt || opts.strike || opts.striking || opts.target || !(force || chance(odds))) return;
   ngpMakeElite(o, kind);
 }
 function ngpMakeElite(o, kind) {
@@ -282,6 +348,7 @@ const NGP_ESCORT = [null,
 const NGP_ESCORTED = new Set(['column', 'uturn', 'cross', 'sine', 'hover', 'bomber', 'lancer', 'transport', 'sabre', 'kite', 'ghost', 'vulture', 'thunder', 'swarm', 'drover', 'owl']);
 function ngpWave(w, at) {
   const G = Game;
+  if (G.ngp && w.ngpElite) NGP.eliteUntil = G.t + 4;   // (its aircraft spawn over the next few seconds)
   if (!G.ngp || w.ngpEscort || !NGP_ESCORTED.has(w.type)) return;
   if (G.boss && G.bossOn) return;   // (a boss fight is its own: NGP_BOSS toughens it)
   if (G.t - G.ngpEscortT < NGP.ESCORT_GAP) return;

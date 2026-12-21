@@ -69,9 +69,12 @@ const WEAPONS = {
     },
     rail: {
       name: 'Rail cannon', short: 'RAIL', tag: 'Punches through everything', tier: 5,
-      desc: 'An electromagnetic cannon. Each slug arrives the instant it fires and goes straight through everything in its path, aircraft, missiles and ground targets alike, all the way up the screen. Three heavy slugs a second: slow to cycle and hot, so line them up.',
+      desc: 'An electromagnetic cannon. Each slug arrives the instant it fires and goes straight through everything in its path, aircraft, missiles and ground targets alike, all the way up the screen. Three heavy slugs a second, and it runs hotter than any other gun: held down, it overheats after about 7 seconds, so line them up and fire in bursts.',
       quip: "Came off a test range in an unmarked crate. Keep it fed and keep it cool.",
-      rate: 1 / 3, dmg: 28.6, heat: 7.14, cool: 13, barrels: [0], rail: true,   // (was 0.28 / 24 / 6: slower, harder, same DPS and heat per second)
+      // the hottest gun: overheats after 7s. Fully upgraded (145 a second at
+      // the trigger) its sustained output, firing to the lockout and cooling,
+      // matches the fully upgraded airburst cannon's: about 92 a second
+      rate: 1 / 3, dmg: 28.6, heat: 8.6, cool: 11.1, barrels: [0], rail: true,
     },
     tracker: {
       name: 'Tracking railgun', short: 'TRACKER', tag: 'Swings onto targets, hits instantly', tier: 4,
@@ -291,8 +294,14 @@ const Loadout = {
   },
 };
 
-// Numbers for the hangar's stat bars: [label, 0..1, text]
+// Numbers for the hangar's stat bars: [label, 0..1, text]. Multiplied stats
+// (upgrades, NG+) can leave float tails like 105.600000000001: any number
+// with three or more decimals is rounded (whole above 10, else one place).
+const tidyNum = s => String(s).replace(/\d+\.\d{3,}/g, m => { const v = +m; return String(Math.abs(v) >= 10 ? Math.round(v) : +v.toFixed(1)); });
 function weaponStats(slot, w) {
+  return weaponStatRows(slot, w).map(r => (r ? [r[0], r[1], tidyNum(r[2])] : r));
+}
+function weaponStatRows(slot, w) {
   if (slot === 'gun') {
     const rate = w.dtap ? w.dtap.period / 2 : w.rate;   // (double taps: the average)
     const n = w.barrels.length, rps = n / rate, dps = (w.dmg * n) / rate;
@@ -300,7 +309,7 @@ function weaponStats(slot, w) {
     return [
       ['Damage per hit', w.dmg / 24, w.dmg.toFixed(1) + (n > 1 ? ` x${n}` : '')],
       ['Rate of fire', rps / 30, `${rps < 10 ? +rps.toFixed(1) : Math.round(rps)} rounds/s` + (w.spin ? ' once spun up' : '')],
-      ['Firepower', dps / 90, `${Math.round(dps)} per second` + (w.rail ? ', every target in line' : w.trk && w.pierce ? ', two targets in line' : w.airburst ? ', and everything near it' : '')],
+      ['Firepower', dps / 90, `${Math.round(dps)} per second` + (w.rail ? ', every target in line' : w.trk && w.pierce ? ', two targets in line' : w.airburst ? ', and everything near it' : w.twin ? ', two guns on two targets' : w.fire ? `, and burns ${w.fire.dps} a second` : w.jolt ? ', and jolts guns silent' : '')],
       ['Heat', net / 16, net <= 0.2 ? 'Never overheats' : `Overheats after ${Math.round(100 / net)}s of nonstop fire`],
       w.spin ? ['Spin-up', 1 - w.spin, `${w.spin}s to full speed`]
         : w.homing ? ['Guidance', w.seekTurn / 3.6, w.seekTurn > 3 ? 'Rounds curve hard onto targets' : 'Rounds curve onto targets, wide turns']
@@ -418,6 +427,7 @@ function armPlayer(p, l) {
   p.loadout = l;
   p.gun = weaponDef('gun', l.gun, l);
   p.heat = 0; p.overheat = false; p.coolT = 9; p.gunAng = 0; p.gunWant = 0; p.tap = false; p.autoTarget = null; p.autoMem = null; p.steamT = 0; p.spin = 0;
+  p.gunAng2 = 0; p.gunWant2 = 0; p.autoTarget2 = null; p.autoMem2 = null;   // (the NG+ twin auto-gun's second gun)
   const m = weaponDef('main', l.main, l), s = weaponDef('special', l.special, l);
   p.main = { def: m, ammo: m.ammo, cd: 0, side: 1, clicked: false, rc: 0, drones: null, locks: [], paintT: 0, held: 0 };
   p.special = { def: s, ammo: s.ammo, cd: 0, side: 1, rc: 0 };
@@ -629,14 +639,18 @@ function fireGun(p) {
     const a0 = g.track ? p.gunAng : 0;
     // a turret gun fires from its barrel's muzzle, wherever it's swung to
     const T = gunTurret(g), m = T ? turretMuzzle(p, T) : null;
-    for (const ox0 of g.barrels) {
+    for (let bi = 0; bi < g.barrels.length; bi++) {
+      const ox0 = g.barrels[bi];
+      // the NG+ twin auto-gun: the second gun has its own aim and muzzle
+      const aT = g.twin && bi ? p.gunAng2 || 0 : a0, mT = g.twin ? turretMuzzle(p, T, aT) : m;
       // the rotary's barrels come round past the muzzle, scattering a little
       const ox = g.spread ? ox0 + rand(-1.5, 1.5) : ox0;
       // converged mounts: the barrels toe in so both streams meet ahead
-      const a = a0 + (g.converge ? -ox / g.converge : 0) + (g.spread ? rand(-g.spread, g.spread) : 0);
-      const b = { x: m ? m.x + ox : p.x + ox, y: m ? m.y : p.y - 34, vx: Math.sin(a) * g.speed, vy: -Math.cos(a) * g.speed, rot: a, dmg: g.dmg, spr: g.shell ? SPR.shell : g.homing ? SPR.smartRound : g.airburst ? SPR.burstShell : SPR.tracer, pierce: g.pierce || 0 };
+      const a = aT + (g.converge ? -ox / g.converge : 0) + (g.spread ? rand(-g.spread, g.spread) : 0);
+      const b = { x: mT ? mT.x + ox : p.x + ox, y: mT ? mT.y : p.y - 34, vx: Math.sin(a) * g.speed, vy: -Math.cos(a) * g.speed, rot: a, dmg: g.dmg, spr: g.shell ? SPR.shell : g.homing ? SPR.smartRound : g.airburst ? SPR.burstShell : SPR.tracer, pierce: g.pierce || 0 };
       if (g.homing) Object.assign(b, { age: 0, spd: g.speed, lock: null, seek: { delay: g.seekDelay, turn: g.seekTurn, cone: g.seekCone, max: g.seekMax } });
       if (g.airburst) b.burst = g.airburst;
+      if (g.fire) b.fire = g.fire;   // (NG+ incendiaries: ngpIgnite on a hit)
       G.pBullets.push(b);
     }
     G.stats.shots += g.barrels.length;
@@ -735,7 +749,10 @@ function airburstAt(x, y, b, skip) {
 function firePulse(p, g) {
   const G = Game, x = p.x, y0 = p.y - 36, targets = G.shotTargets();
   let y = y0, hit = false;
-  for (; y > 0; y -= 5) if (G.shotHit(x, y, g.dmg, targets)) { hit = true; break; }
+  for (; y > 0; y -= 5) {
+    const h = G.shotHit(x, y, g.dmg, targets);
+    if (h) { hit = true; if (g.jolt) ngpJolt(h, g.jolt); break; }   // (NG+: the jolt silences what it hit)
+  }
   G.beams.push({ x, y0, y1: Math.max(0, y), t: 0, life: 0.045 });
   G.stats.shots++;
   if (hit) { G.stats.hits++; hitSpark(x, y, PC.blueHi); Sfx.hit(); }
@@ -804,30 +821,50 @@ function buildAimList() {
 // Auto-gun: swing toward the nearest target inside the cone, else back to centre.
 // With radar lead it watches how the target moves and aims where it will be
 // when the rounds get there.
+// The NG+ twin auto-gun picks a second target for its second gun (anything
+// but the first gun's), and the left gun takes whichever of the two is
+// further left, so the barrels don't cross.
 function aimAutoGun(p, dt) {
-  const g = p.gun, mx = p.x, my = p.y - 34, held = g.trk && p.autoTarget ? p.autoTarget.ref : null;
-  let best = null, bd = Infinity, ba = 0;
+  const g = p.gun, sticky = g.trk || g.twin;
+  const r1 = autoPick(p, g, dt, null, sticky && p.autoTarget ? p.autoTarget.ref : null);
+  if (!g.twin) {
+    p.autoMem = r1.mem;
+    p.autoTarget = r1.best; p.gunWant = r1.best ? r1.a : 0;
+    p.gunAng = turnToward(p.gunAng, p.gunWant, (g.slew || 6) * dt);
+    return;
+  }
+  const r2 = autoPick(p, g, dt, r1.best ? r1.best.ref : null, p.autoTarget2 ? p.autoTarget2.ref : null);
+  p.autoMem = r1.mem; p.autoMem2 = r2.mem;
+  let A = r1, B = r2.best ? r2 : r1;
+  if (r2.best && r2.a < r1.a) { A = r2; B = r1; }
+  p.autoTarget = r1.best; p.autoTarget2 = r2.best;
+  p.gunWant = A.best ? A.a : 0; p.gunWant2 = B.best ? B.a : 0;
+  p.gunAng = turnToward(p.gunAng, p.gunWant, (g.slew || 6) * dt);
+  p.gunAng2 = turnToward(p.gunAng2 || 0, p.gunWant2, (g.slew || 6) * dt);
+}
+// the nearest target inside the gun's swing (not `skip`); `held` (what it's
+// already on) counts as nearer, so the turret doesn't flick between two.
+// With radar lead it remembers how the target moves (mem, by target).
+function autoPick(p, g, dt, skip, held) {
+  const mx = p.x, my = p.y - 34;
+  let best = null, bd = Infinity, ba = 0, raw = 0;
   for (const t of Game.aimList) {
-    if (t.y > my - 8 || t.y < 4) continue;
+    if (t.ref === skip || t.y > my - 8 || t.y < 4) continue;
     const a = headingOf(t.x - mx, t.y - my);
     if (Math.abs(a) > g.track) continue;
-    // the railgun's turret stays on what it's already swinging toward
-    const d = dist2(t.x, t.y, mx, my) * (t.ref === held ? 0.45 : 1);
-    if (d < bd) { bd = d; best = t; ba = a; }
+    const d0 = dist2(t.x, t.y, mx, my), d = d0 * (t.ref === held ? 0.45 : 1);
+    if (d < bd) { bd = d; best = t; ba = a; raw = d0; }
   }
-  if (g.lead && best) {
-    const M = p.autoMem;
-    if (M && M.ref === best.ref && dt > 0) {
-      const k = 1 - Math.exp(-8 * dt);
-      M.vx = lerp(M.vx, (best.x - M.x) / dt, k); M.vy = lerp(M.vy, (best.y - M.y) / dt, k);
-    }
-    const mem = p.autoMem = M && M.ref === best.ref ? M : { ref: best.ref, vx: 0, vy: Game.scroll };
-    mem.x = best.x; mem.y = best.y;
-    const tt = Math.sqrt(bd) / g.speed;
-    ba = clamp(headingOf(best.x + mem.vx * tt - mx, best.y + mem.vy * tt - my), -g.track, g.track);
-  } else if (!best) p.autoMem = null;
-  p.autoTarget = best; p.gunWant = best ? ba : 0;
-  p.gunAng = turnToward(p.gunAng, p.gunWant, (g.slew || 6) * dt);
+  if (!best || !g.lead) return { best, a: ba, mem: null };
+  const M = [p.autoMem, p.autoMem2].find(q => q && q.ref === best.ref);
+  if (M && dt > 0) {
+    const k = 1 - Math.exp(-8 * dt);
+    M.vx = lerp(M.vx, (best.x - M.x) / dt, k); M.vy = lerp(M.vy, (best.y - M.y) / dt, k);
+  }
+  const mem = M || { ref: best.ref, vx: 0, vy: Game.scroll };
+  mem.x = best.x; mem.y = best.y;
+  const tt = Math.sqrt(raw) / g.speed;
+  return { best, a: clamp(headingOf(best.x + mem.vx * tt - mx, best.y + mem.vy * tt - my), -g.track, g.track), mem };
 }
 
 // Smart-gun rounds: straight out of the barrel, then each one curves onto the

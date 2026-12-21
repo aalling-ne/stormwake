@@ -590,6 +590,11 @@ body.crt #hub::after, body.crt #hangar::after, body.crt #shop::after, body.crt #
 
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(14, 15, 13, 0.7); line-height: 1.2; }
 .overlay[hidden] { display: none; }
+.notice-overlay { position: fixed; z-index: 20; }
+.card.notice { background: var(--panel); width: min(560px, 92%); border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); border-top: 4px solid var(--yellow); line-height: 1.45; }
+.card.notice h2 { color: var(--yellow); }
+.card.notice ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.card.notice .ngp-chip { color: var(--yellow); border: 1px solid currentColor; padding: 0 4px; }
 .card { border-top: 4px solid var(--red); padding: 24px; display: grid; gap: 12px; justify-items: start; width: min(340px, 90%); }
 .card h2 { font-size: 30px; text-transform: uppercase; }
 .card .launch { margin-top: 6px; }
