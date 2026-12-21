@@ -801,7 +801,7 @@ function lastLightScript() {
     llJunoChase(G, clamp(G.player.x - 160, 60, W - 60), H - 120, f => { f.state = 'join'; });
     G.say('juno', "Owl on our six. I've got him.", 'talk');
     G.later(1.2, () => G.say('tinker', "Juno, hold formation!", 'talk'));
-    G.later(3.0, () => G.say('juno', "...He's gone. Rejoining.", 'talk'));
+    G.later(3.0, () => G.say('juno', "...It's gone. Rejoining.", 'talk'));
   });
   wave(4150, { type: 'owl', offs: [80] });
   wave(4600, { type: 'cross', left: false, n: 6 });
@@ -828,7 +828,7 @@ function lastLightScript() {
   brief(LL.TALK + 10, 'juno', "He said one more second. I taught him to break in his first week in a trainer. And I told him to break. I told him.");
   brief(LL.TALK + 20, 'tinker', "You did. I heard you. So did he.");
   brief(LL.TALK + 30, 'juno', "Then why didn't he...");
-  brief(LL.TALK + 40, 'tinker', "Because he was twenty and he had the shot. I've been shot down twice, Juno. Both times I had the shot.");
+  brief(LL.TALK + 40, 'tinker', "Because he was young and he had the shot. I've been shot down twice, Juno. Both times I had the shot.");
   brief(LL.TALK + 50, 'tinker', "You want to do something for Pip? Fly my wing tonight and come home in the morning. That's the whole job.");
   brief(LL.TALK + 60, 'juno', "...Copy, Two. Three's in formation.");
 

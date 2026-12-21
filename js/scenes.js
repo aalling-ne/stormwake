@@ -1864,8 +1864,8 @@ const SCENES = {
       {
         type: 'talk', who: 'pip', set: 'apron',
         lines: [
-          ['pip', "Tinker says getting shot down is cold and wet, and then you get a week off."],
-          ['pip', "Except for the cold and the wet, Lead, that doesn't sound so bad."],
+          ['pip', "We won't let that happen, right Lead?"],
+          ['pip', "Bombing their own city just to stop us..."],
         ],
       },
       {
@@ -1926,8 +1926,8 @@ const SCENES = {
       {
         type: 'talk', who: 'juno', set: 'apron',
         lines: [
-          ['juno', "I signed his first solo, Lead. Two years ago, in a trainer with a chalk bird on the nose."],
-          ['juno', "Bram painted a bird under my canopy last night. A little one. He thinks I didn't see him do it. ...Let's go put the lights out."],
+          ['juno', "I signed his first solo, Lead."],
+          ['juno', "Bram painted a bird under my canopy last night. A little one. ...Let's go put the lights out."],
         ],
       },
     ],

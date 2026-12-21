@@ -870,7 +870,7 @@ const MISSIONS = {
     generate: generateCloudbreak, place: () => [], script: cloudbreakScript,
     init: cloudbreakInit, update: cloudbreakUpdate, jumped: cloudbreakJumped, startBoss: cloudbreakStartBoss, bar: cloudbreakBar,
     drawGround: cloudbreakDrawGround, drawSky: cloudbreakDrawSky, drawAir: cloudbreakDrawAir, drawHud: cloudbreakDrawHud,
-    win: { who: 'varga', text: "The Zenith is down, Kestrel, and Nordheim never knew it was coming. ...Bring them home.", sub: 'The Zenith is down.' },
+    win: { who: 'varga', text: "The Zenith is down, Kestrel, and Nordheim is safe. ...Bring them home.", sub: 'The Zenith is down.' },
     debrief: {
       lost: ['bram', "You came down through the deck on a chute, Lead, a long way from anywhere. There'll be a jet ready by the time they find you. Then we go again."],
       failed: ['varga', "It got past us, Kestrel. That can't happen, not with that bomb aboard. We go again."],
