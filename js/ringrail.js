@@ -532,7 +532,7 @@ function rgAttacks(G, b, t, dt) {
     q.cd -= dt;
     if (q.cd > 0 || !rgOnScreen(q)) continue;
     const C = RG_CAR[q.kind];
-    q.cd = rand(0.9, 1.1) * C.cd / k; q.muzzle = 0.12;
+    q.cd = rand(0.9, 1.1) * C.cd / k / (q.kind === 'missile' ? ngpMslR() : 1); q.muzzle = 0.12;
     const mx = q.x + dirX(q.trot) * 20, my = q.y + dirY(q.trot) * 20;
     if (q.kind === 'gun') {
       eShot(mx, my, q.trot, 210, SPR.bRed, 10, 6.5);

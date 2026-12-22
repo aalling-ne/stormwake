@@ -50,8 +50,8 @@ const NGP_BOSS_MUL = {
 const NGP_MSL = {
   // the Juggernaut's tail battery back to its first (and much-nerfed) rate,
   // with heavier salvos; the missile car's ripples bigger and sooner
-  anvil: { n: 1.4, r: 2, mcar: { n: 1.5, r: 1.3 } },
-  switchback: { n: 2, r: 1.5 },        // the Bastion's silos
+  anvil: { n: 1.4, r: 1.1, mcar: { n: 1.5, r: 1.1 } },
+  switchback: { n: 3, r: 1.5 },        // the Bastion's silos
   longguns: { n: 1.75, r: 1.4 },       // the Ostara's racks
   tripwire: { n: 1.75, r: 1.3 },       // the Thresher's swarms
   breakthrough: { n: 1.75, r: 1.4 },   // the Warden's racks
@@ -59,11 +59,11 @@ const NGP_MSL = {
   irontide: { n: 1.8, r: 1.3 },        // the Behemoth's racks
   undercroft: { n: 2.5 },              // the Argus launch tubes
   vossbergfalls: { n: 2.5, keep: { n: 1.6, r: 1.3 } },   // Gyrfalcon; the Citadel's ripple
-  thinice: { n: 1.75 },                // the Narwhal's hatches
-  northlight: { n: 1.75 },             // the Wraith
+  thinice: { n: 2.5 },                 // the Narwhal's hatches (and two salvos every surfacing, thinice.js)
+  northlight: { n: 1.75 },             // the Wraith (and a second salvo in its round, northlight.js)
   hive: { n: 1.5 }, prototype: { n: 2 },   // Gyrfalcon's passes
   overture: { n: 1.5 },                // four Falcons at once
-  ringrail: { n: 2 },                  // the ring train's missile cars and engine
+  ringrail: { n: 2.5, r: 1.3 },        // the ring train's missile car and engine
   cloudbreak: { pods: { n: 2.5, r: 1.5 } },   // the Zenith's wingtip pods
   stormwake: { n: 2.5 },               // the Aurora Mk2
 };

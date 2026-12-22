@@ -678,7 +678,7 @@ function nwSurface(o, ph2) {
   const n = ph2 ? NW.RING2 : NW.RING, a0 = rand(0, TAU);
   for (let k = 0; k < n; k++) eShot(o.sx, o.sy, a0 + (k / n) * TAU, 150, SPR.bViolet, 6, 5);
   for (let k = 0; k < 14; k++) FX.add({ kind: 'smoke', spr: SPR.steam, x: o.sx + rand(-30, 30), y: o.sy + rand(-110, 110), vx: rand(-40, 40), vy: rand(-40, 10), size: rand(8, 14), grow: 16, life: rand(0.8, 1.4), alpha: 0.6, ground: true, layer: 'low' });
-  o.vlsT = 1.0; o.vls2 = ph2; o.tubeT = 2.0;
+  o.vlsT = 1.0; o.vls2 = ph2 || G.ngp; o.tubeT = 2.0;   // (two salvos a surfacing from half strength; always in NG+)
   o.ups = (o.ups || 0) + 1;
   if (o.ups === 1) G.later(0.6, () => G.say('tinker', "There it is! Hit it, Lead!", 'tip'));
 }

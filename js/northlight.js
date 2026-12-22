@@ -524,7 +524,8 @@ function wraithAttack(e, ph2) {
   const G = Game;
   e.k++;
   e.wt = 0; e.f1 = e.f2 = false;
-  const seq = ['fan', 'aim', 'salvo', 'fan', 'climb', 'aim'];
+  const seq = G.ngp ? ['fan', 'aim', 'salvo', 'fan', 'climb', 'salvo', 'aim']   // (NG+: a second salvo in the round)
+    : ['fan', 'aim', 'salvo', 'fan', 'climb', 'aim'];
   e.ws = seq[e.k % seq.length];
   if (e.ws === 'aim') e.la = aimFrom(e.x, e.y);
   // night fighters come in now and then, more often from half strength
