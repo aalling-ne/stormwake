@@ -306,9 +306,21 @@ function ngpScript(S, M) {
   const P = Game.ngp && NGP2[M.id];
   if (!P || !P.waves) return S;
   const briefs = ngpBriefs(S), end = M.end || Infinity;
+  // (stage 3, ngp3.js: only where the mission already fights, clear of its set
+  // pieces and of its strikes on our side; one that lands wrong slides to the
+  // nearest spot that's right, or is left out)
+  const own = S.filter(e => e.wave).map(e => e.d), sets = S.filter(e => !e.wave && !e.say && !e.boss && e.d > 100).map(e => e.d);
+  const strikes = S.filter(e => e.wave && e.wave.type === 'strike').map(e => e.d);
   const used = [];
+  const fits = d => d <= end - 500 && !ngpInLull(d, briefs, 300, 400) && !used.some(u => Math.abs(u - d) < 220)
+    && own.some(o => Math.abs(o - d) <= 450) && !sets.some(f => Math.abs(f - d) < 300) && !strikes.some(s => Math.abs(s - d) < 350);
   for (const [d0, w0] of P.waves) {
-    const d = ngpPastLull(d0, briefs, 300, 400, end - 500);
+    let d = ngpPastLull(d0, briefs, 300, 400, end - 500);
+    if (P.s3 && d !== null && !fits(d)) {
+      let best = null;
+      for (let k = 1; k <= 12 && best === null; k++) for (const s of [1, -1]) if (best === null && fits(d + s * k * 50)) best = d + s * k * 50;
+      d = best;
+    }
     if (d === null || used.some(u => Math.abs(u - d) < 220)) continue;   // (not on top of another moved one)
     used.push(d);
     const w = Object.assign({}, w0, { ngpEscort: true, ngpElite: !!w0.elite });   // (no auto-escort on these)
@@ -325,11 +337,12 @@ function ngpPlace(G, M) {
   if (!P || !P.ground || !m || typeof m.onWater !== 'function') return;
   const R = makeRng(M.id.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7));
   const briefs = ngpBriefs(G.script), end = M.end || Infinity;
+  const own = G.script.filter(e => e.wave && !e.wave.ngpEscort).map(e => e.d);   // (stage 3: near the mission's own waves)
   const others = G.ground.concat(G.friends || []);
   const r0 = o => o.def.r || Math.max(o.def.rect ? o.def.rect[0] : 10, o.def.rect ? o.def.rect[1] : 10);
   for (const [kind, dWant, n] of P.ground) {
     const def = GROUND_TYPES[kind], d0 = ngpPastLull(dWant, briefs, -100, 1100, end - 1100);
-    if (!def || d0 === null) continue;
+    if (!def || d0 === null || (P.s3 && !own.some(o => Math.abs(o - d0) < 700))) continue;
     const r = def.r || Math.max(def.rect ? def.rect[0] : 10, def.rect ? def.rect[1] : 10);
     const free = (x, d) => (def.water ? m.onWater(x, d) && m.onWater(x - r, d) && m.onWater(x + r, d) : !m.onWater(x, d) && !m.onWater(x - r, d) && !m.onWater(x + r, d))
       && !(m.onRoad && m.onRoad(x, d, r + 4)) && !(m.reserved && m.reserved(x, d, r))
@@ -356,13 +369,19 @@ function ngpPlace(G, M) {
 // is on screen. A part's attack stops when the last of that part is gone.
 // ---------------------------------------------------------------------------
 function ngpBossCore(G) {
+  // (a stage 3 boss can say where it is: null while it can't fire, undefined for the usual search)
+  const P = G.ngp && NGP2[G.mission.id];
+  if (P && P.core) { const c = P.core(G); if (c !== undefined) return c; }
   for (const o of G.ground) if (NGP_BOSS_CORE.has(o.kind) && !o.dead && o.active && o.sinking === undefined) return { x: o.sx, y: o.sy };
   const b = G.boss;
   if (b && !(b.impl && b.impl.ground) && b.x !== undefined && b.state !== 'dying' && !(b.hp <= 0)) return { x: b.x, y: b.y + 10 };
+  // a flying boss among the aircraft: Gyrfalcon, the Wraith, the Furies, the Falcons
+  for (const e of G.air) if (e.def && (e.def.bossAir || e.def.ace) && !e.dead && !e.invuln && e.state !== 'retreat') return { x: e.x, y: e.y + 10 };
   return null;
 }
 function ngpBossSources(G, from) {
   const onScreen = q => q && q.y > 20 && q.y < H * 0.62 && q.x > 10 && q.x < W - 10;
+  if (typeof from === 'function') return from(G).filter(onScreen);
   if (from === 'core') { const c = ngpBossCore(G); return onScreen(c) ? [c] : []; }
   if (from === 'turrets') {
     const b = G.boss;
@@ -376,6 +395,7 @@ function ngpBossTick(G, dt) {
   // (a ground boss is its units: it's alive while its core is; a flying one is Game.boss)
   const b = G.boss;
   if (b ? b.state === 'dying' || b.hp <= 0 || (b.impl && b.impl.ground && !ngpBossCore(G)) : !ngpBossCore(G)) return;
+  if (P.quiet && P.quiet(G)) return;   // (its own breather: they hold too)
   if (!G.ngpBoss) G.ngpBoss = P.boss.map(a => ({ t: a.first || 2 }));
   P.boss.forEach((a, i) => {
     const T = G.ngpBoss[i];
