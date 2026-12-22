@@ -151,10 +151,10 @@ const WEAPONS = {
     // (each `dmg`) once aircraft come within `splitAt` of its nose, or after `splitT`
     split: {
       kind: 'split', name: 'Splitter missiles', short: 'SPLITTER', tag: 'Each one breaks into five seekers', tier: 4, stores: 'each', spr: 'pSplit',
-      desc: "A heavy carrier missile that flies straight ahead. As soon as aircraft come within reach of its nose, or once it has flown a short way, it breaks open into five small seekers that fan out and share their targets, so a whole formation gets one each, and each one's blast catches anything close by. Twelve carriers. Aircraft only.",
+      desc: "A heavy carrier missile that flies straight ahead. As soon as aircraft come within reach of its nose, or once it has flown a short way, it breaks open into five small seekers that fan out and share their targets, so a whole formation gets one each, and each one's blast catches anything close by. Ten carriers. Aircraft only.",
       quip: "One goes out, five come down on them. Point it at the crowd, not the straggler.",
       shopQuip: "Splitters are on the rails. Point at the pack and let the little ones sort out who gets what.",
-      ammo: 12, refire: 0.45, subs: 5, dmg: 45, splash: 30, splashDmg: 14, blast: 14, splitAt: 240, splitT: 1.0,
+      ammo: 10, refire: 0.45, subs: 5, dmg: 45, splash: 30, splashDmg: 14, blast: 14, splitAt: 240, splitT: 1.0,
       speed0: 200, accel: 1400, maxSpeed: 620, ignite: 0.06, drift: 12, driftRate: 7,
       sub: { speed0: 300, accel: 1600, maxSpeed: 700, turn: 6, cone: Math.PI, range: 600 },   // (they'll turn round for a target behind them)
     },
