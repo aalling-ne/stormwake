@@ -13,6 +13,7 @@ const App = {
     buildLUT();
     Font.build();
     buildSprites();
+    buildModels();
     buildWeaponSprites();
     buildAct1Sprites();
     buildSwitchbackSprites();

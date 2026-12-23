@@ -214,7 +214,11 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/input.js` | Keyboard, mouse, touch, gamepad |
 | `js/sprites.js` | Procedural sprite art (jets, tanks, ships, buildings, boss, glows) |
 | `js/cast.js` | The cast and their portraits: one drawing per character used at 28, 48 and 200 px, with talking and blinking frames for scenes |
-| `js/terrain.js` | Chunked terrain renderer with decals, shared painting helpers, and the Saltline map generator and painter |
+| `js/relief.js` | A small 3D modeller for pixel art: solid parts on a height field, lit by one sun with real shadows, averaged down to game pixels and snapped to the palette. Also the noise fields used to paint ground |
+| `js/kit.js` | Scenery models built with it: houses, terraces, churches, barns, silos, factories, wagons, cranes, boats, crags, trees and more |
+| `js/models.js` | The ground targets every mission shares (tanks, trucks, AA, SAMs, bunkers, fuel tanks, hangars, boats, the destroyer), modelled the same way |
+| `js/terrain.js` | Chunked terrain renderer (painted in slices ahead of the screen), decals, and shared painting helpers |
+| `js/saltline.js` | The Saltline map: channel, coast, hedged farmland, villages, river, depot, airfield and woods |
 | `js/fx.js` | Particles: explosions, smoke, sparks, wakes, score pops. Ground-layer effects (wakes, dust) may fill at most 65% of the 1,800-particle cap, so explosions always have room; ship wakes spawn at a fixed rate per second, not per frame, so high-refresh screens don't flood the list |
 | `js/entities.js` | Player, enemy bullets and missiles, air enemies, ground targets, boss, pickups |
 | `js/weapons.js` | Weapon data and loadout, gun heat, every weapon's firing and flight (guns, rail, airburst shells, missiles, splitters, flak, micro-missiles, arc, drones, plasma orbs, bombs, rockets, JDAMs, Hammerfall, napalm, the scythe, air strikes, EMP), the systems in flight, and the stats shown in the hangar |
@@ -275,7 +279,8 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/ngp3.js` | NG+ by hand (Stage 3, Acts III-V): the same for the later missions, plus where each custom boss fires from (`core`) and when its extras hold (`quiet`) |
 | `js/ngp.js` | NG+: the tier switch at sortie start (`ngpBegin`, which also scales boss armor from `NGP_BOSS` and puts it back afterwards), the NG+ weapon changes (`NGP_GEAR`), elites (`NGP_ELITE`, their attacks, the plasma orb and the Falcon livery recolor), and the escort waves. Everything is off unless the pilot is flying NG+ |
 | `js/codex.js` | Intelligence: the enemy catalog data (`CODEX_UNITS`), kill records per pilot file, and the Enemy forces screen |
-| `js/ui.js` | Hub (campaign and freeplay), hangar, Quartermaster, side panels, pause, debrief, hub backdrop |
+| `js/ui.js` | Hub (campaign and freeplay), hangar, Quartermaster, side panels, pause, debrief |
+| `js/hubart.js` | Hub backdrop: the Shrike on a floodlit apron, modelled and lit with `relief.js` |
 | `js/main.js` | Boot, low-res canvas scaling, scanline overlay, frame loop |
 | `tools/writing.html` | The writing editor: every piece of the game's text, mission by mission, editable, with export. Not loaded by the game |
 | `tools/writing.js` | Node script: `extract` finds the player-facing text in the code (a small JavaScript lexer, speakers and context), `apply` writes exported edits back into the code |

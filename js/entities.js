@@ -897,7 +897,8 @@ function drawGroundBody(ctx, o) {
   const sink = o.sinking !== undefined ? clamp(o.sinking / 2.6, 0, 1) : 1;
   if (def.spr) {
     const s = SPR[def.spr];
-    if (def.sh) drawSpr(ctx, s, o.sx + def.sh, o.sy + def.sh * 1.2, o.rot, 1, 0.34, 1, 'shadow');
+    if (s.model) { if (sink === 1 && s.get(o.rot).cast) drawSpr(ctx, s, o.sx, o.sy, o.rot, 1, 1, 1, 'cast'); }
+    else if (def.sh) drawSpr(ctx, s, o.sx + def.sh, o.sy + def.sh * 1.2, o.rot, 1, 0.34, 1, 'shadow');
     if (sink < 1) {
       drawSpr(ctx, s, o.sx, o.sy, o.rot, 1, 0.25 + 0.75 * sink);
       drawSpr(ctx, s, o.sx, o.sy, o.rot, 1, (1 - sink) * 0.65, 1, 'dark');

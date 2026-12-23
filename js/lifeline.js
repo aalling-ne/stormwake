@@ -22,6 +22,7 @@ const LF = {
   WRECK: [150, 7400],          // Tinker's Shrike, in the clearing (world x, d)
   CHUTE: [96, 7490],           // her parachute, caught in a tree
 };
+const LF_TREES = [['#1f2b1a', '#3c5230'], ['#24321d', '#4a5f34'], ['#1c2c22', '#3c573e'], ['#28361f', '#566a38']];
 const LF_STOPS = [[-1e9, [82, 90, 58]], [LF.RIVER, [78, 86, 56]], [LF.VILL0, [92, 90, 64]], [LF.VILL1 + 200, [76, 86, 54]], [1e9, [76, 86, 54]]];
 
 function generateLifeline(seed) {
@@ -32,7 +33,7 @@ function generateLifeline(seed) {
     fields: [[LF.VILL0 - 450, LF.VILL1 + 320]],
     houses: [[LF.VILL0, LF.VILL1]], ruin: true,
     craters: [[LF.VILL0 - 200, LF.VILL1 + 200, 40], [LF.BOSS + 150, LF.BOSS + 900, 22]],
-    trees: { step: 18, dense: 0.95, skip: [[LF.RIVER - 70, LF.RIVER + 70, 0.9], [LF.VILL0 - 450, LF.VILL1 + 320, 0.75]] },
+    trees: { step: 18, dense: 0.95, cols: LF_TREES, skip: [[LF.RIVER - 70, LF.RIVER + 70, 0.9], [LF.VILL0 - 450, LF.VILL1 + 320, 0.75]] },
   });
   m.paintExtra = paintLifelineExtra;
   // the clearing

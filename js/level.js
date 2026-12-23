@@ -146,7 +146,11 @@ function groundPlacer(m) {
     const step = r + 16;
     for (const [sx, sd] of [[0, 0], [1, 0], [-1, 0], [0, 1], [2, 0], [-2, 0], [1, 1], [-1, 1], [0, -1]]) {
       const px = clamp(x + sx * step, 30, W - 30), pd = d + sd * step;
-      if (free(px, pd)) { reserve(px, pd, r); return add(kind, px, pd, opts); }
+      if (free(px, pd)) {
+        reserve(px, pd, r);
+        if (m.onPlace) m.onPlace(kind, px, pd, r);   // the map can clear trees and wear the ground
+        return add(kind, px, pd, opts);
+      }
     }
     return null;
   };
@@ -155,12 +159,15 @@ function groundPlacer(m) {
     const key = o => (o.parent ? o.parent.d + 0.5 : o.d);
     return list.sort((a, b) => key(a) - key(b));
   };
-  return { list, add, reserve, place, finish };
+  const clear = (x, d, r) => statics.every(s => dist2(s.x, s.d, x, d) > (s.r + r + 12) ** 2);
+  return { list, add, reserve, clear, place, finish };
 }
 
 function placeGround(m, seed) {
   const R = makeRng(seed ^ 0x5bd1e995);
-  const { add, reserve, place, finish } = groundPlacer(m);
+  const { add, reserve, clear, place, finish } = groundPlacer(m);
+  // dug-in guns go on open ground, never in the crops' hedges, a garden or a wood
+  const digIn = (kind, x, d, opts) => { const r = GROUND_TYPES[kind].r, q = m.openSpot(x, d, r, clear); return q && place(kind, q[0], q[1], opts); };
   const clearOfIslands = (x, d) => m.islands.every(i => dist2(i.x, i.d, x, d) > (i.r * 1.4 + 30) ** 2);
   const boat = d => {
     let x = 300;
@@ -179,9 +186,9 @@ function placeGround(m, seed) {
 
   // --- Cape Merrow shore batteries, dug in behind the beach ---
   [70, 190, 300, 420, 530].forEach((x, i) => {
-    place(i % 2 ? 'aa' : 'bunker', x, m.shoreD(x) + R.range(100, 140), { tag: 'coast' });
+    digIn(i % 2 ? 'aa' : 'bunker', x, m.shoreD(x) + R.range(108, 140), { tag: 'coast' });
   });
-  place('aa', clamp(m.dock.x + 64, 40, 560), m.road0 + 90, { tag: 'coast' });
+  digIn('aa', clamp(m.dock.x + 64, 40, 560), m.road0 + 110, { tag: 'coast' });
 
   // --- Holloway armour column on the Merrow road (keeps clear of the
   //     armor briefing window, d 6250-6750) ---
@@ -197,7 +204,7 @@ function placeGround(m, seed) {
     const s = R.chance(0.5) ? -1 : 1;
     const x = clamp(m.roadX(d) + s * R.range(80, 160), 35, W - 35);
     if (Math.abs(d - m.riverD(x)) < 70) continue;
-    place(R.chance(0.25) ? 'bunker' : 'aa', x, d);
+    digIn(R.chance(0.25) ? 'bunker' : 'aa', x, d);
   }
 
   // --- Cinder Flats depot ---
@@ -208,7 +215,9 @@ function placeGround(m, seed) {
         const fx = p.x - (cols - 1) * 21 + cx * 42, fd = p.d - 21 + cy * 42;
         add('fuel', fx, fd, { tag: 'depot' }); reserve(fx, fd, 15);
       }
-      place('aa', p.x + (p.w / 2 - 14) * (p.x > 300 ? -1 : 1), p.d + p.h / 2 - 14);
+      // a gun in the corner of the pad, or just outside the wire if the tanks fill it
+      const gx = p.x > 300 ? -1 : 1;
+      if (cols === 2) place('aa', p.x + (p.w / 2 - 20) * gx, p.d + p.h / 2 - 18); else place('aa', p.x + (p.w / 2 - 24) * gx, p.d + p.h / 2 + 34);
     } else {
       place('warehouse', p.x, p.d + p.h / 4);
       for (const s of [-1, 1]) { add('fuel', p.x + s * 26, p.d - p.h / 4, { tag: 'depot' }); reserve(p.x + s * 26, p.d - p.h / 4, 15); }
@@ -216,7 +225,7 @@ function placeGround(m, seed) {
   });
   for (const off of [650, 1400]) {
     const d = Z.IND + off, rx = m.roadX(d);
-    place('sam', rx > 300 ? rx - 70 : rx + 70, d);
+    digIn('sam', rx > 300 ? rx - 70 : rx + 70, d);
   }
   place('tank', clamp(m.roadX(Z.IND + 1070) + 40, 40, 560), Z.IND + 1070, { rot: Math.PI / 2 });
   place('tank', clamp(m.roadX(Z.IND + 1770) - 40, 40, 560), Z.IND + 1770, { rot: -Math.PI / 2 });

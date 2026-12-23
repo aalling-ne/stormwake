@@ -23,7 +23,7 @@ const TH_STOPS = [[-1e9, [150, 145, 128]], [1e9, [146, 141, 126]]];
 // (o: Cloudbreak's deck, higher and longer: its own length, colours and gaps)
 function generateThunderhead(seed, o = {}) {
   const R = makeRng(seed ^ (o.salt || 0x71374491)), END = o.end || TH.GEN_END;
-  const m = { seed, stops: o.stops || TH_STOPS, paint: paintThunderhead, onWater: () => true, onRoad: () => false, reserved: () => true, bands: o.bands, shade: o.shade, gapCol: o.gapCol };
+  const m = { seed, stops: o.stops || TH_STOPS, haze: true, paint: paintThunderhead, onWater: () => true, onRoad: () => false, reserved: () => true, bands: o.bands, shade: o.shade, gapCol: o.gapCol };
   m.roadX = () => -999; m.roadDX = () => 0; m.road0 = 1e9; m.road1 = -1e9;
   m.gaps = [];
   for (let d = 500; d < END; d += R.range(o.gapMin || 300, o.gapMax || 620)) {

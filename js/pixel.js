@@ -24,6 +24,13 @@ const PALETTE = [
   // accents
   '#8e2b26', '#b8483a', '#c79a2e', '#e3c24e', '#6b4e73', '#9a7aa6', '#c2577a', '#5f8f4a',
   '#8fbf5c', '#5d8aa0', '#8fb8c9',
+  // meadow, wheat, pine; terracotta and slate; clear shallows (scenery)
+  '#4a5a2a', '#6f7f3a', '#869447', '#a39048', '#bda75a', '#d6c47e', '#1c2c22', '#2a4030', '#3c573e',
+  '#4a2a20', '#744032', '#9c5a3e', '#b9775a', '#2c3034', '#43484c', '#5b6266', '#788084', '#3a6266', '#4f807d', '#79a79c',
+  // drab earth, between the olives and the browns (so bare ground doesn't flicker between them)
+  '#45402f', '#57503c', '#6b6248', '#7f7556', '#968a66',
+  // cold haze: ice, overcast, far sea
+  '#8a9ea6', '#a3b6bc',
 ];
 const PAL_RGB = PALETTE.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
 
@@ -264,6 +271,7 @@ class PSprite {
     return c;
   }
   variant(v, kind) {
+    if (kind === 'cast') return v.cast;            // a modelled sprite's own shadow (models.js)
     if (kind === 'elite') return v.elite || (v.elite = eliteRecolor(v.img));
     if (!v[kind]) v[kind] = silhouette(v.img, kind === 'shadow' ? '#000000' : kind === 'white' ? PC.white : '#2a2018');
     return v[kind];
