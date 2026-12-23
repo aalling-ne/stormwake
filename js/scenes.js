@@ -891,7 +891,7 @@ const SCENES = {
         type: 'talk', who: 'tinker', set: 'scope',
         lines: [
           ['tinker', "The Sabres scramble straight down the runway, Lead, one after another. Get there before they're up and you'll catch them nose to tail."],
-          ['tinker', "He'll get off the ground, though. He always does."],
+          ['tinker', "Be ready for a fight with their ace, Gyrfalcon. We can't bet on catching his Shrike on the ground."],
         ],
       },
       {
@@ -1097,7 +1097,7 @@ const SCENES = {
       {
         type: 'talk', who: 'varga', set: 'ops', front: 'vossberg',
         lines: [
-          ['varga', "Behind the halls there's a dome. Our last recon flight came back with a photograph of it and a burn mark down one wing, and the pilot won't say what he saw."],
+          ['varga', "Behind the halls there's a dome. Our last recon flight came back with a blurry photograph of it and a burn mark down one wing. The pilot just saw a blinding flash."],
           ['varga', "Find out what's under it, and wreck it. You fly alone. Wheels up at 1100."],
         ],
       },
@@ -1192,15 +1192,15 @@ const SCENES = {
           { line: 1, at: 0.3, unit: 'armor', p: [156, -7], side: 'enemy' },
         ],
         lines: [
-          ['varga', "Operation Black Archive. Holm's convoy takes Dr. Sand up the valley road to the vault, and you keep every truck of it alive."],
-          ['varga', "Their armor up here carries wards now: shields that drink your rounds. Break the ward first, then the tank."],
+          ['varga', "Operation Black Archive. Holm's convoy takes Dr. Sand up the valley road to the vault, and you keep those trucks alive."],
+          ['varga', "Their armor up here carries wards now: shields that soak up some of your rounds. Break the ward first, then the tank."],
         ],
       },
       {
         type: 'talk', who: 'holm', set: 'dugout',
         lines: [
           ['holm', "My lads have never been this far north, Kestrel. Snow to the axles, and a gun on every ridge."],
-          ['holm', "Get the doctor to that door in one piece. She's the only one who can read what's behind it."],
+          ['holm', "Get the doctor to that door in one piece. She's the only one who can understand what's behind it."],
         ],
       },
       {

@@ -345,7 +345,7 @@ function eyrieEject(e) {
   G.reward(e.x, e.y, 6000, 800);
   G.shake(12);
   G.say('enemy', 'Gyrfalcon is hit! He is out... a chute, I see a chute!', 'brief');
-  G.later(1.6, () => G.say('tinker', "He punched out, Lead! Good chute. He'll live to hate you.", 'brief'));
+  G.later(1.6, () => G.say('tinker', "He punched out, Lead! Good chute. Hope he likes the snow...", 'brief'));
   const done = () => {
     if (G.state !== 'play') return;
     if (G.briefActive()) G.later(0.3, done); else G.onBossKilled();
