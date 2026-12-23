@@ -41,6 +41,8 @@ function drawNight(ctx, G) {
     hole(p.x, p.y, p.size * 2.4 + 10, p.alpha * Math.min(1, t * 2.5));
   }
   for (const s of G.smokers) hole(s.x, groundY(s.d), 26 + s.size * 2, 0.55 * clamp(s.t / 3, 0.25, 1));
+  // the map's own lamps (harbour lights, a depot's yard lights); some flash
+  for (const l of G.map.lamps || []) if (l.blink === undefined || (G.t + l.blink) % 2.6 < 0.7) hole(l.x, groundY(l.d), l.r, l.a);
   for (const l of G.lights || []) hole(l.x, l.d !== undefined ? groundY(l.d) : l.y, l.r, l.a);
   // gun flashes on the ground light their crews up
   for (const o of G.ground) if (o.muzzle > 0 && o.active) hole(o.tx || o.sx, o.ty || o.sy, 40, 0.9);

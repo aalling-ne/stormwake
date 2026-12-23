@@ -10,9 +10,8 @@
 // ---------------------------------------------------------------------------
 
 const GZ = {
-  FIELD: 5050, FIELD1: 7700,    // Greywater airfield
+  FIELD: 5400, FIELD1: 7150,    // Greywater airfield; the drop zone is the common south of its gate
   DROP: 4750,                   // cam distance where the transports open their doors
-  RUNWAY_X: 300, TAXI_X: 418,
   END: 6600,                    // for the HUD progress bar
   GEN_END: 26000,               // the Condor chase covers a lot of ground
 };
@@ -21,102 +20,193 @@ const DZ_SCROLL = 11, DZ_TIME = 44;
 const GREYWATER_STOPS = [[-1e9, [80, 88, 54]], [GZ.FIELD - 600, [84, 90, 56]], [GZ.FIELD, [88, 92, 60]], [GZ.FIELD1 + 300, [74, 84, 50]], [1e9, [64, 76, 46]]];
 
 // ---------------------------------------------------------------------------
+// The map: the Grey's valley with its river road and three villages, the
+// common the 3rd lands on, Greywater airfield as mission 1 left it (airfieldPlan,
+// land.js), and beyond it woods and farmland in turn for the Condor chase.
+// ---------------------------------------------------------------------------
+const GW_GATE_X = 158, GW_VILLAGES = [[1130, 1450], [2730, 3060], [4040, 4350]];
+
 function generateGreywater(seed) {
   const R = makeRng(seed ^ 0x27d4eb2f);
-  const m = { seed, stops: GREYWATER_STOPS, paint: paintGreywater };
-  const p0 = R() * TAU, p1 = R() * TAU;
-  // the river road from the south, swinging round the airfield's west side
-  m.roadX = d => d < GZ.FIELD - 500 ? 160 + 80 * Math.sin(d * 0.0009 + p0) : lerp(160 + 80 * Math.sin(d * 0.0009 + p0), 70, smooth(GZ.FIELD - 500, GZ.FIELD - 100, d));
+  const m = { seed, stops: GREYWATER_STOPS, shadeGround: shadeGreywater, paint: paintGreywater };
+  const p0 = R() * TAU, p1 = R() * TAU, p2 = R() * TAU, p3 = R() * TAU;
+  m.ox = R() * 200; m.oy = R() * 200;
+  const A = m.air = airfieldPlan(GZ.FIELD, GZ.FIELD1), F0 = 4820;    // fields as far as here, then the common
+  // the river road up the valley to the airfield gate, and the north road, which comes in past the field
+  const south = d => lerp(150 + 66 * Math.sin(d * 0.0011 + p0) + 16 * Math.sin(d * 0.0037 + p1), GW_GATE_X, smooth(A.d0 - 640, A.d0 - 80, d));
+  const north = d => lerp(-90, 300 + 130 * Math.sin(d * 0.0009 + p2) + 36 * Math.sin(d * 0.0031 + p3), smooth(A.d1 - 60, A.d1 + 620, d));
+  m.roadX = d => (d < (A.d0 + A.d1) / 2 ? south(d) : north(d));
   m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
-  m.road0 = -200; m.road1 = GZ.GEN_END;
-  m.onRoad = (x, d, r) => Math.abs(x - m.roadX(d)) < 16 + r;
-  // the Grey, a small river the road follows in the south
-  m.riverX = d => m.roadX(d) + 120 + 30 * Math.sin(d * 0.0021 + p1);
-  m.onWater = (x, d) => d < GZ.FIELD - 700 && Math.abs(x - m.riverX(d)) < 20;
-  m.inField = (x, d, pad = 0) => d > GZ.FIELD - pad && d < GZ.FIELD1 + pad && x > 150 - pad && x < 560 + pad;
-  m.reserved = (x, d, r) => (d > GZ.FIELD - 30 && d < GZ.FIELD1 + 30 && (Math.abs(x - GZ.RUNWAY_X) < 40 + r || Math.abs(x - GZ.TAXI_X) < 16 + r));
+  m.road0 = -200; m.road1 = A.apron.d0 + 4;
+  m.roads = [{ x: south, d0: m.road0, d1: m.road1, half: 11 }, { x: north, d0: A.d1 - 60, d1: GZ.GEN_END, half: 11 }];
+  m.onRoad = (x, d, r) => (d < m.road1 + 20 || d > A.d1 + 20) && Math.abs(x - m.roadX(d)) < 16 + r;
+  const roadA = d => Math.atan2(m.roadX(d + 1) - m.roadX(d - 1), 2);
+  // the Grey, east of the road, bending away before the common
+  m.riverX = d => m.roadX(Math.min(d, 4100)) + 168 + 34 * Math.sin(d * 0.0021 + p1) + 420 * smooth(4180, 4760, d);
+  m.riverW = d => 19 + 3 * Math.sin(d * 0.004 + p2);
+  const bank = (x, d) => (d < F0 ? Math.abs(x - m.riverX(d)) - m.riverW(d) : 999);
+  m.lakes = [];
+  const inLake = (x, d, r) => m.lakes.some(l => blobInside(l, x, d) > -r);
+  m.onWater = (x, d) => bank(x, d) < 3 || inLake(x, d, 4);
+  m.inField = (x, d, pad = 0) => d > A.d0 - pad && d < A.d1 + pad && x > A.x0 - pad && x < A.x1 + pad;
 
-  const clear = (x, d, r) => m.onRoad(x, d, r + 6) || Math.abs(x - m.riverX(d)) < r + 34 && d < GZ.FIELD - 600 || m.inField(x, d, r + 30);
-  m.fields = makeFields(R, -100, GZ.GEN_END, (x, d, r) => !clear(x, d, r));
-  m.houses = [];
-  for (const [cd, cx] of [[1300, m.roadX(1300) + 60], [2900, m.roadX(2900) - 50], [4300, m.roadX(4300) + 70]]) {
-    for (let i = 0; i < 9; i++) {
-      const d = cd + R.range(-120, 120), x = cx + R.range(-70, 70);
-      if (m.onRoad(x, d, 14) || m.onWater(x, d) || m.houses.some(o => dist2(o.x, o.d, x, d) < 28 * 28)) continue;
-      m.houses.push({ x, d, w: R.range(18, 28), h: R.range(14, 20), a: R.range(-0.1, 0.1), roof: R.pick(ROOFS), ruin: R.chance(0.2) });
-    }
+  m.lanes = [landLane(m.roadX, 2900, 1, 50, 40), landLane(m.roadX, 4190, -1, 30, 20)];
+  const T = landTools(m), { prop, patch, link, isFree, onLane } = T;
+
+  // ---- the country north of the field: woods and farmland, turn about ----
+  m.belts = [];
+  for (let d = A.d1 + 40, i = 0; d < GZ.GEN_END; i++) { const len = R.range(1900, 2500); m.belts.push({ wood: i % 2 === 0, d0: d, d1: d + len }); d += len; }
+  const farms = m.belts.filter(b => !b.wood);
+  for (const b of m.belts) if (b.wood) {
+    const ld = b.d0 + (b.d1 - b.d0) * R.range(0.45, 0.7), rx = m.roadX(ld), r = R.range(70, 110), x = rx > 300 ? rx - r * 1.1 - 50 : rx + r * 1.1 + 50;
+    if (ld > A.d1 + 700) m.lakes.push(landBlob(R, clamp(x, -10, W + 10), ld, r, 0.8));
   }
-  // bomb craters on the airfield from the Saltline raid
+
+  // ---- fields each side of the road ----
+  const tame = (v, c, prev, type) => (OPEN_GROUND[type] ? 0 : ['pasture', 'rough', 'hay', 'stubble', 'plough'][Math.abs(v * 7 | 0) % 5]);
+  const guns = (v, c, prev, type) => (c < 2 && v > 1500 ? tame(v, c, prev, type) : 0);      // the flak belt digs in here
+  m.grids = [-1, 1].map(s => parcelGrid(R, { x: m.roadX, s, d0: -100, d1: F0, n: 3, gaps: GW_VILLAGES, type: guns }));
+  for (const b of farms) { b.v = [(b.d0 + b.d1) / 2 - 180, (b.d0 + b.d1) / 2 + 180]; for (const s of [-1, 1]) m.grids.push(parcelGrid(R, { x: m.roadX, s, d0: b.d0, d1: b.d1, n: 3, gaps: [b.v] })); }
+
+  // ---- villages, and farms between them ----
+  const fits = (x, d, r) => bank(x, d) > 16 + r && !onLane(x, d, r + 2);
+  GW_VILLAGES.forEach(([v0, v1], i) => landVillage(m, R, T, { x: m.roadX, a: roadA, v0, v1, fits, ruin: [0, 0.12, 0.3][i], big: i === 1 ? 0.3 : 0, church: { s: -1, v: v0 + (i === 1 ? 90 : 230), k: i } }));
+  farms.forEach((b, i) => { const s = m.roadX((b.v[0] + b.v[1]) / 2) > 300 ? -1 : 1; landVillage(m, R, T, { x: m.roadX, a: roadA, v0: b.v[0], v1: b.v[1], fits, big: i % 2 ? 0.3 : 0, church: { s, v: b.v[0] + 180, k: i } }); });
+  let last = -1e9;
+  for (const G of m.grids) for (const p of G.cols[0].ps) {
+    const vc = (p.v0 + p.v1) / 2, x = G.x(vc) + G.s * 82;
+    if (p.type === 'village' || p.v1 - p.v0 < 122 || Math.abs(vc - last) < 420 || x < 54 || x > W - 54 || bank(x, vc) < 74 || bank(x + G.s * 40, vc) < 24 || vc > 4500 && vc < A.d1 || onLane(x, vc, 60)) continue;
+    last = vc; landFarm(m, R, T, G, p, roadA);
+  }
+  // the lane east crosses the Grey on a stone bridge
+  { const l = m.lanes[0]; let x = m.riverX(2900); for (let i = 0; i < 6; i++) x = m.riverX(l.at(x)); m.span = { x, d: l.at(x) }; prop('span', 62, Math.PI / 2 - Math.atan((l.at(x + 4) - l.at(x - 4)) / 8), x, m.span.d, 24); }
+
+  // ---- the airfield. The counterattack rolls over d0+150 to d0+690 between
+  // x 75 and 565, so whatever stood there is burnt down to its floor ----
+  airfieldSurfaces(A, T);
+  const at = dv => A.d0 + dv, ruin = (x, dv, w, h) => patch('burnt', x - w / 2, x + w / 2, at(dv) - h / 2, at(dv) + h / 2, { c: 1, n: 1.5 });
+  link('dirt', 9, 558, at(60), 558, A.d1 - 60); link('dirt', 9, 558, at(60), GW_GATE_X, at(60));
+  for (const [x, dv, v] of [[56, 96, 0], [90, 96, 1], [56, 150, 1], [56, 204, 0]]) prop('hut', v, 0, x, at(dv), 22);
+  ruin(90, 154, 24, 42); ruin(90, 210, 24, 42);
+  prop('office', 1, Math.PI / 2, 214, at(110), 26); prop('watertower', 0, 0, 252, at(150), 14);
+  ruin(206, 196, 46, 46); ruin(486, 350, 28, 52); ruin(514, 650, 42, 24);
+  for (const [k, dv] of [[0, 360], [1, 650]]) ruin(112, dv, 80, 58);
+  prop('shed', 1, Math.PI / 2, 112, at(910), 44); prop('shed', 0, Math.PI / 2, 112, at(1150), 44);
+  prop('ctower', 0, 0, 46, at(910), 18);
+  for (let dv = 730, i = 0; dv < 1420; dv += 105, i++) { patch('ash', 184, 240, at(dv) - 22, at(dv) + 22, { c: 20, n: 20 }); if (i % 4 !== 2) prop('jetwreck', i, Math.PI / 2 + R.range(-0.25, 0.25), 212 + R.range(-6, 6), at(dv), 22); }
+  for (const dv of [310, 415, 520, 625]) patch('ash', 190, 234, at(dv) - 18, at(dv) + 18, { c: 16, n: 18 });       // and the marks of the rest
+  for (const dv of [745, 1000]) { prop('dispersal', 0, Math.PI, 512, at(dv), 34); patch('yard', 474, 552, at(dv) - 34, at(dv) + 34, { c: 10, n: 8 }); prop(dv < 800 ? 'jetwreck' : 'hut', 1, Math.PI / 2, 514, at(dv), 20); }
+  for (const dv of [1290, 1370]) { prop('dispersal', 0, Math.PI, 508, at(dv), 34); patch('concrete', 474, 536, at(dv) - 22, at(dv) + 22, { c: 3, n: 3, seed: dv }); prop('crates', dv % 7, 0, 512, at(dv), 12); link('taxi', 16, A.runway.x + 20, at(dv), 490, at(dv)); }
+  prop('hut', 2, 0, 56, A.d1 - 120, 22); prop('hut', 2, 0, 92, A.d1 - 120, 22); ruin(136, 1640, 30, 24);
+  for (const [x, dv] of [[505, 1550], [545, 1510], [520, 1600]]) patch('ash', x - 17, x + 17, at(dv) - 17, at(dv) + 17, { c: 17, n: 14 });    // the fuel, long gone
+  for (const x of [A.apron.x0 + 4, A.apron.x1 - 4]) for (let d = A.apron.d0 + 480; d < A.apron.d1; d += 230) prop('lampmast', 0, 0, x, d);
+
+  // ---- bomb craters, thickest down the runway ----
   m.craters = [];
-  for (let i = 0; i < 50; i++) {
-    const d = R.range(GZ.FIELD, GZ.FIELD1), x = R.range(170, 550);
-    m.craters.push({ x, d, r: R.range(5, 11) });
+  const paved = (x, d) => Math.abs(x - A.runway.x) < A.runway.w / 2 && d > A.runway.d0 && d < A.runway.d1 || Math.abs(x - A.taxi.x) < 11 && d > A.taxi.d0 && d < A.taxi.d1 || x > A.apron.x0 && x < A.apron.x1 && d > A.apron.d0 && d < A.apron.d1;
+  for (let i = 0; i < 130; i++) {
+    const rw = R.chance(0.34), d = R.range(A.d0 - 260, A.d1 + 40), x = rw ? A.runway.x + R.range(-24, 24) : R.range(40, 560), r = rw ? R.range(8, 15) : R.range(5, 12);
+    if (rw && (d < A.runway.d0 || d > A.runway.d1)) continue;
+    if (m.onRoad(x, d, r) || !isFree(x, d, r + 6) || m.craters.some(k => dist2(k.x, k.d, x, d) < (k.r + r + 7) ** 2)) continue;
+    m.craters.push({ x, d, r, hard: paved(x, d), wet: !paved(x, d) && R.chance(0.3) });
   }
-  m.craters.sort((a, b) => a.d - b.d);
-  m.trees = [];
-  for (let d = 0; d < GZ.GEN_END; d += R.range(30, 70)) {
-    const cx = R.range(-30, W + 30), rad = R.range(18, 60);
-    for (let i = 0, n = Math.round(rad * 0.3); i < n; i++) {
-      const a = R() * TAU, rr = Math.sqrt(R()) * rad, x = cx + Math.cos(a) * rr, dd = d + Math.sin(a) * rr, r = R.range(4.5, 9);
-      if (clear(x, dd, r) || m.houses.some(o => dist2(o.x, o.d, x, dd) < 22 * 22) || m.fields.some(f => dist2(f.x, f.d, x, dd) < (f.rad * 0.7) ** 2)) continue;
-      m.trees.push({ x, d: dd, r, c: R.int(0, 3), o: R() * TAU });
+
+  // ---- what may stand where ----
+  const inPlay = (x, d, r) => d > A.d0 - 330 && d < A.d1 + 20 && x > -10 && x < W + 10 && (d < A.d0 - 8 || m.inField(x, d, r + 6));     // the common and the field stay open
+  m.reserved = (x, d, r) => (m.inField(x, d, 20) && (Math.abs(x - A.runway.x) < 34 + r || Math.abs(x - A.taxi.x) < 16 + r)) || bank(x, d) < 12 + r || !isFree(x, d, r + 2) || onLane(x, d, r + 2);
+  const blocked = (x, d, r) => bank(x, d) < 10 + r || m.onRoad(x, d, r) || inLake(x, d, r + 6) || onLane(x, d, r) || !isFree(x, d, r * 0.8) || inPlay(x, d, r) || T.onLink(x, d, r);
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 2) || T.onLink(x, d, r), road: (x, d) => (m.inField(x, d, 0) ? 1e4 : m.roadX(d)) });
+
+  // ---- hedges and stock, alders by the water, woods ----
+  dressParcels(m, R, m.grids, blocked);
+  for (const s of [-1, 1]) for (let d = -20; d < F0; d += 10) {
+    if (Noise.at(d / 4 + s * 60 + m.ox, 40) < 0.42) continue;
+    const r = R.range(6, 11), x = m.riverX(d) + s * (m.riverW(d) + R.range(13, 24));
+    if (x > -12 && x < W + 12 && !blocked(x, d, r * 0.3) && isFree(x, d, r)) landTree(m, R, x, d, r, 0);
+  }
+  // the common: grazed short, thorn and birch round its edges, a dew pond, the
+  // odd oak, footpaths, and the drop zone laid out in panels
+  const pond = landBlob(R, R.chance(0.5) ? 470 : 340, F0 + 150, 26, 0.7); m.lakes.push(pond);
+  link('dirt', 6, m.roadX(F0 + 210), F0 + 210, 620, F0 + 280); link('dirt', 6, pond.x, F0 + 235, 520, A.d0 - 20); link('dirt', 6, m.roadX(F0 + 300), F0 + 300, -20, F0 + 380);
+  for (const [x, d] of [[60, F0 + 120], [250, F0 + 70], [420, F0 + 66], [560, F0 + 190], [34, F0 + 320], [576, F0 + 420]]) { const e = d + R.range(-14, 14), q = x + R.range(-14, 14); if (!m.onRoad(q, e, 16) && blobInside(pond, q, e) < -16) landTree(m, R, q, e, R.range(11, 14), 0); }
+  for (let i = 0; i < 14; i++) { const x = R.range(20, 580), d = R.range(F0 + 40, F0 + 330); if (!m.onRoad(x, d, 8) && blobInside(pond, x, d) < -10 && !T.onLink(x, d, 5)) prop('cow', R.int(0, 3), R() * TAU, x, d); }
+  for (let d = F0 + 6; d < A.d0 - 40; d += 15) for (let x = -8; x < W + 10; x += 15) {
+    const X = x + R.range(-6, 6), D = d + R.range(-6, 6), e = Math.min(X, W - X) / 60 + smooth(F0 + 40, F0 + 260, D) * 1.2, q = Noise.at(X / 4 + m.oy, D / 4 + m.ox);
+    if (q < 0.3 + e * 0.3 || blobInside(pond, X, D) > -14 || T.onLink(X, D, 6) || m.onRoad(X, D, 12) || !isFree(X, D, 8) || bank(X, D) < 20 || D > A.d0 - 330 && X > 60 && X < 540) continue;
+    if (R.chance(0.5)) landHedge(m, R, X, D); else landTree(m, R, X, D, R.range(6, 11), 0.2);
+  }
+  m.forest = (x, d) => { const b = m.belts.find(q => d >= q.d0 && d < q.d1); return b && b.wood ? Noise.at(x / 5.5 + m.ox, d / 5.5 + m.oy) * 0.72 + Noise.at(x / 1.7 + m.oy, d / 1.7) * 0.28 + (b.d0 < A.d1 + 100 ? -0.12 * smooth(A.d1 + 900, A.d1, d) : 0) : 0; };
+  for (const b of m.belts) if (b.wood) {
+    for (let d = b.d0 + 6; d < b.d1; d += 16) for (let x = -12; x < W + 14; x += 16) {
+      const X = x + R.range(-6, 6), D = d + R.range(-6, 6), f = m.forest(X, D);
+      if (f < 0.38) continue;
+      const r = R.range(7.5, 13) * (f < 0.45 ? 0.75 : 1);
+      if (m.onRoad(X, D, r - 2) || m.inField(X, D, r + 8) || inLake(X, D, r + 4) || !isFree(X, D, r * 0.6)) continue;
+      landTree(m, R, X, D, r, Noise.at(X / 7 + 80, D / 7) * 1.5 - 0.25);
+    }
+    for (let d = b.d0 + 260; d < b.d1 - 100; d += R.range(420, 800)) { const x = R.range(20, 580); if (!inLake(x, d, 40) && !m.onRoad(x, d, 44)) { m.props = m.props.filter(p => !TREE_KINDS[p.k] || dist2(p.x, p.d, x, d) > 34 * 34); prop('crag', R.int(0, 7), 0, x, d, 30); } }
+  }
+  // poplars on the way up to the airfield
+  for (let d = F0 - 60; d < A.d0 - 330; d += 27) for (const s of [-1, 1]) { const x = m.roadX(d) + s * 22; if (R.chance(0.85) && isFree(x, d, 5)) prop('poplar', R.int(0, 3), 0, x, d), Object.assign(m.props[m.props.length - 1], { r: R.range(5.4, 7), m: 'leaf' }); }
+
+  m.props.sort((a, b) => a.d - b.d);
+  return m;
+}
+
+function* shadeGreywater(c) {
+  const { m, d0, d1, cw, ch, near } = c, U = 1 / PX, P = landPainter(c), { X, set, tint } = P, A = m.air;
+  const lakes = m.lakes.filter(b => near(b.d, b.r * 1.3 + 40)), river = d0 < 4900;
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 60 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), rows = P.rows(m.grids, d), rx = m.riverX(d), rw = m.riverW(d), f = river ? P.lean(m.riverX, d) : 1;
+    const belt = m.belts.find(b => d >= b.d0 && d < b.d1), common = d >= 4820 && d < A.d0, inA = d >= A.d0 && d < A.d1;
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      if (river && d < 4900 && P.river(o, (Math.abs(x - rx) - rw) * f + (n - 0.5) * 6, d, x - rx, x, d, n, gr)) continue;
+      if (P.fields(o, rows, x, d, n, gr)) continue;
+      if (inA && x > A.x0 && x < A.x1) {        // mown in strips once; burnt and tracked over since
+        const z = (Math.floor(x / 20) & 1 ? 5 : -4) + (gr - 0.5) * 10 + (n - 0.5) * 24, w = Noise.at(x / 3 + m.ox, d / 3 + m.oy) + (n - 0.5) * 0.3;
+        tint(o, 100 + z, 110 + z, 63 + z, 0.75);
+        if (w > 0.58) tint(o, 112 + z, 98 + z, 68 + z, Math.min(0.8, (w - 0.58) * 6)); else if (w < 0.24) tint(o, 58 + z * 0.5, 57 + z * 0.5, 45 + z * 0.5, Math.min(0.8, (0.24 - w) * 9));
+      } else if (common || inA) {
+        if (common) { let s = -99; for (const b of lakes) { const v = blobInside(b, x, d); if (v > s) s = v; } if (P.lake(o, s + (n - 0.5) * 6, x, d, n, gr)) continue; }
+        // turf over old ridge and furrow, rank where the stock won't graze it, bare where they stand
+        const e = Noise.at(x / 1.2, d / 1.2), w = Noise.at(x / 4 + m.oy, d / 4 + m.ox) + (n - 0.5) * 0.26, z = (gr - 0.5) * 13 + (e - 0.5) * 34 + 5 * Math.sin((x + d * 0.24) * 0.34);
+        if (w > 0.6) tint(o, 134 + z, 126 + z, 78 + z, Math.min(0.75, (w - 0.6) * 7)); else if (w < 0.32) tint(o, 80 + z, 96 + z, 50 + z, Math.min(0.8, (0.32 - w) * 8)); else tint(o, 110 + z, 120 + z, 64 + z, 0.7);
+      } else if (belt && belt.wood) {
+        let s = -99;
+        for (const b of lakes) { const v = blobInside(b, x, d); if (v > s) s = v; }
+        if (P.lake(o, s + (n - 0.5) * 8, x, d, n, gr)) continue;
+        P.woodFloor(o, m.forest(x, d), n, gr);
+      }
     }
   }
-  m.trees.sort((a, b) => a.d - b.d);
-  return m;
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  landCraters(c, P);
+  yield;
 }
 
 function paintGreywater(g, c) {
   const { m, d0, d1, near } = c;
-  g.lineJoin = 'round';
-  paintFields(g, m.fields, near);
-  // the Grey
-  const rv = northLine(m.riverX, -200, GZ.FIELD - 650, d0, d1, 10);
-  if (rv) {
-    g.lineCap = 'round';
-    g.strokeStyle = '#5a4a33'; g.lineWidth = 50; g.stroke(rv);
-    g.strokeStyle = '#2c444c'; g.lineWidth = 36; g.stroke(rv);
-    g.strokeStyle = 'rgba(74,103,105,0.6)'; g.lineWidth = 16; g.stroke(rv);
+  g.save();
+  // the markings stop at the craters' edges
+  const holes = m.craters.filter(k => k.hard && near(k.d, k.r * 2));
+  if (holes.length) { const p = new Path2D(); p.rect(-200, -d1 - 200, W + 400, d1 - d0 + 400); for (const k of holes) { p.moveTo(k.x + k.r * 1.35, -k.d); p.arc(k.x, -k.d, k.r * 1.35, 0, TAU); } g.clip(p, 'evenodd'); }
+  g.lineCap = 'butt';
+  for (const r of m.roads) {
+    const a = Math.max(r.d0 + 30, Math.floor(d0 / 24) * 24 - 24), b = Math.min(r.d1 - (r.d1 > m.road1 ? 0 : 40), d1 + 24);
+    if (b <= a) continue;
+    g.setLineDash([12, 12]); g.strokeStyle = 'rgba(199,154,46,0.9)'; g.lineWidth = 2; g.beginPath();
+    for (let d = a; d < b + 6; d += 6) { const e = Math.min(d, b); if (d === a) g.moveTo(r.x(e), -e); else g.lineTo(r.x(e), -e); }
+    g.stroke(); g.setLineDash([]);
   }
-  // the airfield: grass apron, runway, taxiway, hardstands
-  if (d1 > GZ.FIELD - 80 && d0 < GZ.FIELD1 + 80) {
-    const a = Math.max(GZ.FIELD, d0 - 20), b = Math.min(GZ.FIELD1, d1 + 20);
-    g.fillStyle = 'rgba(92,95,74,0.55)'; g.fillRect(150, -b, 410, b - a);
-    g.save(); g.setLineDash([3, 5]); g.strokeStyle = 'rgba(136,134,123,0.7)'; g.lineWidth = 1.4;
-    g.strokeRect(150, -GZ.FIELD1, 410, GZ.FIELD1 - GZ.FIELD); g.restore();
-    const rx = GZ.RUNWAY_X;
-    g.fillStyle = '#383a35'; g.fillRect(rx - 34, -b, 68, b - a);
-    g.fillStyle = '#4a4c46'; g.fillRect(rx - 30, -b, 60, b - a);
-    g.fillStyle = 'rgba(211,203,180,0.8)';
-    for (let d = Math.ceil(a / 60) * 60; d < b; d += 60) g.fillRect(rx - 1.5, -d - 18, 3, 18);
-    g.fillRect(rx - 30, -b, 2, b - a); g.fillRect(rx + 28, -b, 2, b - a);
-    for (const td of [GZ.FIELD + 40, GZ.FIELD1 - 70]) {
-      if (td < a - 40 || td > b + 40) continue;
-      for (let i = 0; i < 6; i++) g.fillRect(rx - 26 + i * 9 + (i > 2 ? 2 : 0), -td - 30, 4, 30);
-    }
-    g.fillStyle = '#4a4c46'; g.fillRect(GZ.TAXI_X - 10, -b, 20, b - a);
-    g.fillStyle = 'rgba(199,154,46,0.8)';
-    for (let d = Math.ceil(a / 24) * 24; d < b; d += 24) g.fillRect(GZ.TAXI_X - 1, -d - 10, 2, 10);
-    for (const sd of [GZ.FIELD + 400, GZ.FIELD + 1200, GZ.FIELD + 2000]) {
-      if (sd < a - 120 || sd > b + 120) continue;
-      g.fillStyle = '#4a4c46'; g.fillRect(GZ.TAXI_X - 10, -sd - 10, 120, 20); g.fillRect(rx + 30, -sd - 10, GZ.TAXI_X - rx - 30, 20);
-      g.fillStyle = '#5c5d55'; g.fillRect(GZ.TAXI_X + 40, -sd - 70, 100, 140);
-      g.fillStyle = 'rgba(14,15,13,0.6)'; g.fillRect(GZ.TAXI_X + 52, -sd - 50, 76, 100);   // a burnt-out hangar's floor
-      g.fillStyle = '#717068'; g.fillRect(GZ.TAXI_X + 52, -sd - 52, 76, 4); g.fillRect(GZ.TAXI_X + 52, -sd + 48, 76, 4);
-    }
-    paintCraters(g, m.craters, d0, d1);
-  }
-  // the road
-  const rd = northLine(m.roadX, m.road0, m.road1, d0, d1, 14);
-  if (rd) {
-    g.lineCap = 'butt';
-    g.strokeStyle = '#625843'; g.lineWidth = 28; g.stroke(rd);
-    g.strokeStyle = '#34352f'; g.lineWidth = 22; g.stroke(rd);
-    g.save(); g.setLineDash([12, 12]); g.strokeStyle = 'rgba(199,154,46,0.7)'; g.lineWidth = 2; g.stroke(rd); g.restore();
-  }
-  paintHouses(g, m.houses, near);
-  paintTrees(g, m.trees, d0, d1, TREE_COLS);
-  return null;
+  const txt = paintAirfield(g, c, GW_GATE_X), T0 = GZ.FIELD - 96;
+  // the drop zone: a T of marker panels, pegged out by the pathfinders
+  if (near(T0, 40)) for (const [x, y, w, h] of [[284, 0, 32, 7], [296, 10, 8, 26]]) { g.fillStyle = 'rgba(10,12,10,0.4)'; g.fillRect(x + 2, -T0 + y + 2, w, h); g.fillStyle = '#efb055'; g.fillRect(x, -T0 + y, w, h); g.fillStyle = 'rgba(102,76,52,0.5)'; g.fillRect(x, -T0 + y + h - 2, w, 2); }
+  g.restore();
+  return (g2, cd1, s) => { letterRunway(g2, c, txt, cd1, s); Kit.paint(g2, m.props, d0, d1); };
 }
 
 // ---------------------------------------------------------------------------
@@ -478,15 +568,15 @@ function condorBar(G) {
 // ---------------------------------------------------------------------------
 function placeGreywater(m, seed) {
   const R = makeRng(seed ^ 0x165667b1);
-  const { add, place, finish } = groundPlacer(m);
+  const { add, place, digIn, finish } = groundPlacer(m);
   const busy = d => (d > 780 && d < 1480) || (d > 3650 && d < 4350) || (d > 4850 && d < 5550);
   // the flak belt along the road
   for (let d = 1550; d < 3600; d += R.range(230, 320)) {
     if (busy(d)) continue;
     const s = R.chance(0.5) ? -1 : 1;
-    place(R.chance(0.4) ? 'sam' : R.chance(0.4) ? 'flak' : 'aa', clamp(m.roadX(d) + s * R.range(70, 150), 35, W - 35), d, { tag: 'flak' });
+    digIn(R.chance(0.4) ? 'sam' : R.chance(0.4) ? 'flak' : 'aa', clamp(m.roadX(d) + s * R.range(70, 150), 35, W - 35), d, { tag: 'flak' });
   }
-  for (const [kind, x, d] of [['sam', 480, 2300], ['sam', 90, 3300], ['flak', 520, 4500], ['aa', 90, 4650], ['sam', 300, 4800]]) place(kind, x, d, { tag: 'flak' });
+  for (const [kind, x, d] of [['sam', 480, 2300], ['sam', 90, 3300], ['flak', 520, 4500], ['aa', 90, 4650], ['sam', 300, 4800]]) digIn(kind, x, d, { tag: 'flak' });
   // the airfield's own guns, which the counterattack falls back on
   // (all of it scrolls in during the drop zone fight, none during the briefings around it)
   for (const [kind, x, d] of [['aa', 180, 5800], ['flak', 540, 5900], ['aa', 520, 5980], ['sam', 175, 6050]]) place(kind, x, d, { tag: 'flak' });

@@ -15,110 +15,168 @@ const UZ = {
 };
 
 const UNDERTOW_STOPS = [[-1e9, [52, 74, 78]], [UZ.LAND0, [50, 72, 76]], [UZ.LAND1, [48, 70, 76]], [1e9, [44, 64, 72]]];
-const SPIT_COLS = [['#3b4a2a', '#4c5a32'], ['#424f2e', '#5c6b3c'], ['#344126', '#46572f'], ['#4f3b2a', '#664c34']];
+const MOLE = 6072;              // the breakwaters that shelter the anchorage
 
+// ---------------------------------------------------------------------------
+// The map: open sea with skerries off to the sides, a harbour behind two
+// breakwaters, and Merrow Spit: a beach, dunes, pine woods, the depot's hard
+// standings along a sand track, and a fishing hamlet by the jetty.
 // ---------------------------------------------------------------------------
 function generateUndertow(seed) {
   const R = makeRng(seed ^ 0x1b873593);
-  const m = { seed, stops: UNDERTOW_STOPS, paint: paintUndertow };
+  const m = { seed, stops: UNDERTOW_STOPS, shadeGround: shadeUndertow, paint: paintUndertow };
   const p0 = R() * TAU, p1 = R() * TAU, p2 = R() * TAU;
+  m.ox = R() * 200; m.oy = R() * 200;
   m.shoreS = x => UZ.LAND0 + 56 * Math.sin(x * 0.0075 + p0) + 18 * Math.sin(x * 0.031 + p1);
   m.shoreN = x => UZ.LAND1 + 70 * Math.sin(x * 0.0062 + p2) + 16 * Math.sin(x * 0.027 + p0);
-  m.onLand = (x, d) => d > m.shoreS(x) && d < m.shoreN(x);
+  m.onLand = (x, d) => d > m.shoreS(x) && d < m.shoreN(x) && !(m.pool && blobInside(m.pool, x, d) > -8);
   m.onWater = (x, d) => !m.onLand(x, d);
+  // how far in from the nearest shore
+  m.inland = (x, d) => Math.min(d - m.shoreS(x), m.shoreN(x) - d);
   // a sand track up the spit to the jetty on the north shore
   m.roadX = d => 430 + 28 * Math.sin(d * 0.004 + p1);
   m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
   m.onRoad = (x, d, r) => m.onLand(x, d) && Math.abs(x - m.roadX(d)) < 12 + r;
-  m.reserved = (x, d, r) => d > m.shoreS(x) - r - 10 && d < m.shoreS(x) + 34 + r;   // keep the surf line clear
+  const jx = m.roadX(UZ.LAND1), jd = m.shoreN(jx);
+  m.roads = [{ x: m.roadX, d0: m.shoreS(m.roadX(UZ.LAND0)) + 30, d1: jd - 4, half: 9, kind: 'dirt' }];
+  m.grids = [];
+  const T = landTools(m), { prop, patch, link, isFree } = T;
+  m.lamps = [];                                  // what's left burning in the blackout: { x, d, r, a, blink }
 
-  // dunes and scrub on the spit
-  m.trees = [];
-  for (let d = UZ.LAND0 - 100; d < UZ.LAND1 + 100; d += R.range(26, 60)) {
-    const cx = R.range(-20, W + 20), rad = R.range(14, 40);
-    for (let i = 0, n = Math.round(rad * 0.3); i < n; i++) {
-      const a = R() * TAU, rr = Math.sqrt(R()) * rad, x = cx + Math.cos(a) * rr, dd = d + Math.sin(a) * rr, r = R.range(3, 7);
-      if (!m.onLand(x, dd - 40) || !m.onLand(x, dd + 40) || m.onRoad(x, dd, r + 6)) continue;
-      m.trees.push({ x, d: dd, r, c: R.int(0, 3), o: R() * TAU });
+  // ---- skerries: clear of the fleet's stations, so out at the sides once it's in sight ----
+  m.isles = [[80, 560, 56], [540, 1010, 78], [22, 1390, 62], [606, 1660, 46], [-4, 2230, 42], [606, 2650, 48], [-8, 3120, 44], [610, 3560, 50], [4, 3900, 46], [596, 4020, 34]].map(([x, d, r]) => {
+    const b = landBlob(R, x + R.range(-6, 6), d + R.range(-40, 40), r, R.range(0.75, 1.2)); b.rock = r < 54; return b;
+  });
+  for (const b of m.isles) {
+    for (let i = 0, n = b.rock ? 5 : 4; i < n; i++) {
+      const a = R() * TAU, q = b.r * R.range(b.rock ? 0.1 : 0.5, b.rock ? 0.66 : 0.86), x = b.x + Math.cos(a) * q, d = b.d + Math.sin(a) * q * b.squash;
+      prop('rock', R.int(0, 8), 0, x, d, 9);
+    }
+    if (b.rock) { if (R.chance(0.6)) prop('crag', R.int(0, 4), 0, b.x, b.d, 26); }
+    else for (let i = 0; i < b.r * 0.7; i++) { const a = R() * TAU, q = b.r * R() * 0.56, x = b.x + Math.cos(a) * q, d = b.d + Math.sin(a) * q * b.squash; if (isFree(x, d, 5)) (R.chance(0.6) ? landTree(m, R, x, d, R.range(6, 11), 0.9) : prop('bush', R.int(0, 13), 0, x, d)); }
+  }
+  // lone rocks awash
+  for (let d = 300; d < 4100; d += R.range(150, 330)) { const x = R.pick([R.range(8, 66), R.range(534, 592)]); if (m.isles.every(b => blobInside(b, x, d) < -34)) { const b = landBlob(R, x, d, 9, 0.8); b.rock = b.small = true; m.isles.push(b); prop('rock', R.int(0, 8), 0, x, d); } }
+
+  // ---- the harbour: channel buoys, and a light at each pierhead ----
+  for (let d = UZ.ANCH - 300; d < UZ.ANCH1 + 60; d += R.range(170, 260)) for (const s of [-1, 1]) if (R.chance(0.7)) {
+    const x = 300 + s * R.range(196, 250), e = d + R.range(-30, 30);
+    prop('buoy', s < 0 ? 0 : 1, 0, x, e); m.lamps.push({ x, d: e + 5, r: 20, a: 0.85, blink: R() * 3 });
+  }
+  m.moles = [{ ax: -70, ad: MOLE - 14, bx: 196, bd: MOLE + 6 }, { ax: 670, ad: MOLE - 20, bx: 404, bd: MOLE + 6 }];
+  m.moleAt = (x, d) => Math.min(segDist(m.moles[0], x, d), segDist(m.moles[1], x, d));
+  prop('beacon', 0, 0, 196, MOLE + 6, 9); prop('beacon', 1, 0, 404, MOLE + 6, 9);
+  for (const x of [196, 404]) m.lamps.push({ x, d: MOLE + 34, r: 44, a: 0.7 });
+  for (const [x, a] of [[40, 0.1], [112, -0.1], [500, 0.05], [566, 0]]) prop('skiff', R.int(0, 3), a, x, MOLE + 40);
+
+  // ---- the depot: hard standings off the track, huts and stores round each ----
+  const GUNS = [[90, 7600], [510, 7900], [250, 8250], [300, 7550], [560, 7700], [120, 7950], [470, 8200], [330, 8350]];
+  const fits = (x, d, r) => x > 8 && x < W - 8 && m.onLand(x, d) && m.inland(x, d) > 54 + r && !m.onRoad(x, d, r - 6) && isFree(x, d, r) && !T.onLink(x, d, r * 0.7) && GUNS.every(g => dist2(g[0], g[1], x, d) > (r + 22) ** 2);
+  m.pool = landBlob(R, 52, 7290, 62, 1.15);      // a brackish pool behind the dunes
+  for (const [cx, cd] of DUMP_SITES) {
+    patch('yard', cx - 48, cx + 66, cd - 30, cd + 62, { c: 24, n: 16 });
+    link('dirt', 13, cx + 10, cd + 16, m.roadX(cd + 16), cd + 16);
+    T.solid(cx + 9, cd + 16, 52);
+  }
+  for (const [cx, cd] of DUMP_SITES) {
+    let huts = 0;
+    for (const [ox, od, a] of [[-64, 2, 0], [86, 34, 0], [-62, 58, 0], [14, 98, Math.PI / 2], [6, -66, Math.PI / 2], [92, -26, 0]]) {
+      const x = cx + ox + R.range(-5, 5), d = cd + od + R.range(-4, 4);
+      if (huts > 2 || !fits(x, d, 22)) continue;
+      prop('hut', R.pick([0, 1, 1, 2]), a + R.range(-0.04, 0.04), x, d, 22); patch('yard', x - 20, x + 20, d - 26, d + 26, { c: 12, n: 12 }); huts++;
+    }
+    for (const [k, r, n] of [['lorry', 11, 2], ['crates', 12, 2], ['bowser', 11, 1]]) for (let i = 0; i < n; i++) for (let t = 0; t < 8; t++) {
+      const a = R() * TAU, q = R.range(62, 82), x = cx + 9 + Math.cos(a) * q, d = cd + 16 + Math.sin(a) * q;
+      if (!fits(x, d, r)) continue;
+      prop(k, R.int(0, 6), R.pick([0, Math.PI / 2, Math.PI]) + R.range(-0.1, 0.1), x, d, r); break;
+    }
+    const lx = cx - 34, ld = cd + 50;
+    prop('lampmast', 0, 0, lx, ld, 5); m.lamps.push({ x: cx + 4, d: cd + 24, r: 92, a: 0.5 });
+  }
+
+  // ---- the north shore: the jetty, the hamlet either side of it, the light ----
+  m.jetty = { x: jx, d0: jd - 22, d1: jd + 158 };
+  prop('pier', 180, 0, jx, jd + 68, 12);
+  for (const [ox, od, k, v] of [[-24, 96, 'barge', 1], [25, 60, 'barge', 0], [24, 134, 'skiff', 1], [-20, 30, 'skiff', 0]]) prop(k, v, R.range(-0.04, 0.04), jx + ox, jd + od);
+  prop('derrick', 0, Math.PI / 2 + 0.3, jx + 3, jd + 104); prop('crates', 2, 0.1, jx - 3, jd + 62);
+  m.lamps.push({ x: jx, d: jd + 140, r: 46, a: 0.6 }, { x: jx, d: jd + 20, r: 40, a: 0.5 });
+  const shoreA = x => -Math.atan2(m.shoreN(x + 4) - m.shoreN(x - 4), 8);
+  for (let x = 24; x < W - 10; x += R.range(31, 44)) {
+    if (Math.abs(x - jx) < 34 || Math.abs(x - 552) < 34) continue;
+    const near = Math.abs(x - jx) < 190, d = m.shoreN(x);
+    if (R.chance(near ? 0.7 : 0.35)) prop('boathouse', R.int(0, 2), shoreA(x), x, d - 14, 15);
+    else if (R.chance(0.7)) prop('skiff', R.int(0, 3), shoreA(x) + R.range(-0.5, 0.5), x, d - 13, 10);
+    if (near && fits(x + 6, d - 72, 14)) { prop('shack', R.int(0, 5), shoreA(x) + (R.chance(0.5) ? Math.PI / 2 : 0), x + 6, d - 72, 15); patch('yard', x - 12, x + 24, d - 88, d - 48, { c: 12, n: 14 }); if (R.chance(0.4)) m.lamps.push({ x: x + 6, d: d - 58, r: 26, a: 0.55 }); }
+  }
+  const ln = m.shoreN(552) - 60;
+  patch('yard', 530, 574, ln - 24, ln + 24, { c: 20, n: 12 }); prop('lighthouse', 0, 0, 552, ln, 20); link('dirt', 8, 552, ln - 6, m.roadX(ln - 6), ln - 6);
+  // obstacles along the landing beach
+  for (let x = 6; x < W; x += R.range(17, 24)) if (Math.abs(x - m.roadX(UZ.LAND0)) > 26) prop('hedgehog', 0, R() * 1.5, x, m.shoreS(x) + 13 + R.range(-3, 3));
+
+  // ---- pines, thickest inland, and gorse on the dunes ----
+  m.forest = (x, d) => Noise.at(x / 6 + m.ox, d / 6 + m.oy) + smooth(60, 260, m.inland(x, d)) * 0.16 - 0.1;
+  const clear = (x, d, r) => m.inland(x, d) > 58 && !m.onRoad(x, d, r + 2) && isFree(x, d, r + 3) && !T.onLink(x, d, r + 1) && blobInside(m.pool, x, d) < -14;
+  for (let d = UZ.LAND0; d < UZ.LAND1 + 80; d += 13) for (let x0 = -6; x0 < W + 10; x0 += 13) {
+    const x = x0 + R.range(-5, 5), e = d + R.range(-5, 5), f = m.forest(x, e);
+    if (f > 0.56) { const r = R.range(6.5, 11.5); if (clear(x, e, r * 0.7)) landTree(m, R, x, e, r, 0.9); }
+    else if (R.chance(0.05 + (f > 0.48 ? 0.2 : 0)) && clear(x, e, 4)) prop('bush', R.int(0, 13), 0, x, e);
+  }
+
+  // keep the surf lines clear, and whatever is standing
+  m.reserved = (x, d, r) => (d > m.shoreS(x) - r - 10 && d < m.shoreS(x) + 34 + r) || d > m.shoreN(x) - 34 - r || !isFree(x, d, r + 2);
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 2) || T.onLink(x, d, r), road: (x, d) => m.roadX(d) });
+  m.props.sort((a, b) => a.d - b.d);
+  return m;
+}
+const DUMP_SITES = [[150, 6900], [330, 7150], [520, 7350], [200, 7700], [380, 8050]];
+
+function* shadeUndertow(c) {
+  const { m, d0, d1, cw, ch, near } = c, U = 1 / PX, P = landPainter(c), { X, set, tint } = P;
+  const spit = d1 > UZ.LAND0 - 420 && d0 < UZ.LAND1 + 420, isles = m.isles.filter(b => near(b.d, b.r * 1.4 + 150)), mole = near(MOLE, 260);
+  const SS = new Float32Array(cw), SN = new Float32Array(cw), FS = new Float32Array(cw), FN = new Float32Array(cw);
+  if (spit) for (let i = 0; i < cw; i++) { const x = X[i]; SS[i] = m.shoreS(x); SN[i] = m.shoreN(x); FS[i] = P.lean(m.shoreS, x); FN[i] = P.lean(m.shoreN, x); }
+  // wind-blown sand: how high the dunes stand here
+  const dune = (x, d) => Noise.at(x / 5.4 + Noise.at(x / 11, d / 11) * 6, d / 2.1 + m.oy);
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 60 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX);
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      let s = -300, b = null, dep;
+      if (spit) { const a = d - SS[i], e = SN[i] - d, f = a < e ? FS[i] : FN[i]; s = Math.min(a, e); s *= f + (1 - f) * smooth(20, 170, -s); }
+      for (const q of isles) { const v = blobInside(q, x, d); if (v > s) { s = v; b = q; } }
+      s += (n - 0.5) * 9; dep = -s;
+      if (mole) {
+        // the breakwater: a concrete walkway along a bank of tipped stone
+        const v = m.moleAt(x, d);
+        if (v < 6) { const z = (gr - 0.5) * 10 + (n - 0.5) * 16 + (((x + 900) % 26) < 1.6 ? -26 : 0) + (v > 4.6 ? 18 : 0); set(o, [124 + z, 121 + z, 110 + z]); continue; }
+        if (v < 19 + (n - 0.5) * 9) {
+          const w = Noise.grain(Math.floor(x / 5 + n * 1.4), Math.floor(d / 5 + n)), z = (w - 0.5) * 64 + (gr - 0.5) * 16 + (d < MOLE - 4 ? -14 : 8) - (v > 15 ? 26 : 0);
+          set(o, [96 + z, 95 + z, 86 + z]); continue;
+        }
+        dep = Math.min(dep, v - 18);
+      }
+      if (s < 0) { P.water(o, dep, x, d, n, gr); continue; }
+      if (b && b.rock) {   // bare rock, weed at the waterline
+        const w = Noise.at(x / 1.2 + 7, d / 0.9), z = (w - 0.5) * 60 + (gr - 0.5) * 16; set(o, s < 6 ? [62 + z * 0.5, 66 + z * 0.5, 52 + z * 0.4] : [112 + z, 108 + z, 96 + z]); continue;
+      }
+      const edge = (b ? 10 : 34) + (n - 0.5) * 22;
+      if (s < edge) { P.sand(o, s, n, gr); continue; }
+      const h = dune(x, d), lit = clamp((h - dune(x - 7, d + 7)) * 150, -26, 26), k = (gr - 0.5) * 14;
+      const grass = Noise.at(x / 3.2 + m.ox, d / 3.2 + m.oy) + smooth(40, 190, s) * 0.3 + (n - 0.5) * 0.3 - (h > 0.62 ? 0.12 : 0);
+      if (!b && s > 60) { const v = blobInside(m.pool, x, d) + (n - 0.5) * 8; if (P.lake(o, v, x, d, n, gr)) continue; }
+      if (grass < 0.52 || (grass < 0.6 && gr > (grass - 0.52) * 12)) { const z = k + lit; set(o, [176 + z, 153 + z, 107 + z]); continue; }     // bare sand
+      { const z = k + lit * 0.55 + (n - 0.5) * 26, t = clamp((grass - 0.6) * 3, 0, 1); set(o, [128 - t * 32 + z, 124 - t * 14 + z, 76 - t * 14 + z]); }
+      if (!b && s > 50) { const f = m.forest(x, d); if (f > 0.54) tint(o, 58 + k + (n - 0.5) * 20, 58 + k + (n - 0.5) * 20, 38 + k, Math.min(0.75, (f - 0.54) * 9)); }
     }
   }
-  m.trees.sort((a, b) => a.d - b.d);
-  // marker buoys in the anchorage
-  m.buoys = [];
-  for (let d = UZ.ANCH - 300; d < UZ.ANCH1 + 200; d += R.range(140, 260)) m.buoys.push({ x: R.chance(0.5) ? R.range(40, 110) : R.range(490, 560), d });
-  return m;
+  yield;
+  if (spit) { landPatches(c, P); yield; landRoads(c, X); }
 }
 
 function paintUndertow(g, c) {
-  const { m, k, d0, d1, X0, X1, near } = c;
-  g.lineJoin = 'round';
-  // the sea: slow swell and wind ripples (the whole map is water but the spit)
-  for (let j = k - 1; j <= k + 1; j++) {
-    const r = makeRng(hashSeed(m.seed, j, 23));
-    for (let i = 0; i < 10; i++) {
-      const x = r.range(X0, X1), d = j * CHUNK + r() * CHUNK, rad = r.range(50, 120);
-      if (!near(d, rad)) continue;
-      const rg = g.createRadialGradient(x, -d, 0, x, -d, rad);
-      rg.addColorStop(0, `rgba(${r() < 0.55 ? '19,28,34' : '95,124,121'},0.2)`); rg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = rg; g.fillRect(x - rad, -d - rad, rad * 2, rad * 2);
-    }
-    for (let i = 0; i < 80; i++) {
-      const x = r.range(X0, X1), d = j * CHUNK + r() * CHUNK, len = r.range(8, 24);
-      if (!near(d, 4)) continue;
-      g.strokeStyle = `rgba(123,149,140,${r.range(0.1, 0.26)})`; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(x, -d); g.quadraticCurveTo(x + len / 2, -d - 3, x + len, -d); g.stroke();
-    }
-  }
-  for (const b of m.buoys) {
-    if (!near(b.d, 8)) continue;
-    g.fillStyle = '#e3c24e'; g.beginPath(); g.arc(b.x, -b.d, 3.4, 0, TAU); g.fill();
-    g.fillStyle = '#8e2b26'; g.fillRect(b.x - 3.4, -b.d - 1, 6.8, 2);
-  }
-
-  // Merrow Spit
-  if (d1 > UZ.LAND0 - 120 && d0 < UZ.LAND1 + 120) {
-    const land = new Path2D(), step = 8;
-    land.moveTo(X0, -m.shoreS(X0));
-    for (let x = X0; x <= X1 + step; x += step) land.lineTo(x, -m.shoreS(x));
-    for (let x = X1 + step; x >= X0 - step; x -= step) land.lineTo(x, -m.shoreN(x));
-    land.closePath();
-    g.strokeStyle = 'rgba(95,124,121,0.45)'; g.lineWidth = 46; g.stroke(land);
-    g.strokeStyle = 'rgba(211,203,180,0.5)'; g.lineWidth = 16; g.stroke(land);
-    g.fillStyle = '#a3895a'; g.fill(land);
-    // dune grass inland, leaving a sand margin on both shores
-    const inner = new Path2D();
-    inner.moveTo(X0, -(m.shoreS(X0) + 44));
-    for (let x = X0; x <= X1 + step; x += step) inner.lineTo(x, -(m.shoreS(x) + 44 + 10 * Math.sin(x * 0.05)));
-    for (let x = X1 + step; x >= X0 - step; x -= step) inner.lineTo(x, -(m.shoreN(x) - 40 - 8 * Math.sin(x * 0.06)));
-    inner.closePath();
-    g.fillStyle = '#5c5f4a'; g.fill(inner);
-    g.save(); g.clip(inner);
-    const r = makeRng(hashSeed(m.seed, k, 29));
-    for (let i = 0; i < 40; i++) {
-      const x = r.range(X0, X1), d = d0 + r() * (d1 - d0), rad = r.range(14, 40);
-      g.fillStyle = r() < 0.5 ? 'rgba(163,137,90,0.35)' : 'rgba(66,79,46,0.4)';
-      g.beginPath(); g.ellipse(x, -d, rad, rad * 0.5, r.range(-0.4, 0.4), 0, TAU); g.fill();
-    }
-    g.restore();
-    g.strokeStyle = 'rgba(102,76,52,0.7)'; g.lineWidth = 4; g.stroke(land);
-    g.strokeStyle = 'rgba(235,226,200,0.8)'; g.lineWidth = 2; g.stroke(land);
-    // the sand track and the jetty on the north shore
-    const tr = new Path2D();
-    for (let d = Math.max(UZ.LAND0 - 80, d0 - 40), first = true; d <= Math.min(UZ.LAND1 + 140, d1 + 40); d += 12, first = false) {
-      if (first) tr.moveTo(m.roadX(d), -d); else tr.lineTo(m.roadX(d), -d);
-    }
-    g.strokeStyle = '#b9a073'; g.lineWidth = 18; g.stroke(tr);
-    g.save(); g.setLineDash([3, 7]); g.strokeStyle = 'rgba(79,59,42,0.5)'; g.lineWidth = 10; g.stroke(tr); g.restore();
-    const jx = m.roadX(UZ.LAND1), jd = m.shoreN(jx);
-    if (near(jd + 80, 120)) {
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(jx - 8, -jd - 160, 22, 170);
-      g.fillStyle = '#664c34'; g.fillRect(jx - 11, -jd - 164, 22, 170);
-      g.strokeStyle = 'rgba(42,32,24,0.6)'; g.lineWidth = 1.4;
-      for (let y = -jd - 160; y < -jd; y += 7) { g.beginPath(); g.moveTo(jx - 11, y); g.lineTo(jx + 11, y); g.stroke(); }
-    }
-    paintTrees(g, m.trees, d0, d1, SPIT_COLS);
-  }
-  return null;
+  const { m, d0, d1 } = c;
+  return g2 => Kit.paint(g2, m.props, d0, d1);
 }
 
 // ---------------------------------------------------------------------------
@@ -130,7 +188,7 @@ Object.assign(GROUND_TYPES, {
   freighter: { spr: 'freighter', hp: 75, rect: [26, 100], score: 1500, credits: 220, size: 60, sh: 0, water: true, bigShip: true, sink: 3, onKill: freighterSunk },
   dump: { spr: 'dump', hp: 14, r: 18, score: 300, credits: 45, size: 34, sh: 4, chain: 72, chainDmg: 20 },
   carrier: { spr: 'carrier', hp: 640, rect: [46, 200], score: 9000, credits: 1300, size: 90, sh: 0, water: true, bigShip: true, sink: 4, update: updateCarrier, onKill: carrierSunk },
-  cisland: { spr: null, hp: 300, rect: [10, 38], score: 1500, credits: 200, size: 40, water: true },
+  cisland: { spr: 'cisland', hp: 300, rect: [10, 38], score: 1500, credits: 200, size: 40, water: true },
   csam: { spr: 'samBase', turret: 'samLauncher', hp: 110, r: 15, score: 700, credits: 90, size: 24, turn: 2.0, water: true, fire: fireCarrierSam },
   cjet: { spr: 'deckJet', hp: 12, r: 15, score: 200, credits: 30, size: 22, water: true },
   cciws: { spr: null, turret: 'aaTurret', hp: 80, r: 12, score: 600, credits: 80, size: 20, turn: 3.5, ml: 14, water: true, fire: fireCarrierCiws },
@@ -352,7 +410,7 @@ function undertowBar(G) {
 // ---------------------------------------------------------------------------
 function placeUndertow(m, seed) {
   const R = makeRng(seed ^ 0x85ebca6b);
-  const { add, reserve, place, finish } = groundPlacer(m);
+  const { add, reserve, place, digIn, finish } = groundPlacer(m);
   const corvette = (x, d, tag) => {
     const o = add('corvette', x, d, { tag, x0: x });
     add('cgun', x, d + 42, { parent: o, offX: 0, offD: 42 });
@@ -378,15 +436,15 @@ function placeUndertow(m, seed) {
   // --- Merrow Spit: guns on the south beach, dumps inland, lights and SAMs north
   for (const x of [80, 230, 380, 520]) place(x === 230 ? 'flak' : 'bunker', x, m.shoreS(x) + R.range(60, 90));
   const dumpAt = (x, d) => { if (m.onLand(x, d - 30) && m.onLand(x, d + 30) && !m.onRoad(x, d, 20)) { add('dump', x, d, { tag: 'dumps' }); reserve(x, d, 20); } };
-  for (const [cx, cd] of [[150, 6900], [330, 7150], [520, 7350], [200, 7700], [380, 8050]]) {
+  for (const [cx, cd] of DUMP_SITES) {
     for (const [ox, od] of [[0, 0], [38, 16], [-20, 34]]) dumpAt(cx + ox, cd + od);
   }
-  place('slight', 90, 7600, { tag: 'lights' });
-  place('slight', 510, 7900, { tag: 'lights' });
-  place('slight', 250, 8250, { tag: 'lights' });
-  place('aa', 300, 7550); place('aa', 560, 7700);
-  place('sam', 120, 7950); place('sam', 470, 8200);
-  place('aa', 330, 8350);
+  digIn('slight', 90, 7600, { tag: 'lights' });
+  digIn('slight', 510, 7900, { tag: 'lights' });
+  digIn('slight', 250, 8250, { tag: 'lights' });
+  digIn('aa', 300, 7550); digIn('aa', 560, 7700);
+  digIn('sam', 120, 7950); digIn('sam', 470, 8200);
+  digIn('aa', 330, 8350);
   return finish();
 }
 
@@ -463,14 +521,6 @@ const UNDERTOW_ZONES = [
   [UZ.LAND0 - 300, 'Merrow Spit'], [UZ.LAND1 + 200, 'Open sea'],
 ];
 
-// the island once it's burnt out (the carrier sprite still has it standing)
-function undertowDrawGround(ctx, G) {
-  const o = G.carrier;
-  if (!o || o.dead || o.sinking !== undefined || o.deck) return;
-  ctx.fillStyle = 'rgba(14,15,13,0.85)'; ctx.fillRect(o.sx + 29, o.sy - 41, 20, 78);
-  ctx.fillStyle = '#5a2116'; ctx.fillRect(o.sx + 33, o.sy - 22, 12, 32);
-  ctx.fillStyle = '#2a2018'; ctx.fillRect(o.sx + 31, o.sy + 12, 16, 10);
-}
 function undertowInit(G) { G.carrier = null; }
 
 function undertowStartBoss(G) {

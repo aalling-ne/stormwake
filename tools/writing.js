@@ -245,7 +245,8 @@ function readCampaign() {
 
 // which file holds each mission's own code: the file that defines its script
 function missionFiles(files) {
-  const src = fs.readFileSync(path.join(JS, 'missions.js'), 'utf8');
+  // a Windows checkout can have CRLF line ends, which the pattern below won't match
+  const src = fs.readFileSync(path.join(JS, 'missions.js'), 'utf8').replace(/\r\n/g, '\n');
   const map = {}, names = {}, scripts = {};
   const body = src.slice(src.indexOf('const MISSIONS = {'));
   const re = /^ {2}([a-z0-9]+): \{\n {4}id: '([a-z0-9]+)', name: '([^']+)'[\s\S]*?script: ([A-Za-z0-9_]+)/gm;

@@ -240,6 +240,153 @@ const KIT = {
     r.box(0, 0, 9, 28, 4, { top: MAT.dark }); r.box(0, 4, 10, 18, 11, { top: v % 2 ? MAT.olive : MAT.timber, tone: ribs(5) }); r.box(0, -10, 9, 7, 10, { top: v % 2 ? MAT.olive : MAT.slate, wall: MAT.glass });
     return r;
   },
+  // ---- war damage ----
+  ruin(v) {   // a house burnt out: broken walls round charred beams and rubble
+    const r = new Relief(78, 80, { rot: this.a }), R = makeRng(v * 61 + 7), w = 24 + (v % 3) * 4, l = 32 + (v % 2) * 6;
+    const wall = MAT[WALL_MATS[(v * 7 + (v >> 2)) % 6]];
+    r.box(0, 0, w, l, 0.8, { top: MAT.tar, tone: speck(0.9) });
+    for (let i = 0; i < 3; i++) r.mound(R.range(-w / 3, w / 3), R.range(-l / 3, l / 3), R.range(5, 9), R.range(2.5, 6), { top: i ? MAT.brick : MAT.stone, tone: speck(0.9) }, { seed: R.range(0, 9), rough: 0.4 });
+    for (let i = 0; i < 4; i++) r.box(R.range(-4, 4), -l / 2 + (i + 0.6) * l / 4.2, w - 6, 1.7, R.range(5, 8), { top: MAT.tar, tone: speck(0.3) }, R.range(-0.5, 0.5));
+    r.add((x, y) => {
+      const ax = Math.abs(x), ay = Math.abs(y);
+      if (ax > w / 2 || ay > l / 2 || (ax < w / 2 - 2.8 && ay < l / 2 - 2.8)) return -1;
+      const t = Noise.at(x * 2.1 + v * 13 + 50, y * 2.1 + 80 + v * 5);
+      return t < 0.3 ? -1 : 2 + (t - 0.3) * 20;
+    }, Math.hypot(w, l) / 2 + 1, 0, 0, 0, { top: MAT.stone, wall, hw: w / 2, hl: l / 2, tone: speck(0.4), face: (u, z) => (z > 5 ? -0.16 : 0) });
+    r.box(w * 0.2, -l * 0.3, 5, 5, 20 + v % 4 * 2, { top: MAT.dark, wall: MAT.brick });
+    for (let i = 0; i < 5; i++) r.box(R.range(-w / 2 - 6, w / 2 + 6), R.range(-l / 2 - 6, l / 2 + 6), 2.6, 2.2, 1.6, { top: R.pick([MAT.stone, MAT.brick]) }, R() * 3);
+    return r;
+  },
+  churchruin(v) {   // walls and tower still up, the nave roof fallen in
+    const r = new Relief(104, 124, { rot: this.a }), st = MAT.stone, R = makeRng(v * 31 + 5);
+    const shell = (w, l, h, a, ox, oy) => r.add((x, y) => {
+      const ax = Math.abs(x), ay = Math.abs(y);
+      if (ax > w / 2 || ay > l / 2 || (ax < w / 2 - 3 && ay < l / 2 - 3)) return -1;
+      const t = Noise.at(x * 1.5 + 20 + v * 9, y * 1.5 + 60); return t < 0.24 ? 2 : Math.min(h, 4 + (t - 0.2) * 36);
+    }, Math.hypot(w, l) / 2 + 1, ox, oy, a, { top: st, wall: st, hw: w / 2, hl: l / 2, tone: speck(0.3), face: windows(10, 5, 14, { w: 3 }) });
+    r.box(0, 4, 26, 54, 0.8, { top: MAT.tar, tone: speck(0.9) }); r.box(0, 14, 44, 22, 0.8, { top: MAT.tar, tone: speck(0.9) });
+    for (let i = 0; i < 6; i++) r.mound(R.range(-8, 8), R.range(-14, 26), R.range(5, 9), R.range(3, 7), { top: i % 2 ? MAT.stone : MAT.slate, tone: speck(0.8) }, { seed: i, rough: 0.4 });
+    for (let i = 0; i < 5; i++) r.box(0, -12 + i * 9, 24, 1.8, 14 - Math.abs(i - 1) * 2, { top: MAT.tar }, R.range(-0.25, 0.25));
+    shell(28, 56, 19, 0, 0, 4); shell(24, 46, 17, Math.PI / 2, 0, 14);
+    r.box(0, -32, 20, 20, 46, { top: st, wall: st, face: windows(9, 32, 41, { w: 4 }), tone: (x, y) => (Math.abs(x) < 7 && Math.abs(y) < 7 ? -0.5 : 0.1) });
+    r.box(6, -26, 8.4, 8.4, 52, { top: st, wall: st });
+    return r;
+  },
+  wreck(v) {   // a tank burnt out where it stopped
+    const r = new Relief(52, 56, { rot: this.a }), m = { top: MAT.rusty, wall: MAT.tar, tone: (x, y) => speck(0.5)(x, y) - 0.3 };
+    for (const s of [-1, 1]) r.box(s * 10, s * 1.5, 6, 32, 5, { top: MAT.tar, tone: (u, w) => (((w + 100) % 4) < 1.7 ? 0.3 : 0) });
+    r.box(0, 0, 15, 30, 8.6, m); r.box(0, 9, 10, 8, 8.8, { top: MAT.tar });
+    r.cyl(v % 2 ? 4 : -3, v % 2 ? -4 : 2, 7, 13, m); r.box(v % 2 ? 10 : -6, v % 2 ? -14 : -11, 2.4, 16, 9, { top: MAT.rusty, wall: MAT.tar }, v % 2 ? 0.7 : -0.3);
+    return r;
+  },
+  tent(v) {   // army tents: ridge, bell, and a long mess tent
+    const r = new Relief(58, 66, { rot: this.a }), k = v % 4, m = { top: k === 3 ? MAT.canvasPale : MAT.canvas, tone: (x, y) => (((y + 60) % 9) < 0.9 ? -0.14 : 0) + speck(0.12)(x, y), face: (u, z, s) => ((s === 0 || s === 2) && Math.abs(u) < 2.4 && z < 8 ? -0.4 : 0) };
+    if (k === 1) r.cone(0, 0, 11, 15, { ...m, tone: (x, y) => (Math.abs((Math.atan2(y, x) / TAU * 10 + 10) % 1 - 0.5) > 0.44 ? -0.18 : 0) });
+    else if (k === 3) r.gable(0, 0, 21, 42, 6, 14, m, 0, 5);
+    else r.gable(0, 0, 16, 23, 3, 12, m);
+    return r;
+  },
+  shed(v) {   // an aircraft hangar after the raid: 0 burnt to its ribs, 1 holed but standing
+    const r = new Relief(150, 130, { rot: this.a }), gone = v % 2 ? 0.3 : 0.55, arch = (u, k = 0) => 5 + 20 * Math.sqrt(Math.max(0, 1 - (u / 29) ** 2)) + k;
+    r.box(0, 0, 58, 80, 1, { top: MAT.concrete, tone: (x, y) => -0.3 - Noise.at(x * 2 + 40, y * 2) * 0.35 });
+    for (let i = 0; i < 5; i++) r.mound(Math.sin(i * 2.4 + v) * 18, i * 15 - 30, 9, 5, { top: MAT.rusty, wall: MAT.tar, tone: speck(0.7) }, { seed: i + v, rough: 0.5 });
+    r.add((x, y) => (Math.abs(x) > 29 || Math.abs(y) > 40 || Noise.at(x * 0.62 + v * 13 + 20, y * 0.62 + 50) + (Math.abs(x) > 21 ? 0.22 : 0) < gone ? -1 : arch(x)), 50, 0, 0, 0, { top: MAT.hangar, wall: MAT.steel, hw: 29, hl: 40, open: true, tone: (x, y) => (((y + 100) % 10) < 1.8 ? 0.12 : 0) + blotch(0.4)(x, y) - 0.1 });
+    for (let y = -39; y <= 39; y += 13) r.add((x, w) => (Math.abs(x) > 29 || Math.abs(w) > 1 ? -1 : arch(x, 0.7)), 30, 0, y, 0, { top: MAT.rusty, wall: MAT.tar, hw: 29, hl: 1, open: true });
+    for (const s2 of [-1, 1]) r.box(0, s2 * 41, 60, 3, 9, { top: MAT.concrete });
+    return r;
+  },
+  ctower(v) {   // the control tower, windows out and scorched, still standing
+    const r = new Relief(110, 120, { rot: this.a }), burn = (x, y) => (Noise.at(x * 2 + 9, y * 2 + 4) > 0.55 ? -0.34 : 0);
+    r.box(0, 0, 28, 28, 11, { top: MAT.stone, wall: MAT.plaster, tone: burn, face: windows(7, 4, 8) });
+    r.box(1, -1, 15, 15, 33, { top: MAT.stone, wall: MAT.plaster, face: windows(8, 18, 24) });
+    r.add((x, y) => { const q = Math.max(Math.abs(x), Math.abs(y), (Math.abs(x) + Math.abs(y)) / 1.42); return q > 11 ? -1 : 41; }, 15, 1, -1, 0, { top: MAT.white, wall: MAT.glass, hw: 11, hl: 11, tone: burn, face: (u, z) => (z > 32 ? -0.3 : 0) });
+    r.box(4, -4, 1.6, 1.6, 55, { top: MAT.steel });
+    return r;
+  },
+  jetwreck(v) {   // a fighter burnt out on its stand, nose up
+    const r = new Relief(76, 76, { rot: this.a }), m = { top: MAT.steel, wall: MAT.tar, tone: (x, y) => (Noise.at(x * 1.7 + v * 9, y * 1.7) > 0.56 ? [66, 50, 38] : speck(0.3)(x, y) - 0.12) }, k = v % 3;
+    const wing = t => (x, y) => { const u = Math.abs(x), ragged = Noise.at(y * 1.6 + v * 5, 3) * 5; return u > t - ragged || y < -4 + u * 0.72 || y > 12 - u * 0.06 ? -1 : 4.4; };
+    r.add(wing(k === 1 ? 14 : 24), 26, k === 1 ? 2 : 0, 0, k === 1 ? 0.14 : 0, { ...m, hw: 24, hl: 12 });
+    r.add((x, y) => (Math.abs(x) > 4 * Math.min(1, (y + 25) / 11) || y < -25 || y > (k === 2 ? 7 : 20) ? -1 : 9.5 - Math.abs(x) * 0.7), 27, 0, 0, 0, { ...m, hw: 4, hl: 23 });
+    r.box(0, -9, 3.4, 8, 10, { top: MAT.tar });
+    for (const q of [-1, 1]) if (k !== 2 || q > 0) r.add((x, y) => { const u = x * q; return u < 1 || u > 10 || y < 13 + u * 0.4 || y > 21 ? -1 : 5; }, 25, 0, 0, 0, m);
+    if (k === 2) { r.box(6, 15, 7, 13, 6, m, 0.8); r.box(-9, 19, 4, 3, 3, m, 0.3); }
+    return r;
+  },
+  span(v) {   // a small stone bridge, v long, along y
+    const r = new Relief(70, v + 50, { rot: this.a });
+    r.add((x, y) => (Math.abs(x) > 9.5 || Math.abs(y) > v / 2 ? -1 : 7 + 4 * (1 - (y * 2 / v) ** 2)), v, 0, 0, 0, { top: MAT.stone, wall: MAT.stone, hw: 9.5, hl: v / 2, tone: (x, y) => (Math.abs(x) < 6.6 ? [118, 104, 77] : 0) });
+    for (const s2 of [-1, 1]) r.add((x, y) => (Math.abs(x) > 1.5 || Math.abs(y) > v / 2 + 4 ? -1 : 12 + 4 * (1 - (y * 2 / v) ** 2)), v, s2 * 9.6, 0, 0, { top: MAT.concrete, wall: MAT.stone, hw: 1.5, hl: v / 2 + 4, tone: (x, y) => (((y + 400) % 7) < 1 ? -0.25 : 0) });
+    return r;
+  },
+  // ---- the river and the country ----
+  windmill(v) {
+    const r = new Relief(110, 110, { rot: this.a });
+    r.add((x, y) => { const q = Math.hypot(x, y); return q > 12 ? -1 : 38 - Math.max(0, q - 7.4) * 8; }, 13, 0, 0, 0, { top: v % 2 ? MAT.white : MAT.tileOld, wall: v % 2 ? MAT.plaster : MAT.brick, round: 12, tone: (x, y) => (Math.abs(Math.atan2(y, x) - 1.6) < 0.2 ? -0.3 : 0) });
+    r.tank(0, 0, 8.6, 38, 7, { top: MAT.slate }, true); r.box(0, 8, 2.4, 8, 43, { top: MAT.timber });
+    // four sails on a slant, lattice and cloth
+    for (let i = 0; i < 4; i++) {
+      const a = 0.55 + i * Math.PI / 2;
+      r.add((x, y) => (y > -5 || y < -34 || x < -1 || x > 6 ? -1 : 45 + (y * Math.cos(a) + x * Math.sin(a)) * -0.5), 36, 0, 9, a, { top: MAT.white, tone: (x, y) => (x < 1 ? -0.55 : ((y + 90) % 5) < 1.3 ? -0.4 : 0.05) }, { box: [-1, -34, 6, -5] });
+    }
+    return r;
+  },
+  mill(v) {   // a watermill: the wheel is on the -x side
+    const r = new Relief(96, 90, { rot: this.a });
+    r.gable(4, 0, 30, 46, 20, 33, { top: MAT.slate, wall: MAT.stone, tone: courses(3), face: windows(9, 4, 8, { storey: 10 }) }); r.gable(16, 12, 20, 24, 14, 24, { top: MAT.tile, wall: MAT.stone, tone: courses(3) }, Math.PI / 2);
+    r.box(8, -14, 5, 5, 39, { top: MAT.dark, wall: MAT.brick });
+    r.add((x, y) => { const q = Math.abs(y); return Math.abs(x) > 3.6 || q > 15 ? -1 : Math.sqrt(225 - q * q) * 0.95 + 6; }, 16, -16, 2, 0, { top: MAT.timber, wall: MAT.timber, hw: 3.6, hl: 15, tone: (x, y) => (((y + 90) % 4.4) < 1.6 ? -0.45 : 0.1) });
+    return r;
+  },
+  // half a stone road bridge, blown off at the -y end; v: how long it is
+  bridgehalf(v) {
+    const L = v, r = new Relief(64, L * 2 + 40, { rot: this.a }), end = L / 2;
+    const cut = x => -end + 3 + (Noise.at(x * 2.4 + v, 12) - 0.5) * 15;
+    for (const y of [end - 20, end - 20 - Math.max(24, (L - 22) * 0.62)]) if (y > -end + 8) r.add((x, u) => { const q = Math.abs(x) - 13; return Math.abs(u) > 6 - Math.max(0, q) * 0.8 || q > 7 ? -1 : 6; }, 22, 0, y, 0, { top: MAT.stone, wall: MAT.stone, hw: 20, hl: 6 });
+    r.add((x, y) => (Math.abs(x) > 14 || y > end || y < cut(x) ? -1 : 10), L, 0, 0, 0, { top: MAT.tar, wall: MAT.stone, hw: 14, hl: end, open: false, tone: (x, y) => (y < cut(x) + 4 ? 0.36 : Math.abs(x) > 9.4 ? [104, 100, 90] : 0.1 + (Noise.at(x * 2 + 9, y * 2) - 0.5) * 0.5) });
+    for (const s of [-1, 1]) r.add((x, y) => (Math.abs(x) > 1.6 || y > end + 4 || y < cut(s * 13) + 3 ? -1 : 14), L, s * 13, 0, 0, { top: MAT.concrete, wall: MAT.stone, hw: 1.6, hl: end + 4, tone: (x, y) => (((y + 400) % 8) < 1 ? -0.2 : 0) });
+    for (const s of [-1, 1]) r.box(s * 13.4, end - 1, 6, 6, 18, { top: MAT.stone });
+    return r;
+  },
+  rubble(v) {   // broken masonry
+    const r = new Relief(40, 36, { rot: this.a, noShadow: true }), R = makeRng(v * 41 + 3);
+    for (let i = 0; i < 7; i++) r.box(R.range(-11, 11), R.range(-8, 8), R.range(4, 9), R.range(3, 7), R.range(2, 6), { top: R.pick([MAT.stone, MAT.concrete, MAT.tar]), wall: MAT.stone, tone: speck(0.3) }, R() * 3);
+    return r;
+  },
+  barge(v) {   // a river lighter, hold open or sheeted
+    const r = new Relief(34, 92, { rot: this.a, noShadow: true });
+    const f = (hw, hl) => (x, y) => { const q = hl - Math.abs(y); return q < 0 || Math.abs(x) > hw * Math.min(1, Math.sqrt(q / 9 + 0.12)) ? -1 : 1; }, a = f(10, 38), b = f(8, 35);
+    r.add((x, y) => (a(x, y) < 0 ? -1 : 6), 40, 0, 0, 0, { top: MAT.timber, wall: MAT.tar, hw: 10, hl: 38 }); r.add((x, y) => (b(x, y) < 0 ? -1 : 6.2), 38, 0, 0, 0, { top: MAT.deck, tone: ribs(4, 0.14) });
+    if (v % 2) r.vault(0, -4, 13, 44, 7, 11, { top: MAT.canvas, tone: ribs(8) }); else r.box(0, -4, 13, 44, 6.6, { top: MAT.coal, tone: speck(0.7) });
+    r.box(0, 26, 11, 11, 13, { top: MAT.white, wall: MAT.timber, face: windows(4, 8, 11) });
+    return r;
+  },
+  // ---- the coast ----
+  lighthouse(v) {
+    const r = new Relief(150, 150);
+    r.gable(24, 8, 22, 34, 11, 20, { top: MAT.slate, wall: MAT.plaster, tone: courses(3), face: windows(9, 4, 8) }); r.box(22, -2, 4, 4, 25, { top: MAT.dark });
+    r.cyl(0, 0, 15, 3, { top: MAT.stone });
+    r.add((x, y) => { const q = Math.hypot(x, y); return q > 10 ? -1 : 74 - Math.max(0, q - 6.6) * 18; }, 11, 0, 0, 0, { top: MAT.concrete, wall: MAT.white, round: 9, face: (u, z) => ((z > 16 && z < 32) || (z > 48 && z < 64) ? [142, 60, 46] : 0) });
+    r.cyl(0, 0, 8, 76, { top: MAT.dark, wall: MAT.steel }); r.tank(0, 0, 5, 86, 5, { top: MAT.dark, wall: MAT.glass }, true);
+    return r;
+  },
+  shack(v) {   // tarred fishing huts
+    const r = new Relief(50, 54, { rot: this.a });
+    r.gable(0, 0, 15 + v % 2 * 4, 22, 8, 16, { top: [MAT.tar, MAT.rusty, MAT.slate][v % 3], wall: v % 2 ? MAT.timber : MAT.tar, tone: ribs(3), face: (u, z, s) => (s === 2 && Math.abs(u) < 3 && z < 7 ? -0.3 : 0) });
+    return r;
+  },
+  derrick(v) { const r = new Relief(60, 60, { rot: this.a }); r.box(0, 0, 8, 8, 5, { top: MAT.steel }); r.box(0, 0, 2.4, 2.4, 30, { top: MAT.redTin }); r.add((x, y) => (Math.abs(x) < 1.6 && y < 0 && y > -26 ? 26 - y * 0.1 : -1), 28, 0, 0, 0, { top: MAT.redTin, tone: (u, w) => ((w + 100) % 5 < 1.6 ? -0.35 : 0) }); return r; },
+  pier(v) {   // a timber jetty, v long, on piles
+    const r = new Relief(60, v + 40, { rot: this.a });
+    r.box(0, 0, 21, v, 8, { top: MAT.timber, wall: MAT.dark, tone: (x, y) => (((y + 900) % 7) < 1.2 ? -0.34 : 0) + (Math.abs(x) > 8.4 ? 0.12 : Math.abs(Math.abs(x) - 3.4) < 0.9 ? -0.2 : 0) + (Noise.at(x * 0.6, y * 2) - 0.5) * 0.3 });
+    for (const s of [-1, 1]) for (let y = -v / 2 + 6; y < v / 2; y += 22) r.box(s * 11.4, y, 3.4, 3.4, 12, { top: MAT.tar });
+    return r;
+  },
+  buoy(v) {   // a channel buoy with its lamp cage
+    const r = new Relief(26, 30, { noShadow: true });
+    r.cyl(0, 0, 4.6, 3, { top: v % 2 ? MAT.redPaint : MAT.repYellow }); r.cone(0, 0, 3, 3, 11, { top: v % 2 ? MAT.redPaint : MAT.repYellow }); r.box(0, 0, 2.6, 2.6, 13, { top: MAT.white });
+    return r;
+  },
   // ---- nature ----
   rock(v) {
     const R = makeRng(v * 97 + 3), r = new Relief(44, 40), n = 1 + v % 3;
@@ -258,12 +405,16 @@ const KIT = {
   },
 };
 
-// Trees: 'oak' (broadleaf) and 'pine', in sizes by canopy radius
+// Trees: 'oak' (broadleaf), 'pine' and 'poplar', in sizes by canopy radius
+const TREE_KINDS = { oak: 1, pine: 1, poplar: 1 };
 const TREE_MATS = [MAT.leaf, MAT.leafB, MAT.leafC, MAT.leafB];
 function modelTree(kind, r, v, mat) {
   const R = makeRng(hashSeed(v + 1, r * 10, kind === 'pine' ? 5 : 9)), box = r * 2 + 8;
-  const m = new Relief(box + r * 3.2, box + r * 3.2);
-  if (kind === 'pine') {
+  const m = new Relief(box + r * (kind === 'poplar' ? 6.4 : 3.2), box + r * (kind === 'poplar' ? 6.4 : 3.2));
+  if (kind === 'poplar') {   // tall and narrow, a long shadow
+    const h = r * 4.4, leaf = { top: mat, tone: speck(0.42), round: r };
+    m.add((x, y) => { const a = Math.atan2(y, x), q = Math.hypot(x, y) / (r * (0.86 + 0.14 * Math.sin(a * 5 + v * 2))); return q > 1 ? -1 : h * (0.3 + 0.7 * Math.pow(1 - q, 0.6)); }, r + 1, 0, 0, 0, leaf);
+  } else if (kind === 'pine') {
     const h = r * 3.1;
     for (let i = 0; i < 4; i++) {
       const q = 1 - i * 0.24;
@@ -293,11 +444,11 @@ const Kit = {
     const q = clamp(Math.round(r), 4, 20), c = typeof mat === 'string' ? MAT[mat] : mat, id = typeof mat === 'string' ? mat : mat.id;
     return Stamps.get(`t/${kind}/${q}/${v}/${id}`, () => modelTree(kind, q, v, c).render());
   },
-  of(p) { return p.k === 'oak' || p.k === 'pine' ? this.tree(p.k, p.r, p.v, p.m || 'leaf') : this.stamp(p.k, p.v, p.a); },
+  of(p) { return TREE_KINDS[p.k] ? this.tree(p.k, p.r, p.v, p.m || 'leaf') : this.stamp(p.k, p.v, p.a); },
   // build p's model ahead of time, a big one over two calls: true once ready
   half: { key: '', model: null },
   warm(p) {
-    if (p.k === 'oak' || p.k === 'pine' || p.k === 'bush') { this.of(p); return true; }
+    if (TREE_KINDS[p.k] || p.k === 'bush') { this.of(p); return true; }
     const t = ((Math.round((p.a || 0) / Stamps.TURN) % 72) + 72) % 72, key = `${p.k}/${p.v || 0}/${t}`;
     if (Stamps.cache.has(key)) return true;
     if (this.half.key !== key) { this.half = { key, model: KIT[p.k].call({ a: t * Stamps.TURN }, p.v || 0) }; return false; }

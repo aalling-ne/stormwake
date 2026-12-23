@@ -93,10 +93,15 @@ function paintHouses(g, houses, near) {
 }
 
 // ---------------------------------------------------------------------------
+// The map. The river comes first and everything hangs off it: the paved road
+// on the west bank, the reservists' trench along the east bank with a dirt
+// supply road behind it, and hedged fields beside both roads (land.js).
+// ---------------------------------------------------------------------------
 function generateHolloway(seed) {
   const R = makeRng(seed ^ 0x51ab2f17);
-  const m = { seed, stops: HOLLOWAY_STOPS, paint: paintHolloway };
+  const m = { seed, stops: HOLLOWAY_STOPS, paint: paintHolloway, shadeGround: shadeHolloway };
   const p0 = R() * TAU, p1 = R() * TAU, p2 = R() * TAU, p3 = R() * TAU;
+  m.ox = R() * 200; m.oy = R() * 200;
 
   m.riverX = d => 300 + 62 * Math.sin(d * 0.00085 + p0) + 18 * Math.sin(d * 0.0029 + p1);
   m.riverW = d => 52 + 7 * Math.sin(d * 0.0021 + p2);
@@ -109,139 +114,188 @@ function generateHolloway(seed) {
   m.road0 = -200; m.road1 = HZ.GEN_END;
   m.eastX = d => Math.min(570, m.riverR(d) + 178 + 12 * Math.sin(d * 0.0011 + p1));
   m.onRoad = (x, d, r) => Math.abs(x - m.roadX(d)) < 16 + r || Math.abs(x - m.eastX(d)) < 13 + r;
-  // the reservists' forward trench, just back from the east bank
+  m.roads = [{ x: m.roadX, d0: m.road0, d1: m.road1, half: 11 }, { x: m.eastX, d0: m.road0, d1: m.road1, half: 8, kind: 'dirt' }];
+  const lean = f => d => Math.atan2(f(d + 1) - f(d - 1), 2), roadA = lean(m.roadX), eastA = lean(m.eastX);
+
+  // the reservists' forward trench, just back from the east bank. It zigzags
+  // from bay to bay; saps lead back from it to the supply road.
   m.trenchX = d => m.riverR(d) + 34;
-  m.reserved = (x, d, r) => Math.abs(x - m.trenchX(d)) < 14 + r || HZ.BRIDGE.some(b => Math.abs(d - b) < 30 + r && Math.abs(x - m.riverX(d)) < 110);
+  m.bays = [];                                   // strongpoints, added when they're placed
+  m.trenchAt = d => {
+    let k = 1; for (const b of m.bays) k = Math.min(k, smooth(26, 44, Math.abs(d - b)));
+    return m.trenchX(d) + 5 * k * clamp((Math.abs(((d / 19) % 2 + 2) % 2 - 1) * 2 - 1) * 2.4, -1, 1);
+  };
+  m.saps = [];
+  for (let d = 260; d < HZ.GEN_END; d += R.range(420, 620)) if (Math.abs(d - HZ.OLD) > 330 && HZ.BRIDGE.every(b => Math.abs(d - b) > 90)) m.saps.push({ d, k: R.range(0.8, 1.2) });
+  m.sapD = (q, x) => q.d + 9 * clamp((Math.abs(((x / 26) % 2 + 2) % 2 - 1) * 2 - 1) * 2, -1, 1);
 
-  // Holloway village around the old bridge, half of it in ruins
-  m.houses = [];
-  for (let i = 0; i < 26; i++) {
-    const d = HZ.OLD + R.range(-260, 300), side = R.chance(0.5) ? -1 : 1;
-    const x = m.riverX(d) + side * R.range(m.riverW(d) + 40, 240), w = R.range(18, 30), h = R.range(14, 22);
-    if (m.onRoad(x, d, 14) || Math.abs(x - m.trenchX(d)) < 26 || x < 10 || x > 590) continue;
-    if (m.houses.some(o => dist2(o.x, o.d, x, d) < 30 * 30)) continue;
-    m.houses.push({ x, d, w, h, a: R.range(-0.1, 0.1), roof: R.pick(ROOFS), ruin: R.chance(0.45) });
+  const T = landTools(m), { prop, patch, link, isFree } = T;
+
+  // ---- the old Holloway bridge and the street that led to it ----
+  const od = HZ.OLD, ox0 = m.riverX(od), hw = m.riverW(od), half = Math.round(hw * 0.68);
+  m.old = { x: ox0, d: od, hw, half };
+  prop('bridgehalf', half, Math.PI / 2, ox0 - hw - 7 + half / 2, od); prop('bridgehalf', half, -Math.PI / 2, ox0 + hw + 7 - half / 2, od);
+  for (const [dx, dd, v] of [[-9, 5, 0], [8, -7, 1], [2, 13, 2], [-3, -14, 3]]) prop('rubble', v, dx * 0.2, ox0 + dx, od + dd);
+  link('road', 20, -70, od, ox0 - hw - 4, od); link('road', 20, ox0 + hw + 4, od, W + 70, od);
+  m.roadGap = (x, d) => Math.abs(x - ox0) < hw + 4 && Math.abs(d - od) < 40;
+  const onStreet = (x, d, r) => Math.abs(d - od) < 12 + r && Math.abs(x - ox0) > hw;
+
+  // ---- fields: out from each road to the river, and off the map ----
+  const V0 = od - 250, V1 = od + 250, open = ['pasture', 'rough', 'hay', 'pasture', 'stubble', 'plough', 'rough'];
+  const tame = (v, c, prev, type) => (OPEN_GROUND[type] ? 0 : open[Math.abs(v * 7 | 0) % 7]);   // guns go here
+  m.grids = [
+    parcelGrid(R, { x: m.roadX, s: -1, d0: -60, d1: HZ.GEN_END, u0: 17, n: 2, gaps: [[V0, V1]], type: (v, c, prev, type) => (c === 0 && v > HZ.GUNS - 200 && v < HZ.GUNS1 + 150 ? tame(v, c, prev, type) : 0) }),
+    parcelGrid(R, { x: m.roadX, s: 1, d0: -60, d1: HZ.GEN_END, u0: 17, n: 1, gaps: [[V0, V1]], max: d => m.riverX(d) - m.roadX(d), type: tame }),
+    parcelGrid(R, { x: m.eastX, s: -1, d0: -60, d1: HZ.GEN_END, u0: 14, n: 1, gaps: [[V0, V1]], max: d => m.eastX(d) - m.riverX(d), type: tame }),
+    parcelGrid(R, { x: m.eastX, s: 1, d0: -60, d1: HZ.GEN_END, u0: 14, n: 2, gaps: [[V0, V1]] }),
+  ];
+  const bank = (x, d) => Math.abs(x - m.riverX(d)) - m.riverW(d);       // how far from the water
+  const onSap = (x, d, r) => x > m.trenchX(d) && x < m.eastX(d) && m.saps.some(q => Math.abs(d - m.sapD(q, x)) < 9 + r);
+  const inTrench = (x, d, r) => Math.abs(x - m.trenchX(d)) < 15 + r || onSap(x, d, r);
+  const atBridge = (x, d, r) => HZ.BRIDGE.some(b => Math.abs(d - b) < 26 + r && Math.abs(x - m.riverX(d)) < 128);
+
+  // ---- Holloway village, half of it in ruins ----
+  const fits = (x, d, r) => x > 12 && x < W - 12 && bank(x, d) > 22 + r && !inTrench(x, d, r + 2) && !onStreet(x, d, r + 2) && !m.onRoad(x, d, r - 8);
+  landVillage(m, R, T, { x: m.eastX, a: eastA, v0: V0, v1: V1, ruin: 0.45, fits, church: { s: -1, v: od + 74, k: 0, ruin: true } });
+  landVillage(m, R, T, { x: m.roadX, a: roadA, v0: V0, v1: V1, ruin: 0.5, fits });
+  for (const s of [-1, 1]) for (let x = 24; x < W - 20; x += R.range(44, 58)) {        // and along the street
+    const d = od + s * 34;
+    if (!fits(x, d, 17) || !isFree(x, d, 19) || Math.abs(x - m.roadX(d)) < 38 || Math.abs(x - m.eastX(d)) < 38) continue;
+    const gone = R.chance(0.6);
+    prop(gone ? 'ruin' : 'house', R.int(0, 11), Math.PI / 2, x, d, 19);
+    patch(gone ? 'ash' : 'yard', x - 21, x + 21, Math.min(d, od + s * 12), Math.max(d, od + s * 52), { c: 8, n: 12 });
+  }
+  prop('mill', 0, Math.PI, m.riverL(od - 190) - 21, od - 190, 26);   // the watermill, wheel in the stream
+  prop('barge', 1, 0.08, m.riverL(od + 170) + 12, od + 170); prop('barge', 0, -0.5, m.riverR(od + 330) - 16, od + 330);
+
+  // ---- farms and windmills, camps for the reservists ----
+  const spot = (G, u, v) => [G.x(v) + G.s * u, v];
+  const roomy = (G, p) => { const vc = (p.v0 + p.v1) / 2, [x] = spot(G, 132, vc); return p.type !== 'village' && p.v1 - p.v0 > 122 && x > -30 && x < W + 30 && Math.abs(vc - od) > 330; };
+  let last = -1e9;
+  for (const p of m.grids[0].cols[0].ps) { const vc = (p.v0 + p.v1) / 2; if (vc - last < 900 || vc > HZ.GUNS - 150 && vc < HZ.GUNS1 + 250 || !roomy(m.grids[0], p)) continue; last = vc; landFarm(m, R, T, m.grids[0], p, roadA); }
+  last = 0;
+  for (const p of m.grids[3].cols[0].ps) {
+    const vc = (p.v0 + p.v1) / 2, G = m.grids[3], [x] = spot(G, 60, vc);
+    if (p.type === 'village' || p.v1 - p.v0 < 110 || vc - last < 480 || x > W - 24) continue;
+    last = vc;
+    if (roomy(G, p) && R.chance(0.6)) { landFarm(m, R, T, G, p, eastA); continue; }
+    // a camp: rows of tents, lorries and stores in a trodden field
+    p.type = 'camp';
+    patch('yard', 26, 118, vc - 52, vc + 52, { uv: 1, road: m.eastX, c: 18, n: 18 });
+    link('dirt', 9, m.eastX(vc), vc, ...spot(G, 90, vc));
+    for (const [u, dv, k, v, a] of [[42, 28, 'tent', 0, 0], [62, 29, 'tent', 0, 0.05], [82, 27, 'tent', 0, 0], [102, 28, 'tent', 1, 0], [48, -32, 'tent', 3, Math.PI / 2], [92, -30, 'tent', 1, 0], [112, -28, 'tent', 1, 0]]) prop(k, v, a, ...spot(G, u, vc + dv), 11);
+    prop('lorry', 1, eastA(vc) + 0.06, ...spot(G, 32, vc + 6), 10); prop('crates', R.int(0, 6), 0, ...spot(G, 74, vc - 34), 9);
+  }
+  for (const [s, v] of [[-1, 3050], [1, 6850], [-1, 9700]]) {
+    const G = m.grids[s < 0 ? 0 : 3], [x, d] = spot(G, s < 0 ? 58 : 46, v);
+    if (x < 22 || x > W - 22 || !isFree(x, d, 30)) continue;
+    prop('windmill', s < 0 ? 0 : 1, 0, x, d, 26); patch('lawn', x - 34, x + 34, d - 30, d + 30, { c: 20, n: 10 }); link('dirt', 8, x, d - 12, G.x(d - 12), d - 12);
   }
 
-  const clear = (x, d, r) =>
-    Math.abs(x - m.riverX(d)) < m.riverW(d) + r + 26 || m.onRoad(x, d, r + 4) || Math.abs(x - m.trenchX(d)) < r + 24 ||
-    (Math.abs(d - HZ.OLD) < 320 && Math.abs(x - m.riverX(d)) < 260) ||
-    HZ.BRIDGE.some(b => Math.abs(d - b) < r + 50 && Math.abs(x - m.riverX(d)) < 150);
-  m.fields = makeFields(R, -100, HZ.GEN_END, (x, d, r) => !clear(x, d, r));
+  // ---- the river line: burnt-out armor, moored boats ----
+  for (let d = 700, i = 0; d < HZ.GEN_END; d += R.range(420, 800), i++) {
+    const x = m.riverL(d) - R.range(26, 60);
+    if (isFree(x, d, 20) && !m.onRoad(x, d, 16) && Math.abs(d - od) > 80 && !atBridge(x, d, 20)) prop('wreck', i, R() * TAU, x, d, 18);
+  }
+  for (let d = 1100; d < HZ.GEN_END; d += R.range(900, 1500)) if (Math.abs(d - od) > 420) prop('skiff', R.int(0, 3), R.range(-0.2, 0.2), m.riverR(d) - 6, d);
 
-  // shell holes all along no-man's land, thicker where the guns have been at it
+  // ---- the pontoon crossings: a churned track down to each ----
+  for (const b of HZ.BRIDGE) {
+    link('dirt', 17, m.roadX(b), b, m.riverL(b) - 2, b); link('dirt', 17, m.riverR(b) + 2, b, m.riverR(b) + 26, b);
+    patch('earth', m.riverL(b) - 52, m.riverL(b) + 2, b - 30, b + 30, { c: 24, n: 16 }); patch('earth', m.riverR(b) - 2, m.riverR(b) + 30, b - 26, b + 26, { c: 16, n: 14 });
+  }
+
+  // ---- shell holes, thickest along both banks ----
   m.craters = [];
-  for (let d = 200; d < HZ.GEN_END; d += R.range(14, 34)) {
-    const side = R.chance(0.5) ? -1 : 1, x = m.riverX(d) + side * R.range(m.riverW(d) + 14, 230), r = R.range(4, 10);
-    if (!m.onRoad(x, d, r) && Math.abs(x - m.trenchX(d)) > r + 8) m.craters.push({ x, d, r });
+  for (let d = 60; d < HZ.GEN_END; d += R.range(15, 36)) {
+    const s = R.chance(0.45) ? -1 : 1, x = m.riverX(d) + s * (m.riverW(d) + 12 + R() * R() * 170), r = R.range(4, 10);
+    if (!m.onRoad(x, d, r) && !inTrench(x, d, r) && !onStreet(x, d, r) && isFree(x, d, r + 4)) m.craters.push({ x, d, r, wet: bank(x, d) < 40 && R.chance(0.6) });
   }
 
-  // woods and the tree line along the west bank
-  m.trees = [];
-  for (let d = 0; d < HZ.GEN_END; d += R.range(40, 90)) {
-    const west = R.chance(0.6), cx = west ? R.range(-20, m.riverL(d) - 50) : R.range(m.riverR(d) + 90, W + 20), rad = R.range(20, 60);
-    for (let i = 0, n = Math.round(rad * 0.35); i < n; i++) {
-      const a = R() * TAU, rr = Math.sqrt(R()) * rad, x = cx + Math.cos(a) * rr, dd = d + Math.sin(a) * rr, r = R.range(5, 10);
-      if (clear(x, dd, r) || m.houses.some(o => dist2(o.x, o.d, x, dd) < 24 * 24) || m.fields.some(f => dist2(f.x, f.d, x, dd) < (f.rad * 0.7) ** 2)) continue;
-      m.trees.push({ x, d: dd, r, c: R.int(0, 3), o: R() * TAU });
-    }
+  // ---- what may stand where ----
+  m.reserved = (x, d, r) => inTrench(x, d, r - 1) || atBridge(x, d, r) || onStreet(x, d, r) || !isFree(x, d, r + 2);
+  const blocked = (x, d, r) => bank(x, d) < 12 + r || m.onRoad(x, d, r - 2) || inTrench(x, d, r) || atBridge(x, d, r) || onStreet(x, d, r) || !isFree(x, d, r * 0.8) || T.onLink(x, d, r);
+  landSites(m, T, { blocked: (x, d, r) => bank(x, d) < 18 + r || m.reserved(x, d, r + 2) || T.onLink(x, d, r), road: (x, d) => (x < m.riverX(d) ? m.roadX(d) : m.eastX(d)) });
+
+  dressParcels(m, R, m.grids, (x, d, r) => blocked(x, d, r) || bank(x, d) < 36 || (x > m.riverX(d) && x < m.trenchX(d) + 34));
+  // willows and alders along both banks, shot to pieces where the lines are close
+  for (const s of [-1, 1]) for (let d = -20; d < HZ.GEN_END; d += 10) {
+    if (Noise.at(d / 4 + s * 60 + m.ox, 40) < (s < 0 ? 0.46 : 0.6)) continue;
+    const r = R.range(6, 11), x = m.riverX(d) + s * (m.riverW(d) + R.range(16, 27));
+    if (!blocked(x, d, r * 0.5) && Math.abs(d - od) > 30) landTree(m, R, x, d, r, 0);
   }
-  m.trees.sort((a, b) => a.d - b.d);
+  // poplars down the west road, in stretches
+  for (const [a, b] of [[300, 1500], [2350, 3500], [5750, 7100], [9500, HZ.GEN_END]]) for (let d = a; d < b; d += 27) for (const s of [-1, 1]) {
+    const x = m.roadX(d) + s * 21, e = d + R.range(-3, 3);
+    if (R.chance(0.9) && x > -8 && isFree(x, e, 5) && !T.onLink(x, e, 5)) m.props.push({ k: 'poplar', r: R.range(5.4, 7), v: R.int(0, 3), m: R.pick(['leaf', 'leafC']), x, d: e });
+  }
+  // the howitzers' tree line, west of the road
+  for (let d = HZ.GUNS - 200; d < HZ.GUNS1 + 200; d += 12) for (let i = 0; i < 2; i++) {
+    const x = m.roadX(d) - R.range(70, 130), r = R.range(7, 12), e = d + R.range(-5, 5);
+    if (x > -12 && Noise.at(d / 5 + 11, 77) > 0.4 && !blocked(x, e, r * 0.6)) landTree(m, R, x, e, r, 0.35);
+  }
+
+  m.props.sort((a, b) => a.d - b.d);
   return m;
 }
 
 // ---------------------------------------------------------------------------
+function* shadeHolloway(c) {
+  const { m, d1, cw, ch, near } = c, U = 1 / PX, P = landPainter(c), { X, set, tint } = P;
+  const saps = m.saps.filter(q => near(q.d, 30));
+  // a trench across the pixel: t across it, up toward the sun side
+  const trench = (o, t, n, gr) => {
+    const a = Math.abs(t) + (n - 0.5) * 2;
+    if (a < 3.4) { set(o, t > 1.2 ? [66, 52, 38] : t > -1.4 ? [34, 27, 20] : [22, 18, 14]); return true; }
+    if (a < 6) { const z = (gr - 0.5) * 26 - t * 2; set(o, [158 + z, 132 + z, 92 + z]); return true; }     // sandbags
+    if (a < 11 + (n - 0.5) * 7) { const z = (gr - 0.5) * 20 + (n - 0.5) * 24 - t; set(o, [122 + z, 101 + z, 72 + z]); return true; }
+    return false;
+  };
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), rx = m.riverX(d), rw = m.riverW(d), f = P.lean(m.riverX, d), tx = m.trenchAt(d), ex = m.eastX(d);
+    const rows = P.rows(m.grids, d);
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox), q = x - rx, e = (Math.abs(q) - rw) * f + (n - 0.5) * 6;
+      if (q > 0 && e > 8 && x < ex - 6) {
+        if (e < 54 && trench(o, x - tx, n, gr)) continue;
+        let cut = false;
+        for (const s of saps) if (x > tx && Math.abs(d - s.d) < 26 && trench(o, m.sapD(s, x) - d, n, gr)) { cut = true; break; }
+        if (cut) continue;
+      }
+      if (!P.river(o, e, d, q, x, d, n, gr)) P.fields(o, rows, x, d, n, gr);
+      // ground the guns have been over: bare earth in patches, most of it near the water
+      if (e > 3) {
+        const war = Noise.at(x / 3.2 + m.ox, d / 3.2 + m.oy) + (n - 0.5) * 0.3 - smooth(10, 190, e) * 0.34 + (q > 0 && e < 58 ? 0.16 : 0);
+        if (war > 0.5) { const z = (gr - 0.5) * 22 + (n - 0.5) * 34; tint(o, 108 + z, 90 + z, 64 + z, Math.min(0.85, (war - 0.5) * 6)); }
+      }
+    }
+  }
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  landCraters(c, P);
+  yield;
+}
+
 function paintHolloway(g, c) {
   const { m, d0, d1, near } = c;
-  g.lineJoin = 'round';
-  paintFields(g, m.fields, near);
-  paintCraters(g, m.craters, d0, d1);
-
-  // the river: mud banks, water, a darker channel and drifting ripples
-  const a = d0 - 40, b = d1 + 40, L = [], Rt = [];
-  for (let d = a; d <= b + 0.01; d += 10) { L.push([m.riverL(d), d]); Rt.push([m.riverR(d), d]); }
-  const poly = pad => {
-    const p = new Path2D();
-    L.forEach(([x, d], i) => (i ? p.lineTo(x - pad, -d) : p.moveTo(x - pad, -d)));
-    for (let i = Rt.length - 1; i >= 0; i--) p.lineTo(Rt[i][0] + pad, -Rt[i][1]);
-    p.closePath();
-    return p;
-  };
-  g.fillStyle = '#4f3b2a'; g.fill(poly(13));
-  g.fillStyle = '#664c34'; g.fill(poly(6));
-  const water = poly(0);
-  g.fillStyle = '#2c444c'; g.fill(water);
-  g.save(); g.clip(water);
-  const ch = northLine(d => m.riverX(d) + 10 * Math.sin(d * 0.004), a, b, d0, d1, 12);
-  if (ch) { g.lineCap = 'round'; g.strokeStyle = 'rgba(26,40,48,0.5)'; g.lineWidth = 46; g.stroke(ch); }
-  const r = makeRng(hashSeed(m.seed, c.k, 19));
-  for (let i = 0; i < 46; i++) {
-    const d = d0 + r() * (d1 - d0), x = m.riverX(d) + r.range(-1, 1) * m.riverW(d), len = r.range(6, 18);
-    g.strokeStyle = `rgba(123,149,140,${r.range(0.15, 0.35)})`; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(x, -d); g.quadraticCurveTo(x + 2, -d - len / 2, x, -d - len); g.stroke();
-  }
-  g.strokeStyle = 'rgba(74,103,105,0.6)'; g.lineWidth = 12; g.stroke(water);
-  g.restore();
-  g.strokeStyle = 'rgba(211,203,180,0.45)'; g.lineWidth = 1.5; g.stroke(water);
-
-  // the old Holloway bridge, its middle span blown into the river
-  if (near(HZ.OLD, 60)) {
-    const dd = HZ.OLD, cx = m.riverX(dd), hw = m.riverW(dd);
-    g.fillStyle = '#5c574e'; g.fillRect(-30, -dd - 9, W + 60, 18);
-    g.fillStyle = '#34352f'; g.fillRect(-30, -dd - 7, W + 60, 14);
-    g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(cx - hw - 20, -dd + 13, hw * 2 + 40, 6);
-    for (const s of [-1, 1]) {
-      g.fillStyle = '#88867b'; g.fillRect(s > 0 ? cx + 18 : cx - hw - 22, -dd - 12, hw + 4, 24);
-      g.fillStyle = '#a09c8d'; g.fillRect(s > 0 ? cx + 18 : cx - hw - 22, -dd - 12, hw + 4, 3);
-      g.fillStyle = '#5c5d55'; g.fillRect(cx + s * hw * 0.5 - 6, -dd - 16, 12, 32);
-    }
-    g.fillStyle = '#717068';
-    for (const [ox, oy, w2, h2] of [[-10, -6, 10, 7], [4, 3, 9, 6], [-3, 8, 7, 5]]) g.fillRect(cx + ox, -dd + oy, w2, h2);
-    g.fillStyle = 'rgba(211,203,180,0.5)'; g.fillRect(cx - 16, -dd - 14, 32, 2); g.fillRect(cx - 14, -dd + 14, 28, 2);
-  }
-  // pontoon approaches: churned mud tracks down both banks
-  for (const bd of HZ.BRIDGE) {
-    if (!near(bd, 40)) continue;
-    const cx = m.riverX(bd), hw = m.riverW(bd);
-    g.fillStyle = '#4f3b2a'; g.fillRect(cx - hw - 70, -bd - 13, 70, 26); g.fillRect(cx + hw, -bd - 13, 60, 26);
-    g.fillStyle = '#664c34'; g.fillRect(cx - hw - 66, -bd - 9, 66, 18); g.fillRect(cx + hw, -bd - 9, 56, 18);
-  }
-
-  // the roads
   g.lineCap = 'butt';
-  const west = northLine(m.roadX, m.road0, m.road1, d0, d1, 14);
-  if (west) {
-    g.strokeStyle = '#625843'; g.lineWidth = 26; g.stroke(west);
-    g.strokeStyle = '#4a4535'; g.lineWidth = 20; g.stroke(west);
-    g.save(); g.setLineDash([3, 9]); g.strokeStyle = 'rgba(30,26,20,0.6)'; g.lineWidth = 12; g.stroke(west); g.restore();
+  const line = (col, w, pts, dash) => { g.save(); if (dash) g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, d], i) => (i ? g.lineTo(x, -d) : g.moveTo(x, -d))); g.stroke(); g.restore(); };
+  // the west road's centre line, worn away in places
+  const r = makeRng(hashSeed(m.seed, c.k, 19));
+  for (let d = Math.floor(d0 / 24) * 24 - 24; d < d1 + 24; d += 24) if (r() < 0.8 && Math.abs(d + 6 - m.old.d) > 24) line('rgba(199,154,46,0.8)', 2, [[m.roadX(d), d], [m.roadX(d + 12), d + 12]]);
+  // wire in front of the trench: stakes, and coils between them
+  for (let d = Math.floor(d0 / 10) * 10 - 10; d < d1 + 10; d += 10) {
+    if (Math.abs(d - m.old.d) < 26 || HZ.BRIDGE.some(b => Math.abs(d - b) < 30)) continue;
+    const x = m.riverR(d) + 17 + 2 * Math.sin(d * 0.21), x1 = m.riverR(d + 10) + 17 + 2 * Math.sin((d + 10) * 0.21);
+    line('rgba(14,15,13,0.45)', 2, [[x + 2, d - 3], [x1 + 2, d + 7]]);
+    line('rgba(136,134,123,0.8)', 1.4, [[x - 3, d], [x1 + 3, d + 10]]); line('rgba(136,134,123,0.8)', 1.4, [[x + 3, d], [x1 - 3, d + 10]]);
+    g.fillStyle = '#3b2d21'; g.fillRect(x - 1, -d - 4, 2, 5);
   }
-  const east = northLine(m.eastX, m.road0, m.road1, d0, d1, 14);
-  if (east) {
-    g.strokeStyle = '#625843'; g.lineWidth = 22; g.stroke(east);
-    g.strokeStyle = '#7d6a4c'; g.lineWidth = 16; g.stroke(east);
-    g.save(); g.setLineDash([2, 10]); g.strokeStyle = 'rgba(30,26,20,0.45)'; g.lineWidth = 8; g.stroke(east); g.restore();
-  }
-
-  // Holm's trench line: zig-zag, sandbags on the river side, wire in front
-  const zig = new Path2D();
-  const t0 = Math.max(260, d0 - 30), t1 = d1 + 30;
-  for (let d = Math.floor(t0 / 16) * 16, first = true; d <= t1; d += 16, first = false) {
-    const x = m.trenchX(d) + ((d / 16) % 2 ? 5 : -5);
-    if (first) zig.moveTo(x, -d); else zig.lineTo(x, -d);
-  }
-  g.lineCap = 'round';
-  g.strokeStyle = '#664c34'; g.lineWidth = 9; g.stroke(zig);
-  g.strokeStyle = '#2a2018'; g.lineWidth = 4; g.stroke(zig);
-  g.save(); g.translate(-6, 0); g.setLineDash([4, 3]); g.strokeStyle = '#977650'; g.lineWidth = 3; g.stroke(zig); g.restore();
-  const wire = northLine(d => m.riverR(d) + 13, 260, HZ.GEN_END, d0, d1, 12);
-  if (wire) {
-    g.save(); g.setLineDash([2, 3]); g.strokeStyle = 'rgba(160,156,141,0.7)'; g.lineWidth = 1.4; g.stroke(wire);
-    g.translate(3, 0); g.stroke(wire); g.restore();
-  }
-
-  paintHouses(g, m.houses, near);
-  paintTrees(g, m.trees, d0, d1, TREE_COLS);
-  return null;
+  // foam where the river breaks on the fallen span
+  if (near(m.old.d, 60)) for (const [x, d, w] of [[-14, -18, 10], [2, -20, 12], [12, -13, 8], [-4, 16, 9]]) line('rgba(211,203,180,0.7)', 2, [[m.old.x + x, m.old.d + d], [m.old.x + x + w, m.old.d + d - 1]]);
+  return g2 => Kit.paint(g2, m.props, d0, d1);
 }
 
 // ---------------------------------------------------------------------------
@@ -482,9 +536,13 @@ function hollowayBar(G) {
 // ---------------------------------------------------------------------------
 function placeHolloway(m, seed) {
   const R = makeRng(seed ^ 0x3c6ef372);
-  const { list, add, reserve, place, finish } = groundPlacer(m);
+  const { list, add, reserve, clear, digIn, finish } = groundPlacer(m);
   // the reservists hold the east bank and face west, across the river
-  const friend = (kind, x, d, opts) => { const f = makeFriend(kind, x, d, Object.assign({ fireRot: -Math.PI / 2 }, opts)); list.push(f); reserve(x, d, f.def.r + 6); return f; };
+  const friend = (kind, x, d, opts) => {
+    if (kind === 'rtrench') m.bays.push(d);
+    else { const q = m.openSpot(x, d, 15, clear, 90) || m.openSpot(x, d, 15, clear, 150, true); if (q) [x, d] = q; m.onPlace(kind, x, d, 15); }
+    const f = makeFriend(kind, x, d, Object.assign({ fireRot: -Math.PI / 2 }, opts)); list.push(f); reserve(x, d, f.def.r + 6); return f;
+  };
 
   // --- the reservists: trench strongpoints, with an AT gun or an old tank
   // behind every other one. Few enough that every strike that lands matters.
@@ -501,7 +559,7 @@ function placeHolloway(m, seed) {
   for (let d = 1550; d < 9500; d += R.range(240, 340)) {
     if (busy(d)) continue;
     const bridge = HZ.BRIDGE.some(b => Math.abs(d - b) < 300);
-    place(bridge ? 'flak' : R.chance(0.3) ? 'bunker' : 'aa', westX(d, 0.2, 0.9), d);
+    digIn(bridge ? 'flak' : R.chance(0.3) ? 'bunker' : 'aa', westX(d, 0.2, 0.9), d);
   }
   const column = (d0, kinds) => kinds.forEach((k, j) => add(k, 0, d0 + j * 48, { road: true, dir: 1, speed: 12, lane: j % 2 ? 5 : -5 }));
   column(1600, ['tank', 'tank', 'truck']);
@@ -511,10 +569,10 @@ function placeHolloway(m, seed) {
 
   // --- the howitzer batteries, behind the tree line
   for (const d of [HZ.GUNS + 40, HZ.GUNS + 300, HZ.GUNS + 700, HZ.GUNS + 950, HZ.GUNS + 1350, HZ.GUNS + 1560]) {
-    place('howitzer', clamp(m.roadX(d) + R.range(-10, 24) + (R.chance(0.5) ? 40 : -16), 36, 260), d, { tag: 'guns' });
+    digIn('howitzer', clamp(m.roadX(d) + R.range(-10, 24) + (R.chance(0.5) ? 40 : -16), 36, 260), d, { tag: 'guns' });
   }
-  place('sam', clamp(m.roadX(HZ.GUNS + 500) + 50, 40, 280), HZ.GUNS + 500);
-  place('sam', clamp(m.roadX(HZ.GUNS1 - 100) + 50, 40, 280), HZ.GUNS1 - 100);
+  digIn('sam', clamp(m.roadX(HZ.GUNS + 500) + 50, 40, 280), HZ.GUNS + 500);
+  digIn('sam', clamp(m.roadX(HZ.GUNS1 - 100) + 50, 40, 280), HZ.GUNS1 - 100);
 
   // --- the crossings: pontoon bridges with guns aboard, assault boats
   for (const bd of HZ.BRIDGE) {

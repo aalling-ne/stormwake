@@ -24,8 +24,9 @@ class ModelSprite {
     return v;
   }
   render(a) {
-    const o = this.opt, room = o.room || Math.max(this.w, this.h) + 24;
-    const r = new Relief(o.roomW || room, o.roomH || room, { rot: a, split: true, noShadow: !!(o.water || o.base), base: o.base || 0, outline: PC.ink });
+    const o = this.opt, room = o.room || Math.max(this.w, this.h) + 24, rw = o.roomW || room, rh = o.roomH || room;
+    const ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));     // a long hull needs a wider plot as it turns
+    const r = new Relief(Math.max(room * (o.roomW ? 0 : 1), rw * ca + rh * sa), Math.max(room * (o.roomH ? 0 : 1), rw * sa + rh * ca), { rot: a, split: true, noShadow: !!(o.water || o.base), base: o.base || 0, outline: PC.ink });
     this.make(r);
     const m = r.render(), lift = Math.round((o.lift || 0) * PX);
     // re-centre on the anchor, so drawSpr can treat it like any other sprite
@@ -51,31 +52,39 @@ function trimEven(cv) {
 
 const RED_TIN = [150, 48, 38];
 
+// Parts other model files share: tank hulls and turrets in any paint, a ship's
+// outline from [half width, y] points, bow first.
+const TREADS = (u, v) => (((v + 100) % 4) < 1.7 ? 0.42 : -0.1);
+
+const tankModel = (ramp1, w = 1, l = 1) => r => {
+  for (const s of [-1, 1]) r.box(s * 10 * w, 0, 7 * w, 34 * l, 6, { top: MAT.dark, wall: MAT.dark, tone: TREADS });
+  for (const s of [-1, 1]) r.box(s * 9 * w, 0, 5 * w, 30 * l, 7.4, { top: ramp1, tone: (u, v) => (Math.abs(((v + 90) % 10) - 5) < 0.7 ? -0.2 : -0.04) });
+  // hull: sloped nose, flat deck, engine grilles
+  r.add((x, y) => (Math.abs(x) > 7.6 * w || Math.abs(y) > 15.5 * l ? -1 : 10 - Math.max(0, -y - 8 * l) * 0.62), 19 * l, 0, 0, 0,
+    { top: ramp1, hw: 7.6 * w, hl: 15.5 * l, tone: (u, v) => (v > 7 * l && v < 14 * l && Math.abs(u) < 5.5 ? (((v + 60) % 2.6) < 1.2 ? -0.5 : -0.12) : Math.abs(v + 8 * l) < 0.6 ? -0.2 : 0.02) });
+  r.box(-6 * w, 13 * l, 3, 5, 11, { top: MAT.timber });
+};
+const turretModel = (ramp1, rad, len, o = {}) => r => {
+  r.box(0, -len / 2 - 3, o.bore || 2.6, len, 12, { top: MAT.steel, wall: MAT.dark, tone: (u, v) => (v < -len / 2 + 4 ? -0.4 : 0) });
+  r.add((x, y) => { const q = Math.hypot(x / rad, (y - 1) / (rad * 1.12)); return q > 1 ? -1 : 11 + 4.6 * Math.sqrt(1 - q * q * 0.94); }, rad * 1.3, 0, 0, 0, { top: ramp1, round: rad, tone: speck(0.12) });
+  r.cyl(-rad * 0.3, rad * 0.25, rad * 0.32, 17, { top: ramp1, tone: (u, v) => (Math.hypot(u, v) < rad * 0.17 ? -0.4 : 0.1) });
+  r.box(rad * 0.35, rad * 1.02, rad * 0.9, 3.4, 13, { top: MAT.timber });
+};
+const hullShape = (pts, lift = 0) => (x, y) => {
+  if (y < pts[0][1] || y > pts[pts.length - 1][1]) return -1;
+  let i = 1; while (pts[i][1] < y) i++;
+  const a = pts[i - 1], b = pts[i], w = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1] || 1);
+  return Math.abs(x) <= w - lift ? 1 : -1;
+};
+
 function buildModels() {
   const M = (w, h, make, o) => new ModelSprite(w, h, make, o);
-  const treads = (u, v) => (((v + 100) % 4) < 1.7 ? 0.42 : -0.1);
-
-  // ---- vehicles ----
-  const tank = (ramp1, w = 1, l = 1) => r => {
-    for (const s of [-1, 1]) r.box(s * 10 * w, 0, 7 * w, 34 * l, 6, { top: MAT.dark, wall: MAT.dark, tone: treads });
-    for (const s of [-1, 1]) r.box(s * 9 * w, 0, 5 * w, 30 * l, 7.4, { top: ramp1, tone: (u, v) => (Math.abs(((v + 90) % 10) - 5) < 0.7 ? -0.2 : -0.04) });
-    // hull: sloped nose, flat deck, engine grilles
-    r.add((x, y) => (Math.abs(x) > 7.6 * w || Math.abs(y) > 15.5 * l ? -1 : 10 - Math.max(0, -y - 8 * l) * 0.62), 19 * l, 0, 0, 0,
-      { top: ramp1, hw: 7.6 * w, hl: 15.5 * l, tone: (u, v) => (v > 7 * l && v < 14 * l && Math.abs(u) < 5.5 ? (((v + 60) % 2.6) < 1.2 ? -0.5 : -0.12) : Math.abs(v + 8 * l) < 0.6 ? -0.2 : 0.02) });
-    r.box(-6 * w, 13 * l, 3, 5, 11, { top: MAT.timber });
-  };
-  const turret = (ramp1, rad, len, o = {}) => r => {
-    r.box(0, -len / 2 - 3, o.bore || 2.6, len, 12, { top: MAT.steel, wall: MAT.dark, tone: (u, v) => (v < -len / 2 + 4 ? -0.4 : 0) });
-    r.add((x, y) => { const q = Math.hypot(x / rad, (y - 1) / (rad * 1.12)); return q > 1 ? -1 : 11 + 4.6 * Math.sqrt(1 - q * q * 0.94); }, rad * 1.3, 0, 0, 0, { top: ramp1, round: rad, tone: speck(0.12) });
-    r.cyl(-rad * 0.3, rad * 0.25, rad * 0.32, 17, { top: ramp1, tone: (u, v) => (Math.hypot(u, v) < rad * 0.17 ? -0.4 : 0.1) });
-    r.box(rad * 0.35, rad * 1.02, rad * 0.9, 3.4, 13, { top: MAT.timber });
-  };
   const OLV = MAT.oliveHi, HVY = MAT.heavy, TAN = MAT.sandy;
-  SPR.tank = M(30, 38, tank(OLV));
-  SPR.tankTurret = M(18, 40, turret(OLV, 7, 17), { base: 8 });
-  SPR.flak = M(30, 38, tank(TAN));
+  SPR.tank = M(30, 38, tankModel(OLV));
+  SPR.tankTurret = M(18, 40, turretModel(OLV, 7, 17), { base: 8 });
+  SPR.flak = M(30, 38, tankModel(TAN));
   SPR.htank = M(40, 50, r => {
-    tank(HVY, 1.32, 1.3)(r);
+    tankModel(HVY, 1.32, 1.3)(r);
     for (const s of [-1, 1]) r.box(s * 15.6, 0, 1.8, 36, 9, { top: MAT.steel, tone: (u, v) => (((v + 90) % 9) < 1 ? -0.4 : 0) });
     r.box(0, 14, 19, 2.6, 13.4, { top: [RED_TIN, RED_TIN].map(c => c) });
   });
@@ -157,21 +166,15 @@ function buildModels() {
   }, { base: 15 });
 
   // ---- warships ----
-  const hull = (pts, lift = 0) => (x, y) => {
-    if (y < pts[0][1] || y > pts[pts.length - 1][1]) return -1;
-    let i = 1; while (pts[i][1] < y) i++;
-    const a = pts[i - 1], b = pts[i], w = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1] || 1);
-    return Math.abs(x) <= w - lift ? 1 : -1;
-  };
   SPR.boat = M(20, 56, r => {
-    const H = [[0, -27], [3.4, -22], [6, -15], [8.4, -3], [8.6, 18], [7.2, 26]], f = hull(H), g = hull(H, 2);
+    const H = [[0, -27], [3.4, -22], [6, -15], [8.4, -3], [8.6, 18], [7.2, 26]], f = hullShape(H), g = hullShape(H, 2);
     r.add((x, y) => (f(x, y) < 0 ? -1 : 6 + Math.max(0, -y - 10) * 0.2), 30, 0, 0, 0, { top: MAT.steel, wall: MAT.steel, hw: 8, hl: 27 });
     r.add((x, y) => (g(x, y) < 0 || y > 24 ? -1 : 6.3 + Math.max(0, -y - 10) * 0.2), 30, 0, 0, 0, { top: MAT.deck, tone: ribs(4, 0.12) });
     r.box(0, 1, 10, 13, 13, { top: MAT.steel, wall: MAT.steel, face: (u, z) => (z > 8 && z < 11 ? [70, 104, 112] : 0) }); r.box(0, 3, 7, 7, 17, { top: MAT.tin });
     r.box(0, 7, 1.6, 1.6, 26, { top: MAT.steel }); r.box(0, 18, 7, 7, 9, { top: MAT.dark });
   }, { water: true, room: 64, lift: 2 });
   SPR.destroyer = M(70, 276, r => {
-    const H = [[0, -136], [6, -122], [12, -106], [20, -80], [27, -54], [32, -14], [33, 30], [33, 84], [29, 118], [22, 133], [12, 135]], f = hull(H), g = hull(H, 3.4);
+    const H = [[0, -136], [6, -122], [12, -106], [20, -80], [27, -54], [32, -14], [33, 30], [33, 84], [29, 118], [22, 133], [12, 135]], f = hullShape(H), g = hullShape(H, 3.4);
     const sheer = y => 9 + Math.max(0, -y - 40) * 0.055;
     r.add((x, y) => (f(x, y) < 0 ? -1 : sheer(y) + 1.6), 140, 0, 0, 0, { top: MAT.steel, wall: MAT.steel, hw: 33, hl: 136 });
     r.add((x, y) => (g(x, y) < 0 ? -1 : sheer(y) + 1.7), 140, 0, 0, 0, { top: MAT.deck, tone: (u, v) => (((v + 400) % 7) < 1.2 ? -0.13 : 0) + (Math.abs(u) < 0.8 ? -0.08 : 0) + blotch(0.22)(u, v) });
@@ -201,4 +204,24 @@ function buildModels() {
     r.add((x, y) => { const w = y < -4 ? 7 + (y + 10) * 0.4 : 9.6 - Math.max(0, y - 4) * 0.3; return Math.abs(x) > w || y < -10 || y > 10 ? -1 : 22 - Math.max(0, -y - 3) * 0.6; }, 14, 0, 0, 0, { top: MAT.tin, wall: MAT.steel, hw: 9, hl: 10, tone: speck(0.1) });
     r.box(5, 5, 3.4, 3.4, 24, { top: MAT.steel }); r.box(-3, 5, 5, 2, 23.4, { top: [RED_TIN, RED_TIN] });
   }, { base: 14 });
+}
+
+// Each heading of a model takes a few milliseconds to build, a carrier's tens.
+// Do it in the menus' spare moments, so a tank's first turn never costs a
+// frame in play. Whatever isn't ready by then is built when it's first drawn.
+function warmModels() {
+  const jobs = [];
+  for (const s of Object.values(SPR)) {
+    if (!s || !s.model) continue;
+    const N = s.steps, big = Math.max(s.w, s.h) > 90;            // ships only ever lean a little off north or south
+    for (let k = 0; k < N; k++) if (!big || Math.min(k, N - k) <= 3 || k === N / 2) jobs.push([big ? 0 : 1, s, k * TAU / N]);
+  }
+  jobs.sort((a, b) => a[0] - b[0]);
+  const idle = window.requestIdleCallback ? f => requestIdleCallback(f) : f => setTimeout(() => f({ timeRemaining: () => 8 }), 60);
+  const run = dl => {
+    if (Game.state === 'play') { setTimeout(() => idle(run), 1500); return; }
+    do { const [, s, a] = jobs.shift(); s.get(a); } while (jobs.length && dl.timeRemaining() > 8);
+    if (jobs.length) idle(run);
+  };
+  if (jobs.length) idle(run);
 }

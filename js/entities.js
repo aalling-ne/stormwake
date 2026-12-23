@@ -83,6 +83,29 @@ function updatePlayer(p, dt) {
   shrikeDownwash(p, dt);
 }
 
+// Where the mouse is, while it has the stick: the browser's own pointer is
+// hidden over the game, and the jet can lag well behind a quick flick. Four
+// pale ticks round a dot (warnings are red and locks amber, so it can't pass
+// for either), dimmed once the jet is sitting on it.
+function drawMouseMark(ctx) {
+  const p = Game.player;
+  if (Input.mode !== 'mouse' || Game.state !== 'play' || !p.alive || p.departing) return;
+  const m = Input.mouse;
+  const x = Math.round(clamp(m.x, 0, W) * PX), y = Math.round(clamp(m.y, 0, H) * PX);
+  const far = Math.hypot(clamp(m.x, 26, W - 26) - p.x, clamp(m.y, 70, H - 40) - p.y);
+  ctx.globalAlpha = lerp(0.65, 1, smooth(10, 34, far));
+  const tick = (c, g) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(x - g, y - g, 1 + 2 * g, 1 + 2 * g);
+    for (const s of [-1, 1]) {
+      ctx.fillRect(x + (s < 0 ? -7 : 4) - g, y - g, 4 + 2 * g, 1 + 2 * g);
+      ctx.fillRect(x - g, y + (s < 0 ? -7 : 4) - g, 1 + 2 * g, 4 + 2 * g);
+    }
+  };
+  tick(PC.ink, 1); tick(PC.white, 0);
+  ctx.globalAlpha = 1;
+}
+
 function fieldRepair(p) {
   const n = p.kit;
   p.kit = 0;

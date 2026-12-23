@@ -20,7 +20,7 @@ Then open http://localhost:8765.
 
 | Action | Keys |
 | --- | --- |
-| Move | WASD / arrow keys, or move the mouse over the game (the jet follows the cursor). Every way of steering has the same top speed. The mouse only takes over once you move it during play, so clicking Start or Resume never sends the jet after the cursor |
+| Move | WASD / arrow keys, or move the mouse over the game (the jet follows the cursor). Every way of steering has the same top speed. The mouse only takes over once you move it during play, so clicking Start or Resume never sends the jet after the cursor While the mouse is steering, a small four-tick marker shows where the cursor is. |
 | Guns | Hold Space / Z / J, or hold the left mouse button |
 | Main weapon | Hold X / K, or hold the right mouse button |
 | Special weapon | Press C / L, or click the middle mouse button |
@@ -218,6 +218,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/kit.js` | Scenery models built with it: houses, terraces, churches, barns, silos, factories, wagons, cranes, boats, crags, trees and more |
 | `js/models.js` | The ground targets every mission shares (tanks, trucks, AA, SAMs, bunkers, fuel tanks, hangars, boats, the destroyer), modelled the same way |
 | `js/terrain.js` | Chunked terrain renderer (painted in slices ahead of the screen), decals, and shared painting helpers |
+| `js/land.js` | The land toolkit the mission maps share: hedged fields, farms, villages, woods, roads that join up, craters, airfields, and finding open ground for guns |
 | `js/saltline.js` | The Saltline map: channel, coast, hedged farmland, villages, river, depot, airfield and woods |
 | `js/fx.js` | Particles: explosions, smoke, sparks, wakes, score pops. Ground-layer effects (wakes, dust) may fill at most 65% of the 1,800-particle cap, so explosions always have room; ship wakes spawn at a fixed rate per second, not per frame, so high-refresh screens don't flood the list |
 | `js/entities.js` | Player, enemy bullets and missiles, air enemies, ground targets, boss, pickups |
@@ -226,11 +227,12 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/level.js` | Saltline script (radio and waves by distance), wave types, ground placement helper, objectives |
 | `js/friendly.js` | Friendly ground units, escorted transports, strikes and their markers, the wingman |
 | `js/republic.js` | The Republic's own aircraft (Wren trainer, Gannet fighter), scripted friendly flights with their guns, rockets and flares, and `radioCue` for lines played in turn |
-| `js/act1art.js` | Sprites for Act I: Republic units, the wingman's Shrike and the transport, Holloway, Undertow and Greywater units, the Condor |
-| `js/night.js` | The night layer (darkness with light cut out of it) and searchlights |
-| `js/holloway.js` | Operation Holloway: river map, east-bank friendlies, howitzers, bridges, boats, script, and the *Bulwark* |
-| `js/undertow.js` | Operation Undertow: sea and spit map, corvettes, freighters, dumps, script, and the *Dominion* |
-| `js/greywater.js` | Operation Greywater: valley and airfield map, escort, the drop and counterattack, script, and the *Condor* |
+| `js/act1art.js` | Flat sprites for Act I: parachutes, the wingman's Shrike, the transports, the *Dominion*'s deck jets, the Condor |
+| `js/act1models.js` | Act I's ground units and ships as 3D models: Republic tanks, trucks and guns, howitzers, pontoons, gunboats, the *Bulwark*, corvettes, freighters, dumps, the *Dominion* |
+| `js/night.js` | The night layer (darkness with light cut out of it, including the map's own lamps) and searchlights |
+| `js/holloway.js` | Operation Holloway: river map (fields, ruined village, blown bridge, trench line), east-bank friendlies, howitzers, bridges, boats, script, and the *Bulwark* |
+| `js/undertow.js` | Operation Undertow: sea map (skerries, breakwaters, buoyed channel) and Merrow Spit (beach, dunes, pines, depot, hamlet, lighthouse), corvettes, freighters, dumps, script, and the *Dominion* |
+| `js/greywater.js` | Operation Greywater: river valley, drop zone and burnt-out airfield map, escort, the drop and counterattack, script, and the *Condor* |
 | `js/anvil.js` | Operation Anvil: map generator and painter (dam, reservoir, rail yard), ground placement, script, objectives, and the Juggernaut train |
 | `js/switchback.js` | Operation Switchback: switchback, gorge, airstrip and pass map, munitions carriers, Hailstorms, viaduct spans, the Vulture, script, objectives, and the *Bastion* |
 | `js/lantern.js` | Operation Lantern: Ashfield spur and Kessel ridge map, recon sites and the camera, the Owl and its warning, parachute flares, script, objectives, HUD overlay, and the *Lamplighter* |

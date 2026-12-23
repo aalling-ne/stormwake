@@ -160,7 +160,9 @@ function groundPlacer(m) {
     return list.sort((a, b) => key(a) - key(b));
   };
   const clear = (x, d, r) => statics.every(s => dist2(s.x, s.d, x, d) > (s.r + r + 12) ** 2);
-  return { list, add, reserve, clear, place, finish };
+  // a gun dug in on the nearest open ground to (x, d), on maps that know theirs (landSites)
+  const digIn = (kind, x, d, opts) => { const r = radius(GROUND_TYPES[kind]), q = m.openSpot && (m.openSpot(x, d, r, clear) || m.openSpot(x, d, r, clear, 230) || m.openSpot(x, d, r, clear, 130, true)); return q ? place(kind, q[0], q[1], opts) : place(kind, x, d, opts); };
+  return { list, add, reserve, clear, place, digIn, finish };
 }
 
 function placeGround(m, seed) {

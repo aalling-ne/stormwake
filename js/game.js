@@ -564,6 +564,7 @@ const Game = {
     Render.ox = Render.oy = 0;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawHUD(ctx);
+    drawMouseMark(ctx);
     // a mission may swap the palette (the simulator's vaporwave look)
     paletteFrame(ctx, this.mission.lut ? this.mission.lut() : LUT);
   },

@@ -86,7 +86,7 @@ const MISSIONS = {
     id: 'undertow', name: 'Operation Undertow', banner: 'OPERATION UNDERTOW', sub: 'Break the Merrow blockade',
     diff: 1, end: UZ.BOSS, zones: UNDERTOW_ZONES, objectives: UNDERTOW_OBJECTIVES, night: true,
     generate: generateUndertow, place: placeUndertow, script: undertowScript,
-    init: undertowInit, startBoss: undertowStartBoss, bar: undertowBar, drawGround: undertowDrawGround,
+    init: undertowInit, startBoss: undertowStartBoss, bar: undertowBar,
     win: { who: 'varga', text: "The Dominion is going down! The anchorage is burning, Kestrel. The convoy sails at first light. Bring her home.", sub: 'The Merrow blockade is broken. Return to base.' },
     debrief: {
       lost: ['bram', "A trawler fished you out of the anchorage at dawn, smelling of fuel oil and very cross. The jet's on the bottom. I'll build another. Again."],

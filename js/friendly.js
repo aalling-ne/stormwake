@@ -111,7 +111,8 @@ function friendFire(f, dt) {
 function drawFriend(ctx, f) {
   if (f.sy < -60 || f.sy > H + 60) return;
   const def = f.def, s = SPR[def.spr];
-  drawSpr(ctx, s, f.sx + 3, f.sy + 4, f.rot, 1, 0.34, 1, 'shadow');
+  if (s.model) { if (s.get(f.rot).cast) drawSpr(ctx, s, f.sx, f.sy, f.rot, 1, 1, 1, 'cast'); }
+  else drawSpr(ctx, s, f.sx + 3, f.sy + 4, f.rot, 1, 0.34, 1, 'shadow');
   drawSpr(ctx, s, f.sx, f.sy, f.rot);
   if (f.flash > 0) drawSpr(ctx, s, f.sx, f.sy, f.rot, 1, 0.7, 1, 'white');
   if (def.turret) {

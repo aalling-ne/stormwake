@@ -15,7 +15,7 @@ const App = {
     buildSprites();
     buildModels();
     buildWeaponSprites();
-    buildAct1Sprites();
+    buildAct1Sprites(); buildAct1Models();
     buildSwitchbackSprites();
     buildLanternSprites();
   buildLongGunsSprites();
@@ -25,6 +25,7 @@ const App = {
   buildStormwakeSprites();
   buildRepublicSprites();
     buildPortraits();
+    warmModels();
     this.canvas = $('game-canvas');
     this.ctx = this.canvas.getContext('2d');
     this.lo = document.createElement('canvas');

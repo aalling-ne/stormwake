@@ -52,6 +52,7 @@ const MAT = {
   heavy:    ramp('#0e0f0d', '#292b27', '#494b44', '#717068', '#a09c8d'),
   sandy:    ramp('#2a2018', '#57503c', '#7f7556', '#a08a5c', '#c4aa74'),
   canvas:   ramp('#28331d', '#45402f', '#6b6248', '#8c935a', '#968a66'),
+  canvasPale: ramp('#45402f', '#6b6248', '#968a66', '#b9b3a0', '#d3cbb4'),
   hangar:   ramp('#1b1d1a', '#383a35', '#5c5d55', '#7f7f70', '#a09c8d'),
   deck:     ramp('#292b27', '#45402f', '#6b6248', '#88867b', '#a09c8d'),
   redTin:   ramp('#2a2018', '#4a2a20', '#7e2f1b', '#8f4434', '#a9563f'),
@@ -61,6 +62,10 @@ const MAT = {
   slag:     ramp('#292b27', '#383a35', '#4f4a42', '#6b645a', '#88867b'),
   straw:    ramp('#4f3b2a', '#7d5f3f', '#a39048', '#bda75a', '#d6c47e'),
   glass:    ramp('#131c22', '#22353e', '#38545a', '#5f7c79', '#7b958c'),
+  // the Republic's slate, and its yellow recognition panels
+  slateRep: ramp('#131c22', '#22353e', '#38545a', '#5f7c79', '#8a9ea6'),
+  repYellow: ramp('#4f3b2a', '#a39048', '#c79a2e', '#e3c24e', '#f7d88a'),
+  silk:     ramp('#5c5d55', '#a09c8d', '#c8bda2', '#d3cbb4', '#ebe2c8'),
   // canopies
   leaf:     ramp('#1d2616', '#28331d', '#3a4a28', '#525e36', '#6f7f3a'),
   leafB:    ramp('#1d2616', '#2c3a20', '#424f2e', '#5f6e3a', '#869447'),
@@ -105,6 +110,7 @@ class Relief {
     const ox = this.nx / 2, oy = this.ny / 2;
     const i0 = Math.max(0, Math.floor((wx - rad) / c + ox)), i1 = Math.min(this.nx - 1, Math.ceil((wx + rad) / c + ox));
     const j0 = Math.max(0, Math.floor((wy - rad) / c + oy)), j1 = Math.min(this.ny - 1, Math.ceil((wy + rad) / c + oy));
+    if (i1 < i0 || j1 < j0) return this;
     // the part on its own, with a border, so slopes stay its own at the edges
     const bw = i1 - i0 + 3, F = new Float32Array(bw * (j1 - j0 + 3)).fill(-1);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
