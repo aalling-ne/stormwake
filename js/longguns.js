@@ -44,18 +44,17 @@ const LG_STOPS = [
   [LG.DEEP - 600, [102, 92, 72]],
   [1e9, [98, 92, 74]],
 ];
-const LG_TREES = [['#25311c', '#3b4a2a'], ['#2a3a20', '#46572f'], ['#303a22', '#44502f'], ['#2c3220', '#414a2d']];
-
 // ---------------------------------------------------------------------------
 function generateLongGuns(seed) {
   const R = makeRng(seed ^ 0x510e527f);
-  const m = { seed, stops: LG_STOPS, paint: paintLongGuns };
+  const m = { seed, stops: LG_STOPS, shadeGround: shadeLongGuns, paint: paintLongGuns };
+  m.ox = R() * 200; m.oy = R() * 200;
   const p0 = R() * TAU, p1 = R() * TAU, p2 = R() * TAU;
 
   // our road up to the line; theirs from behind their front to the sidings
   const rear = d => 300 + 130 * Math.sin(d * 0.0013 + p1);
   const theirs = d => 210 + 100 * Math.sin(d * 0.0009 + p2) + 26 * Math.sin(d * 0.0027 + p0);
-  m.roads = [{ x: rear, d0: -200, d1: LG.LINE - 110 }, { x: theirs, d0: LG.LAT + 30, d1: LG.SPUR1 + 200 }];
+  m.roads = [{ x: rear, d0: -200, d1: LG.LINE - 110, half: 11 }, { x: theirs, d0: LG.LAT + 30, d1: LG.SPUR1 + 200, half: 11 }];
   m.roadX = d => (d < (LG.LINE + LG.LAT) / 2 ? rear(d) : theirs(d));
   m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
   m.road0 = -200; m.road1 = LG.SPUR1 + 200;
@@ -102,11 +101,11 @@ function generateLongGuns(seed) {
 
   // shell holes: thick in no-man's-land, thinner through their belt
   m.craters = [];
-  const crater = (x, d, r) => m.craters.push({ x, d, r, w: R.chance(0.3), o: R() * TAU });
-  for (let i = 0; i < 70; i++) crater(R.range(-20, 620), R.range(LG.LINE + 30, LG.EFRONT - 30), R.range(7, 24));
-  for (let i = 0; i < 60; i++) crater(R.range(-20, 620), R.range(LG.LAT + 40, LG.DLINE1), R.range(6, 20));
-  for (let d = 0; d < LG.GEN_END; d += R.range(60, 140)) if (d < LG.LINE - 60 || d > LG.DLINE1) crater(R.range(-20, 620), d, R.range(5, 13));
-  m.craters.sort((a, b) => a.d - b.d);
+  const inTrench = (x, d, r) => m.trenches.some(t => Math.abs(d - t.pts[0][1]) < 70 && distToPolyline(x, d, t.pts) < 11 + r) || m.comms.some(t => d > t[0][1] - 20 && d < t[6][1] + 20 && distToPolyline(x, d, t) < 9 + r);
+  const crater = (x, d, r) => { if (!inTrench(x, d, r) && !m.onRoad(x, d, r * 0.6) && Math.abs(d - LG.LAT) > r + 12 && m.craters.every(k => dist2(k.x, k.d, x, d) > (k.r + r) ** 2 * 0.6)) m.craters.push({ x, d, r, wet: R.chance(0.35) }); };
+  for (let i = 0; i < 170; i++) crater(R.range(-20, 620), R.range(LG.LINE + 24, LG.EFRONT - 20), R.range(5, 17));
+  for (let i = 0; i < 40; i++) crater(R.range(-20, 620), R.range(LG.LINE - 330, LG.LINE - 20), R.range(5, 12));
+  for (let i = 0; i < 130; i++) crater(R.range(-20, 620), R.range(LG.LAT + 30, LG.DLINE1 + 80), R.range(5, 15));
 
   const onTrack = (x, d, r) => {
     if (Math.abs(d - LG.LAT) < 12 + r) return true;
@@ -120,218 +119,128 @@ function generateLongGuns(seed) {
   m.onTrack = onTrack;
   m.reserved = (x, d, r) => onTrack(x, d, r) || (d > LG.DEEP - 40 && d < LG.DEEP + 70 && Math.abs(x - 300) < 46 + r);
 
-  // camouflage nets over the park
-  m.nets = [];
-  for (let d = LG.PARK0 + 100; d < LG.PARK1 - 100; d += R.range(260, 380)) {
-    const x = R.chance(0.5) ? R.range(60, 200) : R.range(400, 540);
-    if (!onTrack(x, d, 50) && !m.onRoad(x, d, 50)) m.nets.push({ x, d, w: R.range(50, 80), h: R.range(36, 56), o: R.range(-0.3, 0.3) });
-  }
-
   // mesas in the hills before the ridge
   m.mesas = [];
   const mesaOk = (x, d, r) => {
-    for (const dd of [-r, 0, r]) if (onTrack(x, d + dd, r + 30) || m.onRoad(x, d + dd, r + 30)) return false;
-    if (d + r > LG.DEEP - 120 && d - r < LG.DEEP + 330) return false;
-    return m.mesas.every(o => dist2(o.x, o.d, x, d) > (o.r + r + 24) ** 2);
+    for (const dd of [-r, 0, r]) if (onTrack(x, d + dd, r + 32) || m.onRoad(x, d + dd, r + 32)) return false;
+    if (d + r > LG.DEEP - 120 && d - r < LG.DEEP + 380) return false;
+    return m.mesas.every(o => dist2(o.x, o.d, x, d) > (o.r + r + 22) ** 2);
   };
-  for (let d = LG.SPUR1 + 150; d < LG.GEN_END; d += R.range(170, 300)) {
-    const r = d < LG.DEEP ? R.range(50, 90) : R.range(34, 60);
-    for (let t = 0; t < 6; t++) {
-      const x = R.range(-40, 640);
-      if (mesaOk(x, d, r)) { m.mesas.push(makeBlob(R, x, d, r, 14, 0.8)); break; }
-    }
+  for (let d = LG.SPUR1 + 130; d < LG.GEN_END; d += R.range(120, 220)) {
+    const r = d < LG.DEEP ? R.range(44, 88) : R.range(34, 60);
+    for (let t = 0; t < 10; t++) { const x = R.range(-50, 650); if (mesaOk(x, d, r)) { m.mesas.push(Object.assign(landBlob(R, x, d, r, 0.8), { h: r * R.range(0.42, 0.6) + 8 })); break; } }
   }
+  const onMesa = (x, d, r) => m.mesas.some(b => Math.abs(b.d - d) < b.r + r + 20 && blobInside(b, x, d) > -14 - r);
 
-  // woods behind our line and round the park; shattered stumps out front
-  const battle = d => d > LG.LINE - 100 && d < LG.DLINE1 + 120;
-  const blocked = (x, d, r) => m.onRoad(x, d, r + 2) || m.reserved(x, d, r + 4) || m.inRidge(x, d, r + 6) ||
-    m.mesas.some(o => dist2(o.x, o.d, x, d) < (o.r * 0.9 + r) ** 2) || m.nets.some(n => Math.abs(x - n.x) < n.w && Math.abs(d - n.d) < n.h);
-  m.trees = []; m.rocks = [];
-  for (let d = 0; d < LG.GEN_END; d += R.range(26, 60)) {
-    if (!battle(d)) {
-      const park = d > LG.PARK0 && d < LG.PARK1;
-      const cx = park ? (R.chance(0.5) ? R.range(-30, 110) : R.range(490, 630)) : R.range(-30, W + 30), rad = R.range(18, 54);
-      for (let i = 0, n = Math.round(rad * 0.22); i < n; i++) {
-        const a = R() * TAU, rr = Math.sqrt(R()) * rad;
-        const x = cx + Math.cos(a) * rr, dd = d + Math.sin(a) * rr, r = R.range(3.5, 7);
-        if (!blocked(x, dd, r) && !battle(dd)) m.trees.push({ x, d: dd, r, c: R.int(0, 3), o: R() * TAU });
-      }
-    } else if (R.chance(0.7)) {
-      const x = R.range(0, W);
-      if (!blocked(x, d, 3)) m.rocks.push({ x, d, r: R.range(1.5, 3), stump: true });
-    }
+  // ---- what stands behind each line ----
+  m.grids = []; m.railBase = LG.LAT; m.railD = () => LG.LAT; m.siding = { a: 1e9, s: 1 }; m.sidingD = () => 1e9;
+  const T = landTools(m), { prop, patch, link, isFree } = T, roadA = q => d => Math.atan2(q(d + 1) - q(d - 1), 2);
+  const REAR = LG.LINE - 190;
+  // our side: farms the war has reached, and a village a mile back
+  const V0 = 520, V1 = 900, fields = (v, c, prev, type) => (v > 1150 ? ['rough', 'pasture', 'plough', 'rough', 'stubble'][Math.abs(v * 7 | 0) % 5] : 0);
+  for (const s of [-1, 1]) m.grids.push(parcelGrid(R, { x: rear, s, d0: -100, d1: REAR, n: 3, gaps: [[V0, V1]], type: fields }));
+  landVillage(m, R, T, { x: rear, a: roadA(rear), v0: V0, v1: V1, ruin: 0.45, big: 0.2, church: { s: rear(700) > 300 ? -1 : 1, v: V0 + 170, k: 0, ruin: true }, fits: x => x > 26 && x < W - 26 });
+  for (const G of m.grids) for (const p of G.cols[0].ps) { const vc = (p.v0 + p.v1) / 2, x = G.x(vc) + G.s * 82; if (p.type !== 'village' && p.v1 - p.v0 > 122 && vc < 1050 && x > 54 && x < W - 54 && R.chance(0.6)) { landFarm(m, R, T, G, p, roadA(rear)); break; } }
+  // Holm's rear: a dressing station, stores, limbers under the trees
+  const camp = (k, v, x, d, a, r) => { if (isFree(x, d, r + 2) && !m.onRoad(x, d, r)) { prop(k, v, a, x, d, r); patch('earth', x - r - 4, x + r + 4, d - r - 2, d + r + 2, { c: 10, n: 10 }); } };
+  for (const [k, v, dx, d, r] of [['tent', 2, 70, 1360, 26], ['tent', 1, 118, 1346, 16], ['tent', 1, 118, 1386, 16], ['lorry', 1, 34, 1400, 10], ['lorry', 1, 32, 1440, 10], ['crates', 1, -44, 1330, 12], ['crates', 2, -70, 1346, 12], ['tent', 0, -64, 1400, 16], ['tent', 0, -100, 1400, 16]]) camp(k, v, clamp(rear(d) + dx, 30, W - 30), d, k === 'lorry' ? 0.1 : 0, r);
+  // their belt: dugout roofs behind each line
+  for (const t of m.trenches.slice(2)) for (let i = 0; i < 4; i++) { const x = R.range(40, 560), d = t.pts[0][1] + R.range(46, 74); if (!inTrench(x, d, 14) && !m.onRoad(x, d, 14)) camp('dugout', i, x, d, 0, 14); }
+  // the artillery park: netting over the stores, tents and huts in the wood's edge
+  for (let d = LG.PARK0 + 60, i = 0; d < LG.PARK1 - 60; d += R.range(170, 250), i++) {
+    const s = i % 2 ? -1 : 1, x = s < 0 ? R.range(38, 78) : R.range(524, 562), L = [70, 92, 112][i % 3];
+    if (!onTrack(x, d, 40) && !m.onRoad(x, d, 34) && isFree(x, d, 50)) { prop('camonet', L, Math.PI / 2 * (i % 3 === 1 ? 0 : 1) + R.range(-0.12, 0.12), x, d, L / 2 - 6); patch('earth', x - 40, x + 40, d - 34, d + 34, { c: 20, n: 16 }); }
   }
-  m.trees.sort((a, b) => a.d - b.d);
-  m.rocks.sort((a, b) => a.d - b.d);
+  for (const d of [4960, 5690, 6380]) { const x = m.roadX(d) + (R.chance(0.5) ? -1 : 1) * 54; camp('hut', 1, x, d, 0, 22); camp('tent', 0, x + 34, d + 8, 0, 14); }
+  // the sidings: a yard to keep eighty-ton guns in
+  prop('signalbox', 0, 0, m.railX(LG.SPUR0 + 40) + 40, LG.SPUR0 + 40, 18); prop('coalstage', 0, 0, m.railX(8420) + 60, 8420, 34); prop('pumphouse', 0, 0, m.railX(8060) + 56, 8060, 24);
+  for (const d of [8620, 8690]) prop('igloo', d % 3, 0, m.railX(d) + 66, d, 28);
+  for (let d = LG.SPUR0 + 330; d < LG.SPUR1 - 200; d += 260) { prop('lampmast', 0, 0, m.railX(d) + 30, d); prop('lampmast', 0, 0, m.trackX(2, d + 130) - 30, d + 130); }
+  link('dirt', 10, m.railX(8060) + 34, 7960, m.railX(8700) + 34, 8780); link('dirt', 10, m.railX(7980) + 34, 7980, W + 30, 7980);
+  prop('portal', 1, 0, 300, m.ridgeS(300) + 5);
+  m.ledges = [186, 414].map(x => ({ x, r: 27, z: 74, s: 46 }));
+  m.tracks = [0, 1, 2].map(i => ({ x: d => m.trackX(i, d), d0: i ? LG.SPUR0 : m.rail0, d1: i ? LG.SPUR1 : m.rail1 }));
+
+  // ---- what may stand where ----
+  const base = m.reserved, battle = d => d > LG.LINE - 170 && d < LG.DLINE1 + 140;
+  m.reserved = (x, d, r) => base(x, d, r) || onMesa(x, d, r) || !isFree(x, d, r + 2);
+  const blocked = (x, d, r) => m.onRoad(x, d, r + 1) || m.reserved(x, d, r + 3) || m.inRidge(x, d, r + 8) || T.onLink(x, d, r);
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 2) || m.inRidge(x, d, r + 14) || T.onLink(x, d, r), road: (x, d) => (d > LG.PARK0 - 100 && d < LG.SPUR1 ? m.roadX(d) : 1e4) });
+
+  // ---- hedges, woods, scrub; stumps where the woods were ----
+  dressParcels(m, R, m.grids, blocked);
+  m.wood = (x, d) => Noise.at(x / 5 + m.ox, d / 5 + m.oy) * 0.7 + Noise.at(x / 1.7 + m.oy, d / 1.7) * 0.3 + (d > LG.PARK0 - 40 && d < LG.PARK1 ? 0.2 * smooth(130, 230, Math.abs(x - 300)) - 0.03 : 0) - 0.12 * smooth(LG.SPUR0, LG.SPUR0 + 500, d) - 0.5 * smooth(LG.SPUR1 - 200, LG.SPUR1, d);
+  for (let d = LG.DLINE1 - 60; d < LG.SPUR1; d += 16) for (let x = -12; x < W + 14; x += 16) {
+    const X = x + R.range(-6, 6), D = d + R.range(-6, 6); if (m.wood(X, D) < 0.52) continue;
+    const r = R.range(7, 12); if (blocked(X, D, r - 2) || inTrench(X, D, r)) continue;
+    if (battle(D)) { if (R.chance(0.2)) prop('stump', R.int(0, 11), 0, X, D); } else landTree(m, R, X, D, r, 0.35);
+  }
+  for (let d = LG.LINE - 150; d < LG.DLINE1 + 60; d += 24) for (let x = 0; x < W; x += 26) { const X = x + R.range(-10, 10), D = d + R.range(-10, 10); if (Noise.at(X / 5 + m.ox, D / 5 + m.oy) > 0.54 && R.chance(0.22) && !blocked(X, D, 4) && !inTrench(X, D, 5)) prop('stump', R.int(0, 11), 0, X, D); }
+  landScrub(m, R, { d0: LG.SPUR0 - 100, d1: LG.GEN_END, blocked, thin: 0.03 });
+  m.props.sort((a, b) => a.d - b.d);
   return m;
 }
+KIT.dugout = function (v) {      // a shelter roofed in logs and earth, steps down at the south end
+  const r = new Relief(56, 54);
+  r.mound(0, 0, 15, 8, { top: MAT.soil, tone: speck(0.5) }, { seed: v, rough: 0.15, squash: 0.8, pow: 0.35 });
+  for (let i = 0; i < 5; i++) r.box(-9 + i * 4.5, 9, 3.6, 7, 6.5, { top: MAT.timber });
+  r.box(0, 14, 9, 5, 0.6, { top: MAT.tar }); for (const x of [-7, 7]) r.box(x, 14, 4, 7, 4, { top: MAT.sandbag, tone: speck(0.4) });
+  return r;
+};
 
-// ---------------------------------------------------------------------------
-function paintLongGuns(g, c) {
-  const { m, d0, d1, near, X0, X1 } = c;
-  g.lineJoin = 'round';
-  const vline = (fx, a, b, step = 10) => {
-    const p = new Path2D(), lo = Math.max(a, d0 - 60), hi = Math.min(b, d1 + 60);
-    if (lo > hi) return null;
-    for (let d = lo, first = true; d <= hi + 0.01; d += step, first = false) {
-      const x = fx(Math.min(d, hi));
-      if (first) p.moveTo(x, -d); else p.lineTo(x, -d);
-    }
-    return p;
-  };
-  const poly = pts => { const p = new Path2D(); pts.forEach(([x, d], i) => (i ? p.lineTo(x, -d) : p.moveTo(x, -d))); return p; };
-  const track = p => {
-    if (!p) return;
-    g.lineCap = 'butt';
-    g.strokeStyle = '#5c574e'; g.lineWidth = 17; g.stroke(p);
-    g.save(); g.setLineDash([2, 4]); g.strokeStyle = '#3b2d21'; g.lineWidth = 12; g.stroke(p); g.restore();
-    for (const off of [-4, 4]) { g.save(); g.translate(off, 0); g.strokeStyle = '#88867b'; g.lineWidth = 2; g.stroke(p); g.restore(); }
-  };
-
-  // our rear: old fields gone to mud
-  if (d0 < LG.LINE - 100) {
-    const r = makeRng(hashSeed(m.seed, c.k, 17));
-    for (let i = 0; i < 5; i++) {
-      const x = r.range(X0, X1), d = r.range(d0, d1), w = r.range(70, 150), h = r.range(50, 110);
-      if (d > LG.LINE - 140) continue;
-      g.save(); g.translate(x, -d); g.rotate(r.range(-0.2, 0.2));
-      g.fillStyle = r() < 0.5 ? 'rgba(99,110,64,0.28)' : 'rgba(125,95,63,0.24)'; g.fillRect(-w / 2, -h / 2, w, h);
-      g.strokeStyle = 'rgba(37,49,28,0.5)'; g.lineWidth = 3; g.strokeRect(-w / 2, -h / 2, w, h);
-      g.restore();
-    }
-  }
-  // churned mud across no-man's-land and their belt
-  for (const [a, b] of [[LG.LINE + 20, LG.EFRONT + 20], [LG.DLINE0 + 60, LG.DLINE1 - 60]]) {
-    if (d1 < a || d0 > b) continue;
-    const gr = g.createLinearGradient(0, -a, 0, -b);
-    gr.addColorStop(0, 'rgba(42,32,24,0)'); gr.addColorStop(0.15, 'rgba(42,32,24,0.32)'); gr.addColorStop(0.85, 'rgba(42,32,24,0.32)'); gr.addColorStop(1, 'rgba(42,32,24,0)');
-    g.fillStyle = gr; g.fillRect(X0, -b, X1 - X0, b - a);
-  }
-
-  // shell holes
-  const i0 = lowerBound(m.craters, d0 - 30);
-  for (let i = i0; i < m.craters.length && m.craters[i].d < d1 + 30; i++) {
-    const cr = m.craters[i], x = cr.x, y = -cr.d, r = cr.r;
-    g.fillStyle = 'rgba(125,95,63,0.5)'; g.beginPath(); g.ellipse(x - 1, y - 1, r * 1.3, r * 1.12, cr.o, 0, TAU); g.fill();
-    g.fillStyle = '#2a2018'; g.beginPath(); g.ellipse(x, y, r, r * 0.88, cr.o, 0, TAU); g.fill();
-    g.fillStyle = cr.w ? '#34413f' : '#3b2d21'; g.beginPath(); g.ellipse(x + r * 0.15, y + r * 0.12, r * 0.6, r * 0.5, cr.o, 0, TAU); g.fill();
-    if (cr.w) { g.fillStyle = 'rgba(143,184,201,0.3)'; g.fillRect(x - r * 0.3, y - r * 0.05, r * 0.45, 1.5); }
-  }
-
-  // roads
-  for (const q of m.roads) {
-    const rp = vline(q.x, q.d0, q.d1, 16);
-    if (!rp) continue;
-    g.lineCap = 'butt';
-    g.strokeStyle = '#5a4e3a'; g.lineWidth = 26; g.stroke(rp);
-    g.strokeStyle = '#3e3a30'; g.lineWidth = 20; g.stroke(rp);
-    g.save(); g.setLineDash([6, 10]); g.strokeStyle = 'rgba(42,32,24,0.7)'; g.lineWidth = 4; g.stroke(rp); g.restore();
-  }
-
-  // camouflage nets in the park
-  for (const n of m.nets) {
-    if (!near(n.d, n.h + 10)) continue;
-    g.save(); g.translate(n.x, -n.d); g.rotate(n.o);
-    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(-n.w + 5, -n.h + 6, n.w * 2, n.h * 2);
-    g.fillStyle = '#4c5a32'; g.beginPath(); g.roundRect(-n.w, -n.h, n.w * 2, n.h * 2, 10); g.fill();
-    g.strokeStyle = 'rgba(37,49,28,0.6)'; g.lineWidth = 1;
-    for (let k = -n.w; k < n.w; k += 7) { g.beginPath(); g.moveTo(k, -n.h); g.lineTo(k + n.h, n.h); g.stroke(); }
-    const r = makeRng(hashSeed(n.d | 0, 5));
-    for (let k = 0; k < 14; k++) { g.fillStyle = r() < 0.5 ? 'rgba(102,76,52,0.6)' : 'rgba(52,65,38,0.8)'; g.beginPath(); g.ellipse(r.range(-n.w, n.w), r.range(-n.h, n.h), r.range(5, 11), r.range(3, 7), r() * 3, 0, TAU); g.fill(); }
-    g.restore();
-  }
-
-  // the railways: the lateral line, the spur and its sidings
-  if (near(LG.LAT, 20)) { const p = new Path2D(); p.moveTo(X0, -LG.LAT); p.lineTo(X1, -LG.LAT); track(p); }
-  track(vline(d => m.trackX(0, d), m.rail0, m.rail1, 8));
-  for (let i = 1; i < 3; i++) track(vline(d => m.trackX(i, d), LG.SPUR0, LG.SPUR1, 8));
-
-  // trenches: a dark cut with duckboards, the parapet on the side facing the enemy
-  g.lineCap = 'round';
-  for (const cpts of m.comms) {
-    if (!cpts.some(([, d]) => near(d, 30))) continue;
-    const p = poly(cpts);
-    g.strokeStyle = '#1b1712'; g.lineWidth = 8; g.stroke(p);
-    g.strokeStyle = '#3b2d21'; g.lineWidth = 3; g.stroke(p);
-  }
-  for (const t of m.trenches) {
-    if (!t.pts.some(([, d]) => near(d, 40))) continue;
-    const p = poly(t.pts);
-    g.lineCap = 'butt';
-    g.save(); g.translate(0, t.ours ? -6 : 6); g.strokeStyle = t.ours ? '#8c935a' : '#7d5f3f'; g.lineWidth = 6; g.stroke(p); g.restore();
-    g.strokeStyle = '#1b1712'; g.lineWidth = 11; g.stroke(p);
-    g.strokeStyle = '#3b2d21'; g.lineWidth = 5; g.stroke(p);
-    g.save(); g.setLineDash([2, 3]); g.strokeStyle = 'rgba(160,140,100,0.45)'; g.lineWidth = 2; g.stroke(p); g.restore();
-  }
-  // wire belts
-  g.strokeStyle = 'rgba(160,156,141,0.55)'; g.lineWidth = 0.8;
-  for (const w of m.wire) {
-    if (!w.some(([, d]) => near(d, 20))) continue;
-    for (let i = 0; i < w.length - 1; i++) {
-      const [ax, ad] = w[i], [bx, bd] = w[i + 1];
-      for (let u = 0; u < 1; u += 0.2) {
-        const x = lerp(ax, bx, u), y = -lerp(ad, bd, u);
-        g.beginPath(); g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke();
+function* shadeLongGuns(c) {
+  const { m, d0, d1, cw, ch } = c, U = 1 / PX, P = landPainter(c), { X, tint } = P;
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), rows = P.rows(m.grids, d);
+    // churned to mud between the lines, less and less behind them; dry hills to the north
+    const war = smooth(LG.LINE - 420, LG.LINE - 40, d) * (1 - smooth(LG.DLINE1 - 60, LG.DLINE1 + 420, d)), nml = smooth(LG.LINE - 60, LG.LINE + 60, d) * (1 - smooth(LG.EFRONT, LG.EFRONT + 200, d));
+    const dry = smooth(LG.SPUR0 - 200, LG.SPUR1, d), sid = d > LG.SPUR0 - 20 && d < LG.SPUR1 + 20, xa = sid ? m.trackX(2, d) - 30 : 0, xb = sid ? m.railX(d) + 30 : 0;
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox), z = (gr - 0.5) * 14 + (n - 0.5) * 28;
+      if (dry > 0) { dryGround(P, m, o, x, d, n, gr); if (dry < 1) tint(o, 96 + z, 98 + z, 62 + z, 0.8 * (1 - dry)); }
+      else P.fields(o, rows, x, d, n, gr);
+      if (war < 1 && d > LG.DLINE1 - 100 && dry < 1) {
+        const f = m.wood(x, d);
+        if (f > 0.5) tint(o, 56 + z * 0.7, 62 + z * 0.7, 40 + z * 0.6, Math.min(0.75, (f - 0.5) * 8) * (1 - dry)); else { const e = Noise.at(x / 1.3, d / 1.3); tint(o, 108 + z + (e - 0.5) * 30, 112 + z + (e - 0.5) * 30, 66 + z, 0.6 * (1 - dry)); }
       }
+      if (war > 0) {
+        const w = Noise.at(x / 3.4 + m.ox, d / 3.4 + m.oy) + (n - 0.5) * 0.34 + war * 0.42 + nml * 0.2;
+        if (w > 0.62) { const y = (gr - 0.5) * 24 + (n - 0.5) * 36, wet = Noise.at(x / 1.5 + 60, d / 1.5 + 9) > 0.68 ? 1 : 0; tint(o, (wet ? 78 : 104) + y, (wet ? 66 : 87) + y, (wet ? 50 : 62) + y, Math.min(0.94, (w - 0.62) * 5)); }
+        else if (w > 0.5) tint(o, 122 + z, 112 + z, 74 + z, 0.6 * war);
+      }
+      if (sid) { const q = Math.min(x - xa, xb - x) + (n - 0.5) * 16; if (q > 0) { const y = (gr - 0.5) * 20 + (n - 0.5) * 28; tint(o, 74 + y, 70 + y, 62 + y, Math.min(0.92, q / 7)); } }
     }
   }
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  landRails(c, P);
+  yield;
+  landCraters(c, P);
+  landTrenches(c, P, m.trenches.map(t => ({ pts: t.pts, w: 4 })).concat(m.comms.map(pts => ({ pts, w: 2.6 }))));
+  yield;
+  yield* landRelief(c, P, {
+    max: 190, min: 0,
+    near: (a, b) => mesaNear(m.mesas, a, b) || (b > LG.DEEP - 40 && a < LG.DEEP + 310),
+    at(d) { const M = mesaRow(m.mesas, d), Q = d > LG.DEEP - 40 && d < LG.DEEP + 310; return Q ? x => ridgeHeight(m, x, d, 168, 78, m.ledges) : M; },
+    top(x, d, h, n, gr) { const z = (gr - 0.5) * 20 + (n - 0.5) * 34; return h < 9 ? [146 + z, 121 + z, 82 + z] : rockTop('tan', x, d, n, gr); },
+    wall: (x, d, z, n, gr) => rockWall('tan', x, d, z, n, gr),
+  });
+  yield;
+}
 
-  // mesas
-  for (const ms of m.mesas) {
-    if (!near(ms.d, ms.r * 1.3)) continue;
-    g.save(); g.translate(7, 9); blobPath(g, ms, 1.04); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fill(); g.restore();
-    blobPath(g, ms, 1.04); g.fillStyle = '#4f3b2a'; g.fill();
-    blobPath(g, ms, 0.9); g.fillStyle = '#7d5f3f'; g.fill();
-    blobPath(g, ms, 0.8); g.fillStyle = '#977650'; g.fill();
+function paintLongGuns(g, c) {
+  const { m, d0, d1 } = c;
+  g.save(); g.lineCap = 'butt'; g.setLineDash([12, 12]); g.strokeStyle = 'rgba(199,154,46,0.7)'; g.lineWidth = 2;
+  for (const q of m.roads) {
+    const a = Math.max(q.d0, Math.floor(d0 / 24) * 24 - 24), b = Math.min(q.d1 - 10, d1 + 24);
+    if (b <= a || (q.d0 > 0 && d0 < LG.DLINE1)) continue;        // nobody has painted the road through the belt lately
+    g.beginPath(); for (let d = a; d <= b; d += 8) d === a ? g.moveTo(q.x(d), -d) : g.lineTo(q.x(d), -d); g.stroke();
   }
-
-  // the ridge at Kessel Deep, with the tunnel mouth in its face
-  if (d1 > LG.DEEP - 40 && d0 < LG.DEEP + 320) {
-    const step = 8;
-    const rg = new Path2D();
-    rg.moveTo(X0, -m.ridgeS(X0));
-    for (let x = X0; x <= X1 + step; x += step) rg.lineTo(x, -m.ridgeS(x));
-    for (let x = X1 + step; x >= X0 - step; x -= step) rg.lineTo(x, -m.ridgeN(x));
-    rg.closePath();
-    g.save(); g.translate(6, 10); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fill(rg); g.restore();
-    g.fillStyle = '#4f3b2a'; g.fill(rg);
-    g.save(); g.clip(rg);
-    const face = new Path2D();
-    face.moveTo(X0, -m.ridgeS(X0));
-    for (let x = X0; x <= X1 + step; x += step) face.lineTo(x, -m.ridgeS(x));
-    for (let x = X1 + step; x >= X0 - step; x -= step) face.lineTo(x, -(m.ridgeS(x) + 34 + 6 * Math.sin(x * 0.07)));
-    face.closePath();
-    g.fillStyle = '#2a2018'; g.fill(face);
-    g.strokeStyle = 'rgba(102,76,52,0.6)'; g.lineWidth = 1.5;
-    for (let x = X0; x < X1; x += 7) { const s = m.ridgeS(x); g.beginPath(); g.moveTo(x, -s); g.lineTo(x + 2, -s - 30); g.stroke(); }
-    const r = makeRng(hashSeed(m.seed, c.k, 41));
-    for (let i = 0; i < 30; i++) {
-      const x = r.range(X0, X1), d = m.ridgeS(x) + r.range(60, 230), rad = r.range(16, 44);
-      g.fillStyle = r() < 0.5 ? 'rgba(125,95,63,0.6)' : 'rgba(42,32,24,0.4)';
-      g.beginPath(); g.ellipse(x, -d, rad, rad * 0.55, r.range(-0.5, 0.5), 0, TAU); g.fill();
-    }
-    g.restore();
-    // the portal: a great stone arch, wide enough for the Ostara and her sponsons
-    const x = 300, y = -m.ridgeS(300), hw = LG_PORTAL.HW, ph = LG_PORTAL.H;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.roundRect(x - hw - 10, y - ph - 6, (hw + 18) * 2, ph + 14, [hw, hw, 2, 2]); g.fill();
-    g.fillStyle = '#5c5d55'; g.beginPath(); g.roundRect(x - hw - 14, y - ph - 10, (hw + 14) * 2, ph + 12, [hw + 10, hw + 10, 2, 2]); g.fill();
-    g.strokeStyle = 'rgba(14,15,13,0.45)'; g.lineWidth = 1;
-    for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(x - hw - 14, y - k * 17); g.lineTo(x - hw, y - k * 17); g.moveTo(x + hw, y - k * 17); g.lineTo(x + hw + 14, y - k * 17); g.stroke(); }
-    g.fillStyle = '#0e0f0d'; g.beginPath(); g.roundRect(x - hw, y - ph, hw * 2, ph + 2, [LG_PORTAL.R, LG_PORTAL.R, 0, 0]); g.fill();
-    g.fillStyle = '#88867b'; for (let k = -hw - 8; k <= hw + 4; k += 9) g.fillRect(x + k, y - ph - 9, 5, 3);
-    g.fillStyle = '#c79a2e'; for (let k = -hw; k < hw; k += 8) g.fillRect(x + k, y - 2, 4, 3);
-  }
-
-  // stumps, then trees
-  const j0 = lowerBound(m.rocks, d0 - 10);
-  for (let i = j0; i < m.rocks.length && m.rocks[i].d < d1 + 10; i++) {
-    const rk = m.rocks[i], x = rk.x, y = -rk.d;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 1, y + 1, rk.r * 2, rk.r * 2);
-    g.fillStyle = '#2a2018'; g.fillRect(x - rk.r, y - rk.r, rk.r * 2, rk.r * 2);
-    g.fillStyle = '#664c34'; g.fillRect(x - rk.r + 0.5, y - rk.r + 0.5, rk.r, rk.r);
-  }
-  paintTrees(g, m.trees, d0, d1, LG_TREES);
-  return null;
+  g.restore();
+  for (const w of m.wire) drawWire(g, c, w, (x, d) => m.onRoad(x, d, 5) || Math.abs(d - LG.LAT) < 14);
+  return g2 => Kit.paint(g2, m.props, d0, d1, 190);
 }
 
 // ---------------------------------------------------------------------------
@@ -899,7 +808,7 @@ function longGunsDrawGround(ctx, G) {
   ctx.clip();
   drawSpr(ctx, SPR.loco, o.sx, o.sy - 102 - 64, Math.PI);
   drawSpr(ctx, SPR.loco, o.sx, o.sy - 102 - 192, Math.PI);
-  drawSpr(ctx, SPR.ostara, o.sx + 4, o.sy + 5, 0, 1, 0.3, 1, 'shadow');
+  drawSpr(ctx, SPR.ostara, o.sx, o.sy, 0, 1, 1, 1, 'cast');
   drawSpr(ctx, SPR.ostara, o.sx, o.sy);
   if (o.flash > 0) drawSpr(ctx, SPR.ostara, o.sx, o.sy, 0, 1, 0.22, 1, 'white');
   for (const q of o.parts) {
@@ -947,7 +856,7 @@ function ostaraEscorts(G) {
 // ---------------------------------------------------------------------------
 function placeLongGuns(m, seed) {
   const R = makeRng(seed ^ 0x9b05688c);
-  const { list, add, reserve, place, finish } = groundPlacer(m);
+  const { list, add, reserve, place, digIn, finish } = groundPlacer(m);
   const friend = (kind, x, d, opts) => { const f = makeFriend(kind, x, d, opts); list.push(f); reserve(x, d, f.def.r + 6); return f; };
   const near = (x, d, lo, hi) => clamp(x + (R.chance(0.5) ? -1 : 1) * R.range(lo, hi), 40, W - 40);
 
@@ -974,15 +883,17 @@ function placeLongGuns(m, seed) {
 
   // the artillery park: gun pits, dug-in guns, rocket trucks, ammunition
   const parkGuns = [[140, 4850], [460, 5000], [200, 5300], [520, 5550], [120, 5850], [430, 6100], [260, 6450]];
-  parkGuns.forEach(([x, d], i) => place(i % 2 ? 'howitzer' : 'spg', x, d, { tag: 'park', rot: Math.PI, trot: Math.PI }));
-  for (const [x, d] of [[330, 5150], [90, 5600], [500, 6300]]) {
+  parkGuns.forEach(([x, d], i) => digIn(i % 2 ? 'howitzer' : 'spg', x, d, { tag: 'park', rot: Math.PI, trot: Math.PI }));
+  for (let [x, d] of [[330, 5150], [90, 5600], [500, 6300]]) {
+    for (let k = 0; k < 14 && m.onRoad(x, d + 12, 40); k++) x += m.roadX(d) > 300 ? -12 : 12;
+    m.onPlace('ammo', x, d + 10, 34);
     for (const [ox, od] of [[-18, 0], [18, 0], [0, 26]]) { add('ammo', x + ox, d + od, { tag: 'park' }); reserve(x + ox, d + od, 15); }
   }
-  place('howler', 560, 5250, { rot: Math.PI, trot: Math.PI, tag: 'park' });
-  place('howler', 60, 6200, { rot: Math.PI, trot: Math.PI, tag: 'park' });
-  place('hailstorm', 400, 5420, { trot: Math.PI });
-  place('hailstorm', 110, 6560, { trot: Math.PI });
-  for (const [k, x, d] of [['flak', 300, 4900], ['aa', 560, 5100], ['flak', 330, 5700], ['aa', 60, 5950], ['sam', 540, 5800], ['flak', 380, 6550]]) place(k, x, d);
+  digIn('howler', 560, 5250, { rot: Math.PI, trot: Math.PI, tag: 'park' });
+  digIn('howler', 60, 6200, { rot: Math.PI, trot: Math.PI, tag: 'park' });
+  digIn('hailstorm', 400, 5420, { trot: Math.PI });
+  digIn('hailstorm', 110, 6560, { trot: Math.PI });
+  for (const [k, x, d] of [['flak', 300, 4900], ['aa', 560, 5100], ['flak', 330, 5700], ['aa', 60, 5950], ['sam', 540, 5800], ['flak', 380, 6550]]) digIn(k, x, d);
   const convoy = (d0, kinds) => kinds.forEach((k, i) => add(k, 0, d0 + i * 50, { road: true, dir: -1, speed: 13, lane: i % 2 ? 5 : -5 }));
   convoy(5400, ['truck', 'truck', 'tank', 'truck']);
   convoy(6300, ['truck', 'truck', 'htank']);
@@ -991,16 +902,17 @@ function placeLongGuns(m, seed) {
   for (const [i, d] of [[1, 7700], [2, 8050], [1, 8500], [2, 8900]]) {
     const x = m.trackX(i, d);
     add('kgunp', x, d, { tag: 'kguns', rot: Math.PI, trot: 0 }); reserve(x, d, 74);
+    for (const o of [-52, -26, 0, 26, 52]) m.clearSoft(x, d + o, 14);
   }
   place('shed', 540, 8250);
-  place('hailstorm', 80, 8640, { trot: Math.PI });
+  digIn('hailstorm', 80, 8640, { trot: Math.PI });
   place('wtower', 520, 7700);
-  for (const [k, x, d] of [['ftower', 90, 7650], ['flak', 560, 7950], ['aa', 120, 8300], ['ftower', 560, 8700], ['aa', 90, 9000], ['sam', 540, 9200], ['flak', 150, 9300]]) place(k, x, d);
+  for (const [k, x, d] of [['ftower', 90, 7650], ['flak', 560, 7950], ['aa', 120, 8300], ['ftower', 560, 8700], ['aa', 90, 9000], ['sam', 540, 9200], ['flak', 150, 9300]]) digIn(k, x, d);
   convoy(8300, ['truck', 'truck', 'flak', 'truck']);
 
   // the hills, and the guns on the ridge either side of the tunnel
-  for (const [k, d] of [['hailstorm', 9450], ['flak', 9550], ['bunker', 9650]]) place(k, near(m.railX(d), d, 120, 220), d, k === 'hailstorm' ? { trot: Math.PI } : {});
-  for (const x of [215, 385]) place('bunker', x, m.ridgeS(x) + 40, { trot: Math.PI });
+  for (const [k, d] of [['hailstorm', 9450], ['flak', 9550], ['bunker', 9650]]) digIn(k, near(m.railX(d), d, 120, 220), d, k === 'hailstorm' ? { trot: Math.PI } : {});
+  for (const x of [186, 414]) place('bunker', x, m.ridgeS(x) + 40, { trot: Math.PI });
   for (const x of [90, 510]) place('ftower', x, m.ridgeS(x) + 130);
   return finish();
 }

@@ -46,12 +46,11 @@ const LANTERN_STOPS = [
   [LZ.DEEP + 400, [96, 92, 76]],
   [1e9, [96, 92, 76]],
 ];
-const ASH_COLS = [['#3b4a2a', '#4c5a32'], ['#424f2e', '#5c6b3c'], ['#4f3b2a', '#664c34'], ['#344126', '#46572f']];
-
 // ---------------------------------------------------------------------------
 function generateLantern(seed) {
   const R = makeRng(seed ^ 0x6a09e667);
-  const m = { seed, stops: LANTERN_STOPS, paint: paintLantern };
+  const m = { seed, stops: LANTERN_STOPS, shadeGround: shadeLantern, paint: paintLantern };
+  m.ox = R() * 200; m.oy = R() * 200; m.dry = true;
   const p0 = R() * TAU, p1 = R() * TAU, p2 = R() * TAU;
 
   // the Kessel road keeps to the west, then turns off over the hills
@@ -107,257 +106,142 @@ function generateLantern(seed) {
     m.sites.some(s => dist2(s.x, s.d, x, d) < (siteR[s.kind] + r) ** 2) ||
     (d > LZ.DEEP - 40 && d < LZ.DEEP + 70 && Math.abs(x - 300) < 46 + r);
 
-  // dry gullies across the Ashfield
+  // dry gullies across the Ashfield, culverted under the road and the line
   m.wadis = [];
   for (const d0 of [800 + R.range(0, 150), 2750 + R.range(0, 150)]) {
-    const pts = [], a = R() * TAU, amp = R.range(30, 50), tilt = R.range(-0.15, 0.15);
-    for (let x = -60; x <= 660; x += 12) pts.push([x, d0 + amp * Math.sin(x * 0.012 + a) + 10 * Math.sin(x * 0.05 + a * 2) + (x - 300) * tilt]);
-    m.wadis.push(pts);
+    const a = R() * TAU, amp = R.range(30, 50), tilt = R.range(-0.15, 0.15), at = x => d0 + amp * Math.sin(x * 0.012 + a) + 10 * Math.sin(x * 0.05 + a * 2) + (x - 300) * tilt;
+    m.wadis.push({ at, f: x => 1 / Math.hypot(1, (at(x + 3) - at(x - 3)) / 6), d0: d0 - 150, d1: d0 + 150 });
   }
+  m.wadiGap = (x, d) => { let q = 99; for (const w of m.wadis) if (d > w.d0 && d < w.d1) q = Math.min(q, Math.abs(d - w.at(x)) * w.f(x) - 9); return q; };
 
   // mesas in the hills, and a few out on the plateau
   m.mesas = [];
   const mesaOk = (x, d, r) => {
     for (const dd of [-r, 0, r]) {
-      if (d + dd < m.road1 && Math.abs(x - m.roadX(d + dd)) < r + 30) return false;
-      if (onTrack(x, d + dd, r + 30)) return false;
+      if (d + dd < m.road1 && Math.abs(x - m.roadX(d + dd)) < r + 36) return false;
+      if (onTrack(x, d + dd, r + 32)) return false;
     }
     if (m.sites.some(s => dist2(s.x, s.d, x, d) < (r + 90) ** 2)) return false;
+    if (d + r > LZ.SID0 - 160 && d - r < LZ.SID1 + 80 && x > 90 - r * 0.4 && x < 640) return false;
     if (d + r > LZ.DEEP - 120 && d - r < LZ.DEEP + 330) return false;
-    return m.mesas.every(o => dist2(o.x, o.d, x, d) > (o.r + r + 24) ** 2);
+    if (m.wadis.some(w => d + r > w.d0 + 60 && d - r < w.d1 - 60 && Math.abs(d - w.at(clamp(x, 0, W))) < r + 34)) return false;
+    return m.mesas.every(o => dist2(o.x, o.d, x, d) > (o.r + r + 22) ** 2);
   };
-  for (let d = 600; d < LZ.GEN_END; d += R.range(170, 300)) {
+  for (let d = 460; d < LZ.GEN_END; d += R.range(120, 240)) {
     const high = d > LZ.HILLS && d < LZ.DEEP;
-    if (!high && R.chance(0.6)) continue;
-    const r = high ? R.range(50, 95) : R.range(34, 64);
-    for (let t = 0; t < 6; t++) {
-      const x = R.range(-40, 640);
-      if (mesaOk(x, d, r)) { m.mesas.push(makeBlob(R, x, d, r, 14, 0.8)); break; }
+    if (!high && R.chance(0.4)) continue;
+    const r = high ? R.range(44, 92) : R.range(32, 64);
+    for (let t = 0; t < 10; t++) {
+      const x = R.range(-50, 650);
+      if (mesaOk(x, d, r)) { m.mesas.push(Object.assign(landBlob(R, x, d, r, 0.8), { h: r * R.range(0.42, 0.6) + 8 })); break; }
     }
   }
 
-  // scrub and boulders
-  const blocked = (x, d, r) => m.onRoad(x, d, r + 2) || m.reserved(x, d, r + 4) || m.inRidge(x, d, r + 6) ||
-    m.mesas.some(o => dist2(o.x, o.d, x, d) < (o.r * 0.9 + r) ** 2) ||
-    (d > LZ.SID0 - 80 && d < LZ.SID1 + 80 && x > m.trackX(2, d) - 40 && x < m.railX(d) + 40);
-  m.trees = []; m.rocks = [];
-  for (let d = 0; d < LZ.GEN_END; d += R.range(30, 70)) {
-    const cx = R.range(-30, W + 30), rad = R.range(18, 50);
-    for (let i = 0, n = Math.round(rad * 0.2); i < n; i++) {
-      const a = R() * TAU, rr = Math.sqrt(R()) * rad;
-      const x = cx + Math.cos(a) * rr, dd = d + Math.sin(a) * rr, r = R.range(3, 6.5);
-      if (!blocked(x, dd, r)) m.trees.push({ x, d: dd, r, c: R.int(0, 3), o: R() * TAU });
-    }
-    if (R.chance(0.6)) {
-      const x = R.range(0, W), r = R.range(2.5, 6);
-      if (!blocked(x, d, r)) m.rocks.push({ x, d, r });
-    }
-  }
-  m.trees.sort((a, b) => a.d - b.d);
-  m.rocks.sort((a, b) => a.d - b.d);
+  // ---- the sites, and everything else that has been built here ----
+  m.grids = []; m.craters = []; m.lamps = [];
+  const T = landTools(m), { prop, patch, link, isFree } = T, at = {};
+  for (const s of m.sites) at[s.kind] = s;
+  const onMesa = (x, d, r) => m.mesas.some(b => Math.abs(b.d - d) < b.r + r + 20 && blobInside(b, x, d) > -14 - r);
+  prop('camonet', 232, m.railRot(2250), at.netting.x, at.netting.d);
+  prop('hut', 1, 0, at.netting.x + 52, 2170, 20); prop('crates', 1, 0, at.netting.x + 40, 2330, 12); link('dirt', 9, at.netting.x + 30, 2210, W + 40, 2210);
+  { const { x, d } = at.store;
+    patch('yard', x - 56, x + 62, d - 78, d + 66, { c: 18, n: 14 });
+    [40, -6, -52].forEach((o, i) => prop('igloo', i, 0, x - 22, d + o, 30)); prop('blastwall', 110, Math.PI / 2, x - 62, d - 6); prop('crates', 0, 0, x + 48, d + 30, 10); prop('crates', 3, 0.4, x + 46, d - 34, 10); prop('lorry', 1, 0.2, x + 30, d - 4, 10);
+    link('dirt', 10, x + 28, d + 50, x + 28, d - 70); link('dirt', 10, x + 28, d - 66, m.roadX(d - 66), d - 66); }
+  { const { x, d } = at.turntable;
+    patch('yard', x - 66, x + 66, d - 60, d + 74, { c: 30, n: 14 }); prop('turntable', 43, 0, x, d);
+    prop('coalheap', 0, 0, 556, d + 90, 28); prop('hut', 2, Math.PI / 2, 556, d - 70, 22); }
+  { const { x, d } = at.bunkers;
+    patch('yard', x - 62, x + 62, d - 66, d + 52, { c: 14, n: 12 });
+    for (const [ox, od] of [[-24, 26], [24, 26], [-24, -18], [24, -18]]) prop('magazine', ox + od + 90, 0, x + ox, d + od);
+    prop('blastwall', 104, 0, x, d - 50); link('dirt', 10, x, d - 4, m.railX(d - 4) + 14, d - 4); link('dirt', 9, x, d + 30, x, d - 40); }
+  { const { x, d } = at.spur;
+    patch('concrete', x - 33, x + 33, d - 46, d + 40, { c: 2, n: 1.5, seed: 3 }); prop('blastwall', 70, 0, x, d + 58); prop('hut', 1, 0, x + 60, d - 40, 20); prop('crates', 2, 0, x + 48, d + 4, 10);
+    link('dirt', 9, x + 34, d - 70, x + 34, d + 30); }
+  prop('portal', 0, 0, 300, m.ridgeS(300) + 5);
+  // tracks (the turntable's lead and stubs are drawn as lines)
+  m.tracks = [0, 1, 2].map(i => ({ x: d => m.trackX(i, d), d0: i ? LZ.SID0 : -200, d1: i ? LZ.SID1 : m.rail1 }));
+  m.tracks.push({ x: m.sidingX, d0: m.siding[0], d1: m.siding[1] }, { x: m.spurX, d0: m.spur[0], d1: m.spur[1] });
+  // the sidings' own buildings, and the lamps they work under
+  prop('signalbox', 0, 0, 452, LZ.SID0 + 60, 18); prop('signalbox', 0, 0, 452, LZ.SID1 - 90, 18);
+  prop('goodsshed', 0, 0, 252, 5120, 46); prop('goodsshed', 1, 0, 254, 5290, 50); prop('coalstage', 0, 0, 262, 4470, 34); prop('office', 0, 0, 470, 5250, 28); prop('hut', 0, 0, 476, 5800, 22); prop('hut', 0, 0, 448, 5800, 22);
+  link('dirt', 10, 236, 4420, 236, 5380); link('dirt', 10, 236, 4900, m.roadX(4900), 4900); link('dirt', 9, 440, 5260, 440, 5830);
+  const lamp = (x, d, r = 62) => { prop('lampmast', 0, 0, x, d); m.lamps.push({ x: x + 4, d: d - 6, r, a: 0.55 }); };
+  for (let d = LZ.SID0 + 330; d < LZ.SID1 - 200; d += 390) { lamp(290, d); lamp(434, d + 190); }
+  lamp(at.turntable.x + 54, at.turntable.d + 40, 70); lamp(at.store.x + 58, at.store.d + 60); lamp(at.bunkers.x + 58, at.bunkers.d + 50); lamp(at.spur.x - 42, at.spur.d + 34); lamp(350, m.ridgeS(300) - 22, 56);
+  // villages out on the plain, dark but for a window or two
+  const dry = (x, d, r) => !m.onRoad(x, d, r + 4) && !m.reserved(x, d, r + 4) && !onMesa(x, d, r) && !m.inRidge(x, d, r + 10) && m.wadiGap(x, d) > r + 6;
+  for (const [d, n] of [[480, 5], [1500, 5], [3700, 4]]) { const x = lerp(m.roadX(d), m.railX(d), 0.5); landHamlet(m, R, T, x, d, n, dry); m.lamps.push({ x, d: d + 6, r: 40, a: 0.4 }); }
+  for (const w of m.wadis) { let d = w.d0 + 150; for (let i = 0; i < 6; i++) d = w.at(m.roadX(d)); prop('culvert', 0, Math.atan2(m.roadDX(d), 1), m.roadX(d), d); }
+  // tents in the hills for the gun crews
+  for (const d of [7420, 8900]) for (let i = 0; i < 4; i++) { const x = m.railX(d) + (i < 2 ? -1 : 1) * R.range(70, 120), e = d + (i % 2) * 40; if (dry(x, e, 16) && isFree(x, e, 18)) { prop('tent', i % 2, 0, x, e, 16); patch('earth', x - 20, x + 20, e - 18, e + 18, { c: 12, n: 10 }); } }
+  for (let d = 90; d < LZ.HILLS - 300; d += 64) { const x = m.roadX(d) - 27; if (isFree(x, d, 6) && m.wadiGap(x, d) > 6) prop('telepole', 0, 0, x, d, 4); }
+
+  // ---- what may stand where, and the scrub ----
+  const base = m.reserved;
+  m.reserved = (x, d, r) => base(x, d, r) || onMesa(x, d, r) || !isFree(x, d, r + 2) || m.wadiGap(x, d) < r;
+  const blocked = (x, d, r) => m.onRoad(x, d, r + 1) || m.reserved(x, d, r + 3) || m.inRidge(x, d, r + 8) || T.onLink(x, d, r) || (d > LZ.SID0 - 80 && d < LZ.SID1 + 80 && x > m.trackX(2, d) - 40 && x < m.railX(d) + 40);
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 2) || (m.inRidge(x, d, r + 14) && d < LZ.DEEP + 90) || T.onLink(x, d, r), road: (x, d) => (d < m.road1 - 300 ? m.roadX(d) : 1e4) });
+  landScrub(m, R, { d0: -20, d1: LZ.GEN_END, blocked, thin: 0.03 });
+  for (let d = LZ.DEEP + 60; d < LZ.DEEP + 270; d += 17) for (let x = -6; x < W + 8; x += 19) { const X = x + R.range(-7, 7), D = d + R.range(-7, 7); if (m.inRidge(X, D, -24) && Noise.at(X / 3, D / 3) > 0.52) m.props.push({ k: 'oak', r: R.range(4, 7), v: R.int(0, 3), m: SCRUB_KINDS[R.int(0, 4)], x: X, d: D }); }
+  m.props.sort((a, b) => a.d - b.d);
   return m;
 }
 
-// ---------------------------------------------------------------------------
-function paintLantern(g, c) {
-  const { m, d0, d1, near } = c;
-  g.lineJoin = 'round';
-  const vline = (fx, a, b, step = 10) => {
-    const p = new Path2D(), lo = Math.max(a, d0 - 60), hi = Math.min(b, d1 + 60);
-    if (lo > hi) return null;
-    for (let d = lo, first = true; d <= hi + 0.01; d += step, first = false) {
-      const x = fx(Math.min(d, hi));
-      if (first) p.moveTo(x, -d); else p.lineTo(x, -d);
-    }
-    return p;
-  };
-  const track = p => {
-    if (!p) return;
-    g.lineCap = 'butt';
-    g.strokeStyle = '#5c574e'; g.lineWidth = 17; g.stroke(p);
-    g.save(); g.setLineDash([2, 4]); g.strokeStyle = '#3b2d21'; g.lineWidth = 12; g.stroke(p); g.restore();
-    for (const off of [-4, 4]) { g.save(); g.translate(off, 0); g.strokeStyle = '#88867b'; g.lineWidth = 2; g.stroke(p); g.restore(); }
-  };
-
-  // dry gullies
-  g.lineCap = 'round';
-  for (const w of m.wadis) {
-    if (!w.some(([, d]) => near(d, 30))) continue;
-    const p = new Path2D();
-    w.forEach(([x, d], i) => (i ? p.lineTo(x, -d) : p.moveTo(x, -d)));
-    g.strokeStyle = '#4f3b2a'; g.lineWidth = 18; g.stroke(p);
-    g.strokeStyle = '#977650'; g.lineWidth = 10; g.stroke(p);
-    g.strokeStyle = 'rgba(176,145,95,0.6)'; g.lineWidth = 3; g.stroke(p);
-  }
-
-  // mesas
-  for (const ms of m.mesas) {
-    if (!near(ms.d, ms.r * 1.3)) continue;
-    g.save(); g.translate(7, 9); blobPath(g, ms, 1.04); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fill(); g.restore();
-    blobPath(g, ms, 1.04); g.fillStyle = '#4f3b2a'; g.fill();
-    blobPath(g, ms, 0.9); g.fillStyle = '#7d5f3f'; g.fill();
-    blobPath(g, ms, 0.8); g.fillStyle = '#977650'; g.fill();
-    g.save(); g.translate(-3, -3); blobPath(g, ms, 0.8); g.strokeStyle = 'rgba(196,170,116,0.55)'; g.lineWidth = 2; g.stroke(); g.restore();
-  }
-
-  // sidings ballast apron
-  if (d1 > LZ.SID0 - 60 && d0 < LZ.SID1 + 60) {
-    const a = Math.max(LZ.SID0 + 60, d0 - 40), b = Math.min(LZ.SID1 - 60, d1 + 40);
-    if (a < b) {
-      const ap = new Path2D();
-      for (let d = a, first = true; d <= b + 0.01; d += 10, first = false) { const x = m.trackX(2, d) - 26; if (first) ap.moveTo(x, -d); else ap.lineTo(x, -d); }
-      for (let d = b; d >= a - 0.01; d -= 10) ap.lineTo(m.railX(d) + 26, -d);
-      ap.closePath();
-      g.fillStyle = '#3e3a33'; g.fill(ap);
+function* shadeLantern(c) {
+  const { m, d0, d1, cw, ch } = c, U = 1 / PX, P = landPainter(c), { X, tint } = P;
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 60 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), wadi = m.wadis.some(w => d > w.d0 && d < w.d1), sid = d > LZ.SID0 - 20 && d < LZ.SID1 + 20, xa = sid ? m.trackX(2, d) - 28 : 0, xb = sid ? m.railX(d) + 28 : 0, S = m.sites[4];
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      dryGround(P, m, o, x, d, n, gr);
+      if (wadi && dryBed(P, o, m.wadiGap(x, d) + (n - 0.5) * 6, x, d, n, gr)) continue;
+      if (sid) { const q = Math.min(x - xa, xb - x) + (n - 0.5) * 16; if (q > 0) { const z = (gr - 0.5) * 20 + (n - 0.5) * 28; tint(o, 74 + z, 70 + z, 62 + z, Math.min(0.92, q / 7)); } }
+      // scorched, where the gun has fired
+      const e = Math.hypot(x - S.x, (d - S.d - 40) * 0.8); if (e < 90) tint(o, 30, 29, 26, 0.75 * smooth(90, 20, e + (n - 0.5) * 40));
     }
   }
-
-  // the Kessel road
-  const rp = vline(m.roadX, m.road0, m.road1, 16);
-  if (rp) {
-    g.lineCap = 'butt';
-    g.strokeStyle = '#625843'; g.lineWidth = 28; g.stroke(rp);
-    g.strokeStyle = '#34352f'; g.lineWidth = 22; g.stroke(rp);
-    g.save(); g.setLineDash([12, 12]); g.strokeStyle = 'rgba(199,154,46,0.85)'; g.lineWidth = 2; g.stroke(rp); g.restore();
-  }
-
-  // sites that sit under the track (the turntable pit, the gun pad)
-  for (const s of m.sites) if (near(s.d, 140) && (s.kind === 'turntable' || s.kind === 'spur')) paintSite(g, m, s);
-
-  // the spur, its sidings, the siding off to the netting, the firing spur and the lead
-  for (let i = 0; i < 3; i++) track(vline(d => m.trackX(i, d), i ? LZ.SID0 : -200, i ? LZ.SID1 : m.rail1, 8));
-  track(vline(m.sidingX, m.siding[0], m.siding[1], 8));
-  track(vline(m.spurX, m.spur[0], m.spur[1], 8));
-  if (near(4750, 120)) {
-    const [[ax, ad], [bx, bd]] = m.lead, p = new Path2D();
-    p.moveTo(ax, -ad); p.lineTo(bx, -bd);
-    track(p);
-  }
-
-  // the ridge at Kessel Deep
-  if (d1 > LZ.DEEP - 40 && d0 < LZ.DEEP + 320) {
-    const step = 8, X0 = c.X0, X1 = c.X1;
-    const rg = new Path2D();
-    rg.moveTo(X0, -m.ridgeS(X0));
-    for (let x = X0; x <= X1 + step; x += step) rg.lineTo(x, -m.ridgeS(x));
-    for (let x = X1 + step; x >= X0 - step; x -= step) rg.lineTo(x, -m.ridgeN(x));
-    rg.closePath();
-    g.save(); g.translate(6, 10); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fill(rg); g.restore();
-    g.fillStyle = '#4f3b2a'; g.fill(rg);
-    g.save(); g.clip(rg);
-    // the cliff face along the south edge, striated
-    const face = new Path2D();
-    face.moveTo(X0, -m.ridgeS(X0));
-    for (let x = X0; x <= X1 + step; x += step) face.lineTo(x, -m.ridgeS(x));
-    for (let x = X1 + step; x >= X0 - step; x -= step) face.lineTo(x, -(m.ridgeS(x) + 34 + 6 * Math.sin(x * 0.07)));
-    face.closePath();
-    g.fillStyle = '#2a2018'; g.fill(face);
-    g.strokeStyle = 'rgba(102,76,52,0.6)'; g.lineWidth = 1.5;
-    for (let x = X0; x < X1; x += 7) { const s = m.ridgeS(x); g.beginPath(); g.moveTo(x, -s); g.lineTo(x + 2, -s - 30); g.stroke(); }
-    const r = makeRng(hashSeed(m.seed, c.k, 41));
-    for (let i = 0; i < 30; i++) {
-      const x = r.range(X0, X1), d = m.ridgeS(x) + r.range(60, 230), rad = r.range(16, 44);
-      g.fillStyle = r() < 0.5 ? 'rgba(125,95,63,0.6)' : 'rgba(42,32,24,0.4)';
-      g.beginPath(); g.ellipse(x, -d, rad, rad * 0.55, r.range(-0.5, 0.5), 0, TAU); g.fill();
-    }
-    g.restore();
-    g.strokeStyle = 'rgba(196,170,116,0.4)'; g.lineWidth = 2;
-    g.beginPath(); for (let x = X0; x <= X1; x += step) { const y = -(m.ridgeN(x) - 3); if (x === X0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
-  }
-
-  // the rest of the sites, on top of the track
-  for (const s of m.sites) if (near(s.d, 140) && s.kind !== 'turntable' && s.kind !== 'spur') paintSite(g, m, s);
-
-  // boulders and scrub
-  const i0 = lowerBound(m.rocks, d0 - 10);
-  for (let i = i0; i < m.rocks.length && m.rocks[i].d < d1 + 10; i++) {
-    const rk = m.rocks[i], x = rk.x, y = -rk.d;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 2, y + 2, rk.r, 0, TAU); g.fill();
-    g.fillStyle = '#717068'; g.beginPath(); g.arc(x, y, rk.r, 0, TAU); g.fill();
-    g.fillStyle = '#a09c8d'; g.beginPath(); g.arc(x - rk.r * 0.3, y - rk.r * 0.3, rk.r * 0.45, 0, TAU); g.fill();
-  }
-  paintTrees(g, m.trees, d0, d1, ASH_COLS);
-  return null;
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  landRails(c, P);
+  yield;
+  const kerb = (x, d) => clamp((Math.min(Math.abs(x - m.roadX(d)), Math.abs(x - m.railX(d)) + 3) - 15) / 9, 0, 1);
+  yield* landRelief(c, P, {
+    max: 118, min: 8,
+    near: (a, b) => mesaNear(m.mesas, a, b) || m.wadis.some(w => w.d1 > a && w.d0 < b) || (b > LZ.DEEP - 40 && a < LZ.DEEP + 300),
+    at(d) {
+      const M = mesaRow(m.mesas, d), G = m.wadis.some(w => d > w.d0 && d < w.d1), Q = d > LZ.DEEP - 40 && d < LZ.DEEP + 300;
+      if (!M && !G && !Q) return null;
+      return x => {
+        if (Q) return ridgeHeight(m, x, d, 104, 34);
+        const h = M ? M(x) : 0;
+        if (G && !h) { const q = m.wadiGap(x, d); if (q < 5) return -8 * smooth(5, -3, q + (Noise.at(x / 1.6, d / 1.6) - 0.5) * 5) * kerb(x, d); }
+        return h;
+      };
+    },
+    top(x, d, h, n, gr) { if (h < 0) return null; const z = (gr - 0.5) * 20 + (n - 0.5) * 34; return h < 9 ? [146 + z, 121 + z, 82 + z] : rockTop('tan', x, d, n, gr); },
+    wall: (x, d, z, n, gr) => (z < 0 ? [128 + (n - 0.5) * 40, 98 + (n - 0.5) * 36, 66 + (n - 0.5) * 30] : rockWall('tan', x, d, z, n, gr)),
+  });
+  yield;
 }
 
-// What each marked site looks like from the air.
-function paintSite(g, m, s) {
-  const x = s.x, y = -s.d;
-  g.save();
-  switch (s.kind) {
-    case 'netting': {
-      // a line of wagons under camouflage netting on the siding
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - 18, y - 112, 40, 236);
-      g.fillStyle = '#4c5a32'; g.beginPath(); g.roundRect(x - 20, y - 116, 40, 232, 6); g.fill();
-      g.fillStyle = 'rgba(14,15,13,0.4)'; for (let k = 0; k < 4; k++) g.fillRect(x - 13, y - 104 + k * 56, 26, 48);
-      g.strokeStyle = 'rgba(102,76,52,0.55)'; g.lineWidth = 1;
-      for (let k = -116; k < 116; k += 6) { g.beginPath(); g.moveTo(x - 20, y + k); g.lineTo(x + 20, y + k + 12); g.stroke(); }
-      const r = makeRng(hashSeed(s.d | 0, 3));
-      for (let k = 0; k < 26; k++) { g.fillStyle = r() < 0.5 ? 'rgba(102,76,52,0.7)' : 'rgba(52,65,38,0.8)'; g.beginPath(); g.ellipse(x + r.range(-16, 16), y + r.range(-110, 110), r.range(3, 8), r.range(2, 5), r() * 3, 0, TAU); g.fill(); }
-      break;
-    }
-    case 'store': {
-      // three earth-covered shell stores with concrete doors, and a dirt track
-      g.strokeStyle = '#7d5f3f'; g.lineWidth = 9; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(x + 60, y + 70); g.lineTo(x + 30, y + 40); g.lineTo(x + 30, y - 60); g.stroke();
-      for (const [ox, oy] of [[-22, -40], [-22, 6], [-22, 52]]) {
-        g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x + ox + 4, y + oy + 4, 28, 18, 0, 0, TAU); g.fill();
-        g.fillStyle = '#4c5a32'; g.beginPath(); g.ellipse(x + ox, y + oy, 28, 18, 0, 0, TAU); g.fill();
-        g.fillStyle = '#5c6b3c'; g.beginPath(); g.ellipse(x + ox - 4, y + oy - 4, 18, 10, 0, 0, TAU); g.fill();
-        g.fillStyle = '#88867b'; g.fillRect(x + ox + 22, y + oy - 6, 10, 12);
-        g.fillStyle = '#1b1d1a'; g.fillRect(x + ox + 26, y + oy - 4, 5, 8);
-      }
-      break;
-    }
-    case 'turntable': {
-      // a turntable big enough for something very long, and its radiating tracks
-      for (const a of [-1.2, -0.6, 0.6, 1.2, Math.PI - 0.5, Math.PI + 0.5]) {
-        g.strokeStyle = '#5c574e'; g.lineWidth = 12;
-        g.beginPath(); g.moveTo(x + Math.sin(a) * 40, y - Math.cos(a) * 40); g.lineTo(x + Math.sin(a) * 70, y - Math.cos(a) * 70); g.stroke();
-      }
-      g.fillStyle = '#2a2018'; g.beginPath(); g.arc(x, y, 42, 0, TAU); g.fill();
-      g.fillStyle = '#3e3a33'; g.beginPath(); g.arc(x, y, 38, 0, TAU); g.fill();
-      g.strokeStyle = '#717068'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 38, 0, TAU); g.stroke();
-      g.save(); g.translate(x, y); g.rotate(0.75);
-      g.fillStyle = '#5c5d55'; g.fillRect(-7, -40, 14, 80);
-      g.fillStyle = '#88867b'; g.fillRect(-4, -40, 1.5, 80); g.fillRect(2.5, -40, 1.5, 80);
-      g.restore();
-      break;
-    }
-    case 'bunkers': {
-      // four magazine bunkers behind a blast wall
-      g.fillStyle = '#717068'; g.fillRect(x - 52, y + 44, 104, 7);
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - 50, y + 51, 104, 4);
-      for (const [ox, oy] of [[-24, -26], [24, -26], [-24, 18], [24, 18]]) {
-        g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + ox - 14, y + oy - 10, 32, 26);
-        g.fillStyle = '#88867b'; g.fillRect(x + ox - 17, y + oy - 14, 32, 26);
-        g.fillStyle = '#5c5d55'; g.fillRect(x + ox - 17, y + oy - 14, 32, 4);
-        g.fillStyle = '#1b1d1a'; g.fillRect(x + ox - 5, y + oy + 6, 10, 6);
-        g.fillStyle = '#4c5a32'; g.fillRect(x + ox - 13, y + oy - 9, 24, 10);
-      }
-      break;
-    }
-    case 'spur': {
-      // the end of the firing spur: a concrete pad, scorched where the gun fires
-      const gr = g.createRadialGradient(x, y - 30, 4, x, y - 30, 70);
-      gr.addColorStop(0, 'rgba(14,15,13,0.7)'); gr.addColorStop(1, 'rgba(14,15,13,0)');
-      g.fillStyle = gr; g.fillRect(x - 70, y - 100, 140, 140);
-      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x - 30, y - 34, 64, 84);
-      g.fillStyle = '#88867b'; g.fillRect(x - 33, y - 38, 64, 84);
-      g.fillStyle = '#717068'; for (let k = 0; k < 5; k++) g.fillRect(x - 33, y - 38 + k * 17, 64, 1);
-      g.fillStyle = '#5c5d55'; for (const ox of [-26, 18]) g.fillRect(x + ox, y - 32, 6, 72);
-      break;
-    }
-    case 'tunnel': {
-      // a stone portal in the cliff, double track running in
-      g.fillStyle = '#5c5d55'; g.beginPath(); g.roundRect(x - 34, y - 54, 68, 56, [26, 26, 2, 2]); g.fill();
-      g.fillStyle = '#0e0f0d'; g.beginPath(); g.roundRect(x - 24, y - 46, 48, 48, [22, 22, 0, 0]); g.fill();
-      g.fillStyle = '#88867b'; for (let k = -30; k <= 26; k += 8) g.fillRect(x + k, y - 54, 5, 3);
-      g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(x - 24, y - 6, 48, 8);
-      break;
-    }
+function paintLantern(g, c) {
+  const { m, d0, d1, near } = c;
+  if (d0 < m.road1) {
+    g.save(); g.lineCap = 'butt'; g.setLineDash([12, 12]); g.strokeStyle = 'rgba(199,154,46,0.8)'; g.lineWidth = 2; g.beginPath();
+    for (let d = Math.floor(d0 / 24) * 24 - 24, a = true; d <= Math.min(m.road1, d1 + 24); d += 8, a = false) a ? g.moveTo(m.roadX(d), -d) : g.lineTo(m.roadX(d), -d);
+    g.stroke(); g.restore();
   }
-  g.restore();
+  // the turntable's lead, and stubs off the far side for engines waiting their turn
+  const t = m.sites[2];
+  if (near(t.d - 40, 170)) {
+    drawTrack(g, m.lead);
+    for (const a of [-1.2, -0.6, 0.6, 1.2, Math.PI - 0.5]) { const p = r => [t.x + Math.sin(a) * r, t.d + Math.cos(a) * r]; drawTrack(g, [p(40), p(78)]); }
+  }
+  for (const [x, d] of [[m.sidingX(m.siding[1]), m.siding[1]], [m.spurX(m.spur[1]), m.spur[1]]]) if (near(d, 20)) drawBuffer(g, x, d + 2);
+  return g2 => Kit.paint(g2, m.props, d0, d1, 160);
 }
 
 // ---------------------------------------------------------------------------
@@ -863,7 +747,7 @@ function lanternTunnel(G) {
 // ---------------------------------------------------------------------------
 function placeLantern(m, seed) {
   const R = makeRng(seed ^ 0x3c6ef372);
-  const { add, reserve, place, finish } = groundPlacer(m);
+  const { add, reserve, place, digIn, finish } = groundPlacer(m);
   const lulls = [[780, 2010], [3350, 3940], [4750, 5420], [7050, 7720]];
   const quiet = d => lulls.some(([a, b]) => d > a && d < b) || d > 10800;
   const near = (x, d, lo, hi) => clamp(x + (R.chance(0.5) ? -1 : 1) * R.range(lo, hi), 40, W - 40);
@@ -879,10 +763,10 @@ function placeLantern(m, seed) {
   // the Ashfield: gun pits by the road and the spur, searchlights
   for (let d = 2100; d < 3400; d += R.range(240, 320)) {
     if (quiet(d)) continue;
-    place(R.chance(0.3) ? 'bunker' : 'aa', near(R.chance(0.5) ? m.roadX(d) : m.railX(d), d, 80, 150), d);
+    digIn(R.chance(0.3) ? 'bunker' : 'aa', near(R.chance(0.5) ? m.roadX(d) : m.railX(d), d, 80, 150), d);
   }
-  for (const [x, d] of [[60, 2350], [300, 2850], [540, 3300]]) place('slight', x, d, { tag: 'lights' });
-  place('sam', 560, 2700);
+  for (const [x, d] of [[60, 2350], [300, 2850], [540, 3300]]) digIn('slight', x, d, { tag: 'lights' });
+  digIn('sam', 560, 2700);
 
   // the sidings: wagons on the outer tracks, the engine shed, guns and lights
   const train = (i, a, n) => {
@@ -895,17 +779,17 @@ function placeLantern(m, seed) {
   train(2, 4200, 4); train(1, 4400, 3); train(2, 5250, 4); train(1, 5650, 3); train(2, 6050, 3);
   place('shed', 515, 5000);
   place('wtower', 470, 4400);
-  for (const [x, d] of [[230, 4300], [560, 5550], [220, 6350]]) place('slight', x, d, { tag: 'lights' });
+  for (const [x, d] of [[230, 4300], [560, 5550], [220, 6350]]) digIn('slight', x, d, { tag: 'lights' });
   for (const [k, x, d] of [['aa', 480, 4150], ['flak', 210, 4600], ['aa', 470, 5520], ['ftower', 220, 5750], ['flak', 560, 6250], ['aa', 470, 6500]]) {
-    if (!quiet(d)) place(k, x, d);
+    if (!quiet(d)) digIn(k, x, d);
   }
-  place('sam', 140, 5900);
+  digIn('sam', 140, 5900);
 
   // the hills: rocket trucks, flak, lights round the firing spur
-  for (const [x, d] of [[120, 7950], [520, 8650], [180, 9500]]) place('slight', x, d, { tag: 'lights' });
+  for (const [x, d] of [[120, 7950], [520, 8650], [180, 9500]]) digIn('slight', x, d, { tag: 'lights' });
   const hill = [['flak', 7800], ['hailstorm', 8050], ['aa', 8250], ['bunker', 8550], ['hailstorm', 8800], ['flak', 9100], ['aa', 9300], ['hailstorm', 9600], ['bunker', 9800]];
-  for (const [k, d] of hill) if (!quiet(d)) place(k, near(m.railX(d), d, 110, 210), d, k === 'hailstorm' ? { trot: Math.PI } : {});
-  place('sam', 60, 8400); place('sam', 540, 9250);
+  for (const [k, d] of hill) if (!quiet(d)) digIn(k, near(m.railX(d), d, 110, 210), d, k === 'hailstorm' ? { trot: Math.PI } : {});
+  digIn('sam', 60, 8400); digIn('sam', 540, 9250);
   // flak towers up on the ridge, either side of the tunnel
   for (const x of [130, 470]) place('ftower', x, m.ridgeS(x) + 120);
   return finish();

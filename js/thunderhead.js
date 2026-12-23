@@ -23,7 +23,7 @@ const TH_STOPS = [[-1e9, [150, 145, 128]], [1e9, [146, 141, 126]]];
 // (o: Cloudbreak's deck, higher and longer: its own length, colours and gaps)
 function generateThunderhead(seed, o = {}) {
   const R = makeRng(seed ^ (o.salt || 0x71374491)), END = o.end || TH.GEN_END;
-  const m = { seed, stops: o.stops || TH_STOPS, haze: true, paint: paintThunderhead, onWater: () => true, onRoad: () => false, reserved: () => true, bands: o.bands, shade: o.shade, gapCol: o.gapCol };
+  const m = { seed, stops: o.stops || TH_STOPS, haze: true, shadeGround: shadeThunderhead, paint: paintThunderhead, onWater: () => true, onRoad: () => false, reserved: () => true, bands: o.bands, shade: o.shade, gapCol: o.gapCol };
   m.roadX = () => -999; m.roadDX = () => 0; m.road0 = 1e9; m.road1 = -1e9;
   m.gaps = [];
   for (let d = 500; d < END; d += R.range(o.gapMin || 300, o.gapMax || 620)) {
@@ -61,74 +61,125 @@ function generateThunderhead(seed, o = {}) {
     }
   }
   m.puffs.sort((a, b) => a.d - b.d);
+  // the heads' own billows: small round swellings all over them, bigger toward the top
+  const R2 = makeRng(seed ^ 0x3c6ef372); m.knobs = [];
+  for (const q of m.puffs) {
+    if (q.gh < 1 || q.r < 12) continue;
+    for (let i = Math.round(q.r * q.r / 70) + 1; i--;) { const a = R2() * TAU, u = Math.sqrt(R2()) * 0.98, r = R2.range(6, 9 + q.r * 0.24); m.knobs.push({ x: q.x + Math.cos(a) * q.r * u, d: q.d + Math.sin(a) * q.r * u, r }); }
+  }
+  m.knobs.sort((a, b) => a.d - b.d);
   return m;
 }
 
-function paintThunderhead(g, c) {
-  const { m, d0, d1, near } = c;
-  // holes in the deck: dark country far below, fields and a road
-  for (const gp of m.gaps) {
-    if (!near(gp.d, gp.ry + 20)) continue;
-    g.save(); g.translate(gp.x, -gp.d); g.rotate(gp.a);
-    g.beginPath(); g.ellipse(0, 0, gp.rx, gp.ry, 0, 0, TAU);
-    const gc = m.gapCol || ['#2f3a28', '#3b4a2a', '#364024'];
-    g.fillStyle = gc[0]; g.fill();
-    g.clip();
-    const r = makeRng(gp.s);
-    for (let i = 0; i < 6; i++) {
-      g.fillStyle = r() < 0.5 ? gc[1] : gc[2];
-      g.fillRect(r.range(-gp.rx, gp.rx), r.range(-gp.ry, gp.ry), r.range(14, 30), r.range(10, 22));
+// The deck and the heads are one height field: lobes melted together, billowed
+// all over, lit from the north-west, with the heads' shadows lying on the deck.
+function* shadeThunderhead(c) {
+  const { m, d0, d1, buf, cw, ch } = c, U = 1 / PX, X0 = 0.5 * U - CHUNK_PAD, MN = 40, rows = ch + MN + 1, H = new Float32Array(rows * cw), E = new Float32Array(rows * cw).fill(-99);
+  const B = (m.bands || TH_BANDS).map(b => b[3]), RAMP = [B[0].map(v => v * 0.8), ...B], AT = [0, 0.2, 0.46, 0.72, 0.96], ox = m.seed % 251, oy = (m.seed >>> 8) % 251;
+  const dAt = j => d1 + (MN - j - 0.5) * U;
+  // how far outlines are pushed about, so no edge is a clean arc
+  const WX = new Float32Array(rows * cw), WY = new Float32Array(rows * cw);
+  for (let j = 0, o = 0; j < rows; j++) { const d = dAt(j); if (j % 60 === 59) yield; for (let i = 0; i < cw; i++, o++) { const x = X0 + i * U; WX[o] = (Noise.at(x / 3.4 + ox, d / 3.4 + 30) - 0.5) * 30; WY[o] = (Noise.at(x / 3.4 + 90, d / 3.4 + oy) - 0.5) * 30; } }
+  yield;
+  // the heaps
+  let n = 0;
+  for (let k = lowerBound(m.puffs, d0 - 70); k < m.puffs.length && m.puffs[k].d < d1 + MN * U + 70; k++) {
+    const q = m.puffs[k], head = q.gh >= 1, r = q.r * (head ? 1.12 : 1.25), base = head ? 8 + q.h * 20 : 1, tall = head ? r * 0.92 : r * 0.42, M = r + 12;
+    const i0 = Math.max(0, ((q.x - M - X0) * PX) | 0), i1 = Math.min(cw - 1, ((q.x + M - X0) * PX) | 0), j0 = Math.max(0, ((d1 - q.d - M) * PX + MN) | 0), j1 = Math.min(rows - 1, ((d1 - q.d + M) * PX + MN) | 0);
+    for (let j = j0; j <= j1; j++) for (let i = i0, o = j * cw + i0; i <= i1; i++, o++) {
+      const dx = X0 + i * U + WX[o] - q.x, dy = dAt(j) + WY[o] - q.d, v = 1 - (dx * dx + dy * dy) / (r * r);
+      if (v <= 0) continue;
+      const h = base * Math.min(1, v * 2.4) + tall * Math.pow(v, 0.7), a = H[o], s = Math.max(0, 9 - Math.abs(h - a)) / 9;
+      H[o] = Math.max(a, h) + (a > 0 ? s * s * 2.2 : 0);
     }
-    g.strokeStyle = '#4a4c46'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(-gp.rx, r.range(-gp.ry, gp.ry)); g.lineTo(gp.rx, r.range(-gp.ry, gp.ry)); g.stroke();
-    if (r() < 0.5) { g.strokeStyle = '#2c444c'; g.lineWidth = 3; g.beginPath(); g.moveTo(r.range(-gp.rx, gp.rx), -gp.ry); g.quadraticCurveTo(0, 0, r.range(-gp.rx, gp.rx), gp.ry); g.stroke(); }
-    // the edge of the hole is in the cloud's own shadow
-    g.strokeStyle = 'rgba(14,15,13,0.35)'; g.lineWidth = 14;
-    g.beginPath(); g.ellipse(0, 0, gp.rx, gp.ry, 0, 0, TAU); g.stroke();
-    g.restore();
+    if (++n % 60 === 0) yield;
   }
-  // the clouds, low drifts first and the tallest heads last
-  const groups = new Map();
-  for (let i = lowerBound(m.puffs, d0 - 100); i < m.puffs.length && m.puffs[i].d < d1 + 100; i++) {
-    const q = m.puffs[i];
-    let grp = groups.get(q.g);
-    if (!grp) groups.set(q.g, grp = { g: q.g, gh: q.gh, gd: q.gd, lobes: [] });
-    grp.lobes.push(q);
+  yield;
+  // holes in the deck, and the billows over everything
+  const gaps = m.gaps.filter(g => g.d + g.rx + 20 > d0 && g.d - g.rx - 20 < d1 + MN * U), HOLE = new Int16Array(rows * cw).fill(-1);
+  gaps.forEach((g, k) => {
+    const ca = Math.cos(g.a), sa = Math.sin(g.a), M = Math.max(g.rx, g.ry) + 24, w = Math.min(g.rx, g.ry);
+    for (let j = Math.max(0, ((d1 - g.d - M) * PX + MN) | 0), e = Math.min(rows - 1, ((d1 - g.d + M) * PX + MN) | 0); j <= e; j++) for (let i = Math.max(0, ((g.x - M - X0) * PX) | 0), e2 = Math.min(cw - 1, ((g.x + M - X0) * PX) | 0), o = j * cw + i; i <= e2; i++, o++) {
+      const dx = X0 + i * U + WX[o] * 1.3 - g.x, dy = -(dAt(j) + WY[o] * 1.3 - g.d), u = dx * ca + dy * sa, v = dy * ca - dx * sa, s = (1 - Math.hypot(u / g.rx, v / g.ry)) * w;
+      if (s > E[o]) { E[o] = s; HOLE[o] = k; }
+    }
+  });
+  const N2 = new Float32Array(rows * cw);
+  for (let k = lowerBound(m.knobs, d0 - 30); k < m.knobs.length && m.knobs[k].d < d1 + MN * U + 30; k++) {
+    const q = m.knobs[k], r = q.r, M = r + 14, i0 = Math.max(0, ((q.x - M - X0) * PX) | 0), i1 = Math.min(cw - 1, ((q.x + M - X0) * PX) | 0);
+    for (let j = Math.max(0, ((d1 - q.d - M) * PX + MN) | 0), e = Math.min(rows - 1, ((d1 - q.d + M) * PX + MN) | 0); j <= e; j++) for (let i = i0, o = j * cw + i0; i <= i1; i++, o++) {
+      const dx = X0 + i * U + WX[o] * 0.5 - q.x, dy = dAt(j) + WY[o] * 0.5 - q.d, v = 1 - (dx * dx + dy * dy) / (r * r);
+      if (v > 0) { const h = r * 0.62 * Math.sqrt(v); if (h > N2[o]) N2[o] = h; }
+    }
+    if (k % 120 === 0) yield;
   }
-  const list = [...groups.values()].sort((a, b) => a.gh - b.gh || a.gd - b.gd || a.g - b.g);
-  // a soft shadow the heads cast on the deck, down-sun
-  for (const [off, a] of [[18, 0.14], [10, 0.2]]) {
-    const sh = new Path2D();
-    for (const grp of list) if (grp.gh >= 1) for (const q of grp.lobes) { sh.moveTo(q.x + off + q.r, -q.d + off * 1.2); sh.arc(q.x + off, -q.d + off * 1.2, q.r, 0, TAU); }
-    g.fillStyle = `rgba(${m.shade || '88,84,72'},${a})`; g.fill(sh);
+  yield;
+  for (let j = 0, o = 0; j < rows; j++) {
+    if (j % 40 === 39) yield;
+    const d = dAt(j);
+    for (let i = 0; i < cw; i++, o++) {
+      const x = X0 + i * U, h = H[o], big = Math.min(1, h / 16);
+      N2[o] = h + N2[o] * big + (34 * Math.abs(Noise.at(x / 7 + oy, d / 9 + ox) * 2 - 1) + 10 * Noise.at(x / 3.4 + 50, d / 5 + ox)) * (1 - big) - (h < 6 ? smooth(-12, 16, E[o]) * 26 : 0);
+    }
   }
-  // each cloud lit from the north-west, in flat bands laid over the whole mass:
-  // shaded underside, body, sunlit side, and a bright crown on the tall lobes.
-  // The bands follow the outline of the heap, not each lobe, so it reads as
-  // one fluffy cloud instead of a bunch of balls.
-  const BANDS = m.bands || [
-    // dx, dy, radius (all × r), colour, lowest lobe that gets it
-    [0.13, 0.17, 1.0, [134, 129, 114], 0],
-    [0.0, 0.0, 0.95, [174, 168, 150], 0],
-    [-0.15, -0.19, 0.8, [206, 200, 181], 0],
-    [-0.26, -0.32, 0.5, [232, 226, 206], 0.45],
-  ];
-  const col = (c, k) => `rgb(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)})`;
-  for (const grp of list) {
-    const k = grp.gh >= 1 ? 1 : 0.93;
-    for (const [dx, dy, rk, c, hMin] of BANDS) {
-      const p = new Path2D();
-      let any = false;
-      for (const q of grp.lobes) {
-        if (q.h < hMin) continue;
-        const r = q.r * rk, x = q.x + dx * q.r, y = -q.d + dy * q.r;
-        p.moveTo(x + r, y); p.arc(x, y, r, 0, TAU); any = true;
+  yield;
+  // soften it: cloud has no edges
+  for (let pass = 0; pass < 4; pass++) {
+    const A = pass & 1 ? H : N2, Z = pass & 1 ? N2 : H;
+    for (let j = 0; j < rows; j++) { const u = j ? -cw : 0, v = j < rows - 1 ? cw : 0; for (let i = 0, o = j * cw; i < cw; i++, o++) { const l = i ? -1 : 0, q = i < cw - 1 ? 1 : 0; Z[o] = A[o] * 0.3 + (A[o + l] + A[o + q] + A[o + u] + A[o + v]) * 0.125 + (A[o + u + l] + A[o + u + q] + A[o + v + l] + A[o + v + q]) * 0.05; } if (j % 70 === 69) yield; }
+  }
+  H.set(N2);
+  yield;
+  // light it
+  const S = new Float32Array(cw), sun = SUN;
+  let prev = new Float32Array(cw).fill(-99);
+  const col = [0, 0, 0], tone = t => { let k = 0; while (k < 3 && t > AT[k + 1]) k++; const f = clamp((t - AT[k]) / (AT[k + 1] - AT[k]), 0, 1), a = RAMP[k], b = RAMP[k + 1]; for (let q = 0; q < 3; q++) col[q] = a[q] + (b[q] - a[q]) * f; };
+  for (let j = 0; j < rows - 1; j++) {
+    if (j % 40 === 39) yield;
+    const o0 = j * cw, d = dAt(j);
+    for (let i = 0; i < cw; i++) { const s = (i ? prev[i - 1] : -99) * 0.895 + prev[i] * 0.105 - 2.86, h = H[o0 + i]; S[i] = Math.max(h, s); }
+    if (j >= MN) for (let i = 0; i < cw; i++) {
+      const o = o0 + i, h = H[o], gx = (H[i < cw - 1 ? o + 1 : o] - H[i ? o - 1 : o]) / (2 * U), gy = (H[o + cw] - H[o - cw]) / (2 * U);
+      const lam = (-gx * sun[0] - gy * sun[1] + sun[2]) / Math.sqrt(1 + gx * gx + gy * gy) / sun[2], sh = Math.min(1, Math.max(0, S[i] - h) / 34);
+      const x = X0 + i * U, big = Math.min(1, h / 40), q = ((j - MN) * cw + i) * 4, gr = Noise.grain(i + 71, j + 13) - 0.5;
+      let t = 0.42 + (lam - 1) * 0.42 + big * 0.4 - sh * 0.24 + gr * 0.03;
+      if (h < 20) t = lerp(lerp(0.2, t, 0.7), t, smooth(8, 20, h));      // the deck stays darker than the heads, so shots show against it
+      tone(clamp(t, 0, 1));
+      const e = E[o];
+      if (e > -6 && HOLE[o] >= 0 && h < 22) {
+        const a = smooth(-6, 9, e + gr * 5) * (1 - smooth(6, 20, h));
+        if (a > 0) { const L = landBelow(gaps[HOLE[o]], x, d, m.gapCol), k = 1 - 0.42 * sh - 0.2 * (1 - smooth(4, 26, e)); for (let z = 0; z < 3; z++) col[z] += (lerp(L[z] * k, B[0][z], 0.2) - col[z]) * a; }
       }
-      if (any) { g.fillStyle = col(c, k); g.fill(p); }
+      buf[q] = col[0]; buf[q + 1] = col[1]; buf[q + 2] = col[2];
     }
+    for (let i = 0; i < cw; i++) prev[i] = S[i];
   }
-  return null;
+  yield;
 }
+// the country a hole looks down on, a mile below: strips of field, woods, a
+// river, a road with a village on it. Hazed toward `wash` where that's given.
+const TH_CROPS = [[92, 104, 58], [76, 90, 50], [142, 126, 78], [84, 98, 60], [106, 90, 62], [66, 80, 46], [122, 116, 72]];
+function landBelow(g, x, d, wash) {
+  const ca = Math.cos(g.a * 1.7), sa = Math.sin(g.a * 1.7), dx = x - g.x, dy = d - g.d, u = dx * ca + dy * sa + (g.s % 977), v = dy * ca - dx * sa + (g.s % 613);
+  const river = Math.abs(dx * 0.9 - 26 * Math.sin(dy * 0.035 + g.s) - (g.s % 60) + 30), road = Math.abs(dy - dx * ((g.s % 9) - 4) * 0.12 - 9 * Math.sin(dx * 0.05 + g.s) - (g.s % 40) + 20);
+  let q;
+  if (river < 3.6) q = [52, 78, 84];
+  else if (road < 1.4) q = [150, 138, 106];
+  else {
+    const cu = Math.floor(u / 30), off = Noise.grain(cu + 3, 8) * 20, cv = Math.floor((v + off) / 19), eu = u - cu * 30, ev = v + off - cv * 19;
+    const wood = Noise.at(x / 1.7 + g.s % 97, d / 1.7) > 0.6 || river < 7.5, gr = Noise.grain(Math.floor(x * PX), Math.floor(d * PX));
+    if (road < 9 && Math.abs(dx - (g.s % 50) + 25) < 24 && gr > 0.52) q = gr > 0.86 ? [172, 160, 134] : gr > 0.66 ? [126, 78, 58] : [70, 78, 48];
+    else if (wood) q = gr > 0.6 ? [62, 78, 46] : [38, 50, 32];
+    else if (eu < 2 || ev < 2) q = [48, 60, 36];
+    else q = TH_CROPS[Math.floor(Noise.grain(cu + 11, cv + 5) * 6.99)];
+  }
+  if (!wash) return q;
+  const w = ramp(wash[0])[0];
+  return [lerp(q[0], w[0], 0.55), lerp(q[1], w[1], 0.55), lerp(q[2], w[2], 0.55)];
+}
+// shaded underside, body, sunlit side, crown (the fourth of each is its colour)
+const TH_BANDS = [[0, 0, 0, [122, 134, 140]], [0, 0, 0, [160, 172, 174]], [0, 0, 0, [206, 203, 188]], [0, 0, 0, [246, 238, 214]]];      // cool in the shade, warm in the sun
+function paintThunderhead() { return null; }
 
 // thin cloud drifting past between you and the deck (drawn over the aircraft)
 function wispUpdate(G, dt) {

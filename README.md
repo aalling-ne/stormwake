@@ -219,6 +219,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/models.js` | The ground targets every mission shares (tanks, trucks, AA, SAMs, bunkers, fuel tanks, hangars, boats, the destroyer), modelled the same way |
 | `js/terrain.js` | Chunked terrain renderer (painted in slices ahead of the screen), decals, and shared painting helpers |
 | `js/land.js` | The land toolkit the mission maps share: hedged fields, farms, villages, woods, roads that join up, craters, airfields, and finding open ground for guns |
+| `js/scrub.js` | The same for wilder ground: raised terrain (mesas, crags, ridges, gorges) with cliffs and shadows, dry country, heath, snow, battlefield mud, trenches and wire, railway track, and their scenery |
 | `js/saltline.js` | The Saltline map: channel, coast, hedged farmland, villages, river, depot, airfield and woods |
 | `js/fx.js` | Particles: explosions, smoke, sparks, wakes, score pops. Ground-layer effects (wakes, dust) may fill at most 65% of the 1,800-particle cap, so explosions always have room; ship wakes spawn at a fixed rate per second, not per frame, so high-refresh screens don't flood the list |
 | `js/entities.js` | Player, enemy bullets and missiles, air enemies, ground targets, boss, pickups |
@@ -229,17 +230,18 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/republic.js` | The Republic's own aircraft (Wren trainer, Gannet fighter), scripted friendly flights with their guns, rockets and flares, and `radioCue` for lines played in turn |
 | `js/act1art.js` | Flat sprites for Act I: parachutes, the wingman's Shrike, the transports, the *Dominion*'s deck jets, the Condor |
 | `js/act1models.js` | Act I's ground units and ships as 3D models: Republic tanks, trucks and guns, howitzers, pontoons, gunboats, the *Bulwark*, corvettes, freighters, dumps, the *Dominion* |
+| `js/act2models.js` | Act II's ground units and bosses as 3D models: the *Juggernaut*, the *Bastion*, railway guns, the Velmar dam fort, radar and rocket trucks, the crossing's vehicles, the *Warden* and its batteries, turbine halls and transformers |
 | `js/night.js` | The night layer (darkness with light cut out of it, including the map's own lamps) and searchlights |
 | `js/holloway.js` | Operation Holloway: river map (fields, ruined village, blown bridge, trench line), east-bank friendlies, howitzers, bridges, boats, script, and the *Bulwark* |
 | `js/undertow.js` | Operation Undertow: sea map (skerries, breakwaters, buoyed channel) and Merrow Spit (beach, dunes, pines, depot, hamlet, lighthouse), corvettes, freighters, dumps, script, and the *Dominion* |
 | `js/greywater.js` | Operation Greywater: river valley, drop zone and burnt-out airfield map, escort, the drop and counterattack, script, and the *Condor* |
-| `js/anvil.js` | Operation Anvil: map generator and painter (dam, reservoir, rail yard), ground placement, script, objectives, and the Juggernaut train |
+| `js/anvil.js` | Operation Anvil: dry-country map (mesas, dry rivers, rail line, yard, dam and reservoir), ground placement, script, objectives, and the Juggernaut train |
 | `js/switchback.js` | Operation Switchback: switchback, gorge, airstrip and pass map, munitions carriers, Hailstorms, viaduct spans, the Vulture, script, objectives, and the *Bastion* |
 | `js/lantern.js` | Operation Lantern: Ashfield spur and Kessel ridge map, recon sites and the camera, the Owl and its warning, parachute flares, script, objectives, HUD overlay, and the *Lamplighter* |
 | `js/longguns.js` | Operation Long Guns: Holm's sector, trench belt, artillery park and sidings map, the barrage hold (SPGs, Howlers, Kessel railway guns), script, objectives, the *Ostara*, and the hypersonic gun (lane, blast cone, shell) it shares with the *Warden* |
-| `js/highwater.js` | Operation Highwater: Ash valley, power station and dam map, radar SAMs and their lock, the Lattice radar, script, objectives, and the Velmar dam fortress |
-| `js/thunderhead.js` | Operation Thunderhead: cloud deck, the Thunderhead heavy bomber, the bomber stream and its counter, air-burst bombs, script, objectives, and the *Colossus* |
-| `js/tripwire.js` | Operation Tripwire: Tarn road and Kessel river map, Marrick's column and the obstacles that stop it, demolition trucks and boats, mortar pits, the bridge, script, objectives, HUD overlay, and the *Thresher* |
+| `js/highwater.js` | Operation Highwater: Ash valley (farms, a village, the power station and its penstocks, the gorge and the dam) map, radar SAMs and their lock, the Lattice radar, script, objectives, and the Velmar dam fortress |
+| `js/thunderhead.js` | Operation Thunderhead: cloud deck (a lit height field with holes down to the country below; Cloudbreak uses it too), the Thunderhead heavy bomber, the bomber stream and its counter, air-burst bombs, script, objectives, and the *Colossus* |
+| `js/tripwire.js` | Operation Tripwire: old front, heath, Tarnholt and Kessel river map, Marrick's column and the obstacles that stop it, demolition trucks and boats, mortar pits, the bridge, script, objectives, HUD overlay, and the *Thresher* |
 | `js/breakthrough.js` | Operation Breakthrough: Kessel belt, Halden, Grau airfield and heights map, the armor's formation, anti-tank guns, the Mammoth and aim-spoiling, script, objectives, and the *Warden* |
 | `js/crucible.js` | Operation Crucible: map generator and painter (works, canal, terraces), cluster placement, script, objectives, and Gyrfalcon (flybys, edge warning, VTOL duel) |
 | `js/act3.js` | The Act III kit the missions share: a terrain generator and painter driven by a spec, marked impact zones (`addMark`), the Sabre interceptor (bigger than a Dart, brown-grey, with an oxblood wing band and a missile on each wingtip), Ripsaw rocket trucks, flak towers, barges, `loopWaves` for boss escorts |

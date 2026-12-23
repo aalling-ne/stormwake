@@ -29,21 +29,20 @@ const HW = {
 HW.BOSS = HW.DAM - 610;       // the scroll eases to a stop with the crest at about y 270
 
 const HW_STOPS = [
-  [-1e9, [80, 90, 58]],
-  [HW.SAM1, [76, 86, 56]],
-  [HW.BELT1, [72, 80, 54]],
-  [HW.PLANT0, [78, 78, 58]],
-  [HW.DAM - 500, [84, 80, 62]],
-  [1e9, [84, 80, 62]],
+  [-1e9, [92, 102, 60]],
+  [HW.SAM1, [88, 98, 58]],
+  [HW.BELT1, [84, 90, 57]],
+  [HW.PLANT0, [88, 88, 62]],
+  [HW.DAM - 500, [96, 92, 70]],
+  [1e9, [96, 92, 70]],
 ];
-const HW_TREES = [['#1f2b1a', '#33432a'], ['#24321d', '#3b4d2c'], ['#2a3420', '#40502f'], ['#203020', '#36472f']];
-const HW_ROOFS = [['#7a4a33', '#5e3726'], ['#5c5d55', '#45463f'], ['#6b5a44', '#514333']];
 
 // ---------------------------------------------------------------------------
 function generateHighwater(seed) {
   const R = makeRng(seed ^ 0x2f8c1d33);
-  const m = { seed, stops: HW_STOPS, paint: paintHighwater };
+  const m = { seed, stops: HW_STOPS, shadeGround: shadeHighwater, paint: paintHighwater };
   const p0 = R() * TAU, p1 = R() * TAU, p2 = R() * TAU, D = HW.DAM;
+  m.ox = R() * 200; m.oy = R() * 200;
 
   // the valley floor: wide at the mouth, a gorge at the dam, then the reservoir
   const hwBase = d => d < D
@@ -66,17 +65,22 @@ function generateHighwater(seed) {
     const u = clamp((d - B.out) / (B.sill - B.out), 0, 1);
     return [lerp(m.riverX(d), 300, u), lerp(m.riverW(d), B.hw, u)];
   };
+  const bank = (x, d) => Math.abs(x - m.riverX(d)) - m.riverW(d);
 
   // the switchyard on the east bank, clear of the river
   let yx0 = 0;
   for (let d = 7600; d <= 8200; d += 25) yx0 = Math.max(yx0, m.riverX(d) + m.riverW(d) + 26);
-  m.yard = { x0: Math.round(yx0), x1: Math.round(Math.min(m.floorR(7900) - 24, yx0 + 216)), d0: 7650, d1: 8150 };
+  const Y = m.yard = { x0: Math.round(yx0), x1: Math.round(Math.min(m.floorR(7900) - 24, yx0 + 216)), d0: 7650, d1: 8150 };
+  for (let x = Y.x0 + 30; x < Y.x1; x += 60) Y.edge = Math.max(Y.x1, x + 34);
 
-  // one road up the east bank, ending at the switchyard gate
+  // one road up the east bank, ending at the switchyard gate; a cart track up
+  // the west bank as far as the first radar site
   m.roadX = d => Math.min(m.riverX(d) + m.riverW(d) + 92 + 26 * Math.sin(d * 0.002 + p0), m.floorR(d) - 54);
   m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
-  m.road0 = -200; m.road1 = m.yard.d0 + 10;
-  m.onRoad = (x, d, r) => d > m.road0 - 20 && d < m.road1 + 20 && Math.abs(x - m.roadX(d)) < 15 + r;
+  m.road0 = -200; m.road1 = Y.d0 + 10;
+  const track = d => clamp(m.riverX(d) - m.riverW(d) - 96 - 14 * Math.sin(d * 0.0023 + p1), 56, 300), TRACK1 = HW.SAM1 + 250;
+  m.roads = [{ x: m.roadX, d0: -200, d1: m.road1, half: 11 }, { x: track, d0: -200, d1: TRACK1, half: 6, kind: 'dirt' }];
+  m.onRoad = (x, d, r) => (d > m.road0 - 20 && d < m.road1 + 20 && Math.abs(x - m.roadX(d)) < 15 + r) || (d < TRACK1 + 10 && Math.abs(x - track(d)) < 8 + r);
   m.onWater = (x, d) =>
     (d < D - 88 && Math.abs(x - m.riverX(d)) < m.riverW(d)) ||
     (d > m.basin.out && d < m.basin.d1 && Math.abs(x - m.basinIn(d)[0]) < m.basinIn(d)[1]) ||
@@ -91,319 +95,325 @@ function generateHighwater(seed) {
   m.pylons = [];
   for (let d = HW.PEN0 - 340; d > 300; d -= 150) m.pylons.push(d);
 
+  const T = landTools(m), { prop, patch, link, isFree } = T, roadA = d => Math.atan2(m.roadDX(d), 1);
   const nearPipes = (x, d, r) => d > HW.PEN0 - 40 && d < D && x < m.penX(d) + 28 + r;
+  const inYard = (x, d, r) => d > Y.d0 - 24 - r && d < Y.d1 + 24 + r && x > Y.x0 - 20 - r && x < Y.edge + 20 + r;
+  const onPylon = (x, d, r) => m.pylons.some(pd => Math.abs(pd - d) < 14 + r && Math.abs(x - m.pylonX(pd)) < 14 + r);
+
+  // ---- farmland at the valley mouth, going to rough pasture further in ----
+  const wild = (v, c) => (v > 1500 ? ['pasture', 'rough', 'pasture', 'hay', 'rough'][Math.abs(v * 7 + c | 0) % 5] : 0), V0 = 330, V1 = 1080, F1 = 3080;
+  m.grids = [
+    parcelGrid(R, { x: m.roadX, s: 1, d0: -100, d1: F1, u0: 17, n: 2, gaps: [[V0, V1]], type: wild }),
+    parcelGrid(R, { x: m.roadX, s: -1, d0: -100, d1: F1, u0: 17, n: 1, gaps: [[V0, V1]], max: d => m.roadX(d) - m.riverX(d), type: wild }),
+    parcelGrid(R, { x: track, s: 1, d0: -100, d1: F1, u0: 12, n: 1, max: d => m.riverX(d) - track(d), type: wild }),
+    parcelGrid(R, { x: track, s: -1, d0: -100, d1: F1, u0: 12, n: 2, type: wild }),
+  ];
+  // Ashmouth, along the road
+  const fits = (x, d, r) => x > 14 && x < Math.min(W - 14, m.floorR(d) - 26) && bank(x, d) > 22 + r;
+  let chv = 0; for (let v = V0 + 90; v < V1 - 90 && !chv; v += 30) if ([-44, 0, 44].every(q => fits(m.roadX(v + q) + 134, v + q, 2))) chv = v;
+  landVillage(m, R, T, { x: m.roadX, a: roadA, v0: V0, v1: V1, big: 0.2, ruin: 0.08, fits, church: chv && { s: 1, v: chv, k: 0 } });
+  let last = -900;
+  for (const G of [m.grids[0], m.grids[3]]) for (const p of G.cols[0].ps) {
+    const vc = (p.v0 + p.v1) / 2, x = G.x(vc) + G.s * 130;
+    if (p.type === 'village' || p.v1 - p.v0 < 122 || Math.abs(vc - last) < 700 || vc > 2600 || x < 16 || x > W - 16 || onPylon(G.x(vc) + G.s * 84, vc, 52)) continue;
+    last = vc; landFarm(m, R, T, G, p, G.s > 0 ? roadA : d => Math.atan2(track(d + 1) - track(d - 1), 2));
+  }
+  for (const d of [260, 1240, 2140]) prop('skiff', R.int(0, 3), R.range(-0.2, 0.2), m.riverX(d) - m.riverW(d) + 7, d);
+
+  // ---- Velmar station: works along the road, the halls' apron, the bridge between ----
+  const depot = (k, v, x, d, a, r, pad = 6) => { if (!isFree(x, d, r) || m.onRoad(x, d, r - 6) || bank(x, d) < r + 8 || x < m.floorL(d) + r || x > m.floorR(d) - r || onPylon(x, d, r)) return; prop(k, v, a, x, d, r); patch('yard', x - r - pad, x + r + pad, d - r - pad, d + r + pad, { c: 14, n: 12 }); };
+  for (const [k, v, u, d, r] of [['goodsshed', 1, -54, 6900, 34], ['office', 0, 52, 6930, 28], ['hut', 1, 50, 7100, 22], ['hut', 0, 50, 7160, 22], ['crates', 2, -40, 7030, 12], ['lorry', 1, 28, 7040, 10], ['lorry', 2, -28, 7230, 10], ['coalheap', 1, -56, 7330, 22], ['watertower', 0, 62, 7390, 16], ['hut', 1, 54, 7500, 22], ['crates', 4, 38, 7570, 12]]) depot(k, v, m.roadX(d) + u, d, k === 'office' ? Math.PI / 2 : roadA(d), r);
+  const HB = m.halls[1], HA = m.halls[0], BR = 8218, bx = m.riverX(BR), bw = m.riverW(BR);        // the bridge, and the road across it
+  m.span = { d: BR, x: bx, w: bw };
+  link('road', 18, Y.x0 - 13, Y.d0 + 6, Y.x0 - 13, BR); link('road', 18, m.roadX(Y.d0 + 4), Y.d0 + 4, Y.x0 - 13, Y.d0 + 6); link('road', 18, Y.x0 - 13, BR, bx + bw + 2, BR); link('road', 18, bx - bw - 2, BR, HB[0] - 4, BR); link('road', 18, HB[0] - 4, BR, HB[0] - 4, HB[1] - 34);
+  link('road', 18, HB[0] - 4, BR, HA[0] - 30, BR); link('road', 18, HA[0] - 30, BR, HA[0] - 30, HA[1] - 30);
+  prop('span', Math.round(bw * 2 + 22), Math.PI / 2, bx, BR);
+  m.roadGap = (x, d) => Math.abs(d - BR) < 16 && Math.abs(x - bx) < bw + 3;
+  patch('concrete', Math.max(m.floorL(HA[1]) + 12, 18), Math.min(HA[0] + 66, bx - bw - 30), HA[1] - 42, HA[1] + 44, { c: 6, n: 2, seed: 2 });
+  patch('concrete', HB[0] - 62, Math.min(HB[0] + 62, m.riverX(HB[1]) - m.riverW(HB[1]) - 14), HB[1] - 42, HB[1] + 40, { c: 6, n: 2, seed: 5 });
+  m.apron = d => d > HB[1] - 60 && d < HA[1] + 60;
+  // penstocks: two pipes from the dam, one down to each hall
+  const PA = f => d => Math.atan2(f(d + 20) - f(d - 20), 40), pA = PA(m.penX);
+  const S = 46, manifold = HW.PEN0 + 26;
+  for (let d = D - 96 - S / 2; d > HA[1] + 30; d -= S) prop('penstock', S + 4, pA(d), m.penX(d), d);
+  for (let d = D - 96 - S / 2; d > manifold + 10; d -= S) prop('penstock', S + 4, pA(d), m.penX(d) + 17, d);
+  const x1 = m.penX(manifold) + 17;
+  for (let x = x1 + 16; x < HB[0] - 8; x += 40) prop('penstock', Math.min(44, HB[0] - x + 22), Math.PI / 2, Math.min(x + 6, HB[0] - 12), manifold);
+  for (let d = manifold - 14; d > HB[1] + 40; d -= S) { prop('penstock', S + 4, 0, HB[0], d - 8); T.solid(HB[0], d, 22); }
+  for (let x = x1; x < HB[0] + 10; x += 20) T.solid(x, manifold, 16);
+  prop('valvehouse', 0, 0, x1 + 1, manifold, 18); prop('valvehouse', 1, 0, HB[0], manifold, 18);
+  for (let d = Math.ceil((HW.PEN0 + 60) / 92) * 92; d < D - 110; d += 92) prop('saddle', 0, pA(d), m.penX(d) + 8.5, d + 0.5);
+  // the switchyard: gantries between the rows of transformers, the control room, lamps
+  for (let d = Y.d0 + 94; d < Y.d1 - 10; d += 80) prop('gantry', Y.edge - Y.x0 - 22, 0, (Y.x0 + Y.edge) / 2, d);
+  for (const d of [Y.d0 + 30, Y.d1 - 30]) prop('lampmast', 0, 0, Y.x0 + 9, d);
+
+  const onWall = (x, d, r) => hwWall(m, x < 300 ? x - r : x + r, d) > 0 || hwWall(m, x < 300 ? x - r * 0.7 : x + r * 0.7, d - r * 0.7) > 0;
   m.reserved = (x, d, r) =>
-    x < m.floorL(d) + r + 10 || x > m.floorR(d) - r - 10 || nearPipes(x, d, r) ||
-    (d > D - 236 && d < D + 70) || m.pylons.some(pd => Math.abs(pd - d) < 14 + r && Math.abs(x - m.pylonX(pd)) < 14 + r);
-
-  // villages along the road at the valley mouth
-  m.houses = [];
-  for (let d = 150; d < 1500; d += R.range(30, 60)) {
-    for (const s of [-1, 1]) {
-      if (!R.chance(0.6)) continue;
-      const x = m.roadX(d) + s * R.range(26, 48), w = R.range(14, 24), h = R.range(12, 18);
-      if (Math.abs(x - m.riverX(d)) < m.riverW(d) + 18 || x > m.floorR(d) - 20) continue;
-      m.houses.push({ x, d, w, h, a: Math.atan(m.roadDX(d)) + R.range(-0.08, 0.08), roof: R.pick(HW_ROOFS), ruin: R.chance(0.12) });
-    }
-  }
-
-  // trees: stands on the floor, thicker toward the valley walls
-  m.trees = [];
+    x < m.floorL(d) + r + 10 || x > m.floorR(d) - r - 10 || nearPipes(x, d, r) || onWall(x, d, r + 4) ||
+    (d > D - 236 && d < D + 70) || onPylon(x, d, r) || inYard(x, d, r) || T.onLink(x, d, r + 2) || !isFree(x, d, r + 2);
   const blocked = (x, d, r) =>
-    m.onWater(x, d) || Math.abs(x - m.riverX(d)) < m.riverW(d) + 8 + r || m.onRoad(x, d, r + 6) || m.reserved(x, d, r - 6) ||
-    (d > m.yard.d0 - 30 && d < m.yard.d1 + 30 && x > m.yard.x0 - 20) ||
-    m.halls.some(([hx, hd]) => Math.abs(x - hx) < 60 && Math.abs(d - hd) < 44) ||
-    m.houses.some(h => dist2(h.x, h.d, x, d) < (16 + r) ** 2);
-  for (let d = 0; d < HW.GEN_END; d += R.range(14, 30)) {
-    if (d > D - 240 && d < D + 40) continue;
-    const edge = R.chance(0.5) ? m.floorL(d) + R.range(14, 70) : m.floorR(d) - R.range(14, 70);
-    const cx = R.chance(0.65) ? edge : R.range(0, W), rad = R.range(12, 40);
-    for (let i = 0, n = Math.round(rad * 0.25); i < n; i++) {
-      const a = R() * TAU, rr = Math.sqrt(R()) * rad;
-      const x = cx + Math.cos(a) * rr, dd = d + Math.sin(a) * rr, r = R.range(3.5, 6.5);
-      if (!blocked(x, dd, r)) m.trees.push({ x, d: dd, r, c: R.int(0, 3), o: R() * TAU });
-    }
+    bank(x, d) < 10 + r && d < D || m.onWater(x, d) || m.onRoad(x, d, r + 1) || (d > D - 240 && d < D + 40) || T.onLink(x, d, r) || inYard(x, d, r) ||
+    nearPipes(x, d, r - 6) || onPylon(x, d, r - 4) || !isFree(x, d, r) || onWall(x, d, r - 2) || (m.apron(d) && x < m.riverX(d) - 20) || (d < D && (x < m.floorL(d) + r + 6 || x > m.floorR(d) - r - 6));
+  landSites(m, T, { blocked: (x, d, r) => bank(x, d) < 14 + r || m.reserved(x, d, r + 2), road: (x, d) => (x < m.riverX(d) ? (d < TRACK1 ? track(d) : 1e4) : d < m.road1 ? m.roadX(d) : 1e4) });
+  dressParcels(m, R, m.grids, (x, d, r) => blocked(x, d, r) || bank(x, d) < 26 + r || x < m.floorL(d) + 14 || x > m.floorR(d) - 14);
+
+  // ---- woods: along the foot of the walls, thicker toward the gorge ----
+  m.wood = (x, d) => Noise.at(x / 5 + m.ox, d / 5.4 + m.oy) * 0.7 + Noise.at(x / 1.8 + m.oy, d / 1.8) * 0.3 + 0.16 * (1 - smooth(10, 110, Math.min(x - m.floorL(d), m.floorR(d) - x))) - 0.03 - 0.5 * (1 - smooth(F1 - 60, F1 + 80, d));
+  for (let d = F1 - 40; d < D - 230; d += 16) for (let x = -12; x < W + 14; x += 16) {
+    const X = x + R.range(-6, 6), Q = d + R.range(-6, 6), f = m.wood(X, Q); if (f < 0.53 || (m.apron(Q) && f < 0.62)) continue;
+    const r = R.range(7, 12); if (!blocked(X, Q, r - 2)) landTree(m, R, X, Q, r, lerp(0.15, 0.75, smooth(4500, 9000, d)));
   }
-  // scree and boulders on the walls
-  m.rocks = [];
-  for (let d = 0; d < HW.GEN_END; d += R.range(20, 46)) {
-    for (const s of [-1, 1]) {
-      const e = s < 0 ? m.floorL(d) : m.floorR(d), x = e + s * R.range(6, 120);
-      if (x > -40 && x < W + 40) m.rocks.push({ x, d: d + R.range(-10, 10), r: R.range(2, 6) });
-    }
+  for (const s of [-1, 1]) for (let d = -20; d < D - 260; d += 10) {      // willows and alders by the water
+    if (Noise.at(d / 4 + s * 60 + m.ox, 40) < 0.5) continue;
+    const r = R.range(6, 10), x = m.riverX(d) + s * (m.riverW(d) + R.range(15, 24));
+    if (Math.abs(d - BR) > 24 && isFree(x, d, r) && !m.onRoad(x, d, r) && !T.onLink(x, d, r) && !(m.apron(d) && s < 0) && !inYard(x, d, r)) landTree(m, R, x, d, r, 0);
   }
-  m.trees.sort((a, b) => a.d - b.d);
-  m.rocks.sort((a, b) => a.d - b.d);
+  // firs along the tops of the walls, drawn where the height puts them
+  for (let d = 3400; d < HW.GEN_END; d += 17) for (const s of [-1, 1]) for (let i = 0; i < 2; i++) {
+    const u = R.range(16, 150), x = s < 0 ? m.floorL(d) - u : m.floorR(d) + u;
+    if (x < -14 || x > W + 14 || Noise.at(x / 3, d / 3 + 40) < 0.42) continue;
+    const h = hwWall(m, x, d); if (h > 20) m.props.push({ k: 'pine', r: R.range(6, 9), v: R.int(0, 3), m: R.pick(['pine', 'pineB']), x, d: d + h * TILT });
+  }
+  // boulders the walls have shed, and more in the river's bed below the dam
+  const rock = (x, d) => { if (x > -10 && x < W + 10 && isFree(x, d, 8) && !nearPipes(x, d, 2) && !m.onRoad(x, d, 6) && !T.onLink(x, d, 6) && !onWall(x, d, 0) && !inYard(x, d, 6)) prop('boulder', R.int(9, 17), 0, x, d); };
+  for (let d = 2600; d < D - 250; d += R.range(50, 130)) for (const s of [-1, 1]) for (let i = R.int(1, 3); i--;) rock(s < 0 ? m.floorL(d) + R.range(12, 48) : m.floorR(d) - R.range(12, 54), d + R.range(-20, 20));
+  for (let d = 8900; d < D - 270; d += R.range(60, 190)) { const s = R.chance(0.5) ? -1 : 1; for (let i = R.int(1, 4); i--;) { const e = d + R.range(-16, 16); prop('boulder', R.int(9, 17), 0, m.riverX(e) + s * (m.riverW(e) + R.range(-12, 6)), e); } }
+  m.props.sort((a, b) => a.d - b.d);
   return m;
 }
+// the valley walls: how high the rock stands at (x, d)
+function hwWall(m, x, d) {
+  const L = m.floorL(d), Q = m.floorR(d); if (x > L + 44 && x < Q - 44) return 0;
+  // buttresses stand out into the valley, further on the east side: the pipes run down the west
+  const west = x < 300, b = Noise.at(west ? 31 : 77, d / 6.5) * 0.75 + Noise.at(west ? 5 : 9, d / 2.4) * 0.25;
+  const s = Math.max(L - x, x - Q) + (west ? 20 : 36) * smooth(0.4, 0.72, b) * smooth(2600, 5200, d) * (d > HW.DAM ? 0.5 : 1) + (Noise.at(x / 3 + m.ox, d / 3) - 0.5) * 26 + (Noise.at(x / 1.1, d / 1.1) - 0.5) * 8;
+  if (s < -10) return 0;
+  const D = HW.DAM, H = d < D ? lerp(78, 124, smooth(6500, D - 400, d)) : lerp(124, 60, smooth(D, D + 500, d));
+  return H * (0.1 * smooth(-10, 0, s) + 0.38 * smooth(0, 4, s) + 0.3 * smooth(20, 25, s) + 0.22 * smooth(48, 90, s) * (0.5 + Noise.at(x / 3, d / 3)));
+}
 
-// ---------------------------------------------------------------------------
+Object.assign(KIT, {
+  penstock(v) {   // a length of riveted pipe on low cradles, v long
+    const r = new Relief(44, v + 40, { rot: this.a });
+    r.vault(0, 0, 13, v, 2.5, 12, { top: MAT.steel, tone: (x, y) => (((y + 400) % 11.5) < 1.6 ? 0.22 : 0) + blotch(0.24)(x, y) + (Math.abs(x) < 1.6 ? 0.1 : 0) });
+    return r;
+  },
+  saddle(v) {     // the concrete block that anchors both pipes
+    const r = new Relief(76, 46, { rot: this.a });
+    r.box(0, 0, 42, 11, 14, { top: MAT.concrete, tone: blotch(0.3) }); for (const x of [-17, 17]) r.box(x, 0, 5, 14, 9, { top: MAT.concrete });
+    return r;
+  },
+  valvehouse(v) {
+    const r = new Relief(70, 66);
+    r.gable(0, 0, 25, 27, 17, 25, { top: v ? MAT.redTin : MAT.slate, wall: MAT.concrete, tone: courses(4), face: windows(8, 6, 12, { w: 3.4, door: 1 }) }, Math.PI / 2);
+    return r;
+  },
+  gantry(v) {     // a steel portal across the switchyard, insulators hanging under the busbars, v wide
+    const r = new Relief(v + 50, 66, { noShadow: true }), n = Math.max(2, Math.round(v / 62));
+    for (let i = 0; i <= n; i++) { const x = -v / 2 + v * i / n; r.box(x, 0, 8, 8, 2, { top: MAT.concrete }); r.box(x, 0, 3.4, 3.4, 40, { top: MAT.steel, wall: MAT.steel, face: (u, z) => ((z % 7) < 1.6 ? 0.3 : -0.06) }); }
+    r.box(0, 0, v + 4, 3, 38, { top: MAT.steel, open: 33, tone: x => (((x + 600) % 7) < 1.8 ? -0.35 : 0.16) });
+    for (let x = -v / 2 + 10; x < v / 2; x += 10.3) if (Math.abs((((x + v / 2) / (v / n)) % 1) - 0.5) < 0.38) r.box(x, 3, 2.4, 2.4, 31, { top: MAT.tile, open: 24 });
+    return r;
+  },
+  gatehoist(v) {  // the pier between two spillway gates, its winding gear on top
+    const r = new Relief(40, 80);
+    r.box(0, 0, 8, 42, 14, { top: MAT.concrete, tone: blotch(0.2) }); r.box(0, -4, 11, 12, 27, { top: MAT.redTin, wall: MAT.concrete, face: windows(5, 19, 23, { w: 2.4 }) }); r.box(0, 13, 4, 8, 20, { top: MAT.steel });
+    return r;
+  },
+});
+
+// The dam, pixel by pixel: the face poured in lifts, ribs up it, damp at the
+// foot, the spillway chute, and the road along the crest. Its ends run into
+// the rock wherever the valley walls stand.
+function hwDamPixels(c, P) {
+  const { m, d1, cw, ch, near } = c, D = HW.DAM, U = 1 / PX, X = P.X;
+  if (!near(D - 40, 80)) return;
+  const xl = m.floorL(D), xr = m.floorR(D), RIB = [58, 166, 434, 542];
+  for (let j = Math.max(0, Math.floor((d1 - D - 26) * PX)), e = Math.min(ch - 1, Math.ceil((d1 - D + 104) * PX)); j <= e; j++) {
+    const d = d1 - (j + 0.5) * U, q = D - d, gj = Math.floor(d * PX);       // q: how far south of the crest's middle
+    if (q < -20 || q > 101) continue;
+    for (let i = 0; i < cw; i++) {
+      const x = X[i], rag = (Noise.at(3, d / 1.6) - 0.5) * 16, o = (j * cw + i) * 4, inn = Math.min(x - xl, xr - x) + 9 + rag - Math.max(0, q - 16) * 0.16;
+      if (inn < 0) continue;
+      const gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      let z = (gr - 0.5) * 9 + (n - 0.5) * 16;
+      if (q > 92) { const k = 1 - 0.5 * (1 - smooth(92, 101, q)); for (let b = 0; b < 3; b++) c.buf[o + b] *= k; continue; }    // its foot, in shadow
+      if (q < 16) {      // the crest: parapets with a lit cap, the road between them
+        const a = Math.abs(q + 1), wall = a > 12.5;
+        if (wall) z += (((x + 900) % 13) < 1.4 ? -26 : 0) + (q < 0 ? (q < -16.5 ? 26 : 6) : q < 13.4 ? 26 : 2);
+        else z += a > 10.4 ? -34 : (Math.abs(a - 5) < 1.6 ? 7 : 0) + (((x + 900) % 40) < 20 && a < 1 ? 66 : 0) - 58;
+        P.set(o, [142 + z, 138 + z, 124 + z * 0.95]);
+      } else {
+        const v = (q - 16) / 76, lift = ((q - 16) % 9.6), jx = ((x - 40) % 26 + 26) % 26, slab = Noise.grain(Math.floor((x - 40) / 26) + 5, Math.floor((q - 16) / 9.6) + 3);
+        z += 20 - v * 62 + (slab - 0.5) * 13 + (lift < 1.7 ? -13 : lift < 3 ? 6 : 0) + (jx < 1.6 ? -17 : 0);
+        for (const b of RIB) { const u = x - b; if (Math.abs(u) < 7) z += u < -4.6 ? 24 : u > 4 ? -26 : 9; else if (u > 0 && u < 16) z -= 20 * (1 - (u - 7) / 9); }
+        const st = Noise.at(x / 0.9 + 40, d / 16); if (st > 0.62) z -= (st - 0.62) * 130 * Math.min(1, v * 3);       // weather, running down it
+        const wet = smooth(0.62, 1, v + (Noise.at(x / 2, 9) - 0.5) * 0.4);
+        if (q < 21) z -= 30 - (q - 16) * 4;      // the parapet's shadow
+        P.set(o, [138 + z - wet * 22, 135 + z - wet * 10, 122 + z - wet * 22]);
+      }
+      if (inn < 5) P.tint(o, 40, 36, 28, 0.65 * (1 - inn / 5));
+    }
+  }
+}
+
+function* shadeHighwater(c) {
+  const { m, d0, d1, cw, ch, near } = c, U = 1 / PX, P = landPainter(c), { X, set, tint } = P, D = HW.DAM, Y = m.yard, B = m.basin;
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), rows = P.rows(m.grids, d), rx = m.riverX(d), rw = m.riverW(d), f = P.lean(m.riverX, d), fl = m.floorL(d), fr = m.floorR(d);
+    const farm = 1 - smooth(3000, 3140, d), gorge = smooth(8800, 10200, d), yd = d > Y.d0 - 8 && d < Y.d1 + 8;
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox), z = (gr - 0.5) * 13 + (n - 0.5) * 26;
+      if (d > D) {        // the reservoir, deep and still, a pale line where it has dropped
+        const s = Math.min(x - fl, fr - x);
+        if (!P.lake(o, s, x, d, n, gr)) set(o, [118 + z, 108 + z, 84 + z]);
+        else if (s > 26) tint(o, 32 + z * 0.3, 52 + z * 0.3, 62 + z * 0.3, 0.6);
+        continue;
+      }
+      const e = (Math.abs(x - rx) - rw) * f + (n - 0.5) * 6;
+      if (d < D - 88 && d < B.out + 14 && P.river(o, e, d, x - rx, x, d, n, gr)) { if (gorge > 0 && e > 0 && e < 16) tint(o, 122 + z, 112 + z, 92 + z, 0.7 * gorge); continue; }
+      if (farm > 0) P.fields(o, rows, x, d, n, gr);
+      if (farm < 1) {
+        const w = m.wood(x, d), g = Noise.at(x / 1.3, d / 1.3) - 0.5, k = 1 - farm;
+        if (w > 0.5) tint(o, 54 + z * 0.7, 60 + z * 0.7, 39 + z * 0.6, Math.min(0.78, (w - 0.5) * 9) * k);
+        else {
+          const bare = Noise.at(x / 3.1 + 40, d / 3.1 + m.oy) + gorge * 0.22;
+          if (bare > 0.62) tint(o, 132 + z, 116 + z, 84 + z, Math.min(0.75, (bare - 0.62) * 7) * k); else tint(o, 104 + z + g * 34, 112 + z + g * 34, 64 + z, 0.75 * k);
+        }
+      }
+      // scree at the foot of the walls
+      const s = Math.min(x - fl, fr - x) + (n - 0.5) * 26;
+      if (s < 26) tint(o, (gr > 0.8 ? 156 : 126) + z, (gr > 0.8 ? 142 : 110) + z, (gr > 0.8 ? 116 : 80) + z, Math.min(0.85, (26 - s) / 16));
+      // the switchyard's chippings, a kerb round them, cable trenches under the gantries
+      if (yd && x > Y.x0 - 6 && x < Y.edge + 6) {
+        const q = Math.min(x - Y.x0, Y.edge - x, d - Y.d0, Y.d1 - d);
+        if (q > 0) { const c0 = Math.abs(((x - Y.x0 - 30) % 60 + 60) % 60 - 14), y = (gr - 0.5) * 40 + (n - 0.5) * 14 + (q < 2.4 ? 34 : q < 5 ? -20 : 0) + (c0 < 2.6 && q > 8 ? -30 : 0); set(o, [112 + y, 109 + y, 98 + y]); }
+      }
+    }
+  }
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  yield;
+  if (d1 > 1500) yield* landRelief(c, P, {
+    max: 128, min: 0, near: () => true,
+    at(d) { const a = m.floorL(d), b = m.floorR(d); return a < X[0] - 30 && b > X[cw - 1] + 30 ? null : x => hwWall(m, x, d); },
+    top(x, d, h, n, gr, g2) { if (h < 4) return null; const z = (gr - 0.5) * 18 + (n - 0.5) * 30; return Noise.at(x / 2.2 + 11, d / 2.2 + 5) > 0.42 && g2 < 0.5 ? [100 + z, 106 + z, 62 + z] : rockTop('grey', x, d, n, gr); },
+    wall: (x, d, z, n, gr) => rockWall('grey', x, d, z, n, gr),
+  });
+  hwDamPixels(c, P);
+  yield;
+}
+
 function paintHighwater(g, c) {
-  const { m, d0, d1, near, X0, X1 } = c, D = HW.DAM;
+  const { m, d0, d1, near } = c, D = HW.DAM, Y = m.yard;
   g.lineJoin = 'round';
-  const a = d0 - 40, b = d1 + 40;
-  const line = (fx, lo, hi, step = 10) => northLine(fx, lo, hi, d0, d1, step);
+  const line = (col, w, pts, dash) => { g.save(); g.lineCap = 'butt'; if (dash) g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, d], i) => (i ? g.lineTo(x, -d) : g.moveTo(x, -d))); g.stroke(); g.restore(); };
+  // the road's centre line
+  const r = makeRng(hashSeed(m.seed, c.k, 19));
+  for (let d = Math.floor(d0 / 24) * 24 - 24; d < Math.min(d1 + 24, m.road1 - 14); d += 24) if (r() < 0.85) line('rgba(199,154,46,0.8)', 2, [[m.roadX(d), d], [m.roadX(d + 12), d + 12]]);
 
-  // fields and houses at the valley mouth
-  if (d0 < 1600) {
-    const r = makeRng(hashSeed(m.seed, c.k, 23));
-    for (let i = 0; i < 4; i++) {
-      const d = r.range(d0, d1), x = r.range(X0, X1), w = r.range(60, 120), h = r.range(44, 90);
-      if (d > 1500 || Math.abs(x - m.riverX(d)) < m.riverW(d) + w * 0.6) continue;
-      g.save(); g.translate(x, -d); g.rotate(r.range(-0.2, 0.2));
-      const col = r.pick(FIELD_COLS);
-      g.fillStyle = col[0]; g.fillRect(-w / 2, -h / 2, w, h);
-      g.strokeStyle = col[1]; g.lineWidth = 2.2;
-      g.beginPath(); for (let y = -h / 2 + 3; y < h / 2; y += 6) { g.moveTo(-w / 2, y); g.lineTo(w / 2, y); } g.stroke();
-      g.strokeStyle = 'rgba(29,38,22,0.7)'; g.lineWidth = 3; g.strokeRect(-w / 2, -h / 2, w, h);
-      g.restore();
-    }
+  // the tailraces from the halls to the river: walled channels, white where the turbines spill
+  if (near(HW.PEN0 - 150, 160)) for (const [hx, hd] of m.halls) {
+    const rx = m.riverX(hd - 21) - m.riverW(hd - 21) + 6, a = hx + 30, y = -hd + 12;
+    g.fillStyle = 'rgba(10,14,12,0.4)'; g.fillRect(a, y + 18, rx - a - 6, 4);
+    g.fillStyle = '#88867b'; g.fillRect(a, y, rx - a - 6, 18); g.fillStyle = '#b9b3a0'; g.fillRect(a, y, rx - a - 6, 1.6);
+    g.fillStyle = '#1b2c33'; g.fillRect(a, y + 3, rx - a, 4); g.fillStyle = '#2f4d55'; g.fillRect(a, y + 6, rx - a, 9);
+    for (let x = a + 4; x < rx - 2; x += 5) { g.fillStyle = r() < 0.5 ? 'rgba(211,203,180,0.75)' : 'rgba(123,149,140,0.7)'; g.fillRect(x, y + 6 + r() * 7, 3 + r() * 5, 1.6); }
+  }
+  // the switchyard fence, and cables from the halls across the river to it
+  if (near((Y.d0 + Y.d1) / 2, 290)) {
+    const F = [[Y.x0 - 3, Y.d0 - 3], [Y.edge + 4, Y.d0 - 3], [Y.edge + 4, Y.d1 + 4], [Y.x0 - 3, Y.d1 + 4], [Y.x0 - 3, Y.d0 - 3]];
+    line('rgba(10,14,12,0.4)', 2, F.map(([x, d]) => [x + 3, d - 4])); line('#717068', 1.4, F);
+    g.fillStyle = '#b9b3a0'; for (let k = 0; k < 4; k++) { const [ax, ad] = F[k], [bx, bd] = F[k + 1], L = Math.hypot(bx - ax, bd - ad); for (let s = 0; s < L; s += 14) g.fillRect(ax + (bx - ax) * s / L - 1, -ad - (bd - ad) * s / L - 4, 2, 5); }
   }
 
-  // the river below the dam: mud banks, water, ripples
-  const rTop = Math.min(b, D - 88);
-  if (a < rTop) {
-    const L = [], Rt = [];
-    for (let d = a; d <= rTop + 0.01; d += 10) { const dd = Math.min(d, rTop); L.push([m.riverX(dd) - m.riverW(dd), dd]); Rt.push([m.riverX(dd) + m.riverW(dd), dd]); }
-    const poly = pad => {
-      const p = new Path2D();
-      L.forEach(([x, d], i) => (i ? p.lineTo(x - pad, -d) : p.moveTo(x - pad, -d)));
-      for (let i = Rt.length - 1; i >= 0; i--) p.lineTo(Rt[i][0] + pad, -Rt[i][1]);
-      p.closePath();
-      return p;
-    };
-    g.fillStyle = '#4f3b2a'; g.fill(poly(12));
-    g.fillStyle = '#5e5442'; g.fill(poly(5));
-    const water = poly(0);
-    g.fillStyle = '#2c444c'; g.fill(water);
-    g.save(); g.clip(water);
-    const r = makeRng(hashSeed(m.seed, c.k, 29));
-    for (let i = 0; i < 40; i++) {
-      const d = d0 + r() * (d1 - d0), x = m.riverX(d) + r.range(-1, 1) * m.riverW(d), len = r.range(6, 16);
-      g.strokeStyle = `rgba(123,149,140,${r.range(0.15, 0.35)})`; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(x, -d); g.quadraticCurveTo(x + 2, -d - len / 2, x, -d - len); g.stroke();
-    }
-    g.strokeStyle = 'rgba(74,103,105,0.6)'; g.lineWidth = 10; g.stroke(water);
-    g.restore();
-    g.strokeStyle = 'rgba(211,203,180,0.4)'; g.lineWidth = 1.5; g.stroke(water);
-  }
-
-  // the tailrace from the halls to the river
-  if (near(HW.PEN0 - 150, 160)) {
-    for (const [hx, hd] of m.halls) {
-      const rx = m.riverX(hd - 30);
-      g.fillStyle = '#4a4c46'; g.fillRect(hx + 30, -hd + 12, rx - hx - 30, 18);
-      g.fillStyle = '#2c444c'; g.fillRect(hx + 30, -hd + 15, rx - hx - 30, 12);
-      g.fillStyle = 'rgba(211,203,180,0.35)'; for (let x = hx + 36; x < rx - 6; x += 9) g.fillRect(x, -hd + 19, 4, 1.5);
-    }
-  }
-
-  // the road up the east bank
-  const road = line(m.roadX, m.road0, m.road1, 10);
-  if (road) {
-    g.lineCap = 'round';
-    g.strokeStyle = '#3b2d21'; g.lineWidth = 26; g.stroke(road);
-    g.strokeStyle = '#5c574e'; g.lineWidth = 20; g.stroke(road);
-    g.save(); g.setLineDash([8, 10]); g.strokeStyle = 'rgba(211,203,180,0.35)'; g.lineWidth = 1.5; g.stroke(road); g.restore();
-  }
-  if (d0 < 1600) paintHouses(g, m.houses, near);
-
-  // the switchyard: a gravel pad, gantries and busbars
-  const Y = m.yard;
-  if (near((Y.d0 + Y.d1) / 2, (Y.d1 - Y.d0) / 2 + 30)) {
-    g.fillStyle = '#5c574e'; g.fillRect(Y.x0, -Y.d1, Y.x1 - Y.x0, Y.d1 - Y.d0);
-    g.fillStyle = 'rgba(42,32,24,0.4)';
-    const r = makeRng(hashSeed(m.seed, 61, 1));
-    for (let i = 0; i < 90; i++) g.fillRect(r.range(Y.x0, Y.x1), -r.range(Y.d0, Y.d1), 2, 2);
-    g.strokeStyle = 'rgba(14,15,13,0.6)'; g.lineWidth = 2; g.strokeRect(Y.x0, -Y.d1, Y.x1 - Y.x0, Y.d1 - Y.d0);
-    g.strokeStyle = '#88867b'; g.lineWidth = 1;
-    for (let d = Y.d0 + 40; d < Y.d1; d += 80) { g.beginPath(); g.moveTo(Y.x0 + 6, -d); g.lineTo(Y.x1 - 6, -d); g.stroke(); }
-    for (let x = Y.x0 + 30; x < Y.x1; x += 60) { g.beginPath(); g.moveTo(x, -Y.d0 - 6); g.lineTo(x, -Y.d1 + 6); g.stroke(); }
-    g.fillStyle = '#717068';
-    for (let x = Y.x0 + 30; x < Y.x1; x += 60) for (let d = Y.d0 + 40; d < Y.d1; d += 80) g.fillRect(x - 3, -d - 3, 6, 6);
-  }
-  // cables from the halls across the river to the yard
-  if (near(HW.PEN0 - 300, 300)) {
-    g.strokeStyle = 'rgba(14,15,13,0.55)'; g.lineWidth = 1;
-    for (const [hx, hd] of m.halls) for (const k of [-6, 6]) {
-      g.beginPath(); g.moveTo(hx + 20, -hd + k); g.lineTo(Y.x0 + 10, -(Y.d1 - 40) + k); g.stroke();
-    }
-  }
-
-  // the penstock pipes, with anchor blocks
-  if (d1 > HW.PEN0 - 40 && d0 < D) {
-    for (const off of [0, 17]) {
-      const p = line(d => m.penX(d) + off, HW.PEN0 - 30, D - 30, 10);
-      if (!p) continue;
-      g.lineCap = 'butt';
-      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 13; g.save(); g.translate(4, 4); g.stroke(p); g.restore();
-      g.strokeStyle = '#3e403a'; g.lineWidth = 13; g.stroke(p);
-      g.strokeStyle = '#717068'; g.lineWidth = 9; g.stroke(p);
-      g.strokeStyle = '#a09c8d'; g.lineWidth = 2; g.save(); g.translate(-2, 0); g.stroke(p); g.restore();
-    }
-    for (let d = Math.ceil((HW.PEN0) / 90) * 90; d < D - 30; d += 90) {
-      if (!near(d, 12)) continue;
-      const x = m.penX(d);
-      g.fillStyle = '#5c5d55'; g.fillRect(x - 10, -d - 7, 37, 14);
-      g.fillStyle = '#88867b'; g.fillRect(x - 10, -d - 7, 37, 2);
-    }
-  }
-
-  // the power line south: pylons and a pair of wires
+  // the power line south: masts and the wires between them
   if (d0 < HW.PEN0) {
-    const wires = line(d => m.pylonX(d) + Math.sin(d * 0.042) * 1.5, 300, HW.PEN0 - 340, 10);
-    if (wires) {
-      g.strokeStyle = 'rgba(14,15,13,0.5)'; g.lineWidth = 0.8;
-      for (const k of [-5, 5]) { g.save(); g.translate(k, 0); g.stroke(wires); g.restore(); }
+    for (let k = 0; k < m.pylons.length - 1; k++) {
+      const a = m.pylons[k], b = m.pylons[k + 1]; if (a < d0 - 60 || b > d1 + 60) continue;
+      for (const [dx, dy] of [[-17, -14], [17, -14], [-11, -23], [11, -23]]) { const w = (ox, oy, col) => { g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(m.pylonX(a) + dx + ox, -a + dy + oy); g.quadraticCurveTo((m.pylonX(a) + m.pylonX(b)) / 2 + dx + ox + 5, -(a + b) / 2 + dy + oy, m.pylonX(b) + dx + ox, -b + dy + oy); g.stroke(); }; w(26, 34, 'rgba(10,14,12,0.25)'); w(0, 0, 'rgba(14,15,13,0.7)'); }
     }
-    for (const pd of m.pylons) {
-      if (!near(pd, 12)) continue;
-      const x = m.pylonX(pd);
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - 5, -pd - 1, 16, 6);
-      g.strokeStyle = '#2a2b26'; g.lineWidth = 1.5; g.strokeRect(x - 6, -pd - 6, 12, 12);
-      g.beginPath(); g.moveTo(x - 6, -pd - 6); g.lineTo(x + 6, -pd + 6); g.moveTo(x + 6, -pd - 6); g.lineTo(x - 6, -pd + 6); g.stroke();
-      g.fillStyle = '#4a4c46'; g.fillRect(x - 9, -pd - 1, 18, 2);
-    }
+    for (const d of m.pylons) if (near(d, 60)) drawPylon(g, m.pylonX(d), -d);
   }
 
-  // the stilling basin under the dam: a walled concrete pool at the foot of the
-  // chute, baffle blocks across it, a toothed end sill, then wing walls
-  // narrowing it into the river channel
-  if (near((m.basin.d1 + m.basin.out) / 2, 90)) {
-    const B = m.basin, T = 300 - B.hw, Rr = 300 + B.hw, Wd = B.wall;
-    const [ocx, ohw] = m.basinIn(B.out), oL = ocx - ohw, oR = ocx + ohw;
-    const wallL = [[T - Wd, -B.d1], [T, -B.d1], [T, -B.sill], [oL, -B.out], [oL - Wd, -B.out], [T - Wd, -B.sill]];
-    const wallR = [[Rr, -B.d1], [Rr + Wd, -B.d1], [Rr + Wd, -B.sill], [oR + Wd, -B.out], [oR, -B.out], [Rr, -B.sill]];
-    const path = pts => { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; };
-    // a gravel margin round the outside, and the walls' shadows on it
-    g.fillStyle = '#5e5a4c';
-    g.fill(path([[T - Wd - 8, -B.d1], [Rr + Wd + 8, -B.d1], [Rr + Wd + 8, -B.sill - 2], [oR + Wd + 8, -B.out - 4], [oL - Wd - 8, -B.out - 4], [T - Wd - 8, -B.sill - 2]]));
-    g.save(); g.translate(5, 6); g.fillStyle = 'rgba(14,15,13,0.4)'; g.fill(path(wallL)); g.fill(path(wallR)); g.restore();
-    // the water: the pool, over the sill, and down the outlet
-    const water = path([[T, -B.d1], [Rr, -B.d1], [Rr, -B.sill], [oR, -B.out], [oL, -B.out], [T, -B.sill]]);
-    g.fillStyle = '#2c444c'; g.fill(water);
-    g.save(); g.clip(water);
-    g.fillStyle = '#263c43'; g.fillRect(T, -B.d1, Rr - T, B.d1 - B.sill);   // (deeper in the pool than in the outlet)
-    g.fillStyle = 'rgba(14,15,13,0.35)'; g.fillRect(T, -B.d1, 6, B.d1 - B.out);   // the left wall's shadow on the water
-    const rr = makeRng(hashSeed(m.seed, 73, 5));
-    for (let i = 0; i < 16; i++) { g.fillStyle = 'rgba(123,149,140,0.22)'; g.fillRect(rr.range(T + 8, Rr - 16), -rr.range(B.out + 6, B.d1 - 8), rr.range(5, 12), 1.5); }
-    g.restore();
-    // baffle blocks across the pool, staggered against the chute
-    for (let i = 0; i < 7; i++) {
-      const x = T + 22 + i * 21.5, y = -(B.d1 - 40);
-      g.fillStyle = 'rgba(14,15,13,0.45)'; g.fillRect(x - 3, y - 2, 10, 8);
-      g.fillStyle = '#6b6a62'; g.fillRect(x - 5, y - 4, 10, 7);
-      g.fillStyle = '#9a978a'; g.fillRect(x - 5, y - 4, 10, 2);
-    }
-    // the end sill: a low wall across the pool's end, toothed on top
-    g.fillStyle = '#5c5d55'; g.fillRect(T, -B.d0, Rr - T, B.d0 - B.sill);
-    g.fillStyle = '#88867b'; g.fillRect(T, -B.d0, Rr - T, 2);
-    for (let x = T + 4; x < Rr - 6; x += 16) { g.fillStyle = '#77756b'; g.fillRect(x, -B.d0 - 3, 8, 4); g.fillStyle = '#a09c8d'; g.fillRect(x, -B.d0 - 3, 8, 1.5); }
-    g.fillStyle = 'rgba(14,15,13,0.35)'; g.fillRect(T, -B.sill, Rr - T, 3);
-    // the training walls: lit tops, a bright inner face on the right, joints across
-    const top = g.createLinearGradient(T - Wd, 0, Rr + Wd, 0);
-    top.addColorStop(0, '#8a877b'); top.addColorStop(1, '#7a776c');
-    g.fillStyle = top; g.fill(path(wallL)); g.fill(path(wallR));
-    g.lineWidth = 2;
-    g.strokeStyle = '#4a4c46'; g.beginPath(); g.moveTo(T - 1, -B.d1); g.lineTo(T - 1, -B.sill); g.lineTo(oL - 1, -B.out); g.stroke();
-    g.strokeStyle = '#aaa697'; g.beginPath(); g.moveTo(Rr + 1, -B.d1); g.lineTo(Rr + 1, -B.sill); g.lineTo(oR + 1, -B.out); g.stroke();
-    g.strokeStyle = '#a3a092'; g.beginPath(); g.moveTo(T - Wd, -B.d1); g.lineTo(T - Wd, -B.sill); g.lineTo(oL - Wd, -B.out); g.stroke();
-    g.beginPath(); g.moveTo(Rr + Wd, -B.d1); g.lineTo(Rr + Wd, -B.sill); g.lineTo(oR + Wd, -B.out); g.stroke();
-    g.fillStyle = 'rgba(14,15,13,0.35)';
-    for (let d = B.d1 - 20; d > B.sill; d -= 22) { g.fillRect(T - Wd, -d, Wd, 1.5); g.fillRect(Rr, -d, Wd, 1.5); }
-    // the wing walls' ends, where they meet the river banks
-    g.fillStyle = '#6b6a62'; g.fillRect(oL - Wd, -B.out - 3, Wd, 4); g.fillRect(oR, -B.out - 3, Wd, 4);
+  // the gantries' shadows, and the lines from the halls across the river to them
+  if (near((Y.d0 + Y.d1) / 2 + 200, 500)) {
+    for (let d = Y.d0 + 94; d < Y.d1 - 10; d += 80) { const a = Y.x0 + 11, b = Y.edge - 11, k = Math.max(2, Math.round((b - a) / 62)); line('rgba(10,14,12,0.42)', 2, [[a + 24, d - 26], [b + 24, d - 26]]); line('rgba(10,14,12,0.25)', 2, [[a + 21, d - 22], [b + 21, d - 22]]); for (let i = 0; i <= k; i++) line('rgba(10,14,12,0.42)', 2.4, [[a + (b - a) * i / k, d], [a + (b - a) * i / k + 24, d - 26]]); }
+    for (const [hx, hd] of m.halls) for (const k of [0, 9, 18]) for (const [o, col] of [[1, 'rgba(10,14,12,0.25)'], [0, 'rgba(14,15,13,0.75)']]) { g.strokeStyle = col; g.lineWidth = 1; const ax = hx + 26 + k + o * 9, ay = -hd - 14 + o * 14, bx = Y.x0 + 22 + k * 1.6 + o * 22, by = -(Y.d1 - 76) - 15 + o * 26; g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + 16, bx, by); g.stroke(); }
   }
 
-  // the reservoir above the crest
-  if (d1 > D + 16) {
-    const lo = Math.max(a, D + 16), Lp = [], Rp = [];
-    for (let d = lo; d <= b + 0.01; d += 10) { Lp.push([m.floorL(d), d]); Rp.push([m.floorR(d), d]); }
-    const res = new Path2D();
-    Lp.forEach(([x, d], i) => (i ? res.lineTo(x, -d) : res.moveTo(x, -d)));
-    for (let i = Rp.length - 1; i >= 0; i--) res.lineTo(Rp[i][0], -Rp[i][1]);
-    res.closePath();
-    g.fillStyle = '#263c44'; g.fill(res);
-    g.save(); g.clip(res);
-    const r = makeRng(hashSeed(m.seed, c.k, 37));
-    for (let i = 0; i < 50; i++) {
-      const x = r.range(X0, X1), d = r.range(d0, d1), len = r.range(8, 22);
-      g.fillStyle = `rgba(123,149,140,${r.range(0.12, 0.28)})`; g.fillRect(x, -d, len, 1.5);
-    }
-    // log boom across the intake
-    g.strokeStyle = '#664c34'; g.lineWidth = 3; g.setLineDash([7, 3]);
-    g.beginPath(); g.moveTo(m.floorL(D + 90), -D - 90); g.quadraticCurveTo(300, -D - 150, m.floorR(D + 90), -D - 90); g.stroke();
-    g.setLineDash([]);
-    g.restore();
+  hwBasin(g, c);
+
+  // the reservoir: a log boom across the intake
+  if (near(D + 110, 90)) {
+    g.strokeStyle = 'rgba(10,14,12,0.4)'; g.lineWidth = 4; const boom = o => { g.beginPath(); g.moveTo(m.floorL(D + 90), -D - 90 + o); g.quadraticCurveTo(300, -D - 150 + o, m.floorR(D + 90), -D - 90 + o); g.stroke(); };
+    boom(3); g.setLineDash([8, 3]); g.strokeStyle = '#7d5f3f'; g.lineWidth = 3; boom(0); g.strokeStyle = '#b0915f'; g.lineWidth = 1; boom(-1); g.setLineDash([]);
   }
 
-  // the valley walls: rock beyond the floor, a shadowed cliff edge, scree
-  for (const s of [-1, 1]) {
-    const edge = s < 0 ? m.floorL : m.floorR, pts = [];
-    for (let d = a; d <= b + 0.01; d += 8) pts.push([edge(d), d]);
-    const outer = s < 0 ? X0 - 20 : X1 + 20;
-    if (pts.every(([x]) => (s < 0 ? x < X0 : x > X1))) continue;
-    const wall = new Path2D();
-    wall.moveTo(outer, -pts[0][1]);
-    for (const [x, d] of pts) wall.lineTo(x, -d);
-    wall.lineTo(outer, -pts[pts.length - 1][1]); wall.closePath();
-    g.fillStyle = '#4f4535'; g.fill(wall);
-    g.save(); g.clip(wall);
-    const r = makeRng(hashSeed(m.seed, c.k, 43 + s));
-    for (let i = 0; i < 26; i++) {
-      const d = r.range(d0, d1), x = edge(d) + s * r.range(10, 160), rad = r.range(14, 40);
-      g.fillStyle = r() < 0.5 ? 'rgba(125,106,79,0.55)' : 'rgba(42,32,24,0.45)';
-      g.beginPath(); g.ellipse(x, -d, rad, rad * 0.5, r.range(-0.6, 0.6), 0, TAU); g.fill();
-    }
-    g.strokeStyle = 'rgba(42,32,24,0.5)'; g.lineWidth = 1.5;
-    for (let d = Math.ceil(a / 12) * 12; d < b; d += 12) {
-      const x = edge(d);
-      g.beginPath(); g.moveTo(x + s * 6, -d); g.lineTo(x + s * 26, -d - 6); g.stroke();
-    }
-    g.restore();
-    const ridge = new Path2D();
-    pts.forEach(([x, d], i) => (i ? ridge.lineTo(x, -d) : ridge.moveTo(x, -d)));
-    g.strokeStyle = 'rgba(20,18,14,0.55)'; g.lineWidth = 12; g.save(); g.translate(-s * 5, 0); g.stroke(ridge); g.restore();
-    g.strokeStyle = '#7d6a4f'; g.lineWidth = 2.5; g.save(); g.translate(s * 2, 0); g.stroke(ridge); g.restore();
-  }
-  const j0 = lowerBound(m.rocks, d0 - 10);
-  for (let i = j0; i < m.rocks.length && m.rocks[i].d < d1 + 10; i++) {
-    const rk = m.rocks[i], x = rk.x, y = -rk.d;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 1, y + 1, rk.r * 2, rk.r * 1.6);
-    g.fillStyle = '#5c574e'; g.fillRect(x - rk.r, y - rk.r * 0.8, rk.r * 2, rk.r * 1.6);
-    g.fillStyle = '#88867b'; g.fillRect(x - rk.r, y - rk.r * 0.8, rk.r, rk.r * 0.6);
-  }
-
-  // the dam: downstream face, spillway chute, crest road, abutments
+  // the spillway in the middle of the dam: the chute, stepped with baffles, between its walls
   if (near(D, 120)) {
-    const xl = m.floorL(D) - 40, xr = m.floorR(D) + 40;
-    // the face: concrete shading down to the foot, joints, damp streaks
-    const face = g.createLinearGradient(0, -D + 16, 0, -D + 92);
-    face.addColorStop(0, '#88867b'); face.addColorStop(1, '#4a4c46');
-    g.fillStyle = face; g.fillRect(xl, -D + 16, xr - xl, 76);
-    g.fillStyle = 'rgba(14,15,13,0.25)'; for (let x = xl + 12; x < xr; x += 26) g.fillRect(x, -D + 16, 1.5, 76);
-    const r = makeRng(hashSeed(m.seed, 71, 3));
-    for (let i = 0; i < 18; i++) { g.fillStyle = 'rgba(42,52,40,0.35)'; g.fillRect(r.range(xl, xr), -D + 18, r.range(2, 5), r.range(20, 70)); }
-    g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(xl, -D + 90, xr - xl, 6);
-    // the spillway chute in the middle, with stepped baffles
-    g.fillStyle = '#383a35'; g.fillRect(258, -D + 16, 84, 76);
-    g.fillStyle = '#5c5d55'; for (let y = 20; y < 90; y += 9) g.fillRect(262, -D + y, 76, 3);
-    g.fillStyle = '#717068'; g.fillRect(254, -D + 16, 6, 78); g.fillRect(340, -D + 16, 6, 78);
-    // the crest: parapets, road, gate piers over the spillway
-    g.fillStyle = '#5c5d55'; g.fillRect(xl, -D - 18, xr - xl, 36);
-    g.fillStyle = '#a09c8d'; g.fillRect(xl, -D - 18, xr - xl, 4); g.fillRect(xl, -D + 13, xr - xl, 4);
-    g.fillStyle = '#4a4c46'; g.fillRect(xl, -D - 3, xr - xl, 6);
-    g.save(); g.setLineDash([10, 10]); g.strokeStyle = 'rgba(211,203,180,0.4)'; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(xl, -D); g.lineTo(xr, -D); g.stroke(); g.restore();
-    g.fillStyle = '#88867b'; for (const x of [262, 288, 312, 338]) g.fillRect(x - 3, -D - 20, 6, 40);
-    // abutments where the crest meets the rock
-    for (const x of [xl, xr]) {
-      g.fillStyle = '#5c574e'; g.beginPath(); g.ellipse(x, -D, 34, 30, 0, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(125,106,79,0.6)'; g.beginPath(); g.ellipse(x - 6, -D - 6, 20, 14, 0, 0, TAU); g.fill();
-    }
+    g.fillStyle = 'rgba(10,14,12,0.4)'; g.fillRect(346, -D + 18, 9, 76);
+    g.fillStyle = '#383a35'; g.fillRect(260, -D + 16, 80, 76);
+    for (let y = 20; y < 90; y += 9) { g.fillStyle = '#6b6a62'; g.fillRect(261, -D + y, 78, 3); g.fillStyle = '#88867b'; g.fillRect(261, -D + y, 78, 1.4); g.fillStyle = '#292b27'; g.fillRect(261, -D + y + 3, 78, 2); }
+    for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(42,52,40,0.45)'; g.fillRect(r.range(262, 336), -D + r.range(18, 60), 2, r.range(8, 26)); }
+    for (const [x, a, b] of [[254, '#b9b3a0', '#88867b'], [340, '#a09c8d', '#717068']]) { g.fillStyle = b; g.fillRect(x, -D + 14, 6, 80); g.fillStyle = a; g.fillRect(x, -D + 14, 2, 80); }
+    g.fillStyle = 'rgba(10,14,12,0.55)'; g.fillRect(260, -D + 16, 5, 76);
+    for (const x of [262, 288, 312, 338]) { g.fillStyle = 'rgba(10,14,12,0.4)'; g.fillRect(x + 3, -D - 16, 7, 38); g.fillStyle = '#88867b'; g.fillRect(x - 3, -D - 21, 6, 42); g.fillStyle = '#b9b3a0'; g.fillRect(x - 3, -D - 21, 2, 42); g.fillStyle = '#7e2f1b'; g.fillRect(x - 3, -D + 12, 6, 6); g.fillStyle = '#292b27'; g.fillRect(x - 2, -D + 17, 4, 2); }
   }
-  paintTrees(g, m.trees, d0, d1, HW_TREES);
-  return null;
+  return g2 => Kit.paint(g2, m.props, d0, d1, 170);
+}
+
+// The stilling basin under the dam: a walled concrete pool at the foot of the
+// chute, baffle blocks across it, a toothed end sill, then wing walls
+// narrowing it into the river channel.
+function hwBasin(g, c) {
+  const { m, near } = c, B = m.basin;
+  if (!near((B.d1 + B.out) / 2, 90)) return;
+  const T = 300 - B.hw, Rr = 300 + B.hw, Wd = B.wall;
+  const [ocx, ohw] = m.basinIn(B.out), oL = ocx - ohw, oR = ocx + ohw;
+  const wallL = [[T - Wd, -B.d1], [T, -B.d1], [T, -B.sill], [oL, -B.out], [oL - Wd, -B.out], [T - Wd, -B.sill]];
+  const wallR = [[Rr, -B.d1], [Rr + Wd, -B.d1], [Rr + Wd, -B.sill], [oR + Wd, -B.out], [oR, -B.out], [Rr, -B.sill]];
+  const path = pts => { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; };
+  // a gravel margin round the outside, and the walls' shadows on it
+  g.fillStyle = '#5e5a4c';
+  g.fill(path([[T - Wd - 8, -B.d1], [Rr + Wd + 8, -B.d1], [Rr + Wd + 8, -B.sill - 2], [oR + Wd + 8, -B.out - 4], [oL - Wd - 8, -B.out - 4], [T - Wd - 8, -B.sill - 2]]));
+  g.save(); g.translate(5, 6); g.fillStyle = 'rgba(14,15,13,0.4)'; g.fill(path(wallL)); g.fill(path(wallR)); g.restore();
+  // the water: the pool, over the sill, and down the outlet
+  const water = path([[T, -B.d1], [Rr, -B.d1], [Rr, -B.sill], [oR, -B.out], [oL, -B.out], [T, -B.sill]]);
+  g.fillStyle = '#2c444c'; g.fill(water);
+  g.save(); g.clip(water);
+  g.fillStyle = '#263c43'; g.fillRect(T, -B.d1, Rr - T, B.d1 - B.sill);   // (deeper in the pool than in the outlet)
+  g.fillStyle = 'rgba(14,15,13,0.35)'; g.fillRect(T, -B.d1, 6, B.d1 - B.out);   // the left wall's shadow on the water
+  const rr = makeRng(hashSeed(m.seed, 73, 5));
+  for (let i = 0; i < 16; i++) { g.fillStyle = 'rgba(123,149,140,0.22)'; g.fillRect(rr.range(T + 8, Rr - 16), -rr.range(B.out + 6, B.d1 - 8), rr.range(5, 12), 1.5); }
+  g.restore();
+  // baffle blocks across the pool, staggered against the chute
+  for (let i = 0; i < 7; i++) {
+    const x = T + 22 + i * 21.5, y = -(B.d1 - 40);
+    g.fillStyle = 'rgba(14,15,13,0.45)'; g.fillRect(x - 3, y - 2, 10, 8);
+    g.fillStyle = '#6b6a62'; g.fillRect(x - 5, y - 4, 10, 7);
+    g.fillStyle = '#9a978a'; g.fillRect(x - 5, y - 4, 10, 2);
+  }
+  // the end sill: a low wall across the pool's end, toothed on top
+  g.fillStyle = '#5c5d55'; g.fillRect(T, -B.d0, Rr - T, B.d0 - B.sill);
+  g.fillStyle = '#88867b'; g.fillRect(T, -B.d0, Rr - T, 2);
+  for (let x = T + 4; x < Rr - 6; x += 16) { g.fillStyle = '#77756b'; g.fillRect(x, -B.d0 - 3, 8, 4); g.fillStyle = '#a09c8d'; g.fillRect(x, -B.d0 - 3, 8, 1.5); }
+  g.fillStyle = 'rgba(14,15,13,0.35)'; g.fillRect(T, -B.sill, Rr - T, 3);
+  // the training walls: lit tops, a bright inner face on the right, joints across
+  const top = g.createLinearGradient(T - Wd, 0, Rr + Wd, 0);
+  top.addColorStop(0, '#8a877b'); top.addColorStop(1, '#7a776c');
+  g.fillStyle = top; g.fill(path(wallL)); g.fill(path(wallR));
+  g.lineWidth = 2;
+  g.strokeStyle = '#4a4c46'; g.beginPath(); g.moveTo(T - 1, -B.d1); g.lineTo(T - 1, -B.sill); g.lineTo(oL - 1, -B.out); g.stroke();
+  g.strokeStyle = '#aaa697'; g.beginPath(); g.moveTo(Rr + 1, -B.d1); g.lineTo(Rr + 1, -B.sill); g.lineTo(oR + 1, -B.out); g.stroke();
+  g.strokeStyle = '#a3a092'; g.beginPath(); g.moveTo(T - Wd, -B.d1); g.lineTo(T - Wd, -B.sill); g.lineTo(oL - Wd, -B.out); g.stroke();
+  g.beginPath(); g.moveTo(Rr + Wd, -B.d1); g.lineTo(Rr + Wd, -B.sill); g.lineTo(oR + Wd, -B.out); g.stroke();
+  g.fillStyle = 'rgba(14,15,13,0.35)';
+  for (let d = B.d1 - 20; d > B.sill; d -= 22) { g.fillRect(T - Wd, -d, Wd, 1.5); g.fillRect(Rr, -d, Wd, 1.5); }
+  // the wing walls' ends, where they meet the river banks
+  g.fillStyle = '#6b6a62'; g.fillRect(oL - Wd, -B.out - 3, Wd, 4); g.fillRect(oR, -B.out - 3, Wd, 4);
 }
 
 // ---------------------------------------------------------------------------
@@ -779,7 +789,7 @@ function highwaterDrawGround(ctx, G) {
         drawSpr(ctx, SPR.vmastDish, q.tx, q.ty, q.trot);
         if (q.flash > 0) drawSpr(ctx, SPR.vmastBase, q.sx, q.sy, 0, 1, 0.6, 1, 'white');
       } else if (q.kind === 'vflak') {
-        drawSpr(ctx, SPR.vtower, q.sx + 4, q.sy + 5, 0, 1, 0.3, 1, 'shadow');
+        drawSpr(ctx, SPR.vtower, q.sx, q.sy, 0, 1, 1, 1, 'cast');
         drawSpr(ctx, SPR.vtower, q.sx, q.sy);
         drawSpr(ctx, SPR.flakTurret, q.sx, q.sy, q.trot);
         if (q.flash > 0) drawSpr(ctx, SPR.vtower, q.sx, q.sy, 0, 1, 0.5, 1, 'white');
@@ -794,7 +804,7 @@ function highwaterDrawGround(ctx, G) {
         ctx.globalCompositeOperation = 'source-over';
       }
     }
-    drawSpr(ctx, SPR.vfort, fo.sx + 5, fo.sy + 6, 0, 1, 0.3, 1, 'shadow');
+    drawSpr(ctx, SPR.vfort, fo.sx, fo.sy, 0, 1, 1, 1, 'cast');
     drawSpr(ctx, SPR.vfort, fo.sx, fo.sy);
     if (fo.vstate === 'wreck') drawSpr(ctx, SPR.vfort, fo.sx, fo.sy, 0, 1, 0.55, 1, 'dark');
     else if (fo.flash > 0) drawSpr(ctx, SPR.vfort, fo.sx, fo.sy, 0, 1, 0.22, 1, 'white');
@@ -1057,7 +1067,7 @@ function highwaterDrawHud(ctx, G) {
 // ---------------------------------------------------------------------------
 function placeHighwater(m, seed) {
   const R = makeRng(seed ^ 0x6a09e667);
-  const { add, place, finish } = groundPlacer(m);
+  const { add, digIn: place, finish } = groundPlacer(m);
   const onBank = (d, lo, hi) => {
     const s = R.chance(0.5) ? -1 : 1;
     return clamp(m.riverX(d) + s * (m.riverW(d) + R.range(lo, hi)), m.floorL(d) + 40, m.floorR(d) - 40);

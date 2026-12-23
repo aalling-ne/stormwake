@@ -42,22 +42,21 @@ TW.BOSS = TW.BHEAD - TW.LEAD_Y;   // the camera, once the column has dug in
 const TW_COLUMN = ['rtank', 'rdozer', 'rtruck', 'rbridge', 'rpont', 'rtruck', 'rpont', 'rtank'];
 
 const TW_STOPS = [
-  [-1e9, [84, 92, 56]],
-  [TW.FRONT - 300, [88, 86, 58]],
-  [TW.FRONT + 300, [82, 82, 54]],
-  [TW.VIL0, [90, 88, 62]],
-  [TW.VIL1 + 200, [82, 90, 56]],
-  [TW.RIVER - 300, [78, 90, 58]],
-  [TW.RIVER + 400, [74, 84, 52]],
-  [1e9, [76, 84, 54]],
+  [-1e9, [94, 102, 60]],
+  [TW.FRONT - 300, [96, 96, 62]],
+  [TW.FRONT + 300, [90, 92, 58]],
+  [TW.VIL0, [96, 98, 64]],
+  [TW.VIL1 + 200, [90, 98, 60]],
+  [TW.RIVER - 300, [88, 100, 62]],
+  [1e9, [88, 98, 60]],
 ];
-const TW_TREES = [['#25311c', '#3b4a2a'], ['#2a3a20', '#46572f'], ['#1f2a17', '#344326'], ['#303f22', '#4e5f33']];
 
 // ---------------------------------------------------------------------------
 function generateTripwire(seed) {
   const R = makeRng(seed ^ 0x3c6ef372);
-  const m = { seed, stops: TW_STOPS, paint: paintTripwire };
+  const m = { seed, stops: TW_STOPS, shadeGround: shadeTripwire, paint: paintTripwire };
   const p0 = R() * TAU, p1 = R() * TAU, p2 = R() * TAU, p3 = R() * TAU;
+  m.ox = R() * 200; m.oy = R() * 200;
 
   // the Tarn road wanders, then runs dead straight to the old bridge
   const wander = d => 300 + 105 * Math.sin(d * 0.0011 + p0) + 28 * Math.sin(d * 0.0033 + p1);
@@ -66,14 +65,17 @@ function generateTripwire(seed) {
   m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
   m.road0 = -200; m.road1 = TW.GEN_END;
   m.onRoad = (x, d, r) => Math.abs(x - m.roadX(d)) < 15 + r;
+  const roadA = d => Math.atan2(m.roadDX(d), 1), NORTH = TW.RIVER + TW.RIVER_W;
 
   // the Kessel river, east to west across the map
   const wob = x => 10 * Math.sin(x * 0.013 + p2) + 6 * Math.sin(x * 0.041 + p0);
   const wobN = x => 9 * Math.sin(x * 0.017 + p3) + 5 * Math.sin(x * 0.05 + p1);
   m.riverS = x => TW.RIVER + wob(x) - wob(TW.RX);
-  m.riverN = x => TW.RIVER + TW.RIVER_W + wobN(x) - wobN(TW.RX);
+  m.riverN = x => NORTH + wobN(x) - wobN(TW.RX);
   m.riverMid = x => (m.riverS(x) + m.riverN(x)) / 2;
   m.onWater = (x, d) => d > m.riverS(x) - 3 && d < m.riverN(x) + 3;
+  m.roads = [{ x: m.roadX, d0: -200, d1: m.riverS(TW.RX) + 1, half: 11 }, { x: m.roadX, d0: m.riverN(TW.RX) - 1, d1: TW.GEN_END, half: 11 }];
+  const bank = (x, d) => Math.max(m.riverS(x) - d, d - m.riverN(x));
 
   // the old front: our trench, theirs, and the wire in front of each
   const zig = (d0, amp, step, ph) => {
@@ -83,225 +85,133 @@ function generateTripwire(seed) {
   };
   m.trenches = [{ pts: zig(TW.FRONT - 170, 13, 42, p0), ours: true }, { pts: zig(TW.FRONT + 40, 12, 40, p1) }];
   m.wire = m.trenches.map(t => t.pts.map(([x, d]) => [x, d + (t.ours ? 40 : -42)]));
+  m.digs = trenchGaps(m.trenches, (x, d) => Math.abs(x - m.roadX(d)) < 27);
+  const inTrench = (x, d, r) => m.trenches.some(t => Math.abs(d - t.pts[0][1]) < 60 && distToPolyline(x, d, t.pts) < 11 + r);
+
+  // tracks off the road: a few along the way, and the crossroads at the bridgehead
+  const T = landTools(m), { prop, patch, isFree } = T;
+  for (const [d, s] of [[820, 1], [1560, -1], [3340, -1], [4640, 1], [5760, -1], [7240, 1], [7900, -1], [10450, 1], [11700, -1]]) m.lanes.push(landLane(m.roadX, d, s, R.range(-50, 50), R.range(-30, 50)));
+  for (const s of [-1, 1]) m.lanes.push(landLane(m.roadX, TW.BHEAD + 70, s, s * 14, 0));
 
   // shell holes: thick across the old no-man's-land, a scatter elsewhere
   m.craters = [];
-  const crater = (x, d, r) => { if (!m.onRoad(x, d, r) && !m.onWater(x, d)) m.craters.push({ x, d, r }); };
-  for (let i = 0; i < 80; i++) crater(R.range(-20, 620), R.range(TW.FRONT - 120, TW.FRONT + 10), R.range(6, 20));
-  for (let d = 400; d < TW.GEN_END; d += R.range(70, 160)) crater(R.range(-20, 620), d, R.range(4, 11));
-  m.craters.sort((a, b) => a.d - b.d);
+  const crater = (x, d, r, wet) => { if (!m.onRoad(x, d, r) && bank(x, d) > 14 + r && !inTrench(x, d, r) && m.craters.every(k => dist2(k.x, k.d, x, d) > (k.r + r) ** 2 * 0.6)) m.craters.push({ x, d, r, wet: R.chance(wet) }); };
+  for (let i = 0; i < 110; i++) crater(R.range(-20, 620), R.range(TW.FRONT - 140, TW.FRONT + 20), R.range(5, 17), 0.35);
+  for (let i = 0; i < 34; i++) crater(R.range(-20, 620), R.range(TW.FRONT + 60, TW.FRONT + 420), R.range(4, 11), 0.2);
 
-  // Tarnholt: houses along the road and a church on the square
-  m.houses = [];
-  const houseOk = (x, d, w, h) => !m.onRoad(x, d, Math.max(w, h) / 2 + 6) && m.houses.every(o => Math.abs(o.x - x) > (o.w + w) / 2 + 4 || Math.abs(o.d - d) > (o.h + h) / 2 + 4);
-  m.church = { x: m.roadX(TW.VIL0 + 520) + 96, d: TW.VIL0 + 520 };
-  for (let d = TW.VIL0; d < TW.VIL1; d += R.range(36, 54)) {
-    for (const s of [-1, 1]) {
-      if (R.chance(0.18)) continue;
-      for (let row = 0; row < 2; row++) {
-        if (row && R.chance(0.45)) continue;
-        const w = R.range(24, 38), h = R.range(18, 28);
-        const x = m.roadX(d) + s * (22 + w / 2 + R.range(4, 14) + row * R.range(46, 70)), dd = d + R.range(-8, 8);
-        if (Math.abs(x - m.church.x) < 46 && Math.abs(dd - m.church.d) < 56) continue;
-        if (x > -20 && x < W + 20 && houseOk(x, dd, w, h)) m.houses.push({ x, d: dd, w, h, a: R.range(-0.12, 0.12), roof: R.pick(ROOFS), ruin: R.chance(0.4) });
-      }
-    }
+  // ---- fields behind our line, in the meadows by the river, and beyond it ----
+  const dug = ['rough', 'pasture', 'pasture', 'hay', 'stubble', 'rough'], meadow = (v, c) => dug[Math.abs(v * 7 + c * 3 | 0) % 6];
+  const V0 = TW.VIL0, V1 = TW.VIL1, CH = V0 + 520;
+  m.grids = [];
+  for (const s of [-1, 1]) m.grids.push(
+    parcelGrid(R, { x: m.roadX, s, d0: -100, d1: TW.FRONT - 330, n: 3 }),
+    parcelGrid(R, { x: m.roadX, s, d0: TW.OB3 + 70, d1: TW.RIVER - 74, n: 3, type: (v, c) => (c < 2 ? meadow(v, c) : 0) }),
+    parcelGrid(R, { x: m.roadX, s, d0: NORTH + 74, d1: TW.GEN_END, n: 3, type: (v, c) => (v < 9700 ? meadow(v, c) : 0) }));
+  // farms back from the front, and one in the meadows
+  let last = -900;
+  for (const G of [m.grids[0], m.grids[3], m.grids[2], m.grids[5]]) for (const p of G.cols[0].ps) {
+    const vc = (p.v0 + p.v1) / 2, x = G.x(vc) + G.s * 134;
+    if (p.v1 - p.v0 < 122 || Math.abs(vc - last) < 760 || (vc > 8600 && vc < 9900) || x < 12 || x > W - 12 || T.onLane(G.x(vc) + G.s * 80, vc, 56)) continue;
+    last = vc; landFarm(m, R, T, G, p, roadA);
   }
-  const inHouse = (x, d, r) => m.houses.some(o => Math.abs(o.x - x) < o.w / 2 + r && Math.abs(o.d - d) < o.h / 2 + r) ||
-    (Math.abs(x - m.church.x) < 34 + r && Math.abs(d - m.church.d) < 46 + r);
 
-  // the Tarn line: two rows of concrete teeth from edge to edge, but for the road
+  // ---- Tarnholt: houses along the road, a church on the square ----
+  m.church = { x: m.roadX(CH) + 86, d: CH };
+  const onSquare = (x, d, r) => Math.abs(d - CH) < 92 + r && x > m.roadX(d) && x < m.church.x + 66 + r;
+  patch('concrete', 13, 150, CH - 92, CH + 62, { uv: 1, road: m.roadX, c: 6, n: 5, seed: 3 });
+  landVillage(m, R, T, { x: m.roadX, a: roadA, v0: V0 - 10, v1: V1, big: 0.2, ruin: 0.42, church: { s: 1, v: CH, k: 0, ruin: R.chance(0.5) }, fits: (x, d, r) => x > 10 && x < W - 10 && !(onSquare(x, d, r - 6)) });
+  prop('well', 0, 0, m.roadX(CH - 64) + 116, CH - 64, 8);
+
+  // ---- the Tarn line: two rows of concrete teeth from edge to edge, but for the road ----
   m.teeth = [];
-  for (let row = 0; row < 2; row++) {
-    for (let x = -8 + row * 8; x < W + 10; x += 16) {
-      const d = TW.OB3 + (row ? 9 : -9);
-      if (Math.abs(x - m.roadX(d)) > 44) m.teeth.push({ x, d });
-    }
+  for (let row = 0; row < 2; row++) for (let x = -8 + row * 8; x < W + 10; x += 16) {
+    const d = TW.OB3 + (row ? 9 : -9);
+    if (Math.abs(x - m.roadX(d)) > 44) { m.teeth.push({ x, d }); prop('tooth', 0, 0, x, d); }
   }
   const nearTeeth = (d, r) => Math.abs(d - TW.OB3) < 22 + r;
 
-  m.reserved = (x, d, r) => inHouse(x, d, r) || nearTeeth(d, r) || (d > m.riverS(x) - 30 - r && d < m.riverN(x) + 30 + r) ||
-    (Math.abs(x - TW.RX) < 40 + r && d > TW.RIVER - 60 && d < TW.RIVER + TW.RIVER_W + 60);
+  // ---- the old bridge: what's left of its piers, an abutment on each bank ----
+  const bx = TW.RX;
+  prop('abutment', 0, 0, bx, m.riverS(bx) - 7); prop('abutment', 0, 0, bx, m.riverN(bx) + 7);
+  prop('brokenpier', 0, 0, bx, TW.RIVER + 36); prop('brokenpier', 1, 0, bx, TW.RIVER + 70);
+  for (const [ox, od, v] of [[-26, 20, 0], [24, 54, 1], [-22, 86, 2], [28, 84, 3]]) prop('rubble', v, 0, bx + ox, TW.RIVER + od);
+  for (const x of [66, 520]) prop('skiff', R.int(0, 3), Math.PI / 2 + R.range(-0.3, 0.3), x, m.riverS(x) + 7);
 
-  // fields behind our line, in the meadows by the river and on the far side
-  const fieldOk = (x, d, r) => !m.onRoad(x, d, r + 8) && !m.reserved(x, d, r) && !(d > TW.FRONT - 260 && d < TW.FRONT + 120) && !(d > TW.VIL0 - 60 && d < TW.VIL1 + 40);
-  m.fields = [...makeFields(R, 0, TW.FRONT - 280, fieldOk, 0.9), ...makeFields(R, TW.FRONT + 200, TW.VIL0 - 80, fieldOk, 0.5),
-    ...makeFields(R, TW.OB3 + 80, TW.RIVER - 80, fieldOk, 1), ...makeFields(R, TW.RIVER + TW.RIVER_W + 60, TW.GEN_END, fieldOk, 0.8)];
+  // ---- the old front: dugouts behind their trench, burnt-out armor between the lines ----
+  for (let i = 0; i < 5; i++) { const x = R.range(40, 560), d = TW.FRONT + R.range(88, 116); if (!m.onRoad(x, d, 16) && isFree(x, d, 16)) { prop('dugout', i, 0, x, d, 14); patch('earth', x - 18, x + 18, d - 18, d + 16, { c: 10, n: 10 }); } }
+  for (let i = 0; i < 7; i++) { const x = R.range(30, 570), d = TW.FRONT + R.range(-110, 6); if (!m.onRoad(x, d, 20) && isFree(x, d, 20)) prop('wreck', i, R() * TAU, x, d, 18); }
 
-  // woods and willows; stumps and rubble out on the old front
-  const battle = d => d > TW.FRONT - 210 && d < TW.FRONT + 90;
-  const blocked = (x, d, r) => m.onRoad(x, d, r + 3) || m.reserved(x, d, r + 2) ||
-    m.fields.some(f => dist2(f.x, f.d, x, d) < (f.rad * 0.7) ** 2);
-  m.trees = []; m.rocks = [];
-  for (let d = 0; d < TW.GEN_END; d += R.range(28, 62)) {
-    if (battle(d)) { if (R.chance(0.7)) { const x = R.range(0, W); if (!blocked(x, d, 3)) m.rocks.push({ x, d, r: R.range(1.5, 3) }); } continue; }
-    const cx = R.range(-30, W + 30), rad = R.range(18, 50);
-    for (let i = 0, n = Math.round(rad * 0.22); i < n; i++) {
-      const a = R() * TAU, rr = Math.sqrt(R()) * rad;
-      const x = cx + Math.cos(a) * rr, dd = d + Math.sin(a) * rr, r = R.range(3.5, 7);
-      if (!blocked(x, dd, r) && !battle(dd)) m.trees.push({ x, d: dd, r, c: R.int(0, 3), o: R() * TAU });
-    }
+  m.reserved = (x, d, r) => nearTeeth(d, r) || bank(x, d) < 30 + r || !isFree(x, d, r + 2) || inTrench(x, d, r) ||
+    (Math.abs(x - TW.RX) < 40 + r && d > TW.RIVER - 60 && d < NORTH + 60);
+  const blocked = (x, d, r) => m.onRoad(x, d, r + 1) || nearTeeth(d, r - 4) || bank(x, d) < 12 + r || !isFree(x, d, r) || inTrench(x, d, r) || onSquare(x, d, r - 4) || T.onLane(x, d, r) || T.onLink(x, d, r) || (Math.abs(x - TW.RX) < 34 && bank(x, d) < 60);
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 2) || T.onLane(x, d, r + 2) || T.onLink(x, d, r), road: m.roadX });
+
+  // ---- hedges and woods; the heath's gorse and birches; willows on the river ----
+  dressParcels(m, R, m.grids, blocked);
+  const heath = d => smooth(TW.FRONT + 180, TW.FRONT + 420, d) * (1 - smooth(TW.OB3 + 10, TW.OB3 + 70, d));
+  m.wood = (x, d) => Noise.at(x / 4.6 + m.ox, d / 4.6 + m.oy) * 0.66 + Noise.at(x / 1.7 + m.oy, d / 1.7) * 0.34 - 0.2 * (1 - smooth(50, 130, Math.abs(x - m.roadX(d)))) - (1 - heath(d)) - 0.3 * smooth(V0 - 160, V0 - 60, d) * (1 - smooth(V1 + 30, V1 + 120, d));
+  for (let d = TW.FRONT + 120; d < TW.OB3 - 20; d += 16) for (let x = -12; x < W + 14; x += 16) {
+    const X = x + R.range(-6, 6), D = d + R.range(-6, 6), f = m.wood(X, D);
+    if (f > 0.5) { const r = R.range(7, 11.5); if (!blocked(X, D, r - 2)) landTree(m, R, X, D, r, 0.3); }
+    else if (f > 0.3 && R.chance(0.22) && !blocked(X, D, 5)) m.props.push({ k: 'oak', r: R.range(4, 6), v: R.int(0, 3), m: R.pick(['sage', 'dryleaf', 'rust', 'leafC']), x: X, d: D });
   }
-  // willows along both banks
-  for (let x = -10; x < W + 10; x += R.range(14, 30)) {
-    if (Math.abs(x - TW.RX) < 60) continue;
-    for (const [bank, s] of [[m.riverS(x), -1], [m.riverN(x), 1]]) {
-      if (R.chance(0.35)) continue;
-      m.trees.push({ x: x + R.range(-4, 4), d: bank + s * R.range(36, 48), r: R.range(4.5, 7), c: R.int(0, 3), o: R() * TAU });
-    }
+  for (let i = 0; i < 46; i++) { const x = R.range(0, W), d = R.range(TW.FRONT - 210, TW.FRONT + 150); if (!blocked(x, d, 5)) prop('stump', R.int(0, 11), 0, x, d); }
+  for (let x = -14; x < W + 14; x += 9) for (const [e, s] of [[m.riverS(x), -1], [m.riverN(x), 1]]) {
+    if (Math.abs(x - TW.RX) < 52 || Noise.at(x / 4 + s * 50 + m.ox, 44) < 0.46) continue;
+    const r = R.range(6, 10), d = e + s * R.range(16, 26); if (isFree(x, d, r) && !T.onLane(x, d, r)) landTree(m, R, x, d, r, 0);
   }
-  m.trees.sort((a, b) => a.d - b.d);
-  m.rocks.sort((a, b) => a.d - b.d);
+  for (let d = 200; d < TW.FRONT - 420; d += 27) for (const s of [-1, 1]) {     // poplars on the way up to the line
+    const x = m.roadX(d) + s * 21, e = d + R.range(-3, 3); if (R.chance(0.8) && Noise.at(d / 9, 5) > 0.42 && isFree(x, e, 5) && !T.onLane(x, e, 6) && !T.onLink(x, e, 5)) m.props.push({ k: 'poplar', r: R.range(5.4, 7), v: R.int(0, 3), m: R.pick(['leaf', 'leafC']), x, d: e });
+  }
+  m.props.sort((a, b) => a.d - b.d);
   return m;
+}
+Object.assign(KIT, {
+  abutment() { const r = new Relief(80, 50); r.box(0, 0, 40, 14, 9, { top: MAT.stone, tone: courses(4) }); for (const s of [-1, 1]) { r.box(s * 21, 0, 6, 20, 14, { top: MAT.concrete, wall: MAT.stone }); } return r; },
+  brokenpier(v) {      // a bridge pier with its top knocked off
+    const r = new Relief(80, 46);
+    r.add((x, y) => { const q = Math.max(0, Math.abs(x) - 14); return Math.abs(x) > 19 || Math.abs(y) > 5.4 - q ? -1 : 6 + (Noise.at(x * 1.7 + v * 9, 4) - 0.4) * 14; }, 21, 0, 0, 0, { top: MAT.stone, wall: MAT.stone, hw: 19, hl: 5.4, tone: speck(0.3) });
+    r.box(v ? 12 : -10, 6, 9, 5, 4, { top: MAT.concrete }, 0.5); return r;
+  },
+});
+
+function* shadeTripwire(c) {
+  const { m, d1, cw, ch } = c, U = 1 / PX, P = landPainter(c), { X, tint } = P, NORTH = TW.RIVER + TW.RIVER_W;
+  const S = Array.from(X, x => m.riverS(x)), N = Array.from(X, x => m.riverN(x));
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), rows = P.rows(m.grids, d), wet = d > TW.RIVER - 80 && d < NORTH + 80;
+    const war = smooth(TW.FRONT - 420, TW.FRONT - 170, d) * (1 - smooth(TW.FRONT + 60, TW.FRONT + 420, d)), wild = d > TW.FRONT - 340 && d < TW.OB3 + 76;
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      if (wet && P.river(o, Math.max(S[i] - d, d - N[i]) + (n - 0.5) * 5, x, d - (S[i] + N[i]) / 2, x, d, n, gr)) continue;
+      if (wild) heathGround(P, m, o, x, d, n, gr, m.wood(x, d)); else P.fields(o, rows, x, d, n, gr);
+      if (war > 0) battleGround(P, m, o, x, d, n, gr, war, war);
+    }
+  }
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  landCraters(c, P);
+  yield;
+  landTrenches(c, P, m.digs);
+  yield;
 }
 
 function paintTripwire(g, c) {
-  const { m, d0, d1, near, X0, X1 } = c;
-  g.lineJoin = 'round';
-  // a polyline, broken wherever it crosses the road
-  const gapped = pts => {
-    const p = new Path2D();
-    let pen = false;
-    for (const [x, d] of pts) {
-      if (Math.abs(x - m.roadX(d)) < 30) { pen = false; continue; }
-      if (pen) p.lineTo(x, -d); else { p.moveTo(x, -d); pen = true; }
-    }
-    return p;
-  };
-
-  paintFields(g, m.fields, near);
-  // churned mud over the old no-man's-land
-  if (d1 > TW.FRONT - 220 && d0 < TW.FRONT + 80) {
-    const a = TW.FRONT - 200, b = TW.FRONT + 60;
-    const gr = g.createLinearGradient(0, -a, 0, -b);
-    gr.addColorStop(0, 'rgba(42,32,24,0)'); gr.addColorStop(0.2, 'rgba(42,32,24,0.34)'); gr.addColorStop(0.8, 'rgba(42,32,24,0.34)'); gr.addColorStop(1, 'rgba(42,32,24,0)');
-    g.fillStyle = gr; g.fillRect(X0, -b, X1 - X0, b - a);
+  const { m, d0, d1 } = c;
+  // the road's centre line, worn off through the old front
+  g.save(); g.lineCap = 'butt'; g.strokeStyle = 'rgba(199,154,46,0.75)'; g.lineWidth = 2;
+  const r = makeRng(hashSeed(m.seed, c.k, 19));
+  for (let d = Math.floor(d0 / 24) * 24 - 24; d < d1 + 24; d += 24) {
+    if (r() > 0.85 || (d > TW.FRONT - 260 && d < TW.FRONT + 160) || (d > TW.RIVER - 30 && d < TW.RIVER + TW.RIVER_W + 20) || Math.abs(d - TW.BHEAD - 76) < 26) continue;
+    g.beginPath(); g.moveTo(m.roadX(d), -d); g.lineTo(m.roadX(d + 12), -d - 12); g.stroke();
   }
-  paintCraters(g, m.craters, d0, d1);
-
-  // the village square, paved round the church
-  if (near(m.church.d, 90)) {
-    const rx = m.roadX(m.church.d);
-    g.fillStyle = 'rgba(136,134,123,0.32)'; g.fillRect(rx - 20, -m.church.d - 70, m.church.x - rx + 60, 140);
-    g.strokeStyle = 'rgba(56,58,53,0.35)'; g.lineWidth = 1;
-    for (let k = -66; k < 70; k += 9) { g.beginPath(); g.moveTo(rx - 20, -m.church.d + k); g.lineTo(m.church.x + 40, -m.church.d + k); g.stroke(); }
-  }
-  // the crossroads at the bridgehead
-  if (near(TW.BHEAD + 70, 30)) {
-    g.lineCap = 'butt';
-    const p = new Path2D(); p.moveTo(X0, -(TW.BHEAD + 70)); p.bezierCurveTo(200, -(TW.BHEAD + 90), 400, -(TW.BHEAD + 50), X1, -(TW.BHEAD + 70));
-    g.strokeStyle = '#5a4e3a'; g.lineWidth = 22; g.stroke(p);
-    g.strokeStyle = '#47402f'; g.lineWidth = 16; g.stroke(p);
-  }
-
-  // the Tarn road, cut by the river where the bridge used to be
-  for (const [a, b] of [[m.road0, TW.RIVER - 2], [TW.RIVER + TW.RIVER_W + 2, m.road1]]) {
-    const rp = northLine(m.roadX, a, b, d0, d1, 16);
-    if (!rp) continue;
-    g.lineCap = 'butt';
-    g.strokeStyle = '#5a4e3a'; g.lineWidth = 26; g.stroke(rp);
-    g.strokeStyle = '#47402f'; g.lineWidth = 20; g.stroke(rp);
-    g.save(); g.setLineDash([3, 9]); g.strokeStyle = 'rgba(42,32,24,0.55)'; g.lineWidth = 2; g.translate(-5, 0); g.stroke(rp); g.translate(10, 0); g.stroke(rp); g.restore();
-  }
-
-  // trenches and wire, with a gap where the road goes through
-  for (const t of m.trenches) {
-    if (!t.pts.some(([, d]) => near(d, 40))) continue;
-    const p = gapped(t.pts);
-    g.lineCap = 'butt';
-    g.save(); g.translate(0, t.ours ? -6 : 6); g.strokeStyle = t.ours ? '#8c935a' : '#7d5f3f'; g.lineWidth = 6; g.stroke(p); g.restore();
-    g.strokeStyle = '#1b1712'; g.lineWidth = 11; g.stroke(p);
-    g.strokeStyle = '#3b2d21'; g.lineWidth = 5; g.stroke(p);
-  }
-  g.strokeStyle = 'rgba(160,156,141,0.55)'; g.lineWidth = 0.8;
-  for (const w of m.wire) {
-    if (!w.some(([, d]) => near(d, 20))) continue;
-    for (let i = 0; i < w.length - 1; i++) {
-      const [ax, ad] = w[i], [bx, bd] = w[i + 1];
-      for (let u = 0; u < 1; u += 0.2) {
-        const x = lerp(ax, bx, u), dd = lerp(ad, bd, u);
-        if (Math.abs(x - m.roadX(dd)) < 30) continue;
-        g.beginPath(); g.moveTo(x - 3, -dd - 3); g.lineTo(x + 3, -dd + 3); g.moveTo(x + 3, -dd - 3); g.lineTo(x - 3, -dd + 3); g.stroke();
-      }
-    }
-  }
-
-  // houses, and the church: a cross of roofs and a square tower
-  paintHouses(g, m.houses, near);
-  if (near(m.church.d, 60)) {
-    const { x, d } = m.church, y = -d;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - 18 + 5, y - 44 + 6, 36, 88); g.fillRect(x - 34 + 5, y - 6 + 6, 68, 24);
-    g.fillStyle = '#6c6b63'; g.fillRect(x - 18, y - 44, 18, 88); g.fillStyle = '#4f4e48'; g.fillRect(x, y - 44, 18, 88);
-    g.fillStyle = '#6c6b63'; g.fillRect(x - 34, y - 6, 68, 12); g.fillStyle = '#4f4e48'; g.fillRect(x - 34, y + 6, 68, 12);
-    g.fillStyle = '#2a2018'; g.fillRect(x - 6, y - 26, 30, 22);   // the shelled-in nave
-    g.fillStyle = '#717068'; for (let i = 0; i < 6; i++) g.fillRect(x - 4 + ((i * 11) % 26), y - 24 + ((i * 7) % 18), 4, 3);
-    g.fillStyle = '#88867b'; g.fillRect(x - 12, y + 30, 24, 24);
-    g.fillStyle = '#5c5d55'; g.beginPath(); g.moveTo(x - 12, y + 30); g.lineTo(x, y + 42); g.lineTo(x - 12, y + 54); g.closePath(); g.fill();
-  }
-
-  // the Tarn line
-  if (near(TW.OB3, 24)) for (const t of m.teeth) {
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(t.x - 4, -t.d - 4, 11, 11);
-    g.fillStyle = '#88867b'; g.beginPath(); g.moveTo(t.x - 6, -t.d - 6); g.lineTo(t.x + 6, -t.d - 6); g.lineTo(t.x, -t.d); g.closePath(); g.fill();
-    g.fillStyle = '#5c5d55'; g.beginPath(); g.moveTo(t.x + 6, -t.d - 6); g.lineTo(t.x + 6, -t.d + 6); g.lineTo(t.x, -t.d); g.closePath(); g.fill();
-    g.fillStyle = '#717068'; g.beginPath(); g.moveTo(t.x - 6, -t.d - 6); g.lineTo(t.x - 6, -t.d + 6); g.lineTo(t.x, -t.d); g.closePath(); g.fill();
-    g.fillStyle = '#4a4c46'; g.beginPath(); g.moveTo(t.x - 6, -t.d + 6); g.lineTo(t.x + 6, -t.d + 6); g.lineTo(t.x, -t.d); g.closePath(); g.fill();
-  }
-
-  // the river: mud banks, dark water, reeds, and the stumps of the old bridge
-  if (d1 > TW.RIVER - 40 && d0 < TW.RIVER + TW.RIVER_W + 40) {
-    const step = 8;
-    const band = (fs, fn, pad) => {
-      const p = new Path2D();
-      p.moveTo(X0 - step, -(fs(X0 - step) - pad));
-      for (let x = X0; x <= X1 + step; x += step) p.lineTo(x, -(fs(x) - pad));
-      for (let x = X1 + step; x >= X0 - step; x -= step) p.lineTo(x, -(fn(x) + pad));
-      p.closePath();
-      return p;
-    };
-    g.fillStyle = '#5a4430'; g.fill(band(m.riverS, m.riverN, 10));
-    g.fillStyle = '#3b2d21'; g.fill(band(m.riverS, m.riverN, 4));
-    g.fillStyle = '#1a2830'; g.fill(band(m.riverS, m.riverN, 0));
-    g.fillStyle = '#2c444c'; g.fill(band(x => m.riverS(x) + 8, x => m.riverN(x) - 8, 0));
-    const r = makeRng(hashSeed(m.seed, c.k, 23));
-    g.fillStyle = 'rgba(123,149,140,0.45)';
-    for (let i = 0; i < 26; i++) {
-      const x = r.range(X0, X1), d = lerp(m.riverS(x) + 12, m.riverN(x) - 12, r());
-      g.fillRect(x, -d, r.range(6, 16), 1);
-    }
-    g.fillStyle = '#4c5a32';
-    for (let i = 0; i < 40; i++) {
-      const x = r.range(X0, X1);
-      if (Math.abs(x - TW.RX) < 40) continue;
-      const bank = r() < 0.5 ? m.riverS(x) + 2 : m.riverN(x) - 2;
-      g.fillRect(x, -bank - 3, 1, 4); g.fillRect(x + 2, -bank - 2, 1, 3);
-    }
-    // the blown bridge: an abutment on each bank and two broken piers
-    const bx = TW.RX;
-    for (const [d, h] of [[m.riverS(bx) - 6, 16], [m.riverN(bx) + 6, 16]]) {
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(bx - 20 + 4, -d - h / 2 + 5, 40, h);
-      g.fillStyle = '#717068'; g.fillRect(bx - 20, -d - h / 2, 40, h);
-      g.fillStyle = '#5c5d55'; for (let k = -18; k < 20; k += 8) g.fillRect(bx + k, -d - h / 2, 1, h);
-    }
-    for (const d of [TW.RIVER + 36, TW.RIVER + 70]) {
-      g.fillStyle = '#88867b'; g.fillRect(bx - 16, -d - 5, 32, 10);
-      g.fillStyle = '#4a4c46'; g.fillRect(bx - 14, -d + 1, 28, 3);
-      g.fillStyle = 'rgba(143,184,201,0.4)'; g.fillRect(bx - 22, -d + 6, 44, 1);
-    }
-    g.fillStyle = '#5c5d55';
-    for (const [ox, od, w, h] of [[-8, 18, 10, 6], [6, 52, 12, 5], [-12, 88, 8, 7]]) g.fillRect(bx + ox, -(TW.RIVER + od), w, h);
-  }
-
-  // stumps, then trees
-  const j0 = lowerBound(m.rocks, d0 - 10);
-  for (let i = j0; i < m.rocks.length && m.rocks[i].d < d1 + 10; i++) {
-    const rk = m.rocks[i], x = rk.x, y = -rk.d;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 1, y + 1, rk.r * 2, rk.r * 2);
-    g.fillStyle = '#2a2018'; g.fillRect(x - rk.r, y - rk.r, rk.r * 2, rk.r * 2);
-    g.fillStyle = '#664c34'; g.fillRect(x - rk.r + 0.5, y - rk.r + 0.5, rk.r, rk.r);
-  }
-  paintTrees(g, m.trees, d0, d1, TW_TREES);
-  return null;
+  g.restore();
+  for (const w of m.wire) drawWire(g, c, w, (x, d) => Math.abs(x - m.roadX(d)) < 27);
+  // the river breaking on the piers
+  if (c.near(TW.RIVER + 52, 60)) for (const [x, d, w] of [[-30, 30, 14], [16, 29, 18], [-26, 63, 12], [18, 64, 16], [-6, 27, 12]]) { g.fillStyle = 'rgba(211,203,180,0.7)'; g.fillRect(TW.RX + x, -(TW.RIVER + d), w, 2); }
+  return g2 => Kit.paint(g2, m.props, d0, d1);
 }
 
 // ---------------------------------------------------------------------------
@@ -1169,14 +1079,20 @@ function tripwireDrawUnder(ctx, G) {
   const len = (d1 - d0) * (b.done ? 1 : b.p);
   if (len < 1) return;
   const y0 = groundY(d0), y1 = groundY(d0 + len);
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x - 13 + 4, y1 + 5, 26, y0 - y1);
-  ctx.fillStyle = '#5c5d55'; ctx.fillRect(x - 13, y1, 26, y0 - y1);
-  ctx.fillStyle = '#88867b'; ctx.fillRect(x - 13, y1, 3, y0 - y1); ctx.fillRect(x + 10, y1, 3, y0 - y1);
-  ctx.fillStyle = '#383a35';
-  for (let y = y0 - 6; y > y1; y -= 7) ctx.fillRect(x - 10, Math.round(y), 20, 1);
+  const h = y0 - y1, R = (col, a, y, w, l) => { ctx.fillStyle = col; ctx.fillRect(x + a, y, w, l); };
+  // its shadow on the water, planked deck, then a steel truss down each side
+  R('rgba(8,14,18,0.5)', -8, y1 + 8, 32, h);
+  R('#4f3b2a', -12, y1, 24, h);
+  for (let y = y0 - 4, i = 0; y > y1; y -= 4, i++) R(['#7d5f3f', '#664c34', '#977650', '#7d5f3f', '#664c34'][i * 7 % 5], -12, Math.round(y / 2) * 2, 24, 2);
+  R('#4f3b2a', -7, y1, 2, h); R('#4f3b2a', 5, y1, 2, h);      // wheel tracks
+  for (const s of [-16, 12]) {
+    R('#1b1d1a', s - 1, y1, 6, h); R(s < 0 ? '#88867b' : '#717068', s, y1, 2, h); R('#5c5d55', s + 2, y1, 2, h);
+    for (let y = y0 - 10; y > y1; y -= 10) { R('#b9b3a0', s, Math.round(y / 2) * 2, 4, 2); }
+  }
+  for (let y = y0 - 26; y > y1; y -= 26) { R('#383a35', -19, Math.round(y / 2) * 2, 3, 4); R('#383a35', 16, Math.round(y / 2) * 2, 3, 4); }
   if (!b.done) {
     // the end of the span, still being pushed out
-    ctx.fillStyle = '#c79a2e'; ctx.fillRect(x - 13, y1 - 2, 26, 2);
+    ctx.fillStyle = '#c79a2e'; ctx.fillRect(x - 16, y1 - 2, 32, 2);
     if (Math.floor(G.t * 8) % 2) { ctx.fillStyle = '#fff6d6'; ctx.fillRect(x + rand(-10, 10), y1 + rand(0, 4), 2, 2); }
   }
 }
@@ -1187,7 +1103,7 @@ function tripwireDrawUnder(ctx, G) {
 // ---------------------------------------------------------------------------
 function placeTripwire(m, seed) {
   const R = makeRng(seed ^ 0x1f83d9ab);
-  const { list, add, reserve, place, finish } = groundPlacer(m);
+  const { list, add, reserve, digIn: place, finish } = groundPlacer(m);
   const side = (d, lo, hi) => clamp(m.roadX(d) + (R.chance(0.5) ? -1 : 1) * R.range(lo, hi), 40, W - 40);
   const facing = k => (k === 'tank' || k === 'htank' ? { rot: Math.PI, trot: Math.PI } : k === 'mortar' ? { tag: 'mortars', trot: Math.PI } : { trot: Math.PI });
 

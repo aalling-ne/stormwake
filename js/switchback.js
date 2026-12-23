@@ -38,12 +38,11 @@ const SWITCHBACK_STOPS = [
   [SZ.PASS0 + 900, [106, 102, 94]],
   [1e9, [106, 102, 94]],
 ];
-const HIGH_COLS = [['#344126', '#46572f'], ['#3b4a2a', '#4c5a32'], ['#2a3320', '#3b4a2a'], ['#424f2e', '#5c6b3c']];
-
 // ---------------------------------------------------------------------------
 function generateSwitchback(seed) {
   const R = makeRng(seed ^ 0x51ab7c03);
-  const m = { seed, stops: SWITCHBACK_STOPS, paint: paintSwitchback, roadArc: true, gaps: [] };
+  const m = { seed, stops: SWITCHBACK_STOPS, shadeGround: shadeSwitchback, paint: paintSwitchback, roadArc: true, gaps: [] };
+  m.ox = R() * 200; m.oy = R() * 200; m.dry = true;
   const p0 = R() * TAU, p1 = R() * TAU, p2 = R() * TAU;
 
   // the high road: meanders, then switchbacks up the escarpment (straight
@@ -94,260 +93,195 @@ function generateSwitchback(seed) {
     m.inGorge(x, d, r + 16) || m.inStrip(x, d, r) || m.inCliff(x, d, -r) ||
     (d > m.viaduct.d0 - 30 && d < m.viaduct.d1 + 30 && Math.abs(x - 300) < 40 + r) || d > SZ.FORT - 260;
 
-  // escarpment: rock bands across the slope
+  // the escarpment climbs in rock steps: a face to the south, its top running
+  // back into the slope behind
   m.strata = [];
-  for (let d = SZ.ESC0 - 200; d < SZ.ESC1 + 300; d += R.range(90, 160)) {
-    m.strata.push({ d, a: R() * TAU, amp: R.range(8, 22), w: R.range(3, 7), k: R.range(0.006, 0.014) });
-  }
-  // mesas in the foothills, snowfields on the high road
-  m.mesas = []; m.snow = [];
+  for (let d = SZ.ESC0 - 160; d < SZ.ESC1 + 260; d += R.range(85, 135)) m.strata.push({ d, a: R() * TAU, amp: R.range(10, 26), h: R.range(16, 30), k: R.range(0.006, 0.014) });
+  m.roads = [{ x: m.roadX, d0: m.road0, d1: m.viaduct.d0 + 6, half: 11, arc: true }, { x: m.roadX, d0: m.viaduct.d1 - 6, d1: m.road1, half: 11, arc: true }];
+  const offRoad = (x, d) => Math.abs(x - m.roadX(d)) / Math.hypot(1, m.roadDX(d));
+  // room either side of the road at (x, d), looking along it: the bends are tight
+  m.clearRoad = (x, d) => Math.min(offRoad(x, d), offRoad(x, d - 22) + 5, offRoad(x, d + 22) + 5);
+  // mesas in the foothills, crags on the high road
+  m.mesas = []; m.crags = [];
   const clearOf = (x, d, r) => {
-    for (const dd of [-r, 0, r]) if (Math.abs(x - m.roadX(d + dd)) < (r + 30) * Math.hypot(1, m.roadDX(d + dd))) return false;
-    return !m.inGorge(x, d, r + 20) && !m.inStrip(x, d, r + 20);
+    for (const dd of [-r, -r / 2, 0, r / 2, r]) if (Math.abs(x - m.roadX(d + dd)) < (r + 34) * Math.hypot(1, m.roadDX(d + dd))) return false;
+    return !m.inGorge(x, d, r + 20) && !m.inStrip(x, d, r + 20) && m.mesas.concat(m.crags).every(o => dist2(o.x, o.d, x, d) > (o.r + r + 20) ** 2);
   };
-  for (let d = 500; d < SZ.ESC0 - 300; d += R.range(200, 340)) {
-    if (R.chance(0.4)) continue;
-    const r = R.range(40, 80);
-    for (let t = 0; t < 6; t++) {
-      const x = R.range(-40, 640);
-      if (clearOf(x, d, r) && m.mesas.every(o => dist2(o.x, o.d, x, d) > (o.r + r + 24) ** 2)) { m.mesas.push(makeBlob(R, x, d, r, 14, 0.8)); break; }
-    }
-  }
-  // crags on the high road: grey rock with snow on the tops
-  m.crags = [];
-  for (let d = SZ.SNOW; d < SZ.PASS0 + 400; d += R.range(180, 300)) {
-    const r = R.range(45, 95);
-    for (let t = 0; t < 6; t++) {
-      const x = R.range(-50, 650);
-      if (clearOf(x, d, r) && m.crags.every(o => dist2(o.x, o.d, x, d) > (o.r + r + 30) ** 2)) { m.crags.push(makeBlob(R, x, d, r, 12, 0.75)); break; }
-    }
-  }
-  for (let d = SZ.SNOW - 200; d < SZ.GEN_END; d += R.range(50, 110)) {
-    const r = R.range(40, 120), x = R.range(-60, 660);
-    if (clearOf(x, d, r * 0.4) && m.crags.every(o => dist2(o.x, o.d, x, d) > (o.r + r * 0.5) ** 2)) m.snow.push(makeBlob(R, x, d, r, 18, 0.55));
-  }
+  const strew = (list, a, b, step, size, squash, tall) => { for (let d = a; d < b; d += R.range(...step)) { const r = R.range(...size); for (let t = 0; t < 10; t++) { const x = R.range(-50, 650); if (clearOf(x, d, r)) { list.push(Object.assign(landBlob(R, x, d, r, squash), { h: r * R.range(...tall) + 8 })); break; } } } };
+  strew(m.mesas, 480, SZ.ESC0 - 300, [130, 260], [34, 78], 0.8, [0.42, 0.58]);
+  strew(m.crags, SZ.GORGE + 560, SZ.STRIP0 - 120, [170, 300], [36, 66], 0.8, [0.5, 0.75]);
+  strew(m.crags, SZ.SNOW - 200, SZ.PASS0 + 300, [120, 210], [40, 96], 0.8, [0.55, 0.85]);
+  const onRock = (x, d, r) => m.mesas.some(b => Math.abs(b.d - d) < b.r + r + 20 && blobInside(b, x, d) > -14 - r) || m.crags.some(b => Math.abs(b.d - d) < b.r + r + 20 && blobInside(b, x, d) > -8 - r);
+  // how deep in snow: patches from the snow line on, thicker to the north
+  m.snow = (x, d) => (d < SZ.SNOW - 500 ? 0 : Noise.at(x / 4.4 + m.ox, d / 4.4 + m.oy) * 0.62 + Noise.at(x / 1.5, d / 1.5 + m.oy) * 0.38 + 0.3 * smooth(SZ.SNOW - 500, SZ.SNOW + 2600, d) - 0.27 - 0.07 * smooth(SZ.PASS0 - 300, SZ.PASS0 + 900, d));
 
-  // scrub and boulders
-  const blocked = (x, d, r) => m.onRoad(x, d, r + 2) || m.reserved(x, d, r) || m.inCliff(x, d, 10) ||
-    m.crags.some(o => dist2(o.x, o.d, x, d) < (o.r * 0.9 + r) ** 2);
-  m.trees = []; m.rocks = [];
-  for (let d = 0; d < SZ.GEN_END; d += R.range(30, 70)) {
-    const high = d > SZ.SNOW;
-    if (!high || R.chance(0.75)) {
-      const cx = R.range(-30, W + 30), rad = R.range(18, 55);
-      const n = Math.round(rad * (high ? 0.24 : d > SZ.GORGE && d < SZ.STRIP1 ? 0.26 : 0.18));
-      for (let i = 0; i < n; i++) {
-        const a = R() * TAU, rr = Math.sqrt(R()) * rad;
-        const x = cx + Math.cos(a) * rr, dd = d + Math.sin(a) * rr, r = R.range(3, high ? 5.5 : 6.5);
-        if (!blocked(x, dd, r)) m.trees.push({ x, d: dd, r, c: high ? R.pick([0, 2]) : R.int(0, 3), o: R() * TAU });
-      }
-    }
-    if (R.chance(high ? 0.9 : 0.6)) {
-      const x = R.range(0, W), r = R.range(2.5, high ? 7 : 6);
-      if (!blocked(x, d, r)) m.rocks.push({ x, d, r });
-    }
+  // ---- what people have built here ----
+  m.grids = []; m.craters = []; m.air = { runway: S.rw };
+  const T = landTools(m), { prop, patch, link, isFree } = T, ap = S.apron, V = m.viaduct;
+  const open = (x, d, r) => m.clearRoad(x, d) > 22 + r && !m.reserved(x, d, r) && !onRock(x, d, r) && !m.inCliff(x, d, r + 8);
+  for (const d of [640, 2060, 3300]) { const s = m.roadX(d) > 300 ? -1 : 1; landHamlet(m, R, T, m.roadX(d) + s * 104, d, 4, open); }
+  // the toll house and inn before the viaduct, a post on the far side, farms up the high road
+  const house = (k, v, x, d, a, r = 24) => { for (let t = 0; t < 40; t++) { const q = Math.sqrt(t) * 14, px = clamp(x + Math.cos(t * 2.4) * q, 34, W - 34), pd = d + Math.sin(t * 2.4) * q; if (open(px, pd, r) && isFree(px, pd, r + 4)) { patch('yard', px - r - 6, px + r + 6, pd - r - 8, pd + r + 4, { c: 14, n: 12 }); prop(k, v, a, px, pd, r); return; } } };
+  house('chalet', 2, 370, V.d0 - 150, 0); house('chalet', 0, 236, V.d0 - 190, Math.PI / 2); house('hut', 1, 360, V.d1 + 110, 0, 22);
+  for (let d = SZ.SNOW + 300, i = 0; d < SZ.PASS0; d += R.range(560, 900), i++) { const s = R.chance(0.5) ? -1 : 1; house('chalet', R.int(0, 5), m.roadX(d) + s * 70, d, R.range(-0.4, 0.4)); if (R.chance(0.6)) house('chalet', R.int(0, 5), m.roadX(d) + s * 118, d + 34, R.range(-0.4, 0.4)); }
+  // wires beside the road
+  for (let d = 60; d < SZ.PASS0 - 200; d += 62) { const x = m.roadX(d) + 26 * Math.hypot(1, m.roadDX(d)); if (m.clearRoad(x, d) > 20 && !m.reserved(x, d, 3) && isFree(x, d, 6) && x < W - 6) prop('telepole', 0, Math.atan2(m.roadDX(d), 1), x, d, 4); }
+  // Rook airstrip
+  patch('concrete', ap.x0, ap.x1, ap.d0, ap.d1, { c: 2, n: 0, seed: 4 });
+  link('runway', S.rw.w, S.rw.x, S.rw.d0 + 20, S.rw.x, S.rw.d1 - 20);
+  link('taxi', 22, S.taxi.x, ap.d0 - 120, S.taxi.x, ap.d1 + 120);
+  for (const ld of S.links) link('taxi', 22, S.taxi.x, ld, S.rw.x, ld);
+  for (const ld of [ap.d0 + 80, ap.d1 - 120]) link('dirt', 13, m.roadX(ld), ld, ap.x0 + 4, ld);
+  for (const [k, v, x, d, a, r] of [['tent', 0, 212, ap.d0 + 180, 0, 16], ['tent', 0, 212, ap.d0 + 226, 0, 16], ['tent', 2, 206, ap.d0 + 290, 0, 26], ['hut', 1, 212, ap.d1 - 420, 0, 22], ['hut', 1, 212, ap.d1 - 360, 0, 22], ['office', 1, 214, ap.d1 - 250, 0, 28],
+    ['crates', 1, 262, ap.d0 + 40, 0, 12], ['crates', 3, 262, ap.d1 - 60, 0, 12], ['bowser', 0, 366, ap.d0 + 60, 0.3, 14], ['watertower', 0, 540, S.rw.d0 + 480, 0, 14], ['hut', 0, 540, S.rw.d0 + 560, 0, 22], ['hut', 0, 540, S.rw.d0 + 610, 0, 22], ['bowser', 1, 505, S.rw.d0 + 250, 0, 14]]) { prop(k, v, a, x, d, r); if (r > 14) patch('yard', x - r - 4, x + r + 4, d - r - 4, d + r + 2, { c: 10, n: 9 }); }
+  for (let d = ap.d0 + 60; d < ap.d1; d += 240) prop('lampmast', 0, 0, ap.x0 + 4, d);
+
+  // ---- what may stand where ----
+  const base = m.reserved;
+  m.reserved = (x, d, r) => base(x, d, r) || onRock(x, d, r) || !isFree(x, d, r + 2);
+  const blocked = (x, d, r) => m.clearRoad(x, d) < 17 + r || m.reserved(x, d, r) || m.inCliff(x, d, 14) || T.onLink(x, d, r);
+  // guns keep off the lips of the ledges
+  const onLedge = (x, d, r) => m.strata.some(s => { const t = d - s.d - s.amp * Math.sin(x * s.k + s.a) - 6 * Math.sin(x * 0.05 + s.a * 3); return t > -r - 14 && t < r + 9; });
+  landSites(m, T, { blocked: (x, d, r) => onLedge(x, d, r) || m.reserved(x, d, r + 2) || m.inCliff(x, d, r + 4) || m.clearRoad(x, d) < 20 + r || T.onLink(x, d, r), road: (x, d) => (d > SZ.SNOW - 600 || Math.abs(m.roadDX(d)) > 0.7 || m.inStrip(x, d, 60) ? 1e4 : m.roadX(d)) });
+  landScrub(m, R, { d0: -20, d1: SZ.GORGE + 700, blocked, thin: 0.02 });
+  // firs on the plateau and the high road
+  for (let d = SZ.GORGE + 120; d < SZ.GEN_END; d += 16) for (let x = -10; x < W + 12; x += 16) {
+    const X = x + R.range(-7, 7), D = d + R.range(-7, 7), q = Noise.at(X / 5 + m.oy, D / 5 + 31) * 0.7 + Noise.at(X / 1.8, D / 1.8) * 0.3, r = R.range(5.5, 10);
+    if (q < 0.52 + 0.06 * smooth(SZ.SNOW, SZ.PASS0, D) || R() < 0.25 || blocked(X, D, r)) continue;
+    m.props.push({ k: 'pine', r, v: R.int(0, 3), m: D > SZ.SNOW && m.snow(X, D) > 0.4 ? 'pineSnow' : R.pick(['pine', 'pineB']), x: X, d: D });
   }
-  m.trees.sort((a, b) => a.d - b.d);
-  m.rocks.sort((a, b) => a.d - b.d);
+  for (let d = SZ.GORGE + 200; d < SZ.GEN_END; d += R.range(24, 60)) { const x = R.range(0, W); if (!blocked(x, d, 9)) m.props.push({ k: 'rock', v: R.int(0, 8), a: 0, x, d }); }
+  m.props.sort((a, b) => a.d - b.d);
   return m;
 }
+MAT.pineSnow = ramp('#141c16', '#22352c', '#4a5f58', '#a4b0ac', '#e4e2d6');
 
-// ---------------------------------------------------------------------------
+const SB_GORGE = 104;           // how deep the gorge is
+function* shadeSwitchback(c) {
+  const { m, d0, d1, cw, ch } = c, U = 1 / PX, P = landPainter(c), { X, tint, set } = P, S = m.strip;
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), turf = smooth(SZ.GORGE + 200, SZ.GORGE + 700, d) * (1 - smooth(SZ.SNOW - 300, SZ.SNOW + 900, d)), cold = smooth(SZ.SNOW - 300, SZ.SNOW + 700, d), air = d > S.rw.d0 - 60 && d < S.rw.d1 + 60;
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      if (cold < 1) dryGround(P, m, o, x, d, n, gr);
+      if (turf > 0 || cold > 0) {
+        const w = Noise.at(x / 4 + m.oy, d / 4 + m.ox) + (n - 0.5) * 0.3, z = (gr - 0.5) * 16 + (n - 0.5) * 26;
+        tint(o, ...(w > 0.55 ? [134 + z, 124 + z, 88 + z] : w < 0.36 ? [86 + z, 92 + z, 58 + z] : [106 + z, 108 + z, 70 + z]), 0.7 * turf);
+        if (cold > 0) tint(o, ...(w > 0.52 ? [126 + z, 120 + z, 104 + z] : [98 + z, 98 + z, 78 + z]), 0.7 * cold);
+      }
+      if (air) {        // the strip's grass, cut short and driven over
+        const q = Math.min(x - 236, 498 - x, d - S.rw.d0 + 40, S.rw.d1 + 40 - d) + (n - 0.5) * 24;
+        if (q > 0) { const z = (gr - 0.5) * 12 + (n - 0.5) * 24 + (Math.floor(d / 24) & 1 ? 4 : -4); tint(o, 116 + z, 114 + z, 70 + z, Math.min(0.7, q / 14)); }
+      }
+      if (cold > 0) { const s = m.snow(x, d) + (n - 0.5) * 0.14; if (s > 0.4) tint(o, ...snowTone(x, d, n, gr), Math.min(0.94, (s - 0.4) * 9)); }
+    }
+  }
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  yield;
+  // snow thrown up along the road's edges
+  if (d1 > SZ.SNOW) for (let j = 0; j < ch; j++) {
+    const d = d1 - (j + 0.5) * U, rx = m.roadX(d), f = 1 / Math.hypot(1, m.roadDX(d));
+    for (let i = Math.max(0, ((rx - 34 + CHUNK_PAD) * PX) | 0), e = Math.min(cw - 1, ((rx + 34 + CHUNK_PAD) * PX) | 0); i <= e; i++) {
+      const u = Math.abs(X[i] - rx) * f, n = Noise.at(X[i] / 1.4, d / 1.4), s = m.snow(X[i], d);
+      if (d < m.road1 && s > 0.3 && u > 9.5 && u < 13 + n * 6) set((j * cw + i) * 4, u > 14 ? [186, 184, 176] : [222, 219, 206]);
+    }
+  }
+  yield;
+  const strata = m.strata.filter(s => s.d + 170 > d0 - 60 && s.d - 50 < d1 + 100), G = SB_GORGE, passAt = d1 > SZ.PASS0 - 100;
+  const cliff = d => { const L = m.passL(d), Q = m.passR(d); return x => { const s = Math.max(L - x, x - Q) + (Noise.at(x / 3 + m.ox, d / 3) - 0.5) * 30 + (Noise.at(x / 1.1, d / 1.1) - 0.5) * 8; return s < -10 ? 0 : 92 * smooth(SZ.PASS0 - 40, SZ.PASS0 + 500, d) * (0.1 * smooth(-10, 0, s) + 0.36 * smooth(0, 4, s) + 0.3 * smooth(22, 27, s) + 0.24 * smooth(50, 90, s) * (0.5 + Noise.at(x / 3, d / 3))); }; };
+  const chasm = (x, d) => { const v = d - m.gorgeD(x) + (Noise.at(x / 1.7 + 3, d / 3) - 0.5) * 14, a = Math.abs(v); return a > GORGE_HALF ? 0 : -G * (0.5 * smooth(GORGE_HALF, GORGE_HALF - 5, a) + 0.5 * smooth(GORGE_HALF - 15, GORGE_HALF - 22, a)); };
+  const rock = d => (d > SZ.SNOW - 800 ? 'grey' : 'tan');
+  // how far each spot is from the road, worked out every 6 units and blended between
+  const RQ = 6, RX0 = X[0], RN = Math.ceil((X[cw - 1] - RX0) / RQ) + 2, rooms = new Map();
+  const roomRow = k => { let r = rooms.get(k); if (!r) { r = new Float32Array(RN); for (let i = 0; i < RN; i++) r[i] = m.clearRoad(RX0 + i * RQ, k * RQ); rooms.set(k, r); } return r; };
+  yield* landRelief(c, P, {
+    max: 98, min: G,
+    near: (a, b) => strata.length || passAt || mesaNear(m.mesas, a, b) || mesaNear(m.crags, a, b) || (b > SZ.GORGE - 170 && a < SZ.GORGE + 170),
+    at(d) {
+      const rk = Math.floor(d / RQ), M = mesaRow(m.mesas, d), C = m.crags.filter(b => Math.abs(b.d - d) < b.r * 1.1 + 20), gorge = Math.abs(d - SZ.GORGE) < 170, K = d > SZ.PASS0 - 40 ? cliff(d) : null, L = strata.filter(s => d > s.d - 40 && d < s.d + 170);
+      if (!M && !C.length && !gorge && !K && !L.length) return null;
+      const ra = L.length && roomRow(rk), rb = L.length && roomRow(rk + 1), rf = d / RQ - rk;
+      return x => {
+        if (gorge) return chasm(x, d);
+        let h = M ? M(x) : 0;
+        for (const b of C) if (Math.abs(x - b.x) < b.r * 1.2 + 16) h = Math.max(h, cragHeight(b, x, d));
+        if (K) h = Math.max(h, K(x));
+        if (L.length) {
+          const u = (x - RX0) / RQ, i = u | 0, f = u - i, room = lerp(lerp(ra[i], ra[i + 1], f), lerp(rb[i], rb[i + 1], f), rf); if (room > 15) for (const s of L) {
+            const t = d - s.d - s.amp * Math.sin(x * s.k + s.a) - 6 * Math.sin(x * 0.05 + s.a * 3) + (Noise.at(x / 1.8 + s.a * 9, d / 5) - 0.5) * 16;
+            if (t > 0) h = Math.max(h, s.h * smooth(0, 3, t) * (1 - smooth(8, 118, t)) * smooth(15, 34, room) * (0.45 + 0.8 * Noise.at(x / 6 + s.a * 20, s.a)));
+          }
+        }
+        return h;
+      };
+    },
+    top(x, d, h, n, gr, g2) {
+      if (h < 0) {      // the floor of the gorge: scree, then the river
+        const e = Math.abs(d - G * TILT - m.riverD(x)) - 20 + (n - 0.5) * 7, z = (gr - 0.5) * 24 + (n - 0.5) * 34;
+        const v = d - m.gorgeD(x), dim = 0.5 + 0.3 * smooth(-GORGE_HALF + 34, 10, v);
+        if (h > -G * 0.9) return [128 * dim + z, 102 * dim + z, 72 * dim + z];
+        if (e < 0) { const w = Noise.at(x / 6, d / 1.2), y = (w > 0.66 ? 34 : w < 0.3 ? -8 : 0) + (gr - 0.5) * 8 + smooth(-18, 0, e) * 26; return e > -3 && n > 0.4 ? [190, 194, 176] : [50 + y, 78 + y, 88 + y]; }
+        return e < 6 ? [84 + z, 70 + z, 52 + z] : [132 * dim + z, 108 * dim + z, 80 * dim + z];
+      }
+      const z = (gr - 0.5) * 18 + (n - 0.5) * 30;
+      if (d > SZ.SNOW - 500) { const pass = d > SZ.PASS0 - 40 && m.inCliff(x, d, 30), s = m.snow(x, d) + (pass ? (Noise.at(x / 1.7 + 50, d / 3) - 0.5) * 0.5 - 0.02 : smooth(12, 46, h) * 0.4) - g2 * 0.5; return s > 0.42 ? snowTone(x, d, n, gr) : [128 + z, 122 + z, 106 + z]; }
+      if (d > SZ.GORGE + 150) return rockTop('grey', x, d, n, gr);
+      if (d > SZ.ESC0 - 320 && h < 34) return h < 5 ? null : [150 + z, 122 + z, 84 + z];
+      return h < 9 ? [146 + z, 121 + z, 82 + z] : rockTop('tan', x, d, n, gr);
+    },
+    wall: (x, d, z, n, gr) => { const q = rockWall(rock(d), x, d, z + 200, n, gr), k = z < 0 ? 0.62 + 0.4 * (1 + z / G) : 1; return z > 8 && d > SZ.SNOW && Noise.at(x / 1.2, z / 3) > 0.72 ? [206, 204, 192] : [q[0] * k, q[1] * k, q[2] * k]; },
+  });
+  yield;
+}
+
 function paintSwitchback(g, c) {
-  const { m, d0, d1, X0, X1, near } = c;
-  g.lineJoin = 'round';
-  const vline = (fx, a, b, step = 10) => {
-    const p = new Path2D(), lo = Math.max(a, d0 - 60), hi = Math.min(b, d1 + 60);
-    if (lo > hi) return null;
-    for (let d = lo, first = true; d <= hi + 0.01; d += step, first = false) {
-      const x = fx(Math.min(d, hi));
-      if (first) p.moveTo(x, -d); else p.lineTo(x, -d);
+  const { m, d0, d1, near } = c, V = m.viaduct, S = m.strip;
+  g.lineJoin = 'round'; g.lineCap = 'butt';
+  const line = (col, w, pts, dash) => { g.save(); if (dash) g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, d], i) => (i ? g.lineTo(x, -d) : g.moveTo(x, -d))); g.stroke(); g.restore(); };
+  // the road's centre line, in dashes measured along it
+  for (let k = Math.floor((d0 - 40) / 24); k * 24 < d1 + 40; k++) {
+    const pts = []; for (let q = 0; q <= 24; q += 4) { const d = k * 24 + q; pts.push([m.roadX(d), d]); }
+    if (k * 24 + 24 > m.road1 || (k * 24 + 20 > V.d0 && k * 24 < V.d1)) continue;
+    line('rgba(199,154,46,0.75)', 2, pts, [12, 12]);
+  }
+  // the gorge's near lip
+  if (d1 > SZ.GORGE - 170 && d0 < SZ.GORGE) for (const [col, w, o] of [['rgba(20,16,12,0.5)', 5, 3], ['rgba(196,170,116,0.6)', 2, -1]]) { const pts = []; for (let x = c.X0; x <= c.X1; x += 4) pts.push([x, m.gorgeD(x) - GORGE_HALF + o + (Noise.at(x / 1.7 + 3, SZ.GORGE / 3) - 0.5) * 12]); line(col, w, pts); }
+  // the viaduct: tall stone piers down into the gorge, then the deck (the spans are targets)
+  if (d1 > V.d0 - 90 && d0 < V.d1 + 60) {
+    // its shadow, far off on the gorge floor and up the north wall
+    g.fillStyle = 'rgba(10,14,12,0.4)'; g.beginPath();
+    for (const [i, [x, d]] of [[V.x + 44, V.d0 - 4], [V.x + 86, V.d0 - 4], [V.x + 86, V.d1 - 74], [V.x + 34, V.d1 - 20], [V.x, V.d1 - 20], [V.x + 44, V.d1 - 74]].entries()) i ? g.lineTo(x, -d) : g.moveTo(x, -d);
+    g.fill();
+    for (const pd of [V.spans[2] + SB_SPAN / 2, V.spans[2] - SB_SPAN / 2, V.spans[0] + SB_SPAN / 2, V.spans[0] - SB_SPAN / 2]) {
+      const w = 27, tall = pd > V.d1 - 40 || pd < V.d0 + 40 ? 20 : 44;
+      for (let z = 0; z < tall; z += 2) { const q = z / 44, k = 1 - q * 0.5, ww = w + q * 5; for (const [x, t] of [[V.x - ww, 1], [V.x, 0.8]]) { const b = (z % 8 < 2 ? 112 : 132) * k * t; g.fillStyle = `rgb(${b | 0},${b * 0.96 | 0},${b * 0.85 | 0})`; g.fillRect(x, -pd + z, ww, 2); } }
+      g.fillStyle = '#b9b3a0'; g.fillRect(V.x - w, -pd - 9, w * 2, 10); g.fillStyle = '#717068'; g.fillRect(V.x - w, -pd - 1, w * 2, 2);
     }
-    return p;
-  };
-  const hline = (fd, step = 10) => {
-    const p = new Path2D();
-    for (let x = X0 - 10, first = true; x <= X1 + 10; x += step, first = false) { if (first) p.moveTo(x, -fd(x)); else p.lineTo(x, -fd(x)); }
-    return p;
-  };
-
-  // escarpment rock bands: a dark cut and a pale ledge, wavering across
-  g.lineCap = 'round';
-  for (const s of m.strata) {
-    if (!near(s.d, 40)) continue;
-    const p = hline(x => s.d + s.amp * Math.sin(x * s.k + s.a) + 6 * Math.sin(x * 0.05 + s.a * 3));
-    g.strokeStyle = 'rgba(42,32,24,0.45)'; g.lineWidth = s.w + 4; g.stroke(p);
-    g.save(); g.translate(0, -s.w); g.strokeStyle = 'rgba(176,145,95,0.35)'; g.lineWidth = s.w * 0.6; g.stroke(p); g.restore();
+    const L = V.d1 - V.d0;
+    g.fillStyle = '#717068'; g.fillRect(V.x - 20, -V.d1, 40, L);
+    g.fillStyle = '#3e3a33'; g.fillRect(V.x - 13, -V.d1, 26, L);
+    g.fillStyle = '#b9b3a0'; g.fillRect(V.x - 19, -V.d1, 4, L); g.fillStyle = '#88867b'; g.fillRect(V.x + 15, -V.d1, 4, L);
+    g.fillStyle = '#494b44'; for (let d = V.d0; d < V.d1; d += 14) { g.fillRect(V.x - 19, -d, 4, 2); g.fillRect(V.x + 15, -d, 4, 2); }
   }
-
-  // mesas
-  for (const ms of m.mesas) {
-    if (!near(ms.d, ms.r * 1.3)) continue;
-    g.save(); g.translate(7, 9); blobPath(g, ms, 1.04); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fill(); g.restore();
-    blobPath(g, ms, 1.04); g.fillStyle = '#4f3b2a'; g.fill();
-    blobPath(g, ms, 0.88); g.fillStyle = '#7d5f3f'; g.fill();
-    blobPath(g, ms, 0.76); g.fillStyle = '#977650'; g.fill();
-    g.save(); g.translate(-3, -3); blobPath(g, ms, 0.76); g.strokeStyle = 'rgba(196,170,116,0.55)'; g.lineWidth = 2; g.stroke(); g.restore();
-  }
-
-  // snowfields: soft edges, brighter in the middle
-  for (const sn of m.snow) {
-    if (!near(sn.d, sn.r)) continue;
-    blobPath(g, sn, 1.1); g.fillStyle = 'rgba(160,156,141,0.3)'; g.fill();
-    blobPath(g, sn, 0.9); g.fillStyle = 'rgba(185,179,160,0.55)'; g.fill();
-    blobPath(g, sn, 0.68); g.fillStyle = 'rgba(211,203,180,0.75)'; g.fill();
-    g.save(); g.translate(-3, -3); blobPath(g, sn, 0.42); g.fillStyle = 'rgba(235,226,200,0.6)'; g.fill(); g.restore();
-  }
-  // crags: shadow, dark rock, lit faces, a snow cap
-  for (const cg of m.crags) {
-    if (!near(cg.d, cg.r * 1.3)) continue;
-    g.save(); g.translate(9, 11); blobPath(g, cg, 1); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fill(); g.restore();
-    blobPath(g, cg, 1); g.fillStyle = '#383a35'; g.fill();
-    blobPath(g, cg, 0.85); g.fillStyle = '#5c5d55'; g.fill();
-    g.save(); g.translate(-cg.r * 0.12, -cg.r * 0.12); blobPath(g, cg, 0.62); g.fillStyle = '#88867b'; g.fill(); g.restore();
-    g.save(); g.translate(-cg.r * 0.2, -cg.r * 0.2); blobPath(g, cg, 0.38); g.fillStyle = '#d3cbb4'; g.fill();
-    blobPath(g, cg, 0.22); g.fillStyle = '#ebe2c8'; g.fill(); g.restore();
-    blobPath(g, cg, 1); g.strokeStyle = 'rgba(14,15,13,0.5)'; g.lineWidth = 1.5; g.stroke();
-  }
-
-  // Brannock gorge: rims, sheer walls, the river at the bottom
-  if (d1 > SZ.GORGE - GORGE_HALF - 120 && d0 < SZ.GORGE + GORGE_HALF + 120) {
-    const lip = s => hline(x => m.gorgeD(x) + s);
-    const chasm = new Path2D();
-    chasm.moveTo(X0 - 10, -(m.gorgeD(X0 - 10) - GORGE_HALF));
-    for (let x = X0 - 10; x <= X1 + 10; x += 10) chasm.lineTo(x, -(m.gorgeD(x) - GORGE_HALF));
-    for (let x = X1 + 10; x >= X0 - 10; x -= 10) chasm.lineTo(x, -(m.gorgeD(x) + GORGE_HALF));
-    chasm.closePath();
-    g.strokeStyle = '#4f3b2a'; g.lineWidth = 22; g.stroke(chasm);
-    g.fillStyle = '#2a2018'; g.fill(chasm);
-    g.save(); g.clip(chasm);
-    // the south wall is in sunlight, the north in shadow
-    g.strokeStyle = 'rgba(125,95,63,0.6)'; g.lineWidth = 60; g.stroke(lip(-GORGE_HALF));
-    g.strokeStyle = 'rgba(14,10,6,0.6)'; g.lineWidth = 70; g.stroke(lip(GORGE_HALF));
-    const r = makeRng(hashSeed(m.seed, c.k, 23));
-    for (let i = 0; i < 40; i++) {
-      const x = r.range(X0, X1), dd = m.gorgeD(x) + r.range(-GORGE_HALF, GORGE_HALF);
-      g.fillStyle = r() < 0.5 ? 'rgba(79,59,42,0.7)' : 'rgba(14,10,6,0.5)';
-      g.fillRect(x, -dd, r.range(4, 12), r.range(2, 5));
-    }
-    const river = hline(m.riverD);
-    g.strokeStyle = '#1a2830'; g.lineWidth = 40; g.stroke(river);
-    g.strokeStyle = '#2c444c'; g.lineWidth = 26; g.stroke(river);
-    g.save(); g.setLineDash([8, 16]); g.strokeStyle = 'rgba(123,149,140,0.5)'; g.lineWidth = 2; g.stroke(river); g.restore();
-    g.restore();
-    g.strokeStyle = 'rgba(196,170,116,0.6)'; g.lineWidth = 2; g.stroke(chasm);
-  }
-
-  // Rook airstrip
-  const S = m.strip;
-  let runwayText = null;
+  // Rook airstrip's markings
+  let txt = null;
   if (d1 > S.rw.d0 - 30 && d0 < S.rw.d1 + 30) {
-    const rw = S.rw, ap = S.apron, tw = S.taxi;
-    g.fillStyle = '#3e3f39';
-    for (const ld of S.links) g.fillRect(ap.x1 - 2, -ld - 11, rw.x - ap.x1, 22);
-    g.fillRect(tw.x - 11, -(ap.d1 + 120), 22, ap.d1 - ap.d0 + 240);
-    // a track from the road to the apron
-    for (const ld of [ap.d0 + 80, ap.d1 - 120]) { g.fillStyle = '#625843'; g.fillRect(m.roadX(ld), -ld - 9, ap.x0 - m.roadX(ld), 18); }
-    g.fillStyle = '#5c5d55'; g.fillRect(ap.x0, -ap.d1, ap.x1 - ap.x0, ap.d1 - ap.d0);
-    g.strokeStyle = 'rgba(0,0,0,0.2)'; g.lineWidth = 2; g.beginPath();
-    for (let d = ap.d0 + 30; d < ap.d1; d += 30) { g.moveTo(ap.x0, -d); g.lineTo(ap.x1, -d); }
-    g.stroke();
-    g.strokeStyle = 'rgba(199,154,46,0.85)'; g.lineWidth = 2; g.beginPath();
-    g.moveTo(tw.x, -(ap.d0 - 120)); g.lineTo(tw.x, -(ap.d1 + 120));
-    g.stroke();
-    g.fillStyle = '#33352f'; g.fillRect(rw.x - rw.w / 2, -rw.d1, rw.w, rw.d1 - rw.d0);
-    g.fillStyle = 'rgba(14,15,13,0.35)';
-    for (const dd of [rw.d0 + 220, rw.d1 - 220]) for (const o of [-10, 10]) g.fillRect(rw.x + o - 4, -dd - 90, 8, 180);
-    g.strokeStyle = 'rgba(211,203,180,0.85)'; g.lineWidth = 2;
-    g.strokeRect(rw.x - rw.w / 2 + 3, -rw.d1 + 3, rw.w - 6, rw.d1 - rw.d0 - 6);
-    g.save(); g.setLineDash([22, 16]); g.lineWidth = 2.4;
-    g.beginPath(); g.moveTo(rw.x, -(rw.d0 + 90)); g.lineTo(rw.x, -(rw.d1 - 90)); g.stroke(); g.restore();
-    g.fillStyle = 'rgba(211,203,180,0.85)';
-    for (let i = 0; i < 6; i++) {
-      const x = rw.x - rw.w / 2 + 7 + i * 7 + (i >= 3 ? 4 : 0);
-      g.fillRect(x, -(rw.d0 + 36), 3.2, 26);
-      g.fillRect(x, -(rw.d1 - 10), 3.2, 26);
-    }
-    runwayText = [['01', rw.x, rw.d0 + 54], ['19', rw.x, rw.d1 - 40]];
+    const rw = S.rw, ap = S.apron, tw = S.taxi, YEL = 'rgba(199,154,46,0.85)', WHT = 'rgba(211,203,180,0.85)';
+    line(YEL, 2, [[tw.x, ap.d0 - 116], [tw.x, ap.d1 + 116]]);
+    for (const ld of S.links) line(YEL, 2, [[tw.x, ld], [rw.x - rw.w / 2 - 6, ld]]);
+    for (let i = 0; i < 5; i++) { const d = ap.d0 + 120 + i * ((ap.d1 - ap.d0 - 200) / 4); line(YEL, 2, [[tw.x, d], [ap.x1 - 16, d]]); }
+    g.strokeStyle = WHT; g.lineWidth = 2; g.strokeRect(rw.x - rw.w / 2 + 3, -rw.d1 + 3, rw.w - 6, rw.d1 - rw.d0 - 6);
+    line(WHT, 2.4, [[rw.x, rw.d0 + 90], [rw.x, rw.d1 - 90]], [22, 16]);
+    g.fillStyle = WHT;
+    for (let i = 0; i < 6; i++) { const x = rw.x - rw.w / 2 + 7 + i * 7 + (i >= 3 ? 4 : 0); g.fillRect(x, -(rw.d0 + 36), 3.2, 26); g.fillRect(x, -(rw.d1 - 10), 3.2, 26); }
+    txt = [['01', rw.x, rw.d0 + 54], ['19', rw.x, rw.d1 - 40]];
   }
-
-  // Hagen Pass: rock walls closing in from both sides
-  if (d1 > SZ.PASS0 - 40) {
-    for (const side of [-1, 1]) {
-      const edge = side < 0 ? m.passL : m.passR;
-      const a = Math.max(SZ.PASS0, d0 - 60), b = d1 + 60;
-      if (a > b) continue;
-      const wall = new Path2D(), outer = side < 0 ? X0 - 20 : X1 + 20;
-      wall.moveTo(outer, -a);
-      for (let d = a; d <= b + 0.01; d += 10) wall.lineTo(edge(d) + 6 * Math.sin(d * 0.08), -d);
-      wall.lineTo(outer, -b); wall.closePath();
-      g.save(); g.translate(side * -8, 10); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fill(wall); g.restore();
-      // the tops are lit, the face drops away into shadow at the edge
-      const e0 = edge((a + b) / 2), top = g.createLinearGradient(outer, 0, e0, 0);
-      top.addColorStop(0, '#977650'); top.addColorStop(0.6, '#7d5f3f'); top.addColorStop(1, '#4f3b2a');
-      g.fillStyle = top; g.fill(wall);
-      g.save(); g.clip(wall);
-      const r = makeRng(hashSeed(m.seed, c.k, side + 31));
-      for (let i = 0; i < 34; i++) {
-        const dd = r.range(d0 - 20, d1 + 20), x = edge(dd) + side * r.range(14, 170);
-        g.fillStyle = r() < 0.5 ? 'rgba(176,145,95,0.55)' : 'rgba(42,32,24,0.55)';
-        g.fillRect(x - 15, -dd, r.range(14, 44), r.range(3, 7));
-      }
-      for (let i = 0; i < 12; i++) {
-        const dd = r.range(d0 - 20, d1 + 20), x = edge(dd) + side * r.range(50, 190);
-        g.fillStyle = 'rgba(211,203,180,0.7)';
-        g.beginPath(); g.ellipse(x, -dd, r.range(10, 28), r.range(4, 10), r.range(-0.3, 0.3), 0, TAU); g.fill();
-        g.fillStyle = 'rgba(235,226,200,0.6)';
-        g.beginPath(); g.ellipse(x - 3, -dd - 2, r.range(5, 12), r.range(2, 5), 0, 0, TAU); g.fill();
-      }
-      g.restore();
-      const rim = vline(d => edge(d) + 6 * Math.sin(d * 0.08), a, b, 10);
-      if (rim) {
-        g.strokeStyle = 'rgba(14,10,6,0.55)'; g.lineWidth = 16; g.stroke(rim);
-        g.save(); g.translate(side * 5, 0); g.strokeStyle = 'rgba(176,145,95,0.75)'; g.lineWidth = 2.5; g.stroke(rim); g.restore();
-      }
-    }
-  }
-
-  // the high road (the viaduct carries it over the gorge)
-  const V = m.viaduct;
-  g.lineCap = 'butt';
-  for (const [a, b] of [[m.road0, V.d0 + 6], [V.d1 - 6, m.road1]]) {
-    const rp = vline(m.roadX, a, b, 8);
-    if (!rp) continue;
-    g.strokeStyle = '#625843'; g.lineWidth = 30; g.stroke(rp);
-    g.strokeStyle = '#3e3a33'; g.lineWidth = 22; g.stroke(rp);
-    g.save(); g.setLineDash([12, 12]); g.strokeStyle = 'rgba(199,154,46,0.7)'; g.lineWidth = 2; g.stroke(rp); g.restore();
-  }
-  // the viaduct: stone piers in the gorge, then the deck (the spans are targets)
-  if (d1 > V.d0 - 20 && d0 < V.d1 + 20) {
-    g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(V.x - 14, -V.d1, 36, V.d1 - V.d0);
-    for (const pd of [V.spans[0] - SB_SPAN / 2, V.spans[0] + SB_SPAN / 2, V.spans[2] - SB_SPAN / 2, V.spans[2] + SB_SPAN / 2]) {
-      g.fillStyle = '#5c574e'; g.fillRect(V.x - 22, -pd - 9, 44, 18);
-      g.fillStyle = '#88867b'; g.fillRect(V.x - 22, -pd - 9, 44, 4);
-    }
-    g.fillStyle = '#717068'; g.fillRect(V.x - 20, -V.d1, 40, V.d1 - V.d0);
-    g.fillStyle = '#3e3a33'; g.fillRect(V.x - 12, -V.d1, 24, V.d1 - V.d0);
-    g.fillStyle = '#a09c8d'; g.fillRect(V.x - 19, -V.d1, 4, V.d1 - V.d0); g.fillRect(V.x + 15, -V.d1, 4, V.d1 - V.d0);
-  }
-
-  // boulders
-  const i0 = lowerBound(m.rocks, d0 - 10);
-  for (let i = i0; i < m.rocks.length && m.rocks[i].d < d1 + 10; i++) {
-    const rk = m.rocks[i], x = rk.x, y = -rk.d;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 2, y + 2, rk.r, 0, TAU); g.fill();
-    g.fillStyle = '#717068'; g.beginPath(); g.arc(x, y, rk.r, 0, TAU); g.fill();
-    g.fillStyle = rk.d > SZ.SNOW ? '#d3cbb4' : '#a09c8d'; g.beginPath(); g.arc(x - rk.r * 0.3, y - rk.r * 0.3, rk.r * 0.45, 0, TAU); g.fill();
-  }
-
-  paintTrees(g, m.trees, d0, d1, HIGH_COLS);
-
-  if (!runwayText) return null;
   return (g2, cd1, sc) => {
-    for (const [txt, x, d] of runwayText) {
-      if (!near(d, 10)) continue;
-      Font.draw(g2, txt, (x + CHUNK_PAD) * sc, (cd1 - d) * sc - 7, PC.bone, { align: 'center', scale: 2, shadow: false });
-    }
+    if (txt) for (const [t, x, d] of txt) if (near(d, 10)) Font.draw(g2, t, (x + CHUNK_PAD) * sc, (cd1 - d) * sc - 7, PC.bone, { align: 'center', scale: 2, shadow: false });
+    Kit.paint(g2, m.props, d0, d1);
   };
 }
 
@@ -739,7 +673,7 @@ function bastionBar(G) {
 // ---------------------------------------------------------------------------
 function placeSwitchback(m, seed) {
   const R = makeRng(seed ^ 0x3c6ef372);
-  const { add, reserve, place, finish } = groundPlacer(m);
+  const { add, reserve, place, digIn, finish } = groundPlacer(m);
   const lulls = [[830, 2200], [4500, 5100], [8800, 9350], [11300, 11850], [15400, 15900], [21100, 21650]];
   const quiet = d => lulls.some(([a, b]) => d > a && d < b);
   const side = (d, lo, hi) => clamp(m.roadX(d) + (R.chance(0.5) ? -1 : 1) * R.range(lo, hi) * Math.hypot(1, m.roadDX(d)), 40, W - 40);
@@ -766,23 +700,23 @@ function placeSwitchback(m, seed) {
 
   // the foothills: gun pits along the road
   for (let d = 2300; d < 4400; d += R.range(260, 360)) {
-    if (!quiet(d)) place(R.chance(0.3) ? 'bunker' : 'aa', side(d, 85, 170), d);
+    if (!quiet(d)) digIn(R.chance(0.3) ? 'bunker' : 'aa', side(d, 85, 170), d);
   }
   // the escarpment: rocket trucks parked on the outside of the bends
   for (let k = 0; k < 10; k++) {
     const d = SZ.ESC0 + 190 + 380 * k;
     if (d > SZ.ESC1 - 50 || quiet(d)) continue;
     const out = Math.sign(m.roadX(d) - 300) || 1;
-    if (k % 2 === 0) place('hailstorm', clamp(m.roadX(d) + out * 60, 40, W - 40), d, { trot: Math.PI });
-    else place(R.chance(0.5) ? 'aa' : 'flak', clamp(m.roadX(d) - out * 140, 40, W - 40), d);
+    if (k % 2 === 0) digIn('hailstorm', clamp(m.roadX(d) + out * 60, 40, W - 40), d, { trot: Math.PI });
+    else digIn(R.chance(0.5) ? 'aa' : 'flak', clamp(m.roadX(d) - out * 140, 40, W - 40), d);
   }
-  place('sam', 60, SZ.ESC0 + 2100); place('sam', 540, SZ.ESC1 - 300);
+  digIn('sam', 60, SZ.ESC0 + 2100); digIn('sam', 540, SZ.ESC1 - 300);
 
   // the gorge: flak towers either side of the viaduct, guns on the north rim
   const V = m.viaduct;
   for (const x of [205, 395]) place('ftower', x, m.gorgeD(x) - GORGE_HALF - 52);
-  for (const x of [120, 470]) place('aa', x, m.gorgeD(x) + GORGE_HALF + 40);
-  place('sam', 560, m.gorgeD(560) + GORGE_HALF + 120);
+  for (const x of [120, 470]) digIn('aa', x, m.gorgeD(x) + GORGE_HALF + 40);
+  digIn('sam', 560, m.gorgeD(560) + GORGE_HALF + 120);
   V.spans.forEach(d => { add('span', V.x, d, { tag: 'viaduct', trot: 0 }); reserve(V.x, d, 30); });
 
   // Rook airstrip: cargo planes on the apron, carriers beside them,
@@ -804,15 +738,15 @@ function placeSwitchback(m, seed) {
   for (let d = 15950; d < 20700; d += R.range(240, 340)) {
     if (quiet(d)) continue;
     const r = R();
-    place(r < 0.2 ? 'hailstorm' : r < 0.45 ? 'flak' : r < 0.6 ? 'bunker' : 'aa', side(d, 90, 190), d);
+    digIn(r < 0.2 ? 'hailstorm' : r < 0.45 ? 'flak' : r < 0.6 ? 'bunker' : 'aa', side(d, 90, 190), d);
   }
-  for (const d of [16800, 18600, 20300]) place('sam', R.chance(0.5) ? 55 : 545, d);
+  for (const d of [16800, 18600, 20300]) digIn('sam', R.chance(0.5) ? 55 : 545, d);
 
   // Hagen Pass: guns on the ledges at the foot of each cliff
   for (let d = 21750; d < 24300; d += R.range(230, 300)) {
     const left = R.chance(0.5), x = left ? m.passL(d) + 46 : m.passR(d) - 46;
     const r = R();
-    place(r < 0.25 ? 'hailstorm' : r < 0.6 ? 'bunker' : r < 0.85 ? 'ftower' : 'flak', x, d, { tag: 'pass' });
+    digIn(r < 0.25 ? 'hailstorm' : r < 0.6 ? 'bunker' : r < 0.85 ? 'ftower' : 'flak', x, d, { tag: 'pass' });
   }
   place('sam', 300, 23950, { tag: 'pass' });
   return finish();

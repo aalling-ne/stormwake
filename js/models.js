@@ -11,13 +11,15 @@ class ModelSprite {
   // make(r): adds parts to a Relief at rotation 0, nose up. w, h: the size the
   // game takes it for. opt: room (footprint to model, for the shadow), lift
   // (units to draw it lower, so a tall model sits centred on its hit area),
-  // base (height a turret rides at), water (no shadow)
+  // base (height a turret rides at), water (no shadow), ss (samples per pixel),
+  // fixed or swing: [heading, how far either side], the headings worth building early
   constructor(w, h, make, opt = {}) {
     this.w = w; this.h = h; this.make = make; this.opt = opt; this.model = true;
     this.steps = opt.steps || ROT_STEPS; this.cache = new Map();
   }
   get base() { return this.get(0); }
   get(angle = 0) {
+    if (angle !== angle) angle = 0;
     const N = this.steps, k = ((Math.round(angle / TAU * N) % N) + N) % N;
     let v = this.cache.get(k);
     if (!v) { v = this.render(k * TAU / N); this.cache.set(k, v); }
@@ -26,7 +28,7 @@ class ModelSprite {
   render(a) {
     const o = this.opt, room = o.room || Math.max(this.w, this.h) + 24, rw = o.roomW || room, rh = o.roomH || room;
     const ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));     // a long hull needs a wider plot as it turns
-    const r = new Relief(Math.max(room * (o.roomW ? 0 : 1), rw * ca + rh * sa), Math.max(room * (o.roomH ? 0 : 1), rw * sa + rh * ca), { rot: a, split: true, noShadow: !!(o.water || o.base), base: o.base || 0, outline: PC.ink });
+    const r = new Relief(Math.max(room * (o.roomW ? 0 : 1), rw * ca + rh * sa), Math.max(room * (o.roomH ? 0 : 1), rw * sa + rh * ca), { rot: a, split: true, noShadow: !!(o.water || o.base), base: o.base || 0, ss: o.ss, outline: PC.ink });
     this.make(r);
     const m = r.render(), lift = Math.round((o.lift || 0) * PX);
     // re-centre on the anchor, so drawSpr can treat it like any other sprite
@@ -214,7 +216,8 @@ function warmModels() {
   for (const s of Object.values(SPR)) {
     if (!s || !s.model) continue;
     const N = s.steps, big = Math.max(s.w, s.h) > 90;            // ships only ever lean a little off north or south
-    for (let k = 0; k < N; k++) if (!big || Math.min(k, N - k) <= 3 || k === N / 2) jobs.push([big ? 0 : 1, s, k * TAU / N]);
+    const { fixed, swing } = s.opt;                              // never turns; or turns only so far either side of a heading
+    for (let k = 0; k < N; k++) if (fixed ? k === 0 : swing ? Math.abs(angleDiff(k * TAU / N, swing[0])) <= swing[1] : !big || Math.min(k, N - k) <= 3 || k === N / 2) jobs.push([big ? 0 : 1, s, k * TAU / N]);
   }
   jobs.sort((a, b) => a[0] - b[0]);
   const idle = window.requestIdleCallback ? f => requestIdleCallback(f) : f => setTimeout(() => f({ timeRemaining: () => 8 }), 60);

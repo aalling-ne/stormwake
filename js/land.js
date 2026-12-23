@@ -377,6 +377,17 @@ function landRoads(c, X) {
   // roads running north: m.roads, or just the one
   for (const r of m.roads || [{ x: m.roadX, d0: m.road0, d1: m.road1, half: 11 }]) {
     if (d1 <= r.d0 - 20 || d0 >= r.d1 + 20) continue;
+    if (r.arc) {      // one that doubles back on itself: measured from short lengths of it
+      for (let a = Math.max(r.d0, Math.floor((d0 - 60) / 8) * 8); a < Math.min(r.d1, d1 + 60); a += 8) {
+        const b = Math.min(a + 8, r.d1), ax = r.x(a), bx = r.x(b), M = r.half + 30, len = Math.hypot(bx - ax, b - a), nx = (b - a) / len, nd = (ax - bx) / len;
+        const i0 = Math.max(0, ((Math.min(ax, bx) - M + CHUNK_PAD) * PX) | 0), i1 = Math.min(cw - 1, ((Math.max(ax, bx) + M + CHUNK_PAD) * PX) | 0);
+        for (let j = Math.max(0, ((d1 - b - M) * PX) | 0), e = Math.min(ch - 1, ((d1 - a + M) * PX) | 0); j <= e; j++) for (let i = i0; i <= i1; i++) {
+          const d = d1 - (j + 0.5) * U, v = segDist({ ax, ad: a, bx, bd: b }, X[i], d) - r.half, o = j * cw + i;
+          if (v < PV[o]) { PV[o] = v; KD[o] = 1; AX[o] = (X[i] - ax) * nx + (d - a) * nd; }
+        }
+      }
+      continue;
+    }
     for (let j = 0; j < ch; j++) {
       const d = d1 - (j + 0.5) * U;
       if (d < r.d0 - 4 || d > r.d1) continue;
@@ -422,7 +433,7 @@ function landRoads(c, X) {
           else { const z = k + (n - 0.5) * 14 + (u > 3 && u < 7 ? 8 : 0) + (pv > -2.4 ? -9 + n * 22 : 0) + (n > 0.82 ? -13 : 0) + (gr > 0.985 ? -14 : 0); r = 60 + z; g = 61 + z; b = 55 + z; }
         } else if (dr < 0) {
           const u = Math.abs(DA[o]), z = k * 1.5 + (n - 0.5) * 26 + (dr > -2 ? -16 : 0);
-          if (u < 1.4 && n > 0.42 && pv > 14) { r = 98 + z; g = 106 + z; b = 62 + z; } else { const y = z + (u > 1.6 && u < 4.6 ? 9 : -4); r = 126 + y; g = 112 + y; b = 82 + y; }
+          if (u < 1.4 && n > 0.42 && pv > 14) { if (m.dry) { r = 142 + z; g = 124 + z; b = 84 + z; } else { r = 98 + z; g = 106 + z; b = 62 + z; } } else { const y = z + (m.dry ? (u > 1.4 && u < 4 ? -24 : 10) : u > 1.6 && u < 4.6 ? 9 : -4); r = 126 + y; g = 112 + y; b = 82 + y; }
         } else if (pv < 2.5 + n * 5 && KD[o] === 1) { const z = k * 1.6 + (n - 0.5) * 20; r = 116 + z; g = 106 + z; b = 80 + z; }
         else if (pv < 2 && KD[o] > 1) { r = buf[q] * 0.8; g = buf[q + 1] * 0.8; b = buf[q + 2] * 0.8; }
         if (r >= 0) { buf[q] = r; buf[q + 1] = g; buf[q + 2] = b; }
@@ -472,9 +483,10 @@ function landSites(m, T, o) {
     return null;
   };
   // a gun was dug in: clear the trees, trample the ground, wear a track to the road
-  const soft = p => TREE_KINDS[p.k] || p.k === 'bush' || p.k === 'cow' || p.k === 'bale';
+  const soft = p => TREE_KINDS[p.k] || p.k === 'bush' || p.k === 'cow' || p.k === 'bale' || p.k === 'rock' || p.k === 'boulder' || p.k === 'stump';
+  m.clearSoft = (x, d, r) => { m.props = m.props.filter(p => !soft(p) || dist2(p.x, p.d, x, d) > (r + 13) ** 2); };
   m.onPlace = (kind, x, d, r) => {
-    m.props = m.props.filter(p => !soft(p) || dist2(p.x, p.d, x, d) > (r + 13) ** 2);
+    m.clearSoft(x, d, r);
     m.worn.push({ x, d, r: r + 9 });
     const rx = o.road(x, d), dx = rx - x, s = Math.sign(dx);
     if (Math.abs(dx) > 190) return;

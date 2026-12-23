@@ -28,12 +28,11 @@ const ANVIL_STOPS = [
   [AZ.YARD1 + 500, [112, 98, 70]],
   [1e9, [112, 98, 70]],
 ];
-const SCRUB_COLS = [['#3b4a2a', '#4c5a32'], ['#424f2e', '#5c6b3c'], ['#4f3b2a', '#664c34'], ['#344126', '#46572f']];
-
 // ---------------------------------------------------------------------------
 function generateAnvil(seed) {
   const R = makeRng(seed ^ 0x2c1b3c6d);
-  const m = { seed, stops: ANVIL_STOPS, paint: paintAnvil };
+  const m = { seed, stops: ANVIL_STOPS, shadeGround: shadeAnvil, paint: paintAnvil };
+  m.ox = R() * 200; m.oy = R() * 200; m.dry = true;
   const p0 = R() * TAU, p1 = R() * TAU, p2 = R() * TAU, p3 = R() * TAU;
 
   // the Kessel road winds up the Ashfield, then keeps to the east bank
@@ -83,244 +82,206 @@ function generateAnvil(seed) {
     m.revets.push({ x: lerp(lo, hi, i % 2 ? R.range(0.55, 0.85) : R.range(0.15, 0.45)), d, a: R.range(-0.2, 0.2) });
   }
 
-  // dry gullies across the Ashfield
+  // dry gullies across the Ashfield, culverted under the road
   m.wadis = [];
   for (const d0 of [950 + R.range(0, 200), 2150 + R.range(0, 200), 3150 + R.range(0, 150)]) {
-    const pts = [], a = R() * TAU, amp = R.range(30, 60), tilt = R.range(-0.2, 0.2);
-    for (let x = -60; x <= 660; x += 12) pts.push([x, d0 + amp * Math.sin(x * 0.012 + a) + 12 * Math.sin(x * 0.05 + a * 2) + (x - 300) * tilt]);
-    m.wadis.push(pts);
+    const a = R() * TAU, amp = R.range(30, 60), tilt = R.range(-0.2, 0.2);
+    const at = x => d0 + amp * Math.sin(x * 0.012 + a) + 12 * Math.sin(x * 0.05 + a * 2) + (x - 300) * tilt;
+    m.wadis.push({ at, f: x => 1 / Math.hypot(1, (at(x + 3) - at(x - 3)) / 6), d0: d0 - 170, d1: d0 + 170 });
   }
+  // how far from a gully's bank, negative in it
+  m.wadiGap = (x, d) => { let q = 99; for (const w of m.wadis) if (d > w.d0 && d < w.d1) q = Math.min(q, Math.abs(d - w.at(x)) * w.f(x) - 9); return q; };
 
   // mesas: flat-topped rock outcrops, big in the highlands
   m.mesas = [];
   const mesaOk = (x, d, r) => {
     for (const dd of [-r, 0, r]) {
-      if (Math.abs(x - m.roadX(d + dd)) < r + 36) return false;
-      if (d + dd > AZ.RAIL0 - 150 && Math.abs(x - m.railX(d + dd)) < r + 36) return false;
+      if (Math.abs(x - m.roadX(d + dd)) < r + 40) return false;
+      if (d + dd > AZ.RAIL0 - 150 && Math.abs(x - m.railX(d + dd)) < r + 40) return false;
     }
-    if (d + r > AZ.DAM - 350 && d - r < AZ.RES1 + 150) return false;
+    if (d + r > AZ.DAM - 1500 && d - r < AZ.RES1 + 150) return false;
     if (d + r > AZ.YARD - 200 && d - r < AZ.YARD1 + 200) return false;
-    if (m.revets.some(v => dist2(v.x, v.d, x, d) < (r + 50) ** 2)) return false;
+    if (m.wadis.some(w => d + r > w.d0 + 60 && d - r < w.d1 - 60 && Math.abs(d - w.at(clamp(x, 0, W))) < r + 34)) return false;
+    if (m.revets.some(v => dist2(v.x, v.d, x, d) < (r + 54) ** 2)) return false;
     return m.mesas.every(o => dist2(o.x, o.d, x, d) > (o.r + r + 24) ** 2);
   };
-  for (let d = 500; d < AZ.GEN_END; d += R.range(170, 300)) {
+  for (let d = 420; d < AZ.GEN_END; d += R.range(120, 230)) {
     const high = d > AZ.RES1 && d < AZ.YARD;
-    if (!high && R.chance(0.45)) continue;
-    const r = high ? R.range(55, 105) : R.range(38, 72);
-    for (let t = 0; t < 6; t++) {
-      const x = R.range(-40, 640);
-      if (mesaOk(x, d, r)) { m.mesas.push(makeBlob(R, x, d, r, 14, 0.8)); break; }
+    if (!high && R.chance(0.3)) continue;
+    const r = high ? R.range(50, 100) : R.range(30, 70);
+    for (let t = 0; t < 10; t++) {
+      const x = R.range(-50, 650);
+      if (mesaOk(x, d, r)) { m.mesas.push(Object.assign(landBlob(R, x, d, r, 0.8), { h: r * R.range(0.42, 0.6) + 8 })); break; }
     }
   }
 
-  // scrub and boulders
-  const blocked = (x, d, r) =>
-    m.onRoad(x, d, r + 2) || m.reserved(x, d, r) || m.inRes(x, d, r + 4) || m.onRiver(x, d, r + 12) ||
-    (d > AZ.DAM - 70 && d < AZ.DAM + 40 && x < m.dam.x1 + 10) ||
-    (d > AZ.YARD - 80 && d < AZ.YARD1 + 80 && x > m.trackX(0, d) - 40 - r && x < 480) ||
-    m.revets.some(v => dist2(v.x, v.d, x, d) < (36 + r) ** 2);
-  m.trees = []; m.rocks = [];
-  for (let d = 0; d < AZ.GEN_END; d += R.range(30, 70)) {
-    const cx = R.range(-30, W + 30), rad = R.range(18, 55);
-    const wet = m.onRiver(cx, d, 70) || m.inRes(cx, d, 60);
-    const n = Math.round(rad * (wet ? 0.45 : 0.2));
-    for (let i = 0; i < n; i++) {
-      const a = R() * TAU, rr = Math.sqrt(R()) * rad;
-      const x = cx + Math.cos(a) * rr, dd = d + Math.sin(a) * rr, r = R.range(3, wet ? 8 : 6.5);
-      if (!blocked(x, dd, r)) m.trees.push({ x, d: dd, r, c: wet ? R.pick([0, 1, 3]) : R.int(0, 3), o: R() * TAU });
-    }
-    if (R.chance(0.6)) {
-      const x = R.range(0, W), r = R.range(2.5, 6);
-      if (!blocked(x, d, r)) m.rocks.push({ x, d, r });
-    }
-  }
-  m.trees.sort((a, b) => a.d - b.d);
-  m.rocks.sort((a, b) => a.d - b.d);
+  // ---- what people have built here ----
+  m.grids = []; m.craters = [];
+  const T = landTools(m), { prop, patch, link, isFree } = T, D = AZ.DAM, gx = m.riverX(D);
+  const onMesa = (x, d, r) => m.mesas.some(b => Math.abs(b.d - d) < b.r + r + 20 && blobInside(b, x, d) > -14 - r);
+  // the dam, in lengths, with the spillway over the river. Its crest is 124 up,
+  // so it is seen 52 further north than it stands; west goes in last, to be drawn first
+  const wall = (x0, x1) => { const n = Math.max(1, Math.round((x1 - x0) / 110)), w = (x1 - x0) / n; for (let i = n - 1; i >= 0; i--) prop('damwall', Math.ceil(w / 2) * 2, 0, x0 + (i + 0.5) * w, D - 40); };
+  prop('damend', 0, 0, m.dam.x1 + 4, D - 38);
+  wall(gx + 47, m.dam.x1); prop('damspill', 0, 0, gx, D - 40); wall(m.dam.x0, gx - 47);
+  T.solid(gx, D - 90, 60);
+  // plots watered from the river below it, and the village that works them
+  const plots = v => ['beet', 'greens', 'wheat', 'orchard', 'hay', 'stubble'][Math.abs(v * 13 | 0) % 6];
+  const pd0 = m.river0 + 260, pd1 = D - 190;
+  m.grids.push(parcelGrid(R, { x: m.riverX, s: -1, d0: pd0, d1: pd1, u0: 40, n: 2, wide: [70, 90], long: [90, 140], type: plots }));
+  m.grids.push(parcelGrid(R, { x: m.riverX, s: 1, d0: pd0, d1: pd1, u0: 40, n: 2, wide: [74, 96], long: [90, 140], max: d => Math.min(m.roadX(d) - m.riverX(d) - 60, 168 + 26 * Math.sin(d * 0.011)), type: plots }));
+  const dry = (x, d, r) => !m.onRoad(x, d, r + 4) && !m.reserved(x, d, r) && !m.onRiver(x, d, r + 20) && !onMesa(x, d, r) && m.wadiGap(x, d) > r + 6 && !parcelIn(m.grids, x, d);
+  const vx = m.roadX(D - 560) - 86; landHamlet(m, R, T, vx, D - 560, 5, dry); prop('well', 0, 0, vx + 44, D - 520, 10);
+  for (const d of [560, 1930]) { const s = m.roadX(d) > 330 ? -1 : 1; landHamlet(m, R, T, m.roadX(d) + s * 96, d, 4, dry); }
+  prop('pumphouse', 0, 0, m.dam.x1 + 34, D - 96, 24);
+  for (const w of m.wadis) { let d = w.at(m.roadX(w.d0 + 170)); for (let i = 0; i < 6; i++) d = w.at(m.roadX(d)); prop('culvert', 0, Math.atan2(m.roadDX(d), 1), m.roadX(d), d); }
+
+  // the rail yard: sheds, coal, a signal box at each throat, and the row the railwaymen live in
+  const Y = AZ.YARD, Y1 = AZ.YARD1;
+  m.yardWide = d => 140 * smooth(Y + 150, Y + 400, d) * (1 - smooth(Y1 - 400, Y1 - 150, d));
+  m.tracks = [0, 1, 2, 3, 4].map(i => ({ x: d => m.trackX(i, d), d0: i ? Y : AZ.RAIL0 - 40, d1: i ? Y1 : AZ.GEN_END }));
+  prop('signalbox', 0, 0, 352, Y + 214, 20); prop('signalbox', 0, 0, 352, Y1 - 250, 20);
+  prop('coalstage', 0, 0, 350, Y + 560, 34); prop('coalheap', 1, 0, 392, Y + 520, 30); prop('coalheap', 0, 0, 396, Y + 610, 30);
+  prop('goodsshed', 1, 0, 372, Y + 1040, 50); prop('goodsshed', 0, 0, 366, Y + 1190, 46); prop('crates', 2, 0, 404, Y + 1130, 12);
+  prop('office', 0, 0, 424, Y + 1010, 28); prop('pumphouse', 0, Math.PI / 2, 384, Y + 1420, 24); prop('hut', 0, 0, 420, Y + 280, 22); prop('hut', 2, 0, 448, Y + 280, 22);
+  for (const [x, dv, v] of [[56, 330, 1], [52, 1010, 3], [50, 1180, 0]]) prop('coalheap', v, 0, x, Y + dv, 30);
+  prop('goodsshed', 2, 0, 54, Y + 480, 46);
+  for (let d = Y + 330; d < Y1 - 250; d += 210) { prop('lampmast', 0, 0, 97, d); prop('lampmast', 0, 0, 327, d + 100); }
+  for (const dv of [380, 840]) link('dirt', 11, 404, Y + dv - 40, m.roadX(Y + dv - 40), Y + dv - 40);
+  link('dirt', 11, 404, Y + 340, 404, Y + 1300); link('dirt', 9, 404, Y + 1290, m.roadX(Y + 1290), Y + 1290);
+  landVillage(m, R, T, { x: m.roadX, a: d => Math.atan2(m.roadDX(d), 1), v0: Y + 1420, v1: Y1 + 60, sides: [-1], big: 0.8, fits: (x, d, r) => x > 340 + m.yardWide(d) * 0.4 && !m.inYard(x, d, r) });
+
+  // ---- what may stand where, and the scrub ----
+  const base = m.reserved;
+  m.reserved = (x, d, r) => base(x, d, r) || onMesa(x, d, r) || !isFree(x, d, r + 2) || m.wadiGap(x, d) < r;
+  const blocked = (x, d, r) => m.onRoad(x, d, r + 1) || m.reserved(x, d, r) || m.inRes(x, d, r + 12) || m.onRiver(x, d, r + 6) || T.onLink(x, d, r) || !!parcelIn(m.grids, x, d) ||
+    (d > D - 70 && d < D + 30 && x < m.dam.x1 + 24) || (d > Y - 80 && d < Y1 + 80 && x > m.trackX(0, d) - 40 - r && x < 340 + m.yardWide(d)) || m.revets.some(v => dist2(v.x, v.d, x, d) < (44 + r) ** 2);
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 2) || m.inRes(x, d, r + 6) || m.onRiver(x, d, r + 16) || T.onLink(x, d, r) || (d > D - 80 && d < D + 40 && x < m.dam.x1 + 20), road: (x, d) => m.roadX(d) });
+  dressParcels(m, R, m.grids, (x, d, r) => m.onRoad(x, d, r) || m.onRiver(x, d, r + 8) || !isFree(x, d, r) || T.onLink(x, d, r));
+  landScrub(m, R, { d0: -20, d1: AZ.GEN_END, blocked, thin: 0.02, wet: (x, d) => (d > m.wadi0 && d < D ? smooth(m.wadi0, m.river0 + 200, d) * smooth(66, 26, Math.abs(x - m.riverX(d))) : m.inRes(x, d, 60) ? 0.45 : 0) });
+  m.props.sort((a, b) => a.d - b.d);
   return m;
 }
 
-// ---------------------------------------------------------------------------
-function paintAnvil(g, c) {
-  const { m, d0, d1, X0, X1, near } = c;
-  g.lineJoin = 'round';
-  // a polyline running north, sampled only near this chunk
-  const vline = (fx, a, b, step = 10) => {
-    const p = new Path2D(), lo = Math.max(a, d0 - 60), hi = Math.min(b, d1 + 60);
-    if (lo > hi) return null;
-    for (let d = lo, first = true; d <= hi + 0.01; d += step, first = false) {
-      const x = fx(Math.min(d, hi));
-      if (first) p.moveTo(x, -d); else p.lineTo(x, -d);
+Object.assign(KIT, {
+  // lengths of the Corran dam, v units long: a road along the crest between
+  // parapets, piers up the face, and years of damp down it
+  damwall(v) {
+    const r = new Relief(v, 44, { noShadow: true });
+    r.box(0, 0, v + 2, 24, 124, { top: MAT.concrete, tone: (u, w) => (Math.abs(w) < 6 ? -0.1 : 0.06) + blotch(0.25)(u, w), wall: MAT.concrete, face: (u, z) => damFace(u + v, z) });
+    for (let x = -v / 2 + 18; x < v / 2 - 8; x += 36) r.box(x, 14, 7, 5, 112, { top: MAT.concrete, tone: () => 0.15, wall: MAT.concrete, face: (u, z) => 0.1 + damFace(u + x + v, z) * 0.6 });
+    for (const y of [-10.8, 10.8]) r.box(0, y, v + 2, 2.2, 128, { top: MAT.white, wall: MAT.concrete, tone: u => (((u + 400) % 12) < 1.6 ? -0.4 : -0.05) });
+    return r;
+  },
+  // the spillway: three sluices between piers, white water down the apron
+  damspill() {
+    const r = new Relief(96, 60, { noShadow: true }), wet = (u, z) => { const n = Noise.at(u * 1.3 + 7, z / 7), q = 176 + (n - 0.5) * 120 + (z < 24 ? 24 : 0); return [q * 0.86, q * 0.98, q * 0.95]; };
+    r.box(0, 0, 98, 24, 124, { top: MAT.concrete, tone: blotch(0.25), wall: MAT.concrete, face: damFace });
+    for (const x of [-24, 0, 24]) {
+      r.box(x, 13, 16, 4, 100, { top: MAT.white, tone: () => [206, 214, 200], wall: MAT.white, face: wet });
+      r.box(x, 9, 15, 5, 126, { top: MAT.steel, wall: MAT.steel, tone: ribs(4, 0.2) });
     }
-    return p;
-  };
+    for (const x of [-36, -12, 12, 36]) r.box(x, 5, 7, 26, 134, { top: MAT.concrete, tone: () => 0.12, wall: MAT.concrete, face: (u, z) => (z > 126 ? 0.15 : damFace(u + x, z) * 0.6 + 0.08) });
+    r.box(0, -8, 98, 5, 131, { top: MAT.white, wall: MAT.concrete, tone: u => (((u + 400) % 12) < 1.6 ? -0.35 : -0.05) });
+    for (const x of [-36, 36]) r.gable(x, 0, 14, 15, 146, 152, { top: MAT.slate, wall: MAT.brick, tone: courses(3), face: (u, z) => (z > 137 && z < 143 && Math.abs(u) < 3 ? [40, 48, 50] : 0) });
+    return r;
+  },
+  damend() {      // the block that ties it into the east bank
+    const r = new Relief(110, 120);
+    r.box(0, 0, 20, 34, 130, { top: MAT.concrete, tone: blotch(0.3), wall: MAT.concrete, face: damFace }); r.box(0, -4, 12, 16, 144, { top: MAT.tar, wall: MAT.brick, face: windows(5, 134, 140) });
+    return r;
+  },
+  culvert() { const r = new Relief(50, 44, { rot: this.a }); for (const x of [-15, 15]) r.box(x, 0, 3, 24, 5, { top: MAT.stone, tone: speck(0.3) }); return r; },
+});
+const damFace = (u, z) => -0.1 + z * 0.0016 + ((((u + 400) % 36) < 1.4) || (z % 31) < 1.2 ? -0.16 : 0) + (Noise.at(u / 1.4 + 9, z / 40) - 0.5) * 0.4 + (z < 16 + Noise.at(u / 3, 4) * 14 ? -0.14 : 0);
 
-  // dry gullies
-  g.lineCap = 'round';
-  for (const w of m.wadis) {
-    if (!w.some(([, d]) => near(d, 30))) continue;
-    const p = new Path2D();
-    w.forEach(([x, d], i) => (i ? p.lineTo(x, -d) : p.moveTo(x, -d)));
-    g.strokeStyle = '#4f3b2a'; g.lineWidth = 18; g.stroke(p);
-    g.strokeStyle = '#977650'; g.lineWidth = 10; g.stroke(p);
-    g.strokeStyle = 'rgba(176,145,95,0.6)'; g.lineWidth = 3; g.stroke(p);
-  }
-
-  // spillway river below the dam, drying out into a wadi
-  if (d0 < AZ.DAM + 60 && d1 > m.wadi0 - 40) {
-    const dry = vline(m.riverX, m.wadi0, m.river0 + 60);
-    if (dry) {
-      g.strokeStyle = '#4f3b2a'; g.lineWidth = 30; g.stroke(dry);
-      g.strokeStyle = '#977650'; g.lineWidth = 20; g.stroke(dry);
-    }
-    const wet = vline(m.riverX, m.river0, AZ.DAM + 10);
-    if (wet) {
-      g.strokeStyle = '#5a4a33'; g.lineWidth = 58; g.stroke(wet);
-      g.strokeStyle = '#22353e'; g.lineWidth = 40; g.stroke(wet);
-      g.strokeStyle = 'rgba(56,84,90,0.6)'; g.lineWidth = 18; g.stroke(wet);
-      g.save(); g.setLineDash([6, 18]); g.strokeStyle = 'rgba(123,149,140,0.4)'; g.lineWidth = 2;
-      g.translate(-8, 0); g.stroke(wet); g.translate(14, 9); g.stroke(wet); g.restore();
-    }
-  }
-
-  // mesas
-  for (const ms of m.mesas) {
-    if (!near(ms.d, ms.r * 1.3)) continue;
-    g.save(); g.translate(7, 9); blobPath(g, ms, 1.04); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fill(); g.restore();
-    blobPath(g, ms, 1.04); g.fillStyle = '#4f3b2a'; g.fill();
-    blobPath(g, ms, 0.9); g.fillStyle = '#7d5f3f'; g.fill();
-    blobPath(g, ms, 0.8); g.fillStyle = '#977650'; g.fill();
-    blobPath(g, ms, 0.6); g.strokeStyle = 'rgba(79,59,42,0.5)'; g.lineWidth = 2; g.stroke();
-    g.save(); g.translate(-3, -3); blobPath(g, ms, 0.8); g.strokeStyle = 'rgba(196,170,116,0.55)'; g.lineWidth = 2; g.stroke(); g.restore();
-  }
-
-  // the Corran reservoir
-  if (d1 > AZ.DAM - 20 && d0 < AZ.RES1 + 40) {
-    const a = Math.max(AZ.DAM + 10, d0 - 40), b = Math.min(AZ.RES1, d1 + 40);
-    if (a < b) {
-      const L = [], Rt = [];
-      for (let d = a; d <= b + 0.01; d += 10) { L.push([m.resL(d), d]); Rt.push([m.resR(d), d]); }
-      const water = new Path2D();
-      L.forEach(([x, d], i) => (i ? water.lineTo(x, -d) : water.moveTo(x, -d)));
-      for (let i = Rt.length - 1; i >= 0; i--) water.lineTo(Rt[i][0], -Rt[i][1]);
-      water.closePath();
-      g.strokeStyle = '#664c34'; g.lineWidth = 18; g.stroke(water);
-      g.strokeStyle = '#4f3b2a'; g.lineWidth = 8; g.stroke(water);
-      g.fillStyle = '#2c444c'; g.fill(water);
-      g.save(); g.clip(water);
-      const deep = vline(d => m.resC(d) + 30 * Math.sin(d * 0.006), AZ.DAM, AZ.RES1 - 300, 20);
-      if (deep) { g.lineCap = 'round'; g.strokeStyle = 'rgba(26,40,48,0.3)'; g.lineWidth = 150; g.stroke(deep); }
-      const r = makeRng(hashSeed(m.seed, c.k, 13));
-      for (let i = 0; i < 60; i++) {
-        const x = r.range(X0, X1), d = d0 + r() * (d1 - d0), len = r.range(8, 24);
-        g.strokeStyle = `rgba(123,149,140,${r.range(0.12, 0.3)})`; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(x, -d); g.quadraticCurveTo(x + len / 2, -d - 3, x + len, -d); g.stroke();
+function* shadeAnvil(c) {
+  const { m, d0, d1, cw, ch, buf } = c, U = 1 / PX, P = landPainter(c), { X, set, tint } = P, D = AZ.DAM, Y = AZ.YARD, Y1 = AZ.YARD1;
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), rows = P.rows(m.grids, d);
+    const res = d > D - 30 && d < AZ.RES1 + 40, L = res ? m.resL(Math.max(d, D)) : 0, Rr = res ? m.resR(Math.max(d, D)) : 0, fl = res ? P.lean(m.resL, d) : 1, fr = res ? P.lean(m.resR, d) : 1, north = AZ.RES1 - d;
+    const riv = d > m.wadi0 - 40 && d < D - 40, rx = riv ? m.riverX(d) : 0, rf = riv ? P.lean(m.riverX, d) : 1, rw = 20 * smooth(m.river0 - 60, m.river0 + 420, d), bed = 17 * smooth(m.wadi0 - 40, m.wadi0 + 320, d);
+    const yard = d > Y - 80 && d < Y1 + 80, ya = yard ? m.trackX(0, d) - 34 : 0, yb = yard ? m.trackX(4, d) + 34 + m.yardWide(d) : 0, wadi = m.wadis.some(w => d > w.d0 && d < w.d1);
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      dryGround(P, m, o, x, d, n, gr);
+      if (res) {        // the reservoir, drawn down: rings of bleached mud round it
+        const s = Math.min((x - L) * fl, (Rr - x) * fr, north * 1.4) + (n - 0.5) * 7;
+        if (s > 0) { P.lake(o, s * 0.8, x, d, n, gr); continue; }
+        if (s > -34) { const z = (gr - 0.5) * 16 + (n - 0.5) * 16 + (((s + 60) % 8) < 2 ? -20 : 0); if (s > -4) set(o, [120 + z, 106 + z, 80 + z]); else tint(o, 192 + z, 172 + z, 132 + z, Math.min(0.85, (34 + s) / 12)); continue; }
       }
-      g.strokeStyle = 'rgba(74,103,105,0.55)'; g.lineWidth = 30; g.stroke(water);
-      g.restore();
-      g.strokeStyle = 'rgba(211,203,180,0.55)'; g.lineWidth = 1.6; g.stroke(water);
+      if (riv) {
+        const a = Math.abs(x - rx) * rf;
+        if (rw < 19) dryBed(P, o, a - bed + (n - 0.5) * 9, x, d, n, gr);
+        if (rw > 1 && P.river(o, a - rw + (n - 0.5) * 6 * Math.min(1, rw / 9), d, x - rx, x, d, n, gr)) continue;
+        if (rw < 19 && a < bed) continue;
+      }
+      if (wadi && dryBed(P, o, m.wadiGap(x, d) + (n - 0.5) * 6, x, d, n, gr)) continue;
+      if (P.fields(o, rows, x, d, n, gr)) continue;
+      if (yard) {       // cinders and oil
+        const q = Math.min(x - ya, yb - x, (d - Y + 70) * 0.7, (Y1 + 70 - d) * 0.7) + (n - 0.5) * 16;
+        if (q > 0) {
+          const z = (gr - 0.5) * 20 + (n - 0.5) * 28, w = Noise.at(x / 3 + 60, d / 3 + 20);
+          tint(o, 72 + z, 68 + z, 60 + z, Math.min(0.94, q / 7));
+          if (w > 0.66) tint(o, 34, 32, 29, Math.min(0.7, (w - 0.66) * 7)); else if (w < 0.27) tint(o, 108 + z, 84 + z, 60 + z, Math.min(0.6, (0.27 - w) * 8));
+        }
+      }
     }
   }
-
-  // the Corran dam
-  const dm = m.dam;
-  if (near(dm.d, 140)) {
-    const x0 = dm.x0, x1 = dm.x1, dd = dm.d;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x0, -dd + 52, x1 - x0, 8);
-    const face = g.createLinearGradient(0, -dd + 52, 0, -dd);
-    face.addColorStop(0, '#494b44'); face.addColorStop(1, '#88867b');
-    g.fillStyle = face; g.fillRect(x0, -dd, x1 - x0, 52);
-    g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 1.5;
-    for (let x = x0 + 30; x < x1; x += 36) { g.beginPath(); g.moveTo(x, -dd); g.lineTo(x, -dd + 52); g.stroke(); }
-    g.fillStyle = 'rgba(126,47,27,0.35)';
-    for (let x = x0 + 50; x < x1; x += 90) g.fillRect(x, -dd + 6, 4, 26);
-    g.fillStyle = '#b9b3a0'; g.fillRect(x0, -dd - 24, x1 - x0, 24);
-    g.fillStyle = '#5c5d55'; g.fillRect(x0, -dd - 24, x1 - x0, 3); g.fillRect(x0, -dd - 2, x1 - x0, 3);
-    g.save(); g.setLineDash([10, 8]); g.strokeStyle = 'rgba(56,58,53,0.6)'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(x0, -dd - 12); g.lineTo(x1, -dd - 12); g.stroke(); g.restore();
-    // spillway gates over the river, white water tumbling down the face
-    const gx = m.riverX(dd);
-    for (const o of [-24, 0, 24]) {
-      g.fillStyle = '#1b1d1a'; g.fillRect(gx + o - 8, -dd - 22, 16, 20);
-      g.fillStyle = '#d3cbb4'; g.fillRect(gx + o - 7, -dd, 14, 52);
-      g.fillStyle = 'rgba(123,149,140,0.8)'; g.fillRect(gx + o - 3, -dd + 4, 3, 48);
-    }
-    const fg = g.createRadialGradient(gx, -dd + 70, 4, gx, -dd + 70, 48);
-    fg.addColorStop(0, 'rgba(235,226,200,0.9)'); fg.addColorStop(1, 'rgba(235,226,200,0)');
-    g.fillStyle = fg; g.fillRect(gx - 52, -dd + 22, 104, 96);
-    // concrete abutment block where the wall meets the east bank
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x1 - 2, -dd - 28, 14, 86);
-    g.fillStyle = '#717068'; g.fillRect(x1 - 6, -dd - 32, 14, 86);
-    g.fillStyle = '#a09c8d'; g.fillRect(x1 - 6, -dd - 32, 14, 3);
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  yield;
+  landRails(c, P);
+  // rocks, the gullies cut below the plain, the laager's earth walls
+  const revs = m.revets, kerb = (x, d) => clamp((Math.abs(x - m.roadX(d)) - 15) / 9, 0, 1);
+  yield* landRelief(c, P, {
+    max: 72, min: 8,
+    near: (a, b) => mesaNear(m.mesas, a, b) || m.wadis.some(w => w.d1 > a && w.d0 < b) || revs.some(v => v.d + 50 > a && v.d - 50 < b),
+    at(d) {
+      const M = mesaRow(m.mesas, d), V = revs.filter(v => Math.abs(v.d - d) < 46), G = m.wadis.some(w => d > w.d0 && d < w.d1);
+      if (!M && !V.length && !G) return null;
+      return x => {
+        let h = M ? M(x) : 0;
+        if (G && !h) { const q = m.wadiGap(x, d); if (q < 5) h = -8 * smooth(5, -3, q + (Noise.at(x / 1.6, d / 1.6) - 0.5) * 5) * kerb(x, d); }
+        for (const v of V) {
+          const dx = x - v.x, dy = v.d - d, q = Math.hypot(dx, dy);
+          if (q > 42 || q < 16) continue;
+          let a = Math.atan2(dy, dx) - v.a - Math.PI / 2; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+          h = Math.max(h, 11 * smooth(9, 2, Math.abs(q - 29 + (Noise.at(x, d) - 0.5) * 5)) * smooth(0.55, 0.85, a));
+        }
+        return h;
+      };
+    },
+    top(x, d, h, n, gr) {
+      if (h < 0) return null;
+      if (h < 11.5 && revs.some(v => dist2(v.x, v.d, x, d) < 1900)) { const z = (gr - 0.5) * 22 + (n - 0.5) * 26; return [150 + z, 122 + z, 84 + z]; }
+      const z = (gr - 0.5) * 20 + (n - 0.5) * 34; return h < 9 ? [146 + z, 121 + z, 82 + z] : rockTop('tan', x, d, n, gr);
+    },
+    wall: (x, d, z, n, gr) => (z < 0 ? [128 + (n - 0.5) * 40, 98 + (n - 0.5) * 36, 66 + (n - 0.5) * 30] : rockWall('tan', x, d, z, n, gr)),
+  });
+  // the dam's shadow over the valley at its foot
+  for (let j = 0; j < ch; j++) {
+    const v = D - 52 - (d1 - (j + 0.5) * U); if (v < 0 || v > 84) continue;
+    const k = 1 - SHADOW_A * smooth(84, 76, v), e = m.dam.x1 + 12 + v * 0.9;
+    for (let i = 0, o = j * cw * 4; i < cw && X[i] < e; i++, o += 4) { buf[o] *= k; buf[o + 1] *= k; buf[o + 2] *= k; }
   }
+  yield;
+}
 
-  // rail yard apron, then the tracks
-  if (d1 > AZ.YARD - 120 && d0 < AZ.YARD1 + 120) {
-    const a = Math.max(AZ.YARD - 70, d0 - 40), b = Math.min(AZ.YARD1 + 70, d1 + 40);
-    const wide = d => 140 * smooth(AZ.YARD + 150, AZ.YARD + 400, d) * (1 - smooth(AZ.YARD1 - 400, AZ.YARD1 - 150, d));
-    const ap = new Path2D();
-    for (let d = a, first = true; d <= b + 0.01; d += 10, first = false) {
-      const x = m.trackX(0, d) - 34;
-      if (first) ap.moveTo(x, -d); else ap.lineTo(x, -d);
-    }
-    for (let d = b; d >= a - 0.01; d -= 10) ap.lineTo(m.trackX(4, d) + 34 + wide(d), -d);
-    ap.closePath();
-    g.fillStyle = '#3e3a33'; g.fill(ap);
-    g.save(); g.clip(ap);
-    const r = makeRng(hashSeed(m.seed, c.k, 17));
-    for (let i = 0; i < 26; i++) {
-      const x = r.range(80, 480), d = d0 + r() * (d1 - d0), rr = r.range(10, 34);
-      const gr = g.createRadialGradient(x, -d, 0, x, -d, rr);
-      gr.addColorStop(0, r() < 0.3 ? 'rgba(90,33,22,0.35)' : 'rgba(14,15,13,0.45)'); gr.addColorStop(1, 'rgba(14,15,13,0)');
-      g.fillStyle = gr; g.fillRect(x - rr, -d - rr, rr * 2, rr * 2);
-    }
-    g.restore();
-    g.save(); g.setLineDash([4, 4]); g.strokeStyle = 'rgba(27,29,26,0.7)'; g.lineWidth = 2; g.stroke(ap); g.restore();
+function paintAnvil(g, c) {
+  const { m, d0, d1, near } = c;
+  // the road's centre line
+  g.save(); g.lineCap = 'butt'; g.setLineDash([12, 12]); g.strokeStyle = 'rgba(199,154,46,0.85)'; g.lineWidth = 2; g.beginPath();
+  for (let d = Math.floor(d0 / 24) * 24 - 24, a = true; d <= d1 + 24; d += 8, a = false) a ? g.moveTo(m.roadX(d), -d) : g.lineTo(m.roadX(d), -d);
+  g.stroke(); g.restore();
+  // white water at the foot of the spillway
+  if (near(AZ.DAM - 70, 60)) {
+    const gx = m.riverX(AZ.DAM), y = -AZ.DAM + 52, R = makeRng(m.seed ^ 77);
+    for (let i = 0; i < 70; i++) { const a = R.range(-34, 34), b = Math.abs(R.range(-1, 1)) * 44, s = R.range(2, 7) * (1 - b / 70); g.fillStyle = `rgba(226,222,202,${0.75 - b / 70})`; g.beginPath(); g.ellipse(gx + a * (1 - b / 90), y + b, s * 1.5, s, 0, 0, TAU); g.fill(); }
   }
-  if (d1 > AZ.RAIL0 - 60) {
-    const inYard = d1 > AZ.YARD && d0 < AZ.YARD1;
-    g.lineCap = 'butt';
-    for (let i = 0; i < (inYard ? 5 : 1); i++) {
-      const p = vline(d => m.trackX(i, d), i ? AZ.YARD : AZ.RAIL0 - 40, i ? AZ.YARD1 : 1e9, 8);
-      if (!p) continue;
-      g.strokeStyle = '#5c574e'; g.lineWidth = 17; g.stroke(p);
-      g.save(); g.setLineDash([2, 4]); g.strokeStyle = '#3b2d21'; g.lineWidth = 12; g.stroke(p); g.restore();
-      for (const off of [-4, 4]) { g.save(); g.translate(off, 0); g.strokeStyle = '#88867b'; g.lineWidth = 2; g.stroke(p); g.restore(); }
-    }
-  }
-
-  // the Kessel road
-  const rp = vline(m.roadX, m.road0, m.road1, 16);
-  if (rp) {
-    g.lineCap = 'butt';
-    g.strokeStyle = '#625843'; g.lineWidth = 28; g.stroke(rp);
-    g.strokeStyle = '#34352f'; g.lineWidth = 22; g.stroke(rp);
-    g.save(); g.setLineDash([12, 12]); g.strokeStyle = 'rgba(199,154,46,0.85)'; g.lineWidth = 2; g.stroke(rp); g.restore();
-  }
-
-  // laager revetments: horseshoe berms open to the south
-  for (const v of m.revets) {
-    if (!near(v.d, 46)) continue;
-    g.save(); g.translate(v.x, -v.d); g.rotate(v.a); g.lineCap = 'round';
-    g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 12;
-    g.beginPath(); g.arc(3, 4, 28, Math.PI / 2 + 0.7, Math.PI / 2 - 0.7 + TAU); g.stroke();
-    g.strokeStyle = '#664c34'; g.lineWidth = 11;
-    g.beginPath(); g.arc(0, 0, 28, Math.PI / 2 + 0.7, Math.PI / 2 - 0.7 + TAU); g.stroke();
-    g.strokeStyle = '#977650'; g.lineWidth = 3;
-    g.beginPath(); g.arc(-1, -1, 29, Math.PI + 0.2, TAU - 0.2); g.stroke();
-    g.restore();
-  }
-
-  // boulders
-  const i0 = lowerBound(m.rocks, d0 - 10);
-  for (let i = i0; i < m.rocks.length && m.rocks[i].d < d1 + 10; i++) {
-    const rk = m.rocks[i], x = rk.x, y = -rk.d;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 2, y + 2, rk.r, 0, TAU); g.fill();
-    g.fillStyle = '#717068'; g.beginPath(); g.arc(x, y, rk.r, 0, TAU); g.fill();
-    g.fillStyle = '#a09c8d'; g.beginPath(); g.arc(x - rk.r * 0.3, y - rk.r * 0.3, rk.r * 0.45, 0, TAU); g.fill();
-  }
-
-  paintTrees(g, m.trees, d0, d1, SCRUB_COLS);
-  return null;
+  return g2 => Kit.paint(g2, m.props, d0, d1, 160);
 }
 
 // ---------------------------------------------------------------------------
@@ -329,7 +290,7 @@ function paintAnvil(g, c) {
 // ---------------------------------------------------------------------------
 function placeAnvil(m, seed) {
   const R = makeRng(seed ^ 0x7f4a7c15);
-  const { add, reserve, place, finish } = groundPlacer(m);
+  const { add, reserve, place, digIn, finish } = groundPlacer(m);
 
   // armor on the Kessel road, driving south toward the front
   const column = (d0, kinds, speed = 13) => kinds.forEach((k, i) =>
@@ -345,7 +306,7 @@ function placeAnvil(m, seed) {
   for (let d = 1450; d < 4150; d += R.range(260, 360)) {
     if (d > 3150 && d < 3800) continue;
     const s = R.chance(0.5) ? -1 : 1;
-    place(R.chance(0.3) ? 'bunker' : 'aa', clamp(m.roadX(d) + s * R.range(85, 170), 35, W - 35), d);
+    digIn(R.chance(0.3) ? 'bunker' : 'aa', clamp(m.roadX(d) + s * R.range(85, 170), 35, W - 35), d);
   }
 
   // the Corran dam: flak towers on the crest, guns on the east abutment
@@ -354,21 +315,21 @@ function placeAnvil(m, seed) {
     if (Math.abs(x - gx) < 50) x += x < gx ? -40 : 50;
     place('ftower', x, AZ.DAM + 12, { tag: 'dam' });
   }
-  place('aa', 470, AZ.DAM - 140);
-  place('aa', 560, AZ.DAM + 260);
+  digIn('aa', 470, AZ.DAM - 140);
+  digIn('aa', 560, AZ.DAM + 260);
   // gunboats moored on the reservoir
   for (const d of [5150, 5450, 5800]) {
     add('boat', lerp(m.resL(d), m.resR(d), R.range(0.25, 0.75)), d, { moored: true });
   }
-  place('aa', 565, 5600);
-  place('sam', 565, 6050);
+  digIn('aa', 565, 5600);
+  digIn('sam', 565, 6050);
 
   // the heavy tank laager up in the rocks
   m.revets.forEach(v => { add('htank', v.x, v.d, { rot: Math.PI + v.a, trot: Math.PI, tag: 'laager' }); reserve(v.x, v.d, 34); });
-  place('bunker', lerp(m.railX(AZ.LAAGER + 380), m.roadX(AZ.LAAGER + 380), 0.5), AZ.LAAGER + 380, { tag: 'laager' });
-  place('bunker', lerp(m.railX(AZ.LAAGER + 900), m.roadX(AZ.LAAGER + 900), 0.5), AZ.LAAGER + 900, { tag: 'laager' });
-  place('sam', m.roadX(AZ.LAAGER + 600) - 60, AZ.LAAGER + 600);
-  for (const d of [AZ.LAAGER + 250, AZ.LAAGER + 1300, AZ.LAAGER + 1650]) place('aa', m.roadX(d) - R.range(70, 120), d);
+  digIn('bunker', lerp(m.railX(AZ.LAAGER + 380), m.roadX(AZ.LAAGER + 380), 0.5), AZ.LAAGER + 380, { tag: 'laager' });
+  digIn('bunker', lerp(m.railX(AZ.LAAGER + 900), m.roadX(AZ.LAAGER + 900), 0.5), AZ.LAAGER + 900, { tag: 'laager' });
+  digIn('sam', m.roadX(AZ.LAAGER + 600) - 60, AZ.LAAGER + 600);
+  for (const d of [AZ.LAAGER + 250, AZ.LAAGER + 1300, AZ.LAAGER + 1650]) digIn('aa', m.roadX(d) - R.range(70, 120), d);
 
   // the Kessel rail yard: rolling stock on the sidings, the engine shed
   for (let i = 1; i <= 4; i++) {
@@ -385,11 +346,11 @@ function placeAnvil(m, seed) {
   }
   place('wtower', 400, AZ.YARD + 380, { tag: 'yard' });
   place('shed', 410, AZ.YARD + 840, { tag: 'yard' });
-  place('aa', 455, AZ.YARD + 150);
-  place('aa', 452, AZ.YARD + 1320);
-  place('aa', 45, AZ.YARD + 700);
-  place('sam', 455, AZ.YARD + 600);
-  place('sam', 45, AZ.YARD + 1500);
+  digIn('aa', 455, AZ.YARD + 150);
+  digIn('aa', 452, AZ.YARD + 1320);
+  digIn('aa', 45, AZ.YARD + 700);
+  digIn('sam', 455, AZ.YARD + 600);
+  digIn('sam', 45, AZ.YARD + 1500);
   return finish();
 }
 

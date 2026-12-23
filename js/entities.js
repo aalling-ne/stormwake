@@ -734,7 +734,7 @@ function updateGround(o, dt) {
   if (o.road) {
     // on a map whose road can run steeply across the screen, speed is along the road
     o.d += o.dir * o.speed * dt / (Game.map.roadArc ? Math.hypot(1, Game.map.roadDX(o.d)) : 1);
-    o.x = Game.map.roadX(o.d) + o.lane;
+    o.x = Game.map.roadX(o.d) + (o.lane || 0);
     o.rot = headingOf(Game.map.roadDX(o.d) * o.dir, -o.dir);
     o.sy = groundY(o.d); o.sx = o.x;
     if (chance(dt * 6)) FX.add({ kind: 'smoke', x: o.sx - dirX(o.rot) * 16, y: o.sy - dirY(o.rot) * 16, size: 3, grow: 10, life: 0.8, alpha: 0.25, ground: true, layer: 'ground' });

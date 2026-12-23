@@ -20,7 +20,7 @@ const App = {
     buildLanternSprites();
   buildLongGunsSprites();
     buildHighwaterSprites();
-    buildThunderheadSprites(); buildTripwireSprites(); buildBreakthroughSprites();
+    buildThunderheadSprites(); buildTripwireSprites(); buildBreakthroughSprites(); buildAct2Models();
     buildAct3Sprites(); buildSmokestackSprites(); buildEyrieSprites(); buildLockstepSprites(); buildIronTideSprites(); buildLifelineSprites(); buildUndercroftSprites(); buildVossbergSprites(); buildAct4Sprites(); buildArchiveSprites(); buildThinIceSprites(); buildNorthlightSprites(); buildLighthouseSprites(); buildHiveSprites(); buildShieldwallSprites(); buildPrototypeSprites(); buildAuroraSprites(); buildOvertureSprites(); buildSeawallSprites(); buildRingrailSprites(); buildScorchedSprites(); buildCloudbreakSprites(); buildLastLightSprites(); buildHohenwachtSprites(); buildNgpSprites();
   buildStormwakeSprites();
   buildRepublicSprites();

@@ -40,23 +40,25 @@ const BT_SLOTS = [[80, 610], [160, 660], [235, 600], [310, 655], [385, 605], [46
 const BT_ARMOR = ['rtank', 'rtank', 'rtank', 'rtank', 'rtank', 'rtank', 'rtank', 'rtruck', 'rtruck'];
 
 const BT_STOPS = [
-  [-1e9, [84, 90, 56]],
-  [BT.LINE[0] - 300, [88, 84, 58]],
-  [BT.RES1, [84, 84, 56]],
-  [BT.OPEN0 + 200, [82, 90, 56]],
-  [BT.TOWN0, [90, 88, 66]],
-  [BT.FIELD0, [84, 90, 60]],
-  [BT.HILLS0, [96, 90, 66]],
-  [BT.WARDEN - 600, [104, 98, 76]],
-  [1e9, [100, 96, 76]],
+  [-1e9, [94, 102, 60]],
+  [BT.LINE[0] - 300, [96, 94, 62]],
+  [BT.RES1, [92, 94, 60]],
+  [BT.OPEN0 + 200, [92, 102, 60]],
+  [BT.TOWN0, [100, 98, 72]],
+  [BT.FIELD0, [92, 100, 62]],
+  [BT.HILLS0, [100, 100, 66]],
+  [BT.WARDEN - 600, [108, 104, 76]],
+  [1e9, [104, 102, 76]],
 ];
-const BT_TREES = [['#25311c', '#3b4a2a'], ['#2a3a20', '#46572f'], ['#1f2a17', '#344326'], ['#303f22', '#4e5f33']];
+// between the lines the tanks keep to: where a house can stand and not be driven over
+const BT_BLOCKS = [30, 120, 197, 272, 347, 422, 495, 574];
 
 // ---------------------------------------------------------------------------
 function generateBreakthrough(seed) {
   const R = makeRng(seed ^ 0x6a09e667);
-  const m = { seed, stops: BT_STOPS, paint: paintBreakthrough };
+  const m = { seed, stops: BT_STOPS, shadeGround: shadeBreakthrough, paint: paintBreakthrough };
   const p0 = R() * TAU, p1 = R() * TAU, p2 = R() * TAU;
+  m.ox = R() * 200; m.oy = R() * 200;
 
   // the Kessel road: wanders north, keeps west of the runway, and climbs the
   // heights in long bends to the fortress gate
@@ -66,10 +68,13 @@ function generateBreakthrough(seed) {
   m.roadX = d => lerp(lerp(wander(d), 190 + 40 * Math.sin(d * 0.002 + p2), field(d)), 300, gate(d));
   m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
   m.road0 = -200; m.road1 = BT.WARDEN - 80;
+  m.roads = [{ x: m.roadX, d0: -200, d1: m.road1 + 4, half: 11 }];
   m.onRoad = (x, d, r) => d < m.road1 && Math.abs(x - m.roadX(d)) < 15 + r;
   m.onWater = () => false;
+  const roadA = d => Math.atan2(m.roadDX(d), 1);
   // Halden's cross streets
   m.streets = [BT.TOWN0 + 620, BT.TOWN0 + 1500];
+  const onStreet = (d, r) => m.streets.some(s => Math.abs(d - s) < 12 + r);
 
   // trenches: ours, the three lines of the belt, and the reserve line
   const zig = (d0, amp, step, ph) => {
@@ -85,214 +90,203 @@ function generateBreakthrough(seed) {
     for (let k = 0; k < 3; k++) {
       const x0 = R.range(60, 540), pts = [];
       for (let j = 0; j <= 5; j++) pts.push([x0 + (j % 2 ? 12 : -12), d0 + j * 32]);
-      m.comms.push(pts);
+      if (pts.every(([x, d]) => !m.onRoad(x, d, 12))) m.comms.push(pts);
     }
   }
+  const FT = BT.WARDEN - 100;       // and the one round the foot of the fortress
+  m.fortTrench = [[-20, 10], [80, -10], [180, 4], [260, -12], [340, -12], [420, 4], [520, -10], [620, 10]].map(([x, d]) => [x, FT + d - 26]);
+  const cut = (x, d) => Math.abs(x - m.roadX(d)) < 27;
+  m.digs = trenchGaps([...m.trenches, { pts: m.fortTrench }], cut).concat(m.comms.map(pts => ({ pts, w: 2.6 })));
+  const inTrench = (x, d, r) => m.trenches.some(t => Math.abs(d - t.pts[0][1]) < 60 && distToPolyline(x, d, t.pts) < 11 + r) || m.comms.some(t => d > t[0][1] - 20 && d < t[5][1] + 20 && distToPolyline(x, d, t) < 9 + r);
 
-  // shell holes: the barrage fell on the belt; a scatter everywhere else
+  // shell holes: the barrage fell on the belt; fewer on the reserve line and in Halden
   m.craters = [];
-  const crater = (x, d, r) => { if (!m.onRoad(x, d, r)) m.craters.push({ x, d, r }); };
-  for (let i = 0; i < 140; i++) crater(R.range(-20, 620), R.range(BT.OURS + 80, BT.LINE[2] + 160), R.range(6, 22));
-  for (let i = 0; i < 50; i++) crater(R.range(-20, 620), R.range(BT.RES0, BT.RES1), R.range(5, 14));
-  for (let d = 0; d < BT.GEN_END; d += R.range(80, 170)) crater(R.range(-20, 620), d, R.range(4, 11));
-  m.craters.sort((a, b) => a.d - b.d);
+  const crater = (x, d, r, wet, hard) => { if (!m.onRoad(x, d, hard ? -30 : r) && !inTrench(x, d, r) && m.craters.every(k => Math.abs(k.d - d) > 40 || dist2(k.x, k.d, x, d) > (k.r + r) ** 2 * 0.6)) m.craters.push({ x, d, r, hard, wet: R.chance(wet) }); };
+  for (let i = 0; i < 210; i++) crater(R.range(-20, 620), R.range(BT.OURS + 70, BT.LINE[2] + 170), R.range(5, 18), 0.3);
+  for (let i = 0; i < 66; i++) crater(R.range(-20, 620), R.range(BT.LINE[2] + 170, BT.RES1 + 60), R.range(5, 13), 0.25);
 
-  // Halden: ruins along the main road and the cross streets
-  m.houses = [];
-  const houseOk = (x, d, w, h) => !m.onRoad(x, d, Math.max(w, h) / 2 + 6) && m.streets.every(s => Math.abs(d - s) > h / 2 + 16) &&
-    m.houses.every(o => Math.abs(o.x - x) > (o.w + w) / 2 + 4 || Math.abs(o.d - d) > (o.h + h) / 2 + 4);
-  for (let d = BT.TOWN0 + 40; d < BT.TOWN1 - 40; d += R.range(30, 46)) {
-    for (let k = 0; k < 5; k++) {
-      const w = R.range(22, 40), h = R.range(18, 30), x = R.range(10, W - 10);
-      if (houseOk(x, d, w, h)) m.houses.push({ x, d: d + R.range(-6, 6), w, h, a: R.range(-0.08, 0.08), roof: R.pick(ROOFS), ruin: R.chance(0.7) });
-    }
+  const T = landTools(m), { prop, patch, link, isFree } = T;
+  // ---- the country: fields either side of the road, in the stretches the war has left ----
+  m.grids = [];
+  const open = ['pasture', 'rough', 'hay', 'stubble', 'pasture', 'wheat', 'plough', 'rough'], type = (v, c) => open[Math.abs(v * 7 + c * 5 | 0) % 8];
+  for (const s of [-1, 1]) for (const [a, b, t] of [[-100, BT.OURS - 150], [BT.OPEN0 - 160, BT.OPEN1 + 760, type], [BT.TOWN1 + 90, BT.FIELD0 + 190, type]]) m.grids.push(parcelGrid(R, { x: m.roadX, s, d0: a, d1: b, n: 3, type: t }));
+  // farmhouses and barns, standing where the line of tanks will miss them
+  const spare = (x, r = 0) => BT_BLOCKS.some(b => Math.abs(b - x) < 9 - r);
+  const put = (k, v, a, x, d, r, mat) => { if (!isFree(x, d, r) || m.onRoad(x, d, r - 4) || inTrench(x, d, r)) return false; prop(k, v, a, x, d, r); if (mat) patch(mat, x - r - 6, x + r + 6, d - r - 6, d + r + 6, { c: 12, n: 14 }); return true; };
+  for (let d = 180; d < BT.FIELD0 - 200; d += R.range(170, 330)) {
+    if ((d > BT.OURS - 160 && d < BT.OPEN0 - 120) || (d > BT.OPEN1 + 560 && d < BT.TOWN1 + 120)) continue;
+    const x = R.pick(BT_BLOCKS), g = R.chance(0.5);
+    if (put(R.pick(['house', 'house', 'barn', 'longbarn']), R.int(0, 11), 0, x, d, 24, 'yard')) { if (g) put(R.pick(['shedbox', 'haystack', 'silo']), R.int(0, 1), 0, x, d - 46, 13, 'yard'); link('dirt', 9, m.roadX(d - 24), d - 24, x, d - 24); for (let i = 0; i < 4; i++) { const tx = x + R.range(-22, 22), td = d + R.pick([-1, 1]) * R.range(28, 40); if (isFree(tx, td, 6) && !T.onLink(tx, td, 6) && !m.onRoad(tx, td, 6)) landTree(m, R, tx, td, R.range(7, 10), 0); } }
   }
-  const inHouse = (x, d, r) => m.houses.some(o => Math.abs(o.x - x) < o.w / 2 + r && Math.abs(o.d - d) < o.h / 2 + r);
 
-  // Grau airfield: a runway, a taxiway, earth revetments for the parked jets
+  // ---- behind the lines: dugouts, burnt-out armor, netting over the gun park ----
+  for (const t of m.trenches.slice(1)) for (let i = 0; i < 4; i++) { const x = R.range(40, 560), d = t.pts[0][1] + R.range(46, 74); if (!inTrench(x, d, 15)) put('dugout', i, 0, x, d, 14, 'earth'); }
+  for (let i = 0; i < 16; i++) { const x = R.pick(BT_BLOCKS) + R.range(-6, 6), d = i < 11 ? R.range(BT.OURS + 60, BT.LINE[2] + 100) : R.range(BT.OPEN0, BT.OPEN1); if (!inTrench(x, d, 18)) put('wreck', i, R() * TAU, x, d, 18); }
+  for (let d = BT.RES0 + 120, i = 0; d < BT.RES1 - 260; d += R.range(230, 330), i++) { const x = i % 2 ? R.range(26, 40) : R.range(560, 574), L = [70, 92][i % 2]; if (put('camonet', L, R.range(-0.1, 0.1), x, d, L / 2 - 6)) patch('earth', x - 34, x + 34, d - 44, d + 44, { c: 20, n: 16 }); }
+  for (const [k, v, x, d, r] of [['camonet', 92, 560, 9780, 40], ['crates', 1, 420, 9900, 12], ['crates', 3, 418, 9940, 12], ['tent', 0, 574, 9880, 16], ['tent', 2, 424, 10040, 24], ['bowser', 0, 572, 10060, 14]]) put(k, v, 0, x, d, r, 'yard');
+
+  // ---- Halden: streets of terraces, most of them burnt or down ----
+  m.square = [BT.TOWN0 + 960, BT.TOWN0 + 1130];
+  const S0 = m.square[0], S1 = m.square[1], inSq = (d, r) => d > S0 - r && d < S1 + r;
+  for (const x0 of BT_BLOCKS) for (let d = BT.TOWN0 + R.range(10, 60); d < BT.TOWN1 - 30;) {
+    const v = R.int(0, 11), k = R.chance(0.42) ? 'terrace' : 'house', h = k === 'terrace' ? (3 + v % 3) * 10 : 18, gone = R.chance(k === 'terrace' ? 0.25 : 0.62), mid = d + h, x = x0 + R.range(-3, 3);
+    d += h * 2 + R.range(8, 26); if (R.chance(0.16)) d += R.range(40, 70);
+    if (onStreet(mid, h + 3) || inSq(mid, h) || mid + h > BT.TOWN1) continue;
+    let ok = true; for (let q = -h + 12; q <= h - 11; q += 12) if (m.onRoad(x, mid + q, 17)) ok = false;
+    if (!ok) continue;
+    if (gone && k === 'house') { prop('ruin', v, R.pick([0, Math.PI]), x, mid); patch(R.chance(0.6) ? 'ash' : 'burnt', x - 20, x + 20, mid - 20, mid + 20, { c: 12, n: 16 }); }
+    else if (gone) { for (let q = -h + 12; q < h; q += 26) { prop('rubble', R.int(0, 9), R() * 3, x + R.range(-4, 4), mid + q); } patch('burnt', x - 15, x + 15, mid - h, mid + h, { c: 4, n: 6 }); }
+    else { prop(k, v, k === 'house' && R.chance(0.3) ? Math.PI / 2 : 0, x, mid); patch('yard', x - 21, x + 21, mid - h - 4, mid + h + 4, { c: 6, n: 8 }); }
+    for (let q = -h + 14; q <= h - 13; q += 18) T.solid(x, mid + q, 17);
+  }
+  patch('concrete', 40, 560, S0, S1, { c: 8, n: 10, seed: 4 });
+  { const x = m.roadX((S0 + S1) / 2) > 300 ? 176 : 424; m.church = { x, d: S0 + 66 }; prop('churchruin', 0, 0, x, S0 + 66, 44); patch('ash', x - 44, x + 44, S0 + 8, S0 + 124, { c: 24, n: 20 }); }
+  for (const s of m.streets) link('road', 19, -70, s, W + 70, s);
+  for (let i = 0; i < 46; i++) { const x = R.range(0, W), d = R.range(BT.TOWN0, BT.TOWN1); if (isFree(x, d, 6)) prop('rubble', R.int(0, 9), R() * 3, x, d); }
+  for (let i = 0; i < 40; i++) crater(R.range(0, W), R.range(BT.TOWN0, BT.TOWN1), R.range(5, 12), 0.2, true);
+  for (const [ox, d] of [[13, 13260], [-14, 14240], [14, 12820]]) prop('lorry', 2, R.range(-0.7, 0.7), m.roadX(d) + ox, d);
+
+  // ---- Grau airfield: a runway, a taxiway, earth revetments for the parked jets ----
   m.runway = { x: BT.RWX, d0: BT.FIELD0 + 300, d1: BT.FIELD1 - 300, hw: 24 };
   m.taxi = BT.RWX - 64;
   m.revets = [];
-  for (let d = m.runway.d0 + 150; d < m.runway.d1 - 100; d += 300) m.revets.push({ x: m.taxi - 70, d }, { x: BT.RWX + 92, d: d + 150 });
-  const onField = (x, d, r) => d > m.runway.d0 - 30 - r && d < m.runway.d1 + 30 + r && x > m.taxi - 12 - r && x < BT.RWX + m.runway.hw + 8 + r;
+  const rw = m.runway; m.air = { runway: rw };
+  for (let d = rw.d0 + 150; d < rw.d1 - 100; d += 300) m.revets.push({ x: m.taxi - 70, d }, { x: BT.RWX + 92, d: d + 150 });
+  link('runway', rw.hw * 2, rw.x, rw.d0 + 20, rw.x, rw.d1 - 20);
+  link('taxi', 19, m.taxi, rw.d0 + 40, m.taxi, rw.d1 - 40);
+  m.cross = []; for (let d = rw.d0 + 120; d < rw.d1 - 60; d += 600) m.cross.push(d); m.cross.push(rw.d1 - 52);
+  for (const d of m.cross) link('taxi', 19, m.taxi, d, rw.x, d);
+  for (const v of m.revets) { const w = v.x < rw.x; prop('dispersal', 0, w ? 0 : Math.PI, v.x, v.d, 38); link('taxi', 15, w ? m.taxi : rw.x, v.d, v.x + (w ? 6 : -6), v.d); patch('concrete', v.x - 18, v.x + 20, v.d - 24, v.d + 24, { c: 4, n: 2, seed: v.d % 9 }); }
+  const APRON = [[90, 16700], [80, 17300], [90, 18400]];
+  for (const [x, d] of APRON) { patch('concrete', 22, x + 58, d - 62, d + 44, { c: 3, n: 1, seed: d % 11 }); link('road', 15, x, d - 50, m.roadX(d - 50), d - 50); }
+  for (const [x, d, r] of [[140, 17700, 30], [70, 18050, 28], [130, 18725, 50]]) patch('concrete', x - r, x + r, d - r, d + r, { c: 5, n: 2, seed: d % 7 });
+  for (const [k, v, x, d, r, a] of [['hut', 1, 40, 16480, 22, 0], ['hut', 0, 40, 16550, 22, 0], ['office', 1, 62, 17000, 28, Math.PI / 2], ['bowser', 0, 40, 17440, 14, 0.2], ['watertower', 0, 34, 17760, 16, 0], ['hut', 1, 44, 17900, 22, 0], ['lorry', 2, 128, 17120, 10, 0.4], ['crates', 5, 132, 18480, 12, 0]]) put(k, v, a, x, d, r, 'yard');
+  for (let i = 0; i < 26; i++) crater(R.range(330, 560), R.range(BT.FIELD0 + 250, BT.FIELD1 - 200), R.range(6, 12), 0.1, true);
+  for (let i = 0; i < 4; i++) { const v = R.pick(m.revets); prop('jetwreck', i % 2, R() * TAU, v.x < rw.x ? 352 : 508, v.d + 78, 18); }
+  const onField = (x, d, r) => d > rw.d0 - 30 - r && d < rw.d1 + 30 + r && x > m.taxi - 12 - r && x < BT.RWX + rw.hw + 8 + r;
 
-  // the Kessel heights: rocky shoulders either side of the road, and the
-  // fortress on the crest
+  // ---- the Kessel heights: rolling moor, crags at the edges, the fortress under a cliff ----
   m.hills = [];
   const hillOk = (x, d, r) => {
     for (const dd of [-r, 0, r]) if (m.onRoad(x, d + dd, r + 26)) return false;
-    if (d + r > BT.WARDEN - 160) return false;
-    return m.hills.every(o => dist2(o.x, o.d, x, d) > (o.r + r + 20) ** 2);
+    return d + r < BT.WARDEN - 260 && m.hills.every(o => dist2(o.x, o.d, x, d) > (o.r + r + 20) ** 2);
   };
-  for (let d = BT.HILLS0; d < BT.WARDEN - 200; d += R.range(140, 240)) {
-    for (let t = 0; t < 8; t++) {
-      const r = R.range(40, 86), x = R.chance(0.5) ? R.range(-40, 200) : R.range(400, 640);
-      if (hillOk(x, d, r)) { m.hills.push(makeBlob(R, x, d, r, 14, 0.8)); break; }
-    }
+  for (let d = BT.HILLS0; d < BT.WARDEN - 200; d += R.range(80, 150)) for (let t = 0; t < 8; t++) {
+    const r = R.range(40, 78), x = R.chance(0.5) ? R.range(-24, 50 - r * 0.6) : R.range(550 + r * 0.6, 624);
+    if (hillOk(x, d, r)) { m.hills.push(Object.assign(landBlob(R, x, d, r, 0.85), { h: r * R.range(0.7, 1) })); break; }
   }
-  const inHill = (x, d, r) => m.hills.some(o => dist2(o.x, o.d, x, d) < (o.r * 0.95 + r) ** 2);
-  m.inHill = inHill;
+  m.inHill = (x, d, r) => m.hills.some(o => Math.abs(o.d - d) < o.r + r && blobInside(o, x, d) > -10 - r);
+  m.roll = (x, d) => 58 * smooth(BT.HILLS0 - 400, BT.HILLS0 + 500, d) * (1 - smooth(BT.WARDEN - 420, BT.WARDEN - 230, d)) * (0.06 + Noise.at(x / 8 + m.ox, d / 8));
+  for (let d = BT.HILLS0 - 500; d < BT.WARDEN - 420; d += R.range(260, 430)) {
+    const x = R.pick(BT_BLOCKS), k = R.pick(['ruin', 'ruin', 'fold', 'fold', 'wreck']); if (m.inHill(x, d, 26)) continue;
+    if (k === 'wreck') put(k, R.int(0, 6), R() * TAU, x, d, 18); else if (put(k, R.int(0, 9), k === 'fold' ? R.range(-0.3, 0.3) : 0, x, d, 21, k === 'ruin' ? 'burnt' : null) && k === 'fold' && R.chance(0.5)) put('ruin', R.int(0, 9), 0, x, d + 46, 20);
+  }
   m.fort = { d0: BT.WARDEN - 120, d1: BT.WARDEN + 170 };
-  m.reserved = (x, d, r) => inHouse(x, d, r) || onField(x, d, r) || inHill(x, d, r) || (d > m.fort.d0 - r && d < m.fort.d1 + r);
+  m.ridgeS = x => BT.WARDEN + 150 + 9 * Math.sin(x * 0.03 + p1) + 6 * Math.sin(x * 0.08 + p2) - 24 * smooth(210, 300, Math.abs(x - 300)); m.ridgeN = x => BT.WARDEN + 480 + 30 * Math.sin(x * 0.012 + p0);
+  patch('concrete', 36, 564, BT.WARDEN - 82, BT.WARDEN + 124, { c: 20, n: 3, seed: 6 });
+  for (const [k, v, x, d] of [['magazine', 0, 150, 96], ['magazine', 1, 450, 96], ['lampmast', 0, 44, 104], ['lampmast', 0, 556, 104], ['lampmast', 0, 226, 108], ['lampmast', 0, 374, 108], ['crates', 1, 190, 74], ['crates', 4, 410, 74]]) prop(k, v, 0, x, BT.WARDEN + d);
+  for (let row = 0; row < 2; row++) for (let x = -8 + row * 9; x < W + 10; x += 18) { const d = BT.WARDEN - 206 + row * 17; if (Math.abs(x - m.roadX(d)) > 30) prop('tooth', 0, 0, x, d, 9); }
 
-  // fields, woods and stumps
-  const fieldOk = (x, d, r) => !m.onRoad(x, d, r + 8) && !m.reserved(x, d, r) && !(d > BT.OURS - 100 && d < BT.LINE[2] + 200) && !(d > BT.HILLS0 - 100);
-  m.fields = [...makeFields(R, 0, BT.OURS - 120, fieldOk, 0.8), ...makeFields(R, BT.RES0, BT.RES1, fieldOk, 0.35),
-    ...makeFields(R, BT.OPEN0, BT.OPEN1, fieldOk, 1), ...makeFields(R, BT.TOWN1, BT.FIELD0 + 200, fieldOk, 0.8), ...makeFields(R, BT.FIELD0, BT.FIELD1, fieldOk, 0.5)];
-  const battle = d => d > BT.OURS - 60 && d < BT.LINE[2] + 160;
-  const blocked = (x, d, r) => m.onRoad(x, d, r + 3) || m.reserved(x, d, r + 2) || m.fields.some(f => dist2(f.x, f.d, x, d) < (f.rad * 0.7) ** 2);
-  m.trees = []; m.rocks = [];
-  for (let d = 0; d < BT.GEN_END; d += R.range(26, 58)) {
-    if (battle(d) || (d > BT.TOWN0 && d < BT.TOWN1)) { if (R.chance(0.6)) { const x = R.range(0, W); if (!blocked(x, d, 3)) m.rocks.push({ x, d, r: R.range(1.5, 3) }); } continue; }
-    const hills = d > BT.HILLS0;
-    const cx = R.range(-30, W + 30), rad = hills ? R.range(10, 26) : R.range(18, 54);
-    for (let i = 0, n = Math.round(rad * (hills ? 0.16 : 0.22)); i < n; i++) {
-      const a = R() * TAU, rr = Math.sqrt(R()) * rad;
-      const x = cx + Math.cos(a) * rr, dd = d + Math.sin(a) * rr, r = R.range(3.5, 7);
-      if (!blocked(x, dd, r) && !battle(dd)) m.trees.push({ x, d: dd, r, c: R.int(0, 3), o: R() * TAU });
-    }
+  m.reserved = (x, d, r) => !isFree(x, d, r + 2) || onField(x, d, r) || m.inHill(x, d, r) || (d > m.fort.d0 - 100 - r && d < m.fort.d1 + r) || inTrench(x, d, r - 6);
+  const blocked = (x, d, r) => m.onRoad(x, d, r + 1) || !isFree(x, d, r) || onField(x, d, r) || m.inHill(x, d, r - 4) || inTrench(x, d, r) || T.onLink(x, d, r) || (d > BT.WARDEN - 230 && d < BT.WARDEN + 200);
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 1) || T.onLink(x, d, r), road: (x, d) => (d > BT.TOWN0 && d < BT.TOWN1 ? 1e4 : m.roadX(d)) });
+
+  // ---- hedges; woods down the edges of the map, gorse on the moor, stumps on the belt ----
+  dressParcels(m, R, m.grids, blocked);
+  // (woods stand down the sides, clear of the lanes the tanks drive; between those, only small copses)
+  m.wood = (x, d) => {
+    const moor = smooth(BT.HILLS0 - 900, BT.HILLS0 - 300, d), rough = Math.max(smooth(BT.LINE[2] + 260, BT.LINE[2] + 460, d) * (1 - smooth(BT.OPEN0 - 260, BT.OPEN0 - 160, d)), moor);
+    if (rough < 0.2) return -1;
+    const e = Math.max(smooth(84, 40, x), smooth(516, 560, x)); let gap = 0; for (const b of BT_BLOCKS) gap = Math.max(gap, (1 - Math.abs(x - b) / 24) * smooth(0.52, 0.64, Noise.at(b * 3.1 + m.oy, d / 2.4)));
+    return Noise.at(x / 4 + m.ox, d / 4.6 + m.oy) * 0.7 + Noise.at(x / 1.7 + m.oy, d / 1.7) * 0.3 - (2 - rough) + 0.56 * e + Math.max(0, gap) * 0.36 * (1 - e);
+  };
+  for (let d = BT.LINE[2] + 200; d < BT.GEN_END; d += 16) for (let x = -12; x < W + 14; x += 16) {
+    const X = x + R.range(-6, 6), D = d + R.range(-6, 6), f = m.wood(X, D), moor = D > BT.HILLS0 - 300;
+    if (f > (D > BT.WARDEN + 200 ? (Noise.at(X / 4 + m.ox, D / 4.6 + m.oy) > 0.5 ? -9 : 9) : -0.1)) { const r = R.range(7, 11.5); if (!blocked(X, D, r - 2)) landTree(m, R, X, D, r, moor ? 0.7 : 0.3); }
+    else if ((moor || (D > BT.LINE[2] + 300 && D < BT.OPEN0 - 180)) && Noise.at(X / 2.2 + 9, D / 2.2) > 0.58 && R.chance(0.45) && !blocked(X, D, 5)) m.props.push({ k: 'oak', r: R.range(3.6, 5.6), v: R.int(0, 3), m: R.pick(['sage', 'dryleaf', 'rust', 'thorn']), x: X, d: D });
   }
-  m.trees.sort((a, b) => a.d - b.d);
-  m.rocks.sort((a, b) => a.d - b.d);
+  for (let d = BT.HILLS0; d < BT.WARDEN - 260; d += R.range(30, 80)) { const x = R.pick(BT_BLOCKS) + R.range(-14, 14); if (!blocked(x, d, 9)) prop('boulder', R.int(9, 17), 0, x, d); }
+  for (let i = 0; i < 120; i++) { const x = R.range(0, W), d = R.range(BT.OURS - 60, BT.LINE[2] + 260); if (!blocked(x, d, 5)) prop('stump', R.int(0, 11), 0, x, d); }
+  m.props.sort((a, b) => a.d - b.d);
   return m;
 }
 
-function paintBreakthrough(g, c) {
-  const { m, d0, d1, near, X0, X1 } = c;
-  g.lineJoin = 'round';
-  const poly = pts => { const p = new Path2D(); pts.forEach(([x, d], i) => (i ? p.lineTo(x, -d) : p.moveTo(x, -d))); return p; };
-  const gapped = pts => {
-    const p = new Path2D();
-    let pen = false;
-    for (const [x, d] of pts) {
-      if (Math.abs(x - m.roadX(d)) < 30) { pen = false; continue; }
-      if (pen) p.lineTo(x, -d); else { p.moveTo(x, -d); pen = true; }
-    }
-    return p;
-  };
-
-  paintFields(g, m.fields, near);
-  // the bombarded belt, churned to mud
-  if (d1 > BT.OURS && d0 < BT.LINE[2] + 220) {
-    const a = BT.OURS + 40, b = BT.LINE[2] + 200;
-    const gr = g.createLinearGradient(0, -a, 0, -b);
-    gr.addColorStop(0, 'rgba(42,32,24,0)'); gr.addColorStop(0.12, 'rgba(42,32,24,0.38)'); gr.addColorStop(0.88, 'rgba(42,32,24,0.38)'); gr.addColorStop(1, 'rgba(42,32,24,0)');
-    g.fillStyle = gr; g.fillRect(X0, -b, X1 - X0, b - a);
-  }
-  paintCraters(g, m.craters, d0, d1);
-
-  // the airfield
-  const rw = m.runway;
-  if (d1 > rw.d0 - 80 && d0 < rw.d1 + 80) {
-    g.fillStyle = '#5c5d55'; g.fillRect(rw.x - rw.hw - 3, -rw.d1, rw.hw * 2 + 6, rw.d1 - rw.d0);
-    g.fillStyle = '#4a4c46'; g.fillRect(rw.x - rw.hw, -rw.d1, rw.hw * 2, rw.d1 - rw.d0);
-    g.fillStyle = '#c9c0a6';
-    for (let d = rw.d0 + 40; d < rw.d1 - 40; d += 50) g.fillRect(rw.x - 1.5, -d - 16, 3, 16);
-    for (const end of [rw.d0 + 8, rw.d1 - 22]) for (let k = -18; k <= 14; k += 8) g.fillRect(rw.x + k, -end - 14, 4, 14);
-    g.fillStyle = '#56574f'; g.fillRect(m.taxi - 9, -rw.d1 + 40, 18, rw.d1 - rw.d0 - 80);
-    for (let d = rw.d0 + 120; d < rw.d1 - 60; d += 600) g.fillRect(m.taxi, -d - 9, rw.x - m.taxi, 18);
-    // bomb craters on the runway from last night's raid
-    const r = makeRng(hashSeed(m.seed, c.k, 31));
-    for (let i = 0; i < 4; i++) {
-      const d = r.range(Math.max(d0, rw.d0), Math.min(d1, rw.d1)), x = rw.x + r.range(-16, 16);
-      g.fillStyle = 'rgba(125,95,63,0.6)'; g.beginPath(); g.arc(x, -d, 9, 0, TAU); g.fill();
-      g.fillStyle = '#2a2018'; g.beginPath(); g.arc(x, -d, 6, 0, TAU); g.fill();
-    }
-    // earth revetments: horseshoes open to the taxiway
-    for (const v of m.revets) {
-      if (!near(v.d, 40)) continue;
-      const open = v.x < rw.x ? 1 : -1;
-      g.save(); g.translate(v.x, -v.d);
-      g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 9; g.beginPath(); g.arc(3, 4, 26, open > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, open > 0 ? Math.PI * 1.5 : Math.PI * 0.5); g.stroke();
-      g.strokeStyle = '#664c34'; g.lineWidth = 8; g.beginPath(); g.arc(0, 0, 26, open > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, open > 0 ? Math.PI * 1.5 : Math.PI * 0.5); g.stroke();
-      g.strokeStyle = '#7d5f3f'; g.lineWidth = 3; g.stroke();
-      g.restore();
-    }
-  }
-
-  // roads: the Kessel road and Halden's cross streets
-  const rp = northLine(m.roadX, m.road0, m.road1, d0, d1, 16);
-  if (rp) {
-    g.lineCap = 'butt';
-    g.strokeStyle = '#5a4e3a'; g.lineWidth = 26; g.stroke(rp);
-    g.strokeStyle = '#47402f'; g.lineWidth = 20; g.stroke(rp);
-    g.save(); g.setLineDash([3, 9]); g.strokeStyle = 'rgba(42,32,24,0.55)'; g.lineWidth = 2; g.translate(-5, 0); g.stroke(rp); g.translate(10, 0); g.stroke(rp); g.restore();
-  }
-  for (const s of m.streets) {
-    if (!near(s, 20)) continue;
-    g.fillStyle = '#5a4e3a'; g.fillRect(X0, -s - 12, X1 - X0, 24);
-    g.fillStyle = '#47402f'; g.fillRect(X0, -s - 9, X1 - X0, 18);
-  }
-
-  // trenches, saps and wire, gapped where the road goes through
-  g.lineCap = 'round';
-  for (const cp of m.comms) {
-    if (!cp.some(([, d]) => near(d, 30))) continue;
-    const p = poly(cp);
-    g.strokeStyle = '#1b1712'; g.lineWidth = 8; g.stroke(p);
-    g.strokeStyle = '#3b2d21'; g.lineWidth = 3; g.stroke(p);
-  }
-  for (const t of m.trenches) {
-    if (!t.pts.some(([, d]) => near(d, 40))) continue;
-    const p = gapped(t.pts);
-    g.lineCap = 'butt';
-    g.save(); g.translate(0, t.ours ? -6 : 6); g.strokeStyle = t.ours ? '#8c935a' : '#7d5f3f'; g.lineWidth = 6; g.stroke(p); g.restore();
-    g.strokeStyle = '#1b1712'; g.lineWidth = 11; g.stroke(p);
-    g.strokeStyle = '#3b2d21'; g.lineWidth = 5; g.stroke(p);
-    g.save(); g.setLineDash([2, 3]); g.strokeStyle = 'rgba(160,140,100,0.45)'; g.lineWidth = 2; g.stroke(p); g.restore();
-  }
-  g.strokeStyle = 'rgba(160,156,141,0.55)'; g.lineWidth = 0.8;
-  for (const w of m.wire) {
-    if (!w.some(([, d]) => near(d, 20))) continue;
-    for (let i = 0; i < w.length - 1; i++) {
-      const [ax, ad] = w[i], [bx, bd] = w[i + 1];
-      for (let u = 0; u < 1; u += 0.2) {
-        const x = lerp(ax, bx, u), dd = lerp(ad, bd, u);
-        if (Math.abs(x - m.roadX(dd)) < 30) continue;
-        g.beginPath(); g.moveTo(x - 3, -dd - 3); g.lineTo(x + 3, -dd + 3); g.moveTo(x + 3, -dd - 3); g.lineTo(x - 3, -dd + 3); g.stroke();
+function* shadeBreakthrough(c) {
+  const { m, d0, d1, cw, ch } = c, U = 1 / PX, P = landPainter(c), { X, set, tint } = P, FW = BT.WARDEN;
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), rows = P.rows(m.grids, d);
+    const war = smooth(BT.OURS - 260, BT.OURS + 90, d) * (1 - smooth(BT.LINE[2] + 60, BT.LINE[2] + 460, d)), half = 0.45 * smooth(BT.LINE[2] + 100, BT.RES0, d) * (1 - smooth(BT.RES1 - 60, BT.RES1 + 260, d));
+    const town = smooth(BT.TOWN0 - 60, BT.TOWN0 + 40, d) * (1 - smooth(BT.TOWN1 - 30, BT.TOWN1 + 60, d)), moor = smooth(BT.HILLS0 - 500, BT.HILLS0 + 100, d), wild = rows.every(q => !q), mown = d > m.runway.d0 - 160 && d < m.runway.d1 + 160;
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox), z = (gr - 0.5) * 14 + (n - 0.5) * 26;
+      if (!wild) P.fields(o, rows, x, d, n, gr);
+      else if (mown && d > m.runway.d0 - 120 - n * 30 && d < m.runway.d1 + 84 + n * 60 + 24 * Math.sin(x * 0.011 + m.ox)) { const s = Math.floor((x + 9) / 26) & 1 ? 5 : -5; tint(o, 112 + z + s, 120 + z + s, 66 + z, 0.75); }      // mown grass
+      else heathGround(P, m, o, x, d, n, gr, m.wood(x, d) + 0.6, moor);
+      if (war + half > 0) battleGround(P, m, o, x, d, n, gr, Math.max(war, half), war);
+      if (town > 0) {      // cobbles, soot and brick dust
+        const k = Noise.at(x / 2.6 + 60, d / 2.6 + m.ox), cob = ((x + ((Math.floor(d / 4) & 1) * 3) + 900) % 6) < 1.2 || ((d % 4) + 4) % 4 < 1 ? -11 : 0, q = z * 0.8 + cob;
+        if (k > 0.62) tint(o, 96 + z, 88 + z, 70 + z, 0.9 * town); else if (k < 0.3) tint(o, 84 + z, 80 + z, 72 + z, 0.9 * town); else tint(o, 118 + q, 112 + q, 98 + q, 0.95 * town);
       }
     }
   }
+  landPatches(c, P);
+  yield;
+  // the gun's blast has scorched a fan down the slope
+  if (d1 > FW - 260 && d0 < FW) for (let j = 0; j < ch; j++) { const d = d1 - (j + 0.5) * U, q = FW - 40 - d; if (q < 0 || q > 200) continue; for (let i = 0; i < cw; i++) { const a = Math.abs(X[i] - 300) / (q * 0.62 + 34); if (a > 1.3) continue; const n = Noise.at(X[i] / 1.4, d / 3); tint((j * cw + i) * 4, 38, 36, 31, clamp((1.2 - a) * 0.8 + (n - 0.5) * 0.6, 0, 0.62) * (1 - q / 210)); } }
+  landRoads(c, X);
+  yield;
+  landCraters(c, P);
+  landTrenches(c, P, m.digs);
+  yield;
+  if (d1 > BT.HILLS0 - 600) yield* landRelief(c, P, {
+    max: 112, min: 0, near: () => true,
+    at(d) {
+      const M = m.hills.filter(b => Math.abs(b.d - d) < b.r + 24), roll = d < BT.WARDEN - 230, Q = d > FW + 90 && d < FW + 530;
+      return x => { let h = roll ? m.roll(x, d) : 0; for (const b of M) if (Math.abs(x - b.x) < b.r * 1.2 + 16) h = Math.max(h, cragHeight(b, x, d)); return Q ? Math.max(h, ridgeHeight(m, x, d, 108, 0)) : h; };
+    },
+    top(x, d, h, n, gr, g2) {
+      const z = (gr - 0.5) * 18 + (n - 0.5) * 30;
+      if (d < FW + 120 && !m.inHill(x, d, -8)) {      // the open moor: bare rock only on its brows, well off the road
+        if (h < 32 || Math.abs(x - m.roadX(d)) < 34 + n * 20 || Noise.at(x / 2.2 + 11, d / 2.2 + 5) + (h - 32) * 0.012 < 0.62) return null;
+        return [128 + z, 126 + z, 112 + z];
+      }
+      return Noise.at(x / 2.2 + 11, d / 2.2 + 5) > 0.45 && g2 < 0.6 ? [106 + z, 108 + z, 64 + z] : rockTop('grey', x, d, n, gr);
+    },
+    wall: (x, d, z, n, gr) => rockWall('grey', x, d, z, n, gr),
+  });
+  yield;
+}
 
-  paintHouses(g, m.houses, near);
-
-  // the heights
-  for (const h of m.hills) {
-    if (!near(h.d, h.r * 1.3)) continue;
-    g.save(); g.translate(8, 10); blobPath(g, h, 1.05); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fill(); g.restore();
-    blobPath(g, h, 1.05); g.fillStyle = '#4f3b2a'; g.fill();
-    blobPath(g, h, 0.92); g.fillStyle = '#6b5a40'; g.fill();
-    blobPath(g, h, 0.8); g.fillStyle = '#7d6a4c'; g.fill();
-    blobPath(g, h, 0.55); g.fillStyle = '#8a7a58'; g.fill();
+function paintBreakthrough(g, c) {
+  const { m, d0, d1, near } = c, rw = m.runway, YEL = 'rgba(199,154,46,0.8)', WHT = 'rgba(211,203,180,0.85)';
+  g.lineCap = 'butt';
+  const line = (col, w, pts, dash) => { g.save(); if (dash) g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, d], i) => (i ? g.lineTo(x, -d) : g.moveTo(x, -d))); g.stroke(); g.restore(); };
+  const r = makeRng(hashSeed(m.seed, c.k, 19));
+  for (let d = Math.floor(d0 / 24) * 24 - 24; d < Math.min(d1 + 24, m.road1 - 20); d += 24) {
+    if (r() > 0.8 || (d > BT.OURS - 60 && d < BT.RES0) || m.streets.some(s => Math.abs(d + 6 - s) < 22)) continue;
+    line(YEL, 2, [[m.roadX(d), d], [m.roadX(d + 12), d + 12]]);
   }
-  // the fortress crest: a concrete apron cut into the hill, trenches round it
-  if (d1 > m.fort.d0 - 40 && d0 < m.fort.d1 + 40) {
-    const y0 = -m.fort.d1, y1 = -m.fort.d0;
-    g.fillStyle = '#5a4430'; g.fillRect(X0, y0 - 20, X1 - X0, y1 - y0 + 40);
-    g.fillStyle = '#717068'; g.beginPath(); g.roundRect(30, -(BT.WARDEN + 120), 540, 200, 20); g.fill();
-    g.fillStyle = '#5c5d55'; g.beginPath(); g.roundRect(42, -(BT.WARDEN + 108), 516, 176, 16); g.fill();
-    g.strokeStyle = 'rgba(14,15,13,0.25)'; g.lineWidth = 1;
-    for (let x = 60; x < 560; x += 40) { g.beginPath(); g.moveTo(x, -(BT.WARDEN + 108)); g.lineTo(x, -(BT.WARDEN - 68)); g.stroke(); }
-    // the gun's blast scar fanning out down the slope
-    const gr = g.createRadialGradient(300, -(BT.WARDEN - 40), 10, 300, -(BT.WARDEN - 40), 180);
-    gr.addColorStop(0, 'rgba(27,29,26,0.55)'); gr.addColorStop(1, 'rgba(27,29,26,0)');
-    g.fillStyle = gr; g.beginPath(); g.moveTo(300, -(BT.WARDEN - 40)); g.arc(300, -(BT.WARDEN - 40), 180, Math.PI * 0.2, Math.PI * 0.8); g.closePath(); g.fill();
-    const p = poly([[-20, BT.WARDEN - 90], [80, BT.WARDEN - 110], [180, BT.WARDEN - 96], [260, BT.WARDEN - 112], [340, BT.WARDEN - 112], [420, BT.WARDEN - 96], [520, BT.WARDEN - 110], [620, BT.WARDEN - 90]]);
-    g.lineCap = 'butt';
-    g.strokeStyle = '#1b1712'; g.lineWidth = 10; g.stroke(p);
-    g.strokeStyle = '#3b2d21'; g.lineWidth = 4; g.stroke(p);
+  for (const w of m.wire) drawWire(g, c, w, (x, d) => Math.abs(x - m.roadX(d)) < 27);
+  // the airfield's markings
+  let txt = null;
+  if (d1 > rw.d0 - 40 && d0 < rw.d1 + 40) {
+    line(YEL, 1.8, [[m.taxi, rw.d0 + 44], [m.taxi, rw.d1 - 44]]);
+    for (const d of m.cross) { line(YEL, 1.8, [[m.taxi, d], [rw.x - rw.hw - 9, d]]); line(YEL, 1.8, [[rw.x - rw.hw - 9, d - 9], [rw.x - rw.hw - 9, d + 9]]); }
+    line(WHT, 2.4, [[rw.x, rw.d0 + 92], [rw.x, rw.d1 - 92]], [22, 16]);
+    for (const s of [-1, 1]) line(WHT, 1.8, [[rw.x + s * (rw.hw - 3), rw.d0 + 4], [rw.x + s * (rw.hw - 3), rw.d1 - 4]]);
+    g.fillStyle = WHT;
+    for (const [e, s] of [[rw.d0, 1], [rw.d1, -1]]) for (let i = 0; i < 6; i++) g.fillRect(rw.x - 17 + i * 5.6 + (i > 2 ? 3 : 0), -(e + s * 24) - 13, 3, 26);
+    for (let d = rw.d0; d <= rw.d1; d += 62) for (const s of [-1, 1]) { g.fillStyle = '#efb055'; g.fillRect(rw.x + s * (rw.hw + 4) - 1, -d - 1, 2, 2); }
+    txt = [['01', rw.x, rw.d0 + 58], ['19', rw.x, rw.d1 - 60]];
   }
-
-  // stumps, then trees
-  const j0 = lowerBound(m.rocks, d0 - 10);
-  for (let i = j0; i < m.rocks.length && m.rocks[i].d < d1 + 10; i++) {
-    const rk = m.rocks[i], x = rk.x, y = -rk.d;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 1, y + 1, rk.r * 2, rk.r * 2);
-    g.fillStyle = '#2a2018'; g.fillRect(x - rk.r, y - rk.r, rk.r * 2, rk.r * 2);
-    g.fillStyle = '#664c34'; g.fillRect(x - rk.r + 0.5, y - rk.r + 0.5, rk.r, rk.r);
+  // the fortress apron: yellow lines out to the guns' positions, drains, tyre marks
+  if (near(BT.WARDEN, 170)) {
+    const F = BT.WARDEN;
+    for (const s of [-1, 1]) { line(YEL, 2, [[300 + s * 100, F - 66], [300 + s * 210, F - 66], [300 + s * 246, F - 34], [300 + s * 246, F + 86], [300 + s * 210, F + 112], [300 + s * 40, F + 112]], [10, 5]); line('rgba(27,29,26,0.6)', 3, [[300 + s * 112, F - 74], [300 + s * 256, F - 74]]); }
+    line('rgba(27,29,26,0.35)', 5, [[286, F - 84], [286, F - 58]]); line('rgba(27,29,26,0.35)', 5, [[314, F - 84], [314, F - 58]]);
   }
-  paintTrees(g, m.trees, d0, d1, BT_TREES);
-  return null;
+  return (g2, cd1, s) => { letterRunway(g2, c, txt, cd1, s); Kit.paint(g2, m.props, d0, d1, 160); };
 }
 
 // ---------------------------------------------------------------------------
@@ -805,7 +799,7 @@ function breakthroughDrawGround(ctx, G) {
   const o = G.ground.find(q => q.kind === 'warden');
   if (!o || o.sy < -200 || o.sy > H + 260) return;
   const wreck = o.vstate === 'wreck';
-  drawSpr(ctx, SPR.warden, o.sx + 6, o.sy + 8, 0, 1, 0.34, 1, 'shadow');
+  drawSpr(ctx, SPR.warden, o.sx, o.sy, 0, 1, 1, 1, 'cast');
   drawSpr(ctx, SPR.warden, o.sx, o.sy);
   if (o.flash > 0 && !o.deck) drawSpr(ctx, SPR.warden, o.sx, o.sy, 0, 1, 0.25, 1, 'white');
   // the gun runs out as the shutters open, and back in behind them as they
@@ -877,7 +871,7 @@ function wardenEscorts(G) {
 // ---------------------------------------------------------------------------
 function placeBreakthrough(m, seed) {
   const R = makeRng(seed ^ 0xbb67ae85);
-  const { list, add, reserve, place, finish } = groundPlacer(m);
+  const { list, add, reserve, digIn: place, finish } = groundPlacer(m);
   const side = (d, lo, hi) => clamp(m.roadX(d) + (R.chance(0.5) ? -1 : 1) * R.range(lo, hi), 40, W - 40);
   const facing = k => (k === 'tank' || k === 'htank' || k === 'mammoth' ? { rot: Math.PI, trot: Math.PI } : { trot: Math.PI });
   const P = (k, d, opts = {}, lo = 60, hi = 240) => place(k, side(d, lo, hi), d, Object.assign(facing(k), opts));
