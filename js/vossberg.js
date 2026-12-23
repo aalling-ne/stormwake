@@ -354,7 +354,7 @@ function vfBomberStrike(G) {
 Object.assign(GROUND_TYPES, {
   vfkeep: { spr: null, hp: 1150, rect: [62, 54], score: 25000, credits: 3500, size: 100, update: updateVfKeep, draw: drawVfKeep, onKill: vfKeepDown },
   vfradar: { spr: 'vfRadarBase', hp: 200, r: 20, score: 2000, credits: 260, size: 36, sh: 3, dish: true, update: updateVfRadar, onKill: vfRadarDown },
-  vftower: { spr: 'vfTower', turret: 'vfTowerGun', hp: 230, rect: [26, 26], score: 2500, credits: 300, size: 50, sh: 4, turn: 2.2, update: updateVfTower, fire: fireVfTower },
+  vftower: { spr: 'vfTower', turret: 'vfTowerGun', hp: 230, rect: [26, 26], score: 2500, credits: 300, size: 50, sh: 4, turn: 2.2, update: updateVfTower, fire: fireVfTower, onKill: vfTowerDown },
 });
 for (const k of ['vfkeep', 'vfradar', 'vftower']) BOSS_PARTS.add(k);
 
@@ -371,6 +371,14 @@ function vfRadarDown(o) {
   }
 }
 
+// a fallen tower's sector passes to the keep (vfSectorSalvo)
+function vfTowerDown(o) {
+  const k = o.keep;
+  if (!k || k.dead || k.vstate !== 'fight' || k.towerCalled) return;
+  k.towerCalled = true;
+  Game.say('enemy', 'Tower down! Keep batteries, take over its sector!', 'chatter');
+}
+
 // corner towers: twin heavy flak, a shell where you are and one where you're going
 function updateVfTower(o, dt) {
   o.tx = o.sx; o.ty = o.sy;
@@ -380,9 +388,20 @@ function fireVfTower(o, dt, aim) {
   const p = Game.player;
   o.fireT -= dt;
   if (o.fireT > 0 || Math.abs(angleDiff(o.trot, aim)) > 0.3) return;
-  o.fireT = rand(2.3, 2.9) / Game.diff; o.muzzle = 0.15;
+  o.fireT = rand(2.9, 3.6) / Game.diff; o.muzzle = 0.15;
   flakShell(o.sx, o.sy, p.x, p.y, 280, 10);
   Game.later(0.3, () => { if (!o.dead && p.alive) flakShell(o.sx, o.sy, clamp(p.x + p.vx * 0.7, 40, W - 40), clamp(p.y + p.vy * 0.7, 120, H - 60), 280, 10); });
+  Sfx.flak();
+}
+
+// A fallen tower's sector, fired from the keep: three marked shells, one where
+// you are, one where you're heading and one beside you
+function vfSectorSalvo(o) {
+  const G = Game, p = G.player;
+  const lx = clamp(p.x + p.vx * 0.6, 40, W - 40), ly = clamp(p.y + p.vy * 0.6, 300, H - 50);
+  const side = chance(0.5) ? -1 : 1;
+  [[p.x, p.y], [lx, ly], [p.x + side * 80, p.y + rand(-50, 50)]].forEach(([x, y], i) =>
+    G.later(i * 0.12, () => addMark(clamp(x, 24, W - 24), clamp(y, 300, H - 30), { r: 34, dur: 1.5, dmg: 14, src: [o.x, o.d] })));
   Sfx.flak();
 }
 
@@ -412,6 +431,16 @@ function vfBarrage(o) {
   Sfx.flak();
 }
 
+// The keep's tempo: a fifth slower than it was while all four towers stand,
+// and 10% quicker for each tower that falls (1.12x the old rate with none
+// left). Each fallen tower's sector also passes to the keep, which shells it
+// with small marked salvos (vfSectorSalvo), so the fight doesn't slacken once
+// the towers are gone.
+function vfTempo(o) {
+  const down = o.towers ? o.towers.filter(q => q.dead).length : 0;
+  return 0.8 * (1 + 0.1 * down);
+}
+
 function updateVfKeep(o, dt) {
   const G = Game, p = G.player;
   o.tx = o.sx; o.ty = o.sy;
@@ -424,17 +453,22 @@ function updateVfKeep(o, dt) {
     o.ph2 = true; G.shake(12);
     G.say('enemy', 'The keep is burning! Rocket batteries, fire everything!', 'talk');
   }
-  const blind = o.radars.every(q => q.dead);
+  const blind = o.radars.every(q => q.dead), tempo = vfTempo(o);
   o.curT -= dt;
-  if (o.curT <= 0) { o.curT = (blind ? 6.8 : o.ph2 ? 4.4 : 5.2) / G.diff; vfBarrage(o); }
+  if (o.curT <= 0) { o.curT = (blind ? 6.8 : o.ph2 ? 4.4 : 5.2) / G.diff / tempo; vfBarrage(o); }
+  const down = o.towers.filter(q => q.dead).length;
+  if (down) {
+    o.flakT = (o.flakT == null ? 1.2 : o.flakT) - dt;
+    if (o.flakT <= 0) { o.flakT = rand(3.6, 4.4) / down / G.diff; vfSectorSalvo(o); }
+  }
   if (!o.deck) {
     o.fanT -= dt;
-    if (o.fanT <= 0) { o.fanT = (o.ph2 ? 2.1 : 2.7) / G.diff; eFan(o.sx, o.sy + 50, aimFrom(o.sx, o.sy + 50), o.ph2 ? 7 : 6, 0.72, 195, SPR.bRed, 7); Sfx.eshot(); }
+    if (o.fanT <= 0) { o.fanT = (o.ph2 ? 2.1 : 2.7) / G.diff / tempo; eFan(o.sx, o.sy + 50, aimFrom(o.sx, o.sy + 50), o.ph2 ? 7 : 6, 0.72, 195, SPR.bRed, 7); Sfx.eshot(); }
   }
   if (o.ph2) {
     o.rktT -= dt;
     if (o.rktT <= 0) {
-      o.rktT = 5.3 / G.diff / ngpMslR('keep');
+      o.rktT = 5.3 / G.diff / tempo / ngpMslR('keep');
       const n = ngpMslN(7, 'keep');   // (7 across 96px and 1.56 rad; more in NG+, the same fan)
       for (let k = 0; k < n; k++) G.later(k * 0.14 * 7 / n, () => { if (!o.dead && o.vstate === 'fight') launchMissile(o.sx + (k / (n - 1) - 0.5) * 96, o.sy + 40, Math.PI + (k / (n - 1) - 0.5) * 1.56, {}); });
       Sfx.missile();
@@ -593,7 +627,7 @@ function vossbergStartBoss(G) {
     { type: 'transport', x: 160, drop: 'ammoMain', escorts: true }, { type: 'sabre', xs: [150, 300, 450], missile: true },
     { type: 'uturn', left: true, n: 6 }, { type: 'hover', xs: [170, 300, 430], drop: 'repair' }, { type: 'vulture', xs: [300] },
     { type: 'transport', x: 440, drop: 'ammoSpecial', escorts: true },
-  ], 8, () => !o.dead && o.vstate !== 'wreck', 12);
+  ], 10, () => !o.dead && o.vstate !== 'wreck', 12);
 }
 
 function vossbergBar(G) {
