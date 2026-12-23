@@ -112,8 +112,8 @@ function ngpBegin(G, M, missionId) {
 // ---------------------------------------------------------------------------
 const NGP_GEAR = {
   // guns
-  single: { tag: 'Hot loads, a deep heat sink and incendiary rounds: every hit sets its target burning, 50 a second for 2.5 seconds, and it never overheats.',
-    mod: w => { w.dmg *= 1.85; w.heat *= 0.5; w.fire = { dps: 50, t: 2.5 }; } },
+  single: { tag: 'Incendiary rounds: every hit sets its target burning, 40 a second for 2.5 seconds.',
+    mod: w => { w.dmg *= 1.00; w.fire = { dps: 40, t: 2.5 }; } },
   double: { tag: 'Heavier feed through converged mounts, in a liquid-cooled jacket: it never overheats.',
     mod: w => { w.dmg *= 1.8; w.converge = w.converge || 360; w.heat = 0; } },
   // two gimbal guns side by side, each swinging onto its own target, 45 a
