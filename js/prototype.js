@@ -27,19 +27,88 @@ const MK1 = {
 };
 const MK1_PATTERN = ['burst', 'lance', 'plasma', 'missiles', 'vector', 'sweep', 'burst', 'plasma', 'lance', 'missiles', 'vector', 'sweep'];
 
+// the station's targets: [kinds, x, d, which way round]
+const PT_WORKS = [[CR_COOLING, 165, 1780, 1], [CR_TURBINES, 445, 2300, 1], [CR_COOLING, 445, 3330, -1], [CR_TURBINES, 165, 3850, -1]];
+const ptLines = () => [110, 490].map((x, line) => { const L = []; for (let d = 4500, k = 0; d < PT.FINAL + 200; d += 330, k++) L.push([x + (k % 2 ? 6 : -6), d, line, k]); return L; });
+
+// Ulmen: a company town, its power station, then the lines carrying the
+// current north through the forest to the substation, and open hills beyond
 function generatePrototype(seed) {
-  const m = act4Map(seed, {
-    salt: 0x9a07e027, end: PT.GEN_END,
-    road: { x: 300, amp: 26, to: PT.SUB_D - 120 },
-    lots: [
-      [1500, 2050, 60, 270, 'c'], [2000, 2600, 330, 560, 'c'], [3050, 3600, 330, 560, 'c'], [3550, 4150, 60, 270, 'c'],
-      [PT.SUB_D - 140, PT.SUB_D + 140, 150, 450, 'c'],
-    ],
-    rocks: [[0, PT.GEN_END, 24, 18, 34]],
-    houses: [[80, 1300], [4300, 4700]],
-    trees: { step: 58, dense: 0.24, skip: [[1400, 4200, 0.8]] },
+  const S = PT.SUB_D;
+  const { m, R, T } = northLand(seed, {
+    salt: 0x9a07e027, stops: NORTH_STOPS, end: PT.GEN_END, shade: shadePrototype, paint: paintPrototype,
+    road: { x: 300, amp: 26, to: PT.GEN_END + 200 },
+    cover: d => 0.6 + 0.12 * smooth(4300, 5200, d) + 0.08 * smooth(S, S + 900, d), wood: d => 0.4 - 0.4 * smooth(1300, 1420, d) + 0.4 * smooth(4150, 4300, d) + 0.42 * smooth(4700, 5100, d) - 0.36 * smooth(S - 420, S - 260, d) + 0.16 * smooth(S + 500, S + 900, d),
+  }), { prop, patch, link } = T, road = d => m.roadX(d);
+  m.roadGap = (x, d) => d > S - 176 && d < S + 176;      // the substation stands across it
+  m.keep(300, S, 190); for (const s of [-1, 1]) { m.keep(300 + s * 210, S, 80); for (const q of [-130, 136]) { m.keep(300 + s * 250, S + q, 58); m.keep(300 + s * 160, S + q, 58); } }
+  patch('concrete', 26, 574, S - 184, S + 190, { c: 8, n: 3, seed: 4 });
+  patch('gravel', 176, 424, S - 104, S + 76, { c: 4, n: 3 });
+  for (const L of ptLines()) for (const [x, d] of L) { m.keep(x, d, 20); patch('concrete', x - 14, x + 14, d - 12, d + 12, { c: 3, n: 2, seed: d % 7 }); }
+
+  // ---- the station: walled lots either side of the road, a street between each two ----
+  for (const [k, x, d, s] of PT_WORKS) clusterPad(T, k, x, d, s);
+  m.streets = [2100, 3040, 3560];
+  for (const q of m.streets) link('road', 18, -60, q, W + 60, q);
+  const lots = [];
+  for (const [d0, d1] of [[1450, 2086], [2114, 3026], [3054, 3546], [3574, 4200]]) for (const s of [-1, 1]) lots.push({ x0: s < 0 ? 10 : 346, x1: s < 0 ? 254 : 590, d0: d0 + 4, d1: d1 - 4, s });
+  const street = (x, d, r) => m.streets.some(q => Math.abs(d - q) < 15 + r);
+  for (const L of lots) {
+    wallLot(m, T, L, 'ns' + (L.s < 0 ? 'e' : 'w'), [[L.s < 0 ? 'e' : 'w', (L.d0 + L.d1) / 2]]);
+    const gx = L.s < 0 ? 196 : 404, gd = (L.d0 + L.d1) / 2;
+    patch('concrete', gx - 32, gx + 32, gd - 30, gd + 30, { c: 8, n: 4, seed: L.d0 % 11 });      // hardstanding inside the gate
+    link('road', 14, gx, gd, road(gd), gd);
+    const n = Math.round((L.d1 - L.d0) / 100);
+    fillLot(m, R, T, L, ['works', 'longshed', 'conveyor', 'heap', 'bay', 'stack', 'coolers', 'heap', 'office', 'crane', 'factory'], ['bay', 'drum', 'lorry', 'mast', 'crates', 'hut', 'tower', 'drum'], n, n * 3, street);
+  }
+  // ---- the town the station was built for ----
+  const off = (x, d, r) => d > 1430 - r;
+  terraceStreets(m, R, T, { d0: 860, d1: 1420, xa: () => -50, xb: d => road(d) - 20, join: 'b', more: off });
+  terraceStreets(m, R, T, { d0: 860, d1: 1420, xa: d => road(d) + 20, xb: () => W + 50, join: 'a', more: off });
+  northVillage(m, R, T, { v0: 40, v1: 840, kinds: ['cabin', 'cabin', 'terrace', 'chalet'], vs: [0, 11], church: { s: -1, v: 470 }, back: 0.7 });
+  northVillage(m, R, T, { v0: 4290, v1: 4720, kinds: ['cabin', 'cabin', 'barn'], vs: [0, 11], back: 0.3 });
+  const n0 = m.props.length;
+  m.grids = [-1, 1].flatMap(s => [[-120, 850, [[30, 840]]], [4230, 5000, [[4280, 4730]]]].map(([a, b, gaps]) => parcelGrid(R, { x: road, s, d0: a, d1: b, u0: 19, n: 3, gaps, type: (v, k, prev, t) => winterCrop(R, t) })));
+  dressParcels(m, R, m.grids, (x, d, r) => !m.open(x, d, r - 2)); winterProps(m, R, n0);
+  for (const p of m.props) if (p.k === 'oak') p.m = 'bare';
+
+  // ---- the substation's yard: switchgear down both sides, a wire fence round it ----
+  for (const s of [-1, 1]) for (const [k, v, x, d] of [['switchbay', 0, 196, 96], ['switchbay', 0, 196, 140], ['lampmast', 0, 262, 178], ['lampmast', 0, 262, -172], ['hut', 1, 246, -76], ['cabledrum', 0, 214, -152], ['cabledrum', 0, 230, -156], ['crates', 3, 60, 168]]) prop(k, v, 0, 300 + s * x, S + d);
+  m.fences = [{ pts: [[18, S - 192], [582, S - 192], [582, S + 198], [18, S + 198], [18, S - 192]], gd: -1e4 }];
+
+  // ---- the lines run in lanes cut through the firs; loggers and hill farms beyond ----
+  m.reserve = (x, d, r) => (d > 4400 && d < S - 160 && (Math.abs(x - 110) < 24 + r || Math.abs(x - 490) < 24 + r)) || (d > 5000 && d < S && Math.abs(x - road(d)) < 34 + r);
+  for (let d = 5150; d < PT.GEN_END; d += R.range(240, 460)) {
+    const s = R.pick([-1, 1]), x0 = road(d), x1 = s < 0 ? -40 : W + 40; if (Math.abs(d - S) < 260) continue;
+    link('dirt', 9, x0, d, x1, d + R.range(-50, 70));
+    for (let k = 0; k < 4; k++) { const x = R.range(40, W - 40), q = d + R.pick([-1, 1]) * R.range(24, 40); if (m.open(x, q, 16) && Math.abs(x - road(q)) > 50) prop('logs', R.int(0, 5), R.range(-0.2, 0.2), x, q, 17); }
+    if (R.chance(0.6)) { const x = x0 + s * R.range(58, 90), q = d - 44; if (m.open(x, q, 22)) { patch('yard', x - 28, x + 28, q - 26, q + 26, { c: 12, n: 12 }); prop(R.pick(['cabin', 'hut', 'bunkhut']), R.int(0, 5), 0, x, q, 22); } }
+  }
+  { const B = S + 1500; m.brooks.push({ at: x => B + 30 * Math.sin(x * 0.011 + m.p1) + 9 * Math.sin(x * 0.032), hw: 22 }); const bd = m.brooks[0].at(road(B)), gap = m.roadGap; prop('roadbridge', 76, Math.atan2(m.roadDX(bd), 1), road(bd), bd, 30); m.roadGap = (x, d) => gap(x, d) || (Math.abs(d - bd) < 32 && Math.abs(x - road(d)) < 13); }
+  northVillage(m, R, T, { v0: S + 1720, v1: S + 2250, kinds: ['cabin', 'cabin', 'chalet', 'barn'], vs: [0, 5], church: { s: 1, v: S + 1980 }, back: 0.4 });
+  northCrags(m, R, T, 5000, S - 260, [260, 420], [24, 46], 180); northCrags(m, R, T, S + 330, PT.GEN_END, [170, 300], [28, 58], 210);
+  northPoles(m, T, 40, 1400);
+  northWoods(m, R, T, -20, PT.GEN_END, { white: 0.62, mix: 0.1 });
+  return northDone(m, T);
+}
+function* shadePrototype(c) {
+  yield* northShade(c, {
+    ground(P, o, x, d, n, gr, z) {
+      const w = Noise.at(x / 4 + c.m.oy, d / 4 + c.m.ox) + (n - 0.5) * 0.3; P.set(o, w > 0.52 ? [126 + z, 120 + z, 104 + z] : [98 + z, 98 + z, 78 + z]);
+      if (d > 1440 && d < 4210) worksGround(P, o, x, d, n, gr, smooth(1440, 1460, d) * (1 - smooth(4190, 4210, d)));
+    },
+    bare: (x, d) => (d > 1440 && d < 4210 ? 0.24 : Math.abs(d - PT.SUB_D) < 210 ? 0.2 : 0),
   });
-  return m;
+}
+function paintPrototype(g, c) {
+  const { m, d0, d1, near } = c, S = PT.SUB_D, YEL = 'rgba(199,154,46,0.85)';
+  roadDashes(g, c, m.roadX, m.road0, m.road1, d => m.roadGap(m.roadX(d), d) || m.streets.some(q => Math.abs(d - q) < 24));
+  g.strokeStyle = 'rgba(160,156,141,0.45)'; g.lineWidth = 2; g.setLineDash([10, 12]);
+  for (const q of m.streets) if (near(q, 20)) for (const [a, b] of [[-20, m.roadX(q) - 22], [m.roadX(q) + 22, W + 20]]) { g.beginPath(); g.moveTo(a, -q); g.lineTo(b, -q); g.stroke(); }
+  g.setLineDash([]);
+  if (near(S, 220)) { g.strokeStyle = YEL; g.lineWidth = 2; g.strokeRect(170, -(S + 82), 260, 192); g.setLineDash([10, 8]); g.strokeRect(38, -(S + 178), 524, 350); g.setLineDash([]); }
+  drawFences(g, c);
+  return g2 => Kit.paint(g2, m.props, d0, d1, 170);
 }
 
 // ---------------------------------------------------------------------------
@@ -56,34 +125,20 @@ Object.assign(GROUND_TYPES, {
 for (const k of ['ptlance', 'ptflak']) BOSS_PARTS.add(k);
 
 function placePrototype(m, seed) {
-  const { add, reserve, place, finish } = groundPlacer(m);
-  const radius = def => def.r || Math.max(def.rect[0], def.rect[1]);
-  const cluster = (T, cx, cd, tag, flip) => {
-    const s = flip ? -1 : 1;
-    for (const [kind, dx, dd] of T) {
-      add(kind, cx + s * dx, cd + dd, { tag: kind === 'cooling' || kind === 'turbine' ? tag : null });
-      reserve(cx + s * dx, cd + dd, radius(GROUND_TYPES[kind]) - 4);
-    }
-  };
-  const gun = (k, x, d, o) => place(k, x, d, Object.assign({ rot: Math.PI, trot: Math.PI }, o || {}));
+  const { add, reserve, digIn, finish } = groundPlacer(m), fix = (x, d, r) => { reserve(x, d, r); m.clearSoft(x, d, r); };
+  const gun = (k, x, d, o) => digIn(k, x, d, Object.assign({ rot: Math.PI, trot: Math.PI }, o || {}));
 
   // --- the station: cooling towers and turbine halls on both sides of the road
-  cluster(CR_COOLING, 165, 1780, 'power');
-  cluster(CR_TURBINES, 445, 2300, 'power');
-  gun('aa', 520, 2420); gun('flak', 80, 2350);
-  cluster(CR_COOLING, 445, 3330, 'power', true);
-  cluster(CR_TURBINES, 165, 3850, 'power', true);
-  gun('sam', 90, 3200); gun('aa', 510, 3900); gun('htank', 300, 4250, { road: true, dir: -1, speed: 12 });
-  // --- the lines north: two strings of pylons
-  let li = 0;
-  for (const x of [110, 490]) {
-    let k = 0;
-    for (let d = 4500; d < PT.FINAL + 200; d += 330) {
-      add('ptpylon', x + (k % 2 ? 6 : -6), d, { tag: 'pylons', line: li, li: k++ });
-      reserve(x, d, 20);
-    }
-    li++;
+  for (const [L, cx, cd, s] of PT_WORKS) for (const [kind, dx, dd] of L) {
+    const def = GROUND_TYPES[kind];
+    add(kind, cx + s * dx, cd + dd, { tag: kind === 'cooling' || kind === 'turbine' ? 'power' : null });
+    reserve(cx + s * dx, cd + dd, (def.r || Math.max(...def.rect)) - 4);
   }
+  gun('aa', 520, 2420); gun('flak', 80, 2350);
+  gun('sam', 90, 3200); gun('aa', 510, 3900);
+  add('htank', m.roadX(4250), 4250, { rot: Math.PI, trot: Math.PI, road: true, dir: -1, speed: 12 });
+  // --- the lines north: two strings of pylons
+  for (const L of ptLines()) for (const [x, d, line, li] of L) { add('ptpylon', x, d, { tag: 'pylons', line, li }); fix(x, d, 18); }
   gun('aa', 300, 6150); gun('flak', 250, 6550); gun('sam', 340, 7000); gun('aa', 260, 7600);
   // --- the main substation, its transformers round it, and the battery
   // shielded by the battery from the start: nothing gets through until it's silent

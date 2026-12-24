@@ -34,15 +34,55 @@ const TI_LAKES = [
 // the column's track across the ice
 const tiColX = d => 300 + 46 * Math.sin(d / 1400);
 
+// the shore batteries and the lances: fixed, so the shore makes room for them
+const TI_BATS = [[55, 2300], [548, 3400], [52, 4500], [550, 5700], [40, 9000], [538, 10200], [85, 10900], [530, 11700], [48, 12750], [520, 13600]];
+const TI_LANCES = [[180, 8530], [425, 9420], [530, 11950], [64, 13050]];
+
 function generateThinIce(seed) {
-  const m = act4Map(seed, {
-    salt: 0x7e1ce022, stops: TI_STOPS, end: TI.GEN_END, noRoad: true, ice: true,
-    lakes: TI_LAKES,
-    lots: [[200, 520, 140, 460, 's']],
-    rocks: [[0, 1400, 6, 16, 30], [TI.ISLES, TI.NARROWS, 8, 14, 26], [TI.NARROWS, TI.GEN_END, 10, 18, 34]],
-    trees: { step: 52, dense: 0.4 },
-  });
-  return m;
+  const { m, R, T } = northLand(seed, {
+    salt: 0x7e1ce022, stops: TI_STOPS, end: TI.GEN_END, shade: shadeThinIce, paint: paintThinIce,
+    road: { fn: tiColX, to: 1500 }, lakes: TI_LAKES,
+    cover: d => 0.8 + 0.1 * smooth(TI.NARROWS, TI.BOSS, d), wood: d => 0.5 + 0.16 * smooth(1300, 2400, d),
+  }), { prop, patch, link } = T, ice = (x, d) => m.depth(x, d);
+  // the road runs down a ramp onto the ice
+  let ramp = 1000; while (ramp < 2000 && ice(tiColX(ramp), ramp) < 6) ramp += 4;
+  m.road1 = m.roads[0].d1 = ramp + 26;
+  for (const [x, d] of TI_BATS) m.keep(x, d, 38);
+  for (const [x, d] of TI_LANCES) m.keep(x, d, 30);
+
+  // ---- Vessa: the village on the south shore, its jetties frozen in ----
+  patch('gravel', 160, 440, 190, 380, { c: 16, n: 12 });
+  for (const [k, v, x, d, w, l] of [['tent', 2, 190, 240, 14, 24], ['tent', 0, 190, 300, 14, 14], ['tent', 0, 190, 340, 14, 14], ['bowser', 1, 250, 330, 6, 14], ['bowser', 0, 228, 330, 6, 14], ['crates', 3, 236, 230, 10, 10], ['lorry', 1, 392, 250, 6, 13], ['lorry', 3, 412, 252, 6, 13], ['lorry', 0, 432, 250, 6, 13], ['crates', 6, 400, 340, 10, 10], ['fuel', 0, 0, 0, 0, 0]]) if (KIT[k]) T.build(k, v, 0, x, d, w, l, -4);
+  northVillage(m, R, T, { v0: 440, v1: ramp - 150, kinds: ['cabin', 'cabin', 'chalet'], vs: [0, 11], church: { s: -1, v: 700 } });
+  for (const x of [96, 160, 420, 486]) {
+    let e = ramp - 200; while (e < 2200 && ice(x, e) < 0) e += 4; if (ice(x, e + 90) < 20) continue;
+    if (T.isFree(x, e + 26, 14)) { prop('pier', 76, 0, x, e + 24, 14); T.solid(x, e + 50, 14); if (T.isFree(x - 32, e - 26, 18)) prop('fishshed', R.int(0, 5), 0, x - 30, e - 24, 22); prop('trawler', R.int(0, 3), R.range(-0.2, 0.2), x + 20, e + 34 + R.range(-6, 10), 16); }
+  }
+  for (let i = 0; i < 6; i++) { const x = R.range(60, 540), d = ramp - R.range(20, 90); if (m.open(x, d, 9)) prop(R.pick(['skiff', 'dryrack', 'skiff']), R.int(0, 3), R.range(-0.4, 0.4), x, d, 11); }
+
+  // ---- out on the ice: fishermen's huts, and slabs shoved up where sheets have met ----
+  for (const [x, d] of [[150, 1880], [462, 2150], [448, 3050], [140, 3560], [458, 4560], [150, 5180], [450, 6560], [140, 7400], [462, 8060], [150, 9900], [440, 10560], [448, 12250], [156, 12120], [140, 13900]]) for (let k = 0, n = R.int(2, 5); k < n; k++) { const px = x + R.range(-36, 36), pd = d + R.range(-60, 60); if (ice(px, pd) > 26 && T.isFree(px, pd, 15) && Math.abs(px - 300) > 108) prop('icehut', R.int(0, 9), R.range(-0.4, 0.4), px, pd, 13); }
+  for (let d = 2000; d < TI.GEN_END; d += R.range(330, 620)) { const s = R.pick([-1, 1]), t = R.range(-0.5, 0.5); for (let q = 0; q < 200; q += R.range(18, 30)) { const x = 300 + s * (236 - q), D = d + q * t + R.range(-6, 6); if (Math.abs(x - 300) < 112) break; if (ice(x, D) > 6 && T.isFree(x, D, 14)) m.props.push({ k: 'icepile', v: R.int(0, 11), a: 0, x, d: D }); } }
+  iceCracks(m, R, ramp + 120, TI.GEN_END, [70, 150]);
+
+  // ---- the shores: cabins with a boat pulled up, crags, firs down to the ice ----
+  for (let d = 2700; d < 13400; d += R.range(420, 760)) { const s = R.pick([-1, 1]); let x = 300 + s * 130; while (Math.abs(x - 300) < 262 && ice(x, d) > -30) x += s * 4; if (x < 24 || x > W - 24 || !m.open(x, d, 20)) continue; prop('cabin', R.int(0, 11), R.pick([0, Math.PI / 2]), x, d, 22); if (m.open(x - s * 6, d - 34, 9)) prop('skiff', R.int(0, 2), R.range(-0.5, 0.5), x - s * 6, d - 32, 10); if (m.open(x, d + 34, 10)) prop('logs', R.int(0, 3), 0, x, d + 34, 10); }
+  northCrags(m, R, T, 1700, TI.ISLES, [260, 460], [20, 34], 60); northCrags(m, R, T, TI.ISLES, TI.GEN_END, [130, 260], [24, 46], 70);
+  northCrags(m, R, T, 60, 1300, [260, 420], [26, 44], 110);
+  northWoods(m, R, T, -20, TI.GEN_END, { white: 0.88, mix: 0.05, rocks: [16, 40] });
+  // firs on the islands, round the guns
+  for (const L of m.lakes) for (const I of L.isl) for (let i = 0; i < 70; i++) { const a = R() * TAU, k = Math.sqrt(R()), x = I.x + Math.cos(a) * I.rx * k, d = I.d + Math.sin(a) * I.ry * k; if (lakeDepth(I, x, d) > 9 && T.isFree(x, d, 7)) m.props.push({ k: 'pine', r: R.range(6, 9.5), v: R.int(0, 3), m: 'pineSnow', x, d }); }
+  return northDone(m, T, { road: () => 1e4 });
+}
+function* shadeThinIce(c) { yield* northShade(c, { water: 'ice', relief: { max: 50 } }); }
+function paintThinIce(g, c) {
+  const { m, d0, d1 } = c;
+  drawIceCracks(g, c);
+  roadDashes(g, c, m.roadX, m.road0, m.road1 - 60);
+  // ski and sledge tracks out to the huts
+  g.lineWidth = 1.2; g.strokeStyle = 'rgba(98,124,132,0.6)';
+  for (const p of m.props) if (p.k === 'icehut' && c.near(p.d, 160)) { const s = p.x < 300 ? -1 : 1; for (const o of [0, 4]) { g.beginPath(); g.moveTo(p.x + o, -p.d + 12); g.quadraticCurveTo(p.x + s * 20, -p.d + 60, p.x + s * 90 + o, -p.d + 84 + o); g.stroke(); } }
+  return g2 => Kit.paint(g2, m.props, d0, d1, 150);
 }
 
 // ---------------------------------------------------------------------------
@@ -257,13 +297,13 @@ function drawTiBattery(ctx, o) {
 // ---------------------------------------------------------------------------
 function placeThinIce(m, seed) {
   const R = makeRng(seed ^ 0x7e1cee22);
-  const { add, reserve, place, finish } = groundPlacer(m);
-  const guns = L => L.forEach(([kind, x, d, opts]) => place(kind, x, d + R.range(-14, 14), opts || {}));
-  const bat = (x, d) => { add('tibat', x, d, { tag: 'batteries', rot: 0 }); reserve(x, d, 34); };
+  const { add, reserve, digIn, finish } = groundPlacer(m), fix = (x, d, r) => { reserve(x, d, r); m.clearSoft(x, d, r); };
+  const guns = L => L.forEach(([kind, x, d, opts]) => digIn(kind, x, d + R.range(-14, 14), opts || {}));
+  const bat = (x, d) => { add('tibat', x, d, { tag: 'batteries', rot: 0 }); fix(x, d, 34); };
   // a pack of armor out on the ice, driving south (bunched: one good bomb
   // takes several)
   const pack = (x, d, kinds, vd = 20) => kinds.forEach((k, i) => add(k, x + ((i % 3) - 1) * 34, d + Math.floor(i / 3) * 40, { def: TI_DRV[k], vd, rot: Math.PI, trot: Math.PI, tag: k === 'wtank' ? 'wards' : undefined }));
-  const lance = (x, d, col) => { add('lance', x, d, { tag: 'lances', colAim: col }); reserve(x, d, 30); };
+  const lance = (x, d, col) => { add('lance', x, d, { tag: 'lances', colAim: col }); fix(x, d, 26); };
 
   // (nothing that fires comes into view while the opening briefs play, or
   // from 6300 to 8450 while Varga's news comes in)

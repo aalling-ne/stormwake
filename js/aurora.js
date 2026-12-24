@@ -78,21 +78,113 @@ const AU_LAKES = [
   { x: 760, d: 3700, rx: 232, ry: 2600 },
 ];
 
+// the works on the neck: [kind, x, d]; and where the relays stand
+const AU_LABS = [['aulab', 380, 3820], ['auhangar', 470, 4050], ['auhangar', 150, 4400], ['aulab', 220, 4620], ['aulab', 370, 5050], ['auhangar', 460, 5300], ['aulab', 170, 5480], ['auhangar', 210, 5700]];
+const auAegisX = m => { const x = m.roadX(4150); return x + (x > 300 ? -44 : 44); };      // a shield projector, parked just off the road
+const auRelays = () => [130, 470].map((x, line) => { const L = []; for (let d = 6400, k = 0; d < AU.RING_D - AUR.R - 60; d += 680, k++) L.push([x + (k % 2 ? 8 : -8), d, line, k]); return L; });
+
+// Tann: a village, then a neck of land between two lakes with the laboratories
+// on it, then the range, burnt bare, and the ring at the far end
 function generateAurora(seed) {
-  const m = act4Map(seed, {
-    salt: 0xa0a0a028, end: AU.GEN_END,
-    road: { x: 300, amp: 30, to: AU.RING_D - AUR.R - 30 },
-    lakes: AU_LAKES,
-    lots: [
-      [3700, 4200, 320, 500, 'c'], [4250, 4750, 100, 270, 'c'], [4900, 5450, 320, 500, 'c'], [5350, 5800, 100, 260, 'c'],
-      [AU.PAD - 90, AU.PAD + 90, 370, 530, 'c'],
-    ],
-    rocks: [[0, AU.BOSS - 500, 30, 20, 38]],
-    craters: [[7600, AU.BOSS, 50]],
-    houses: [[60, 900]],
-    trees: { step: 58, dense: 0.24, skip: [[3600, 6000, 0.8], [AU.RING_D - 320, AU.GEN_END, 1]] },
+  const { m, R, T } = northLand(seed, {
+    salt: 0xa0a0a028, stops: NORTH_STOPS, end: AU.GEN_END, shade: shadeAurora, paint: paintAurora,
+    road: { x: 300, amp: 30, to: AU.RING_D - AUR.R - 30 }, lakes: AU_LAKES, ragged: 40,
+    cover: d => 0.74 - 0.1 * smooth(6600, 7600, d), wood: d => 0.5 - 0.1 * smooth(1000, 1400, d) + 0.1 * smooth(2200, 2600, d) - 0.36 * smooth(3500, 3700, d) + 0.42 * smooth(5900, 6200, d) - 0.42 * smooth(6900, 7500, d),
+  }), { prop, patch, link } = T, road = d => m.roadX(d), C = AU.RING_D;
+  m.auArcs = auArcLayout(m); m.scars = []; m.slab = { x0: 4, d0: 7, seed: 3 };
+  // lines burnt across the range, on shots from the ring
+  m.beams = []; for (let i = 0; i < 9; i++) { const a = R.range(-0.5, 0.5), d = R.range(7200, 9800), x = 300 + Math.sin(a) * (AU.RING_D - d) * 0.5; m.beams.push([[x, d], [x + Math.sin(a) * -R.range(120, 420), d + R.range(160, 460)]]); }
+
+  // ---- the ring's floor, and everything that has to stay where it is ----
+  m.keep(300, C, 334); for (let k = 0; k < 40; k++) { const a = k * TAU / 40, x = 300 + Math.cos(a) * 352, d = C + Math.sin(a) * 352; if (x > -20 && x < W + 20 && Math.abs(x - road(d)) > 30) { prop('bwall', 38, Math.PI / 2 - a + Math.PI / 2, x, d); m.keep(x, d, 12); } }
+  for (const s of [-1, 1]) for (const [k, v, x, d, r] of [['bunkhut', 1, 250, -396, 30], ['pillbox', 2, 118, -372, 20], ['switchbay', 0, 190, -384, 28], ['lampmast', 0, 70, -352, 5], ['radiomast', 0, 262, 330, 16], ['tooth', 0, 292, -300, 9]]) { prop(k, v, 0, 300 + s * x, C + d); m.keep(300 + s * x, C + d, r); }
+  for (const [k, x, d] of AU_LABS) { m.keep(x, d, 42); if (k === 'auhangar') patch('concrete', x - 40, x + 40, d - 62, d + 34, { c: 5, n: 3, seed: d % 9 }); else { patch('gravel', x - 44, x + 44, d - 38, d + 38, { c: 10, n: 8 }); patch('concrete', x - 30, x + 30, d - 62, d - 28, { c: 6, n: 3, seed: d % 9 }); } link('road', 14, x, d - 44, road(d - 44), d - 44); }
+  m.keep(auAegisX(m), 4150, 28);
+  patch('concrete', 376, 526, AU.PAD - 74, AU.PAD + 74, { c: 34, n: 2, seed: 2 }); m.keep(450, AU.PAD, 78); link('road', 16, 390, AU.PAD - 8, road(AU.PAD - 8), AU.PAD - 8);
+  for (const L of auRelays()) for (const [x, d] of L) { m.keep(x, d, 22); patch('concrete', x - 16, x + 16, d - 15, d + 15, { c: 4, n: 2, seed: d % 7 }); }
+  const arcs = m.auArcs.sets.flat();
+  for (const [x, d] of arcs) { m.keep(x, d, 20); patch('concrete', x - 15, x + 15, d - 14, d + 14, { c: 5, n: 2, seed: x % 7 }); }
+  m.keep(230, 9850, 28);
+  m.arcLines = m.auArcs.sets.map(L => L.map(([x, d]) => [x, d]));
+  const onArc = (x, d, r) => m.arcLines.some(L => L.some((q, i) => i && segDist({ ax: L[i - 1][0], ad: L[i - 1][1], bx: q[0], bd: q[1] }, x, d) < 14 + r));
+
+  // ---- Tann: the fishing village at the root of the neck ----
+  northVillage(m, R, T, { v0: 40, v1: 920, kinds: ['cabin', 'cabin', 'cabin', 'chalet'], vs: [0, 5], church: { s: -1, v: 420 }, back: 0.7 });
+  northHarbour(m, R, T, 1560, 3, 300, -1); northHarbour(m, R, T, 1700, 3, 300, 1);
+  northVillage(m, R, T, { v0: 1480, v1: 1960, kinds: ['cabin', 'fishshed', 'cabin'], vs: [0, 5], back: 0 });
+  const n0 = m.props.length;
+  m.grids = [-1, 1].map(s => parcelGrid(R, { x: road, s, d0: -120, d1: 1240, u0: 19, n: 3, gaps: [[30, 940]], type: (v, k, prev, t) => winterCrop(R, t) }));
+  dressParcels(m, R, m.grids, (x, d, r) => !m.open(x, d, r - 2)); winterProps(m, R, n0);
+
+  // ---- the laboratories: a fence across the neck, sheds and plant between the halls ----
+  const yard = (big, small, x0, x1, d0, d1, nb, ns) => fillLot(m, R, T, { x0, x1, d0, d1 }, big, small, nb, ns, (x, d, r) => !m.open(x, d, r - 4) || m.wetNear(x, d, r + 6));
+  yard(['office', 'bay', 'bunkhut', 'works', 'coolers', 'hut', 'radiomast', 'bay', 'bunkhut'], ['lorry', 'drum', 'crates', 'mast', 'car', 'drum', 'mast', 'bowser'], 96, 520, 3700, 5840, 40, 130);
+  m.fences = [3660, 5880].map(d => ({ pts: [[-20, d], [W + 20, d + 6]], gd: -1e4 }));
+  m.fenceHole = (x, d) => m.depth(x, d) > -4;
+
+  // ---- the range: hulks set out as targets, blockhouses, marker boards ----
+  m.reserve = (x, d, r) => onArc(x, d, r);
+  for (let i = 0; i < 34; i++) { const x = R.range(30, W - 30), d = R.range(6950, AU.BOSS - 40), k = R.pick(['wreck', 'wreck', 'wreck', 'jetwreck', 'pillbox', 'crates', 'cabledrum']), r = k === 'pillbox' ? 21 : k === 'jetwreck' ? 22 : 16; if (m.open(x, d, r) && Math.abs(x - road(d)) > r + 18) { prop(k, R.int(0, 5), k === 'pillbox' || k === 'crates' ? 0 : R() * TAU, x, d, r); if (k === 'wreck' || k === 'jetwreck') m.scars.push([x, d, r + R.range(8, 26)]); } }
+  for (let d = 7000; d < AU.BOSS; d += 400) for (const s of [-1, 1]) { const x = road(d) + s * 27; if (T.isFree(x, d, 5)) prop('lampmast', 0, 0, x, d, 5); }
+  for (let i = 0; i < 40; i++) { const x = R.range(20, W - 20), d = R.range(7300, AU.BOSS), r = R.range(6, 17); if (m.open(x, d, r) && m.craters.every(k => dist2(k.x, k.d, x, d) > (k.r + r) ** 2)) m.craters.push({ x, d, r, wet: false }); }
+  northCrags(m, R, T, 2300, 3500, [220, 340], [22, 40], 260); northCrags(m, R, T, 5950, AU.BOSS - 300, [260, 420], [24, 48], 110);
+  northPoles(m, T, 40, 3600);
+  northWoods(m, R, T, -20, C - 330, { white: 0.72, mix: 0.12 });
+  return northDone(m, T);
+}
+function* shadeAurora(c) {
+  const { m } = c, S = m.scars;
+  yield* northShade(c, {
+    water: 'sea', floes: () => 0.5,
+    // the compound: gravel and old hard standing from fence to fence
+    ground(P, o, x, d, n, gr, z) {
+      const w = Noise.at(x / 4 + m.oy, d / 4 + m.ox) + (n - 0.5) * 0.3; P.set(o, w > 0.52 ? [126 + z, 120 + z, 104 + z] : [98 + z, 98 + z, 78 + z]);
+      if (d > 3664 && d < 5876) { const v = Noise.at(x / 5.4 + 8, d / 5.4 + 44); if (v > 0.52) P.set(o, patchColor('concrete', x, d, -9, n, gr, m.slab)); else if (v > 0.36) P.set(o, patchColor(v > 0.44 ? 'gravel' : 'cinder', x, d, -9, n, gr)); }
+    },
+    bare: (x, d) => (d > 3660 && d < 5880 ? 0.22 : 0) + (d > 6900 ? 0.3 * smooth(6900, 7600, d) : 0),
+    // the range is glazed and black where beams have crossed it
+    * floor(c2, P) {
+      const { d0, d1, cw, ch } = c2, X = P.X, C = AU.RING_D; if (d1 < 6900) return;
+      auRingFloor(c2, P); if (d0 > C - 280) return;
+      yield;
+      const L = m.arcLines.concat(m.beams), near = L.filter(l => Math.max(...l.map(q => q[1])) > d0 - 40 && Math.min(...l.map(q => q[1])) < d1 + 40), sc = S.filter(q => q[1] + q[2] > d0 && q[1] - q[2] < d1);
+      for (let j = 0; j < ch; j++) { if (j && j % 40 === 0) yield; const d = d1 - (j + 0.5) / PX, gj = Math.floor(d * PX); for (let i = 0; i < cw; i++) {
+        const x = X[i], n = Noise.at(x / 1.5 + 5, d / 1.5), gr = Noise.grain(i + 71, gj + 13), z = (gr - 0.5) * 16 + (n - 0.5) * 22; let k = 0, hot = 9;
+        for (const l of near) for (let q = 1; q < l.length; q++) { const e = segDist({ ax: l[q - 1][0], ad: l[q - 1][1], bx: l[q][0], bd: l[q][1] }, x, d) + (n - 0.5) * 9; hot = Math.min(hot, e); k = Math.max(k, 1 - smooth(2, 15, e)); }
+        for (const q of sc) k = Math.max(k, 0.9 * (1 - smooth(q[2] * 0.5, q[2], Math.hypot(x - q[0], d - q[1]) + (n - 0.5) * 14)));
+        if (k > 0.04) { P.tint((j * cw + i) * 4, 56 + z, 51 + z, 44 + z, 0.86 * k); if (hot < 1.6 && n > 0.46) P.tint((j * cw + i) * 4, 96 + z, 112 + z, 112 + z, 0.8); }
+      } }
+    },
   });
-  return m;
+}
+// the floor inside the ring: slabs laid in circles, scorched under the rail
+function auRingFloor(c, P) {
+  const { d0, d1, cw, ch } = c, X = P.X, C = AU.RING_D, R = 330; if (d1 < C - R || d0 > C + R) return;
+  for (let j = 0; j < ch; j++) {
+    const d = d1 - (j + 0.5) / PX, gj = Math.floor(d * PX); if (Math.abs(d - C) > R) continue;
+    for (let i = 0; i < cw; i++) {
+      const x = X[i], q = Math.hypot(x - 300, d - C), n = Noise.at(x / 1.6 + 4, d / 1.6), gr = Noise.grain(i + 71, gj + 13); if (q > R - 6 + (n - 0.5) * 10) continue;
+      const row = Math.floor(q / 27), N = Math.max(6, row * 6), a = ((Math.atan2(d - C, x - 300) / TAU + 1) % 1) * N + (row & 1) * 0.5, k = Math.floor(a) % N, u = (a - Math.floor(a)) * q * TAU / N, v = q - row * 27, slab = Noise.grain(k + row * 91, row * 7 + 3);
+      let z = (slab - 0.5) * 20 + (gr - 0.5) * 6 + (n - 0.5) * 20 - (u < 2 || v < 2 ? 24 : u < 4 || v < 4 ? -7 : 0);
+      if (n > 0.8) z -= (n - 0.8) * 150;
+      const burn = (1 - smooth(8, 34, Math.abs(q - AUR.R) + (n - 0.5) * 22)) * 0.55, o = (j * cw + i) * 4;
+      P.set(o, [116 + z, 115 + z, 107 + z]); if (burn > 0.03) P.tint(o, 54 + z * 0.6, 51 + z * 0.6, 46 + z * 0.6, burn);
+    }
+  }
+}
+function paintAurora(g, c) {
+  const { m, d0, d1, near } = c, C = AU.RING_D, YEL = 'rgba(199,154,46,0.8)', PALE = 'rgba(211,203,180,0.55)';
+  roadDashes(g, c, m.roadX, m.road0, m.road1 - 10);
+  // distances painted across the range, every two hundred
+  for (let d = 7000; d < C - 340; d += 200) if (near(d, 14)) { g.fillStyle = PALE; const x = m.roadX(d), w = d % 1000 ? 26 : 54; for (const s of [-1, 1]) g.fillRect(s < 0 ? x - 18 - w : x + 18, -d - 1, w, 3); }
+  if (near(C, 360)) {      // sectors of the ring, numbered off round the outside; drains to the middle
+    g.save(); g.translate(300, -C); g.strokeStyle = PALE; g.lineWidth = 2; for (let k = 0; k < 48; k++) { const a = k * TAU / 48, p = k % 4 ? 216 : k % 12 ? 206 : 176; g.beginPath(); g.moveTo(Math.cos(a) * p, Math.sin(a) * p); g.lineTo(Math.cos(a) * 224, Math.sin(a) * 224); g.stroke(); }
+    g.strokeStyle = YEL; g.setLineDash([12, 9]); g.beginPath(); g.arc(0, 0, 226, 0, TAU); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(30,31,27,0.5)'; g.lineWidth = 3; for (const a of [0.4, 1.97, 3.54, 5.11]) { g.beginPath(); g.moveTo(Math.cos(a) * 26, Math.sin(a) * 26); g.lineTo(Math.cos(a) * 200, Math.sin(a) * 200); g.stroke(); } g.restore();
+  }
+  if (near(AU.PAD, 90)) { g.strokeStyle = YEL; g.lineWidth = 2; g.setLineDash([10, 7]); g.beginPath(); g.arc(450, -AU.PAD, 58, 0, TAU); g.stroke(); g.setLineDash([]); }
+  for (const f of m.fences) drawWire(g, c, f.pts, (x, d) => m.fenceHole(x, d) || m.onRoad(x, d, 0) || !T_free(m, x, d));
+  return g2 => Kit.paint(g2, m.props, d0, d1, 170);
 }
 
 // ---------------------------------------------------------------------------
@@ -105,43 +197,31 @@ Object.assign(GROUND_TYPES, {
 });
 
 function placeAurora(m, seed) {
-  const { add, reserve, place, finish } = groundPlacer(m);
-  const gun = (k, x, d, o) => place(k, x, d, Object.assign({ rot: Math.PI, trot: Math.PI }, o || {}));
-  const bld = (k, x, d) => { add(k, x, d, { tag: 'labs' }); reserve(x, d, 36); };
+  const { add, reserve, digIn, finish } = groundPlacer(m), fix = (x, d, r) => { reserve(x, d, r); m.clearSoft(x, d, r); };
+  const gun = (k, x, d, o) => digIn(k, x, d, Object.assign({ rot: Math.PI, trot: Math.PI }, o || {}));
+  const mobile = (x, d) => add('wtank', m.roadX(d), d, { rot: Math.PI, trot: Math.PI, road: true, dir: -1, speed: 10 });
 
+  // --- what stands fixed: the labs and the prototype hangars, the pad where
+  // the Mk1 sits, the relays down the range to the ring, the arc fences
+  for (const [k, x, d] of AU_LABS) { add(k, x, d, { tag: 'labs' }); fix(x, d, 36); }
+  add('aegis', auAegisX(m), 4150, { rot: Math.PI }); fix(auAegisX(m), 4150, 24);
+  reserve(450, AU.PAD, 70);
+  for (const L of auRelays()) for (const [x, d, line, li] of L) { add('aurelay', x, d, { tag: 'relays', line, li }); fix(x, d, 20); }
+  auReserveArcs(m.auArcs, reserve); for (const [x, d] of m.auArcs.sets.flat()) m.clearSoft(x, d, 16);
+  add('aegis', 230, 9850, { rot: Math.PI }); fix(230, 9850, 24);
   // --- the neck: batteries on both shores
   gun('aa', 150, 2450); gun('flak', 450, 2550);
   gun('lance', 120, 2800); gun('sam', 470, 2950);
-  gun('wtank', 300, 3150, { road: true, dir: -1, speed: 10 });
+  mobile(300, 3150);
   gun('flak', 170, 3350); gun('aa', 430, 3450); gun('lance', 460, 3600);
-  // --- the labs and the prototype hangars
-  bld('aulab', 380, 3820); bld('auhangar', 470, 4050);
-  gun('aa', 210, 3900); add('aegis', 300, 4150, { rot: Math.PI }); reserve(300, 4150, 24);
-  bld('auhangar', 150, 4400); bld('aulab', 220, 4620);
-  gun('wtank', 420, 4500); gun('flak', 470, 4720);
-  bld('aulab', 370, 5050); bld('auhangar', 460, 5300);
+  // --- among the labs
+  gun('aa', 210, 3900); gun('wtank', 420, 4500); gun('flak', 470, 4720);
   gun('lance', 150, 5100); gun('sam', 230, 5250);
-  bld('aulab', 170, 5480); bld('auhangar', 210, 5700);
-  gun('aa', 450, 5600); gun('wtank', 330, 5800, { road: true, dir: -1, speed: 10 });
-  // --- the apron: quiet, the relays begin, the pad where the Mk1 sits
-  reserve(450, AU.PAD, 70);
-  // --- the relays: two strings down the range to the ring
-  let li = 0;
-  for (const x of [130, 470]) {
-    let k = 0;
-    for (let d = 6400; d < AU.RING_D - AUR.R - 60; d += 680) {
-      add('aurelay', x + (k % 2 ? 8 : -8), d, { tag: 'relays', line: li, li: k++ });
-      reserve(x, d, 20);
-    }
-    li++;
-  }
-  // --- the range, the arc fences across it
-  m.auArcs = auArcLayout(m);
-  auReserveArcs(m.auArcs, reserve);
+  gun('aa', 450, 5600); mobile(330, 5800);
+  // --- the range
   gun('flak', 260, 8500); gun('lance', 380, 8650);
   gun('aa', 200, 8950); gun('wtank', 400, 9050);
   gun('lance', 230, 9350); gun('sam', 370, 9500); gun('flak', 300, 9700);
-  add('aegis', 230, 9850, { rot: Math.PI }); reserve(230, 9850, 24);
   gun('wtank', 360, 9900); gun('lance', 420, 10100); gun('aa', 180, 10150);
   return finish();
 }
@@ -355,13 +435,12 @@ function auFenceOff(G) {
   }
 }
 
-// the towers: on the ground, a tall shadow, the coil lit while it's live
+// the towers, the coil lit while it's live
 function drawAuArcTowers(ctx, G) {
   for (const A of G.auArcs) {
     A.pts.forEach(([x, d], k) => {
       const y = groundY(d);
       if (y < -40 || y > H + 40) return;
-      drawSpr(ctx, SPR.auArcTower, x + 8, y + 11, 0, 1, 0.32, 1, 'shadow');
       drawSpr(ctx, SPR.auArcTower, x, y);
       const lit = A.lit > auTowerThr(A, k) && !A.dead;
       ctx.globalCompositeOperation = 'lighter';
@@ -940,7 +1019,6 @@ function drawAuRing(ctx, G) {
   for (let k = 0; k < AUR.NODES; k++) {
     const a = auNodeTh(k), x = cx + Math.sin(a) * AUR.NODE_R, y = cy - Math.cos(a) * AUR.NODE_R;
     const nd = b && b.nd ? b.nd[k] : null, out = nd && !nd.alive;
-    drawSpr(ctx, SPR.auNode, x + 4, y + 6, 0, 1, 0.3, 1, 'shadow');
     if (out && !dead) {
       drawSpr(ctx, SPR.auNodeDead, x, y, nd.tilt);
       ctx.globalCompositeOperation = 'lighter';

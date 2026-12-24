@@ -420,7 +420,7 @@ function landRoads(c, X) {
   }
   const rail = m.railBase && near(m.railBase, 70), sg = m.siding, gap = m.roadGap;
   for (let j = 0, o = 0; j < ch; j++) {
-    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX);
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), frost = m.cover && m.cover(d) > 0.4;
     for (let i = 0; i < cw; i++, o++) {
       const pv = PV[o]; let dr = DR[o];
       const x = X[i];
@@ -437,7 +437,7 @@ function landRoads(c, X) {
           else { const z = k + (n - 0.5) * 14 + (u > 3 && u < 7 ? 8 : 0) + (pv > -2.4 ? -9 + n * 22 : 0) + (n > 0.82 ? -13 : 0) + (gr > 0.985 ? -14 : 0); r = 60 + z; g = 61 + z; b = 55 + z; }
         } else if (dr < 0) {
           const u = Math.abs(DA[o]), z = k * 1.5 + (n - 0.5) * 26 + (dr > -2 ? -16 : 0);
-          if (u < 1.4 && n > 0.42 && pv > 14) { if (m.dry) { r = 142 + z; g = 124 + z; b = 84 + z; } else { r = 98 + z; g = 106 + z; b = 62 + z; } } else { const y = z + (m.dry ? (u > 1.4 && u < 4 ? -24 : 10) : u > 1.6 && u < 4.6 ? 9 : -4); r = 126 + y; g = 112 + y; b = 82 + y; }
+          if (u < 1.4 && n > 0.42 && pv > 14) { if (m.dry) { r = 142 + z; g = 124 + z; b = 84 + z; } else if (frost) { const w = buf[q] > 168; r = (w ? 190 : 122) + z; g = (w ? 196 : 114) + z; b = (w ? 194 : 92) + z; } else { r = 98 + z; g = 106 + z; b = 62 + z; } } else { const y = z + (m.dry ? (u > 1.4 && u < 4 ? -24 : 10) : u > 1.6 && u < 4.6 ? 9 : -4); r = 126 + y; g = 112 + y; b = 82 + y; }
         } else if (pv < 2.5 + n * 5 && KD[o] === 1) { const z = k * 1.6 + (n - 0.5) * 20; r = 116 + z; g = 106 + z; b = 80 + z; }
         else if (pv < 2 && KD[o] > 1) { r = buf[q] * 0.8; g = buf[q + 1] * 0.8; b = buf[q + 2] * 0.8; }
         if (r >= 0) { buf[q] = r; buf[q + 1] = g; buf[q + 2] = b; }
@@ -487,7 +487,7 @@ function landSites(m, T, o) {
     return null;
   };
   // a gun was dug in: clear the trees, trample the ground, wear a track to the road
-  const soft = p => TREE_KINDS[p.k] || p.k === 'bush' || p.k === 'cow' || p.k === 'bale' || p.k === 'rock' || p.k === 'boulder' || p.k === 'stump';
+  const soft = p => TREE_KINDS[p.k] || p.k === 'bush' || p.k === 'cow' || p.k === 'bale' || p.k === 'rock' || p.k === 'boulder' || p.k === 'stump' || p.k === 'telepole';
   m.clearSoft = (x, d, r) => { m.props = m.props.filter(p => !soft(p) || dist2(p.x, p.d, x, d) > (r + 13) ** 2); };
   m.onPlace = (kind, x, d, r) => {
     m.clearSoft(x, d, r);

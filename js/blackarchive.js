@@ -30,40 +30,120 @@ BA.VAULT = BA.BOSS + 690;         // the vault doors (screen y ≈ 200)
 BA.GEN_END = BA.VAULT + 900;
 const BA_STOPS = [[-1e9, [88, 90, 84]], [BA.GRAU, [80, 86, 78]], [BA.GATE0, [90, 92, 88]], [1e9, [92, 94, 90]]];
 
+// what a gun map can't move: the ward trucks, the guns that lay on the convoy, the lances
+const BA_CLUSTERS = [[460, 2800], [130, 4050], [460, 5800], [140, 8850], [470, 13250], [130, 15200]];
+const BA_LAYERS = [[3650, -1], [5400, 1], [8750, 1], [13100, -1], [14700, 1]];
+const BA_LANCES = [[120, 13750], [480, 14150], [140, 14600], [470, 14950]];
+const baLayerX = (m, d, side) => clamp(m.roadX(d) + side * 62, 40, W - 40);
+const BA_FACE = BA.VAULT + 24;       // the foot of the vault's wall
+
 function generateArchive(seed) {
-  const m = act4Map(seed, {
-    salt: 0xa7c41e05, stops: BA_STOPS, end: BA.GEN_END,
+  const { m, R, T } = northLand(seed, {
+    salt: 0xa7c41e05, stops: BA_STOPS, end: BA.GEN_END, shade: shadeArchive, paint: paintArchive,
     road: { x: 300, amp: 70, to: BA.GATE + 40 },
-    rivers: [{ d: BA.VALLEY + 900, hw: 30 }],
-    lots: [[BA.GATE - 90, BA.GATE + 60, 110, 490, 's'], [BA.VAULT - 140, BA.VAULT + 40, 170, 430, 's'], [BA.GATE0 + 400, BA.GATE0 + 700, 380, 560, 's']],
-    rocks: [[BA.GRAU, BA.VALLEY, 9, 18, 34], [BA.VALLEY + 1200, BA.GATE0, 7, 16, 30], [BA.VAULT - 400, BA.GEN_END, 10, 26, 50]],
-    craters: [[BA.GATE0, BA.GATE, 14]],
-    trees: { step: 56, dense: 0.34, skip: [[BA.GATE - 300, BA.GEN_END, 0.85]] },
-  });
-  m.paintExtra = paintArchiveExtra;
+    cover: d => 0.68 + 0.07 * smooth(2200, 3200, d) - 0.08 * smooth(7200, 7700, d) + 0.13 * smooth(11200, 13000, d),
+    wood: d => 0.24 + 0.5 * smooth(2500, 2900, d) - 0.44 * smooth(6900, 7500, d) + 0.34 * smooth(9900, 10500, d) - 0.2 * smooth(12000, 12500, d),
+  }), { prop, patch, link } = T, road = d => m.roadX(d), A = d => Math.atan2(m.roadDX(d), 1);
+  for (const [x, d] of BA_CLUSTERS) m.keep(x, d, 36);
+  for (const [d, s] of BA_LAYERS) m.keep(baLayerX(m, d, s), d, 24);
+  for (const [x, d] of BA_LANCES) m.keep(x, d, 30);
+  // the cliff the vault is cut into: sheer behind the portal, reaching forward either side
+  m.ridgeS = x => { const a = Math.abs(x - 300); return BA_FACE + 12 - 92 * smooth(135, 290, a) + (9 * Math.sin(x * 0.03 + m.p1) + 6 * Math.sin(x * 0.08 + m.p2)) * smooth(118, 150, a); };
+  m.ridgeN = x => BA_FACE + 420 + 24 * Math.sin(x * 0.012 + m.p2);
+  m.hilly = (x, d, r) => d > m.ridgeS(x) - 16 - r && d < m.ridgeN(x) + r;
+
+  // ---- the Steinach, and the bridge the convoy crosses it by ----
+  const S = BA.VALLEY + 900;
+  m.brooks.push({ at: x => S + 26 * Math.sin(x * 0.011 + m.p1) + 9 * Math.sin(x * 0.031), hw: 26 });
+  { const bx = road(S), bd = m.brooks[0].at(bx); prop('roadbridge', 84, A(bd), road(bd), bd, 30); m.roadGap = (x, d) => Math.abs(d - bd) < 36 && Math.abs(x - road(d)) < 13; }
+
+  // ---- the gate: walls of teeth, a wired camp, the apron and the vault ----
+  const G0 = BA.GATE0;
+  for (const d of [G0 + 40, G0 + 1010, G0 + 2300]) for (let k = 0; k < 2; k++) for (let x = 12 + k * 13; x < W; x += 26) if (Math.abs(x - road(d)) > 44 && T.isFree(x, d + k * 22, 10)) prop('tooth', 0, 0, x, d + k * 22, 9);
+  for (const [d, s] of [[G0 + 84, -1], [G0 + 90, 1], [G0 + 1060, 1], [G0 + 2350, -1]]) { const x = road(d) + s * 58; if (T.isFree(x, d, 20)) { prop('pillbox', R.int(0, 5), 0, x, d, 21); link('dirt', 8, x, d - 16, road(d - 16), d - 16); } }
+  patch('concrete', 392, 560, G0 + 400, G0 + 700, { c: 5, n: 3, seed: 4 }); link('road', 14, 400, G0 + 550, road(G0 + 550), G0 + 550);
+  for (const [k, v, x, d, w, l] of [['bunkhut', 1, 420, 450, 11, 30], ['bunkhut', 3, 462, 450, 11, 30], ['bunkhut', 5, 504, 450, 11, 30], ['office', 1, 536, 540, 14, 27], ['hut', 1, 420, 640, 13, 22], ['lorry', 2, 460, 620, 6, 13], ['lorry', 0, 478, 622, 6, 13], ['crates', 4, 504, 650, 10, 10], ['bowser', 1, 440, 556, 6, 14]]) T.build(k, v, 0, x, G0 + d, w, l, -4);
+  patch('concrete', 104, 496, BA.GATE - 96, BA.GATE + 66, { c: 7, n: 3, seed: 7 });
+  patch('concrete', 208, 392, BA.GATE + 40, BA.VAULT - 120, { c: 4, n: 3, seed: 3 });
+  patch('concrete', 160, 440, BA.VAULT - 150, BA_FACE + 8, { c: 6, n: 2, seed: 2 });
+  prop('vault', 0, 0, 300, BA_FACE);
+  for (const s of [-1, 1]) for (const [k, v, x, d, r] of [['crates', 3, 164, -70, 10], ['lampmast', 0, 148, -112, 4], ['lampmast', 0, 148, -10, 4], ['pillbox', 2, 196, -40, 20], ['bunkhut', 1, 214, -230, 30], ['lampmast', 0, 206, -470, 4], ['crates', 6, 220, -400, 10]]) prop(k, v + (s > 0 ? 1 : 0), 0, 300 + s * x, BA.VAULT + d, r);
+
+  m.roads[0].d1 = BA.GATE - 92;
+
+  // ---- Hohenbrücke: chalets along the road, and the fields round them ----
+  northVillage(m, R, T, { v0: 320, v1: 1560, kinds: ['chalet', 'chalet', 'cabin'], church: { s: 1, v: 760 } });
+  const dry = (x, d, r) => m.open(x, d, r - 2);
+  const grid = (a, b, gaps) => [-1, 1].map(s => parcelGrid(R, { x: road, s, d0: a, d1: b, u0: 19, n: 3, gaps, type: (v, c, prev, t) => winterCrop(R, t) }));
+  m.grids = [...grid(-120, 2460, [[300, 1580]]), ...grid(BA.VALLEY + 60, S - 60), ...grid(S + 70, 9760, [[8960, 9560]])];
+  const n0 = m.props.length;
+  dressParcels(m, R, m.grids, (x, d, r) => !dry(x, d, r)); winterProps(m, R, n0);
+  northVillage(m, R, T, { v0: 9000, v1: 9500, kinds: ['chalet', 'barn'], back: 0.2 });
+  for (const [x, d] of [[470, 7700], [110, 7780], [500, 8560], [90, 8420]]) if (m.open(x, d, 26)) { prop('barn', R.int(0, 3), R.pick([0, Math.PI / 2]), x, d, 28); patch('yard', x - 36, x + 36, d - 36, d + 34, { c: 14, n: 12 }); if (m.open(x + 42, d + 6, 10)) prop('haystack', 0, 0, x + 42, d + 6, 10); link('dirt', 8, x, d - 26, road(d - 26), d - 26); }
+
   // the road stays clear for the convoy; the gate apron and the vault for the fight
-  m.reserve = (x, d, r) => (d > BA.CONVOY - 200 && d < BA.GATE && Math.abs(x - m.roadX(d)) < 34 + r) || d > BA.GATE - 120;
-  return m;
+  m.reserve = (x, d, r) => (d > BA.CONVOY - 200 && d < BA.GATE && Math.abs(x - road(d)) < 34 + r) || (d > BA.GATE - 120 && d < BA_FACE && Math.abs(x - 300) < 240 + r);
+
+  // ---- the Grauwald: rides cut off the road, timber stacked along them, crags ----
+  for (let d = 2900; d < BA.VALLEY - 200; d += R.range(380, 620)) {
+    const s = R.pick([-1, 1]), x1 = s < 0 ? -40 : W + 40, x0 = road(d), mid = lerp(x0, x1, 0.5), e = d + R.range(-60, 90); if (m.solid.some(q => segDist({ ax: x0, ad: d, bx: mid, bd: e }, q.x, q.d) < q.r + 10)) continue;
+    link('dirt', 9, x0, d, mid, e); link('dirt', 9, mid, e, x1, e + R.range(-40, 60));
+    for (let k = 0; k < 4; k++) { const x = lerp(x0, mid, R.range(0.35, 1.2)), q = e + R.pick([-1, 1]) * R.range(20, 30); if (m.open(x, q, 14) && Math.abs(x - road(q)) > 50) prop('logs', R.int(0, 5), R.range(-0.2, 0.2), x, q, 16); }
+    if (R.chance(0.6)) { const x = lerp(x0, mid, 0.8), q = e - 46; if (m.open(x, q, 18)) { prop(R.pick(['hide', 'hut', 'chalet']), 1, 0, x, q, 20); } }
+  }
+  northCrags(m, R, T, BA.GRAU + 200, BA.VALLEY - 100, [190, 330], [28, 56], 170);
+  northCrags(m, R, T, 9900, G0 - 100, [130, 240], [32, 62], 200); northCrags(m, R, T, G0 + 160, BA.GATE - 260, [240, 380], [26, 44], 130);
+  northPoles(m, T, 40, BA.GATE - 200);
+  northWoods(m, R, T, -20, BA.GEN_END, { white: 0.72, mix: 0.08 });
+  return northDone(m, T);
 }
 
-// the hillside and the vault mouth at the top of the valley
-function paintArchiveExtra(g, c) {
-  const { d0, d1 } = c, V = BA.VAULT;
-  if (V + 420 < d0 || V - 200 > d1) return null;
-  // the hill: dark rock rising behind the vault
-  g.fillStyle = 'rgba(28,30,28,0.55)'; g.beginPath(); g.ellipse(300, -V - 260, 420, 300, 0, 0, TAU); g.fill();
-  g.fillStyle = '#4a4942';
-  g.beginPath(); g.moveTo(80, -V - 40); g.lineTo(190, -V - 30); g.lineTo(230, -V - 60); g.lineTo(370, -V - 60); g.lineTo(410, -V - 30); g.lineTo(520, -V - 40); g.lineTo(560, -V - 420); g.lineTo(40, -V - 420); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(235,233,224,0.25)'; for (let k = 0; k < 40; k++) g.fillRect(60 + (k * 97) % 480, -V - 60 - (k * 53) % 340, 14, 4);
-  // the portal: a concrete frame round the doors
-  g.fillStyle = '#717068'; g.fillRect(210, -V - 66, 180, 44);
-  g.fillStyle = '#383a35'; g.fillRect(222, -V - 58, 156, 34);
-  g.fillStyle = EN_RED; g.fillRect(210, -V - 22, 180, 4);
-  g.fillStyle = '#e3c24e'; for (let x = 214; x < 386; x += 16) g.fillRect(x, -V - 18, 8, 3);
-  // the launch rails out onto the apron
-  g.fillStyle = '#2b2c26'; for (const x of [250, 300, 350]) g.fillRect(x - 3, -V - 20, 6, 120);
-  return null;
+function* shadeArchive(c) {
+  yield* northShade(c, { relief: { max: 128, ridge: { d0: BA_FACE - 130, d1: BA_FACE + 470, high: 126, cut: 120 } } });
 }
+
+function paintArchive(g, c) {
+  const { m, d0, d1, near } = c, YEL = 'rgba(199,154,46,0.85)', V = BA.VAULT;
+  const line = (col, w, pts, dash) => { g.save(); if (dash) g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, d], i) => (i ? g.lineTo(x, -d) : g.moveTo(x, -d))); g.stroke(); g.restore(); };
+  roadDashes(g, c, m.roadX, m.road0, m.road1 - 110, m.roadGap ? d => m.roadGap(m.roadX(d), d) : undefined);
+  if (near(BA.GATE, 120)) { line(YEL, 2, [[112, BA.GATE - 88], [488, BA.GATE - 88], [488, BA.GATE + 58], [112, BA.GATE + 58], [112, BA.GATE - 88]]); for (const x of BA_PARK) line('rgba(211,203,180,0.6)', 2, [[x - 24, BA.GATE - 40], [x - 24, BA.GATE + 44]]); }
+  if (d1 > V - 330 && d0 < V + 40) {
+    // the launch rails out onto the apron: sleepers, a slot, two rails
+    for (const x of FURY_DOORS) {
+      g.fillStyle = 'rgba(56,58,53,0.9)'; g.fillRect(x - 9, -BA_FACE, 18, 142);
+      g.fillStyle = '#5c5d55'; for (let y = 2; y < 138; y += 8) g.fillRect(x - 11, -BA_FACE + y, 22, 3);
+      g.fillStyle = '#1b1d1a'; g.fillRect(x - 2, -BA_FACE, 4, 138);
+      g.fillStyle = '#a09c8d'; for (const s of [-6, 5]) g.fillRect(x + s, -BA_FACE, 2, 140);
+      g.fillStyle = '#c79a2e'; g.fillRect(x - 11, -BA_FACE + 138, 22, 4);
+    }
+    line(YEL, 2, [[220, V - 300], [220, V - 130]], [14, 10]); line(YEL, 2, [[380, V - 300], [380, V - 130]], [14, 10]);
+  }
+  return g2 => Kit.paint(g2, m.props, d0, d1, 170);
+}
+
+// the vault: a concrete wall let into the cliff, a hole for its doors (x 222 to
+// 378, drawn live between the foot of the wall and 34 above it)
+KIT.vault = function () {
+  const r = new Relief(300, 70, { noShadow: true }), HI = 34 / TILT, dirt = (u, z) => (Noise.at(u / 1.6 + 40, z / 7) - 0.5) * 0.5 - Math.max(0, Noise.at(u * 1.4, 3) - 0.6) * 0.7, jt = (u, z) => ((z * TILT) % 9 < 1 ? -0.16 : 0) + ((u + 300) % 19 < 1 ? -0.12 : 0);
+  const face = (u, z) => {
+    const a = Math.abs(u);
+    if (a < 78 && z < HI) return [15, 15, 13];
+    if (a < 85 && z < HI + 17) return ((u + z * TILT + 300) % 12) < 6 ? [186, 146, 52] : [38, 37, 33];
+    if (z > 108 && z < 114 && a < 100) return [142, 43, 38];
+    if (z > 118 && z < 128 && ((a + 6) % 30) < 6) return [250, 226, 160];
+    return jt(u, z) + dirt(u, z);
+  };
+  const snow = (x, y) => (Noise.at(x / 1.2 + 9, y * 2) > 0.34 ? [214, 220, 218] : 0);
+  r.box(0, -9, 232, 18, 134, { top: MAT.concrete, wall: MAT.concrete, tone: snow, face });
+  for (const s of [-1, 1]) {
+    r.box(s * 98, -5, 17, 24, 152, { top: MAT.concrete, wall: MAT.concrete, tone: snow, face: (u, z) => (Math.abs(u) < 3 && z > 60 && z < 96 ? [16, 16, 14] : jt(u, z) + dirt(u + s * 60, z) + 0.06) });
+    r.box(s * 121, -7, 15, 14, 108, { top: MAT.concrete, wall: MAT.concrete, tone: snow, face: (u, z) => jt(u, z) + dirt(u, z) });
+    r.cyl(s * 48, -10, 8, 146, { top: MAT.steel, wall: MAT.steel, tone: (x, y) => ((x + 40) % 4 < 1.6 ? -0.5 : 0) });
+    r.box(s * 90, 9, 8, 6, 14, { top: MAT.redPaint, wall: MAT.concrete });
+  }
+  r.box(0, -12, 26, 12, 150, { top: MAT.steel, wall: MAT.concrete, tone: snow, face: windows(7, 138, 145, { w: 4 }) });
+  return r;
+};
 
 // ---------------------------------------------------------------------------
 // A gun beside the road that lays on the convoy as it passes (two shells).
@@ -84,15 +164,15 @@ function updateBaLayer(o, dt) {
 
 function placeArchive(m, seed) {
   const R = makeRng(seed ^ 0xa7c4eed5);
-  const { add, reserve, place, finish } = groundPlacer(m);
-  const guns = L => L.forEach(([kind, x, d, opts]) => place(kind, x, d + R.range(-14, 14), opts || {}));
+  const { add, reserve, digIn, finish } = groundPlacer(m), fix = (x, d, r) => { reserve(x, d, r); m.clearSoft(x, d, r); };
+  const guns = L => L.forEach(([kind, x, d, opts]) => digIn(kind, x, d + R.range(-14, 14), opts || {}));
   const column = (d0, kinds, speed = 15) => kinds.forEach((k, i) => add(k, 0, d0 + i * 56, { road: true, dir: -1, speed, lane: i % 2 ? 7 : -7, tag: k === 'wtank' || k === 'aegis' ? 'wards' : undefined }));
   // a ward projector and what it covers
   const cluster = (x, d, kinds) => {
-    add('aegis', x, d, { tag: 'wards', rot: Math.PI }); reserve(x, d, 30);
-    kinds.forEach(([k, dx, dd]) => place(k, x + dx, d + dd, { tag: k === 'wtank' ? 'wards' : undefined, rot: Math.PI, trot: Math.PI }));
+    add('aegis', x, d, { tag: 'wards', rot: Math.PI }); fix(x, d, 30);
+    kinds.forEach(([k, dx, dd]) => digIn(k, x + dx, d + dd, { tag: k === 'wtank' ? 'wards' : undefined, rot: Math.PI, trot: Math.PI }));
   };
-  const layer = (d, side) => add('htank', clamp(m.roadX(d) + side * 62, 40, W - 40), d, { def: BA_LAYER, rot: Math.PI, trot: Math.PI });
+  const layer = (d, side) => { const x = baLayerX(m, d, side); add('htank', x, d, { def: BA_LAYER, rot: Math.PI, trot: Math.PI }); fix(x, d, 20); };
 
   // (nothing that shoots while the opening briefs play: no guns below 2000,
   // none from 7300 to 8100 or 10000 to 11200 while Harrow's news comes in)
@@ -120,7 +200,7 @@ function placeArchive(m, seed) {
   guns([['ripsaw', 110, 13350], ['flak', 300, 13550]]);
   layer(13100, -1);
   // the first lances, guarding the gate
-  for (const [x, d] of [[120, 13750], [480, 14150], [140, 14600], [470, 14950]]) { add('lance', x, d, { tag: 'lances' }); reserve(x, d, 30); }
+  for (const [x, d] of BA_LANCES) { add('lance', x, d, { tag: 'lances' }); fix(x, d, 26); }
   guns([['flak', 460, 13900], ['aa', 130, 14300], ['wtank', 470, 14450, { tag: 'wards', rot: Math.PI }], ['sam', 480, 14750]]);
   cluster(130, 15200, [['wtank', 40, 30], ['flak', -10, -50]]);
   layer(14700, 1);
@@ -631,18 +711,33 @@ function archiveDrawAir(ctx, G) {
 }
 
 // the vault doors: shut, then sliding apart as the Furies come out
+// one leaf of the vault's doors: ribbed plate, braced, its meeting edge (right) striped red
+function drawVaultLeaf(g) {
+  g.fillStyle = linGrad(g, 0, -17, 0, 17, ['#717068', '#5c5d55', '#383a35']); g.fillRect(-39, -17, 78, 34);
+  g.fillStyle = 'rgba(14,15,13,0.5)'; for (let x = -39; x < 34; x += 14) g.fillRect(x, -17, 2, 34);
+  g.fillStyle = '#88867b'; for (let x = -37; x < 34; x += 14) g.fillRect(x, -17, 1.6, 34);
+  g.fillStyle = '#383a35'; g.fillRect(-39, -6, 78, 3); g.fillRect(-39, 7, 78, 3);
+  g.fillStyle = '#a09c8d'; g.fillRect(-39, -7.4, 78, 1.6); g.fillRect(-39, 5.6, 78, 1.6);
+  g.fillStyle = EN_RED; g.fillRect(30, -17, 9, 34); g.fillStyle = '#1b1d1a'; g.fillRect(37, -17, 2, 34);
+  g.fillStyle = '#c79a2e'; for (let y = -15; y < 17; y += 8) g.fillRect(31, y, 5, 3);
+  g.fillStyle = 'rgba(14,15,13,0.55)'; g.fillRect(-39, -17, 78, 3);
+}
 function archiveDrawUnder(ctx, G) {
   const y = groundY(BA.VAULT);
   if (y < -120 || y > H + 120) return;
   const open = G.furies ? clamp((G.t - G.furies.t0) / 1.5, 0, 1) : 0;
   if (G.furies && G.furies.t0 === undefined) G.furies.t0 = G.t;
-  ctx.fillStyle = '#0e0f0d'; ctx.fillRect(222, y - 58, 156, 34);
-  if (open > 0) { ctx.fillStyle = 'rgba(194,87,122,0.35)'; ctx.fillRect(300 - 70 * open, y - 54, 140 * open, 26); }
-  ctx.fillStyle = '#5d5c55';
-  ctx.fillRect(222 - 70 * open, y - 58, 78, 34); ctx.fillRect(300 + 70 * open, y - 58, 78, 34);
-  ctx.fillStyle = '#383a35';
-  for (let k = 0; k < 4; k++) { ctx.fillRect(226 - 70 * open, y - 54 + k * 8, 70, 2); ctx.fillRect(304 + 70 * open, y - 54 + k * 8, 70, 2); }
-  ctx.fillStyle = EN_RED; ctx.fillRect(296 - 70 * open, y - 58, 4, 34); ctx.fillRect(300 + 70 * open, y - 58, 4, 34);
+  if (!archiveDrawUnder.leaf) archiveDrawUnder.leaf = new PSprite(78, 34, drawVaultLeaf);
+  const leaf = archiveDrawUnder.leaf;
+  ctx.save(); ctx.beginPath(); ctx.rect(222, y - 58, 156, 34); ctx.clip();
+  if (open > 0) {      // the hall behind: rails running back into Aurora's light
+    ctx.fillStyle = '#1b1d1a'; ctx.fillRect(222, y - 58, 156, 34);
+    for (let k = 0; k < 4; k++) { ctx.fillStyle = `rgba(194,87,122,${0.4 - k * 0.09})`; ctx.fillRect(234 + k * 9, y - 56 + k * 5, 132 - k * 18, 5); }
+    ctx.fillStyle = '#383a35'; for (const x of FURY_DOORS) ctx.fillRect(lerp(300, x, 0.7), y - 40, 2, 6), ctx.fillRect(x - 1, y - 34, 3, 10);
+  }
+  const slide = 76 * open;
+  drawSpr(ctx, leaf, 261 - slide, y - 41, 0); drawSpr(ctx, leaf, 339 + slide, y - 41, 0, 1, 1, -1);
+  ctx.restore();
 }
 
 // Sand's truck in the status row while the convoy runs

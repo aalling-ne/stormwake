@@ -38,42 +38,117 @@ const HV_YARDS = [
   [HV.HOLD + 40, HV.HOLD + 900, 20, 580],
 ];
 
-function generateHive(seed) {
-  const m = act3Map(seed, {
-    salt: 0x41fe2025, stops: HV_STOPS, end: HV.GEN_END,
-    noRoad: true,
-    rail: { x: 300, amp: 0, from: -200, to: HV.HOLD + 900 },
-    lots: HV_YARDS.map(([a, b, x0, x1]) => [a, b, x0, x1, 'g']),
-    fields: [[-200, HV.YARD0 - 200]],
-    craters: [[HV.YARD0, HV.HOLD, 30]],
-    trees: { step: 64, skip: [[HV.YARD0 - 100, HV.GEN_END, 0.85]] },
-  });
-  m.yards = HV_YARDS;
-  m.paintExtra = paintHiveExtra;
-  return m;
-}
+// what of ours stands in the sidings: [kind, x, d]
+const HV_FRIENDS = [
+  ['yammo', 96, 2650], ['ytower', 430, 2560], ['yfuel', 200, 3000], ['yammo', 470, 3850], ['yshed', 150, 4150],
+  ['yfuel', 100, 5350], ['yammo', 470, 5600], ['ytower', 220, 5850], ['yshed', 450, 6550], ['yammo', 120, 6800],
+  ['yfuel', 470, 7750], ['yammo', 120, 8000], ['yshed', 150, 8900],
+  ['yround', 300, HV.HOLD + 400], ['yfuel', 96, HV.HOLD + 290], ['yammo', 504, HV.HOLD + 310], ['ytower', 200, HV.HOLD + 170],
+];
+const HV_SAPS = [[140, 2900], [420, 3700], [360, 5500], [250, 6700], [380, 7900], [330, 9000]];      // and where saboteurs come in
+// how much ground each takes up, across and along
+const HV_PLOT = { yfuel: [34, 26], yshed: [32, 46], yammo: [18, 54], ytower: [20, 22], yround: [70, 62] };
+const HV_STREETS = [3400, 7272, 8488];      // the roads across the line, besides the towns' own
 
-// the sidings: tracks up every lot; in the main yard, the hump's fan of
-// tracks and the roundhouse's turntable
-function paintHiveExtra(g, c) {
-  const { m, d0, d1, near } = c;
-  for (const [a, b, x0, x1] of m.yards) {
-    if (b < d0 - 20 || a > d1 + 20) continue;
-    for (let x = x0 + 26; x < x1 - 12; x += 46) {
-      if (Math.abs(x - 300) < 30) continue;   // the main line runs through
-      g.fillStyle = '#5c574e'; g.fillRect(x - 8, -b + 10, 16, b - a - 20);
-      g.fillStyle = '#3b2d21'; for (let d = a + 14; d < b - 10; d += 6) if (near(d, 4)) g.fillRect(x - 6, -d, 12, 3);
-      g.fillStyle = '#88867b'; g.fillRect(x - 5, -b + 10, 1.6, b - a - 20); g.fillRect(x + 3.4, -b + 10, 1.6, b - a - 20);
+// Kessel: farmland along the line, then siding after siding with the depots,
+// streets and level crossings between them, up to the roundhouse
+function generateHive(seed) {
+  const TT = HV.HOLD + 330;       // the turntable, in front of the roundhouse
+  const { m, R, T } = northLand(seed, {
+    salt: 0x41fe2025, stops: HV_STOPS, end: HV.GEN_END, shade: shadeHive, paint: paintHive,
+    road: { x: 206, amp: 12, to: 2176 }, cover: () => 0, wood: () => 0,
+  }), { prop, patch, link } = T, road = d => m.roadX(d);
+  link('road', 20, road(2166), 2166, -70, 2176);
+  m.yards = HV_YARDS;
+  for (const [k, x, d] of HV_FRIENDS) { const [w, l] = HV_PLOT[k]; T.claim(x, d, w, l); patch(k === 'yammo' ? 'gravel' : 'concrete', x - w - 4, x + w + 4, d - l - 4, d + l + 4, { c: 4, n: 3, seed: d % 9 }); }
+
+  // ---- the sidings: points off the main line at the south end of each yard ----
+  m.leads = []; m.buffers = []; m.tracks = [{ x: () => 300, d0: -240, d1: TT - 26 }];
+  const cut = (x, d0, d1) => {      // a siding stops short of a building, and goes on past it
+    const hits = HV_FRIENDS.filter(([k, fx, fd]) => Math.abs(fx - x) < HV_PLOT[k][0] + 9 && fd + HV_PLOT[k][1] > d0 && fd - HV_PLOT[k][1] < d1).sort((p, q) => p[2] - q[2]);
+    let e = d0;
+    for (const [k, , fd] of hits) { const l = HV_PLOT[k][1] + 9; if (fd - l - e > 40) { m.tracks.push({ x: () => x, d0: e, d1: fd - l }); m.buffers.push([x, fd - l, 1]); } e = Math.max(e, fd + l); if (e > d0 + 1) m.buffers.push([x, e, -1]); }
+    if (d1 - e > 40) { m.tracks.push({ x: () => x, d0: e, d1 }); if (d1 < HV.HOLD + 800) m.buffers.push([x, d1, 1]); }
+  };
+  for (const [a, b, x0, x1] of HV_YARDS) {
+    const main = b > HV.HOLD, xs = []; for (let x = x0 + 26; x < x1 - 12; x += 46) if (Math.abs(x - 300) > 30) xs.push(x);
+    for (const s of [-1, 1]) {
+      const own = xs.filter(x => (x - 300) * s > 0).sort((p, q) => (p - q) * s); if (!own.length) continue;
+      const far = own[own.length - 1], L = { ax: 300, ad: a - 26, bx: far, bd: a + 26 + own.length * 26, s };
+      m.leads.push(L);
+      for (const x of own) cut(x, lerp(L.ad, L.bd, (x - L.ax) / (L.bx - L.ax)), main ? HV.GEN_END + 300 : b - 6);
     }
+    patch(main ? 'gravel' : 'cinder', x0 - 8, x1 + 8, a - 20, b + 6 + (main ? 700 : 0), { c: 14, n: 16 });      // (paler in the main yard, so drones show up over it)
   }
-  // the turntable in front of the roundhouse
-  const td = HV.HOLD + 330;
-  if (near(td, 40)) {
-    g.beginPath(); g.arc(300, -td, 34, 0, TAU); g.fillStyle = '#3b3a34'; g.fill();
-    g.strokeStyle = '#88867b'; g.lineWidth = 2; g.stroke();
-    g.fillStyle = '#5c574e'; g.fillRect(296, -td - 34, 8, 68);
+  T.solid(300, TT, 40); prop('turntable', 0, 0, 300, TT);
+  const inYard = (x, d, r) => HV_YARDS.some(([a, b, x0, x1]) => x > x0 - r && x < x1 + r && d > a - 26 - r && (b > HV.HOLD || d < b + r));
+  m.reserve = (x, d, r) => Math.abs(x - 300) < 13 + r || inYard(x, d, r) || m.leads.some(l => segDist(l, x, d) < 10 + r) || m.crossings.some(q => Math.abs(d - q) < 12 + r);
+
+  // ---- streets across the line ----
+  m.crossings = HV_STREETS.slice();
+  for (const d of HV_STREETS) link('road', 20, d === 3400 ? 60 : -70, d, W + 70, d);
+  link('road', 16, 60, 3400, -70, 3330);
+  // Kessel and Kessel Junction, a street or three of railwaymen's terraces
+  const off = (x, d, r) => Math.abs(x - 300) < 16 + r || inYard(x, d, r) || m.leads.some(l => segDist(l, x, d) < 12 + r);
+  for (const [a, b, xs] of [[4520, 4920, 0], [4430, 5140, 1], [9520, 9790, 0], [9520, 9790, 1]]) terraceStreets(m, R, T, { d0: a, d1: b, xa: () => (xs ? 324 : -50), xb: () => (xs ? W + 50 : 276), join: '', ruin: 0.2, more: off });
+  for (const l of m.links.filter(l => l.kind === 'setts' && l.ax < 0)) if (m.links.some(q => q.kind === 'setts' && q.ax > 300 && Math.abs(q.ad - l.ad) < 20)) { const q = m.links.find(q => q.kind === 'setts' && q.ax > 300 && Math.abs(q.ad - l.ad) < 20); link('setts', 15, l.bx, l.bd, q.ax, q.ad); m.crossings.push((l.ad + q.ad) / 2); }
+
+  // ---- depots in the ground between the yards ----
+  const lot = (x0, x1, d0, d1, nb = 3, ns = 8) => fillLot(m, R, T, { x0, x1, d0, d1 }, ['goods', 'stage', 'longshed', 'heap', 'goods', 'office', 'crane', 'coke'], ['wagon', 'crates', 'lorry', 'drum', 'mast', 'hut', 'lorry', 'car', 'shed'], nb, ns, (x, d, r) => m.reserve(x, d, r) || HV_STREETS.some(q => Math.abs(d - q) < 14 + r));
+  for (const L of [[6, 278, 2210, 2290], [322, 594, 2190, 2460], [6, 278, 3216, 3666], [322, 594, 3310, 3470], [322, 594, 4410, 4440], [6, 278, 5915, 6360], [322, 594, 6010, 6170], [6, 278, 7210, 7370], [322, 594, 7110, 7370], [6, 278, 8310, 8570], [322, 594, 8410, 8570]]) lot(...L, Math.max(1, Math.round((L[3] - L[2]) * 0.018)), Math.round((L[3] - L[2]) * 0.05));
+  // signal boxes at the points, lamps down the sidings, sheds along the edges
+  for (const [a, b, x0] of HV_YARDS) { const s = x0 < 300 ? 1 : -1; T.build('signalbox', 0, 0, 300 + s * 25, a - 46, 11, 13, -2, (x, d, r) => m.crossings.some(q => Math.abs(d - q) < 10 + r) || m.leads.some(l => segDist(l, x, d) < 6 + r)); }
+  for (const t of m.tracks.slice(1)) for (let d = t.d0 + R.range(60, 160); d < t.d1 - 30; d += R.range(210, 330)) if (T.isFree(t.x(d) + 23, d, 5) && Math.abs(t.x(d) + 23 - 300) > 18) prop('lampmast', 0, 0, t.x(d) + 23, d);
+  for (let d = HV.YARD0; d < HV.GEN_END; d += R.range(60, 120)) for (const x of [8, 592]) { const [k, vs, w, l] = PLANT[R.pick(['shed', 'crates', 'drum', 'hut', 'lorry', 'mast'])]; T.build(k, R.int(0, vs - 1), 0, x, d, w, l, 0, (px, pd, r) => m.crossings.some(q => Math.abs(pd - q) < 14 + r)); }
+  // rakes of wagons standing on the tracks, clear of what has to be defended
+  for (const t of m.tracks.slice(1)) for (let d = t.d0 + 40; d < Math.min(t.d1 - 24, HV.GEN_END);) {
+    if (R.chance(t.d1 > HV.HOLD ? 0.7 : 0.45)) { d += R.range(70, 190); continue; }
+    const v = R.int(0, 3), n = R.int(2, 7); for (let i = 0; i < n && d < t.d1 - 20; i++, d += 37) prop('wagon', R.chance(0.8) ? v : R.int(0, 3), 0, t.x(d), d);
+    d += R.range(40, 130);
   }
-  return null;
+  for (let i = 0; i < 11; i++) prop('wagon', i === 10 ? 0 : [1, 1, 3, 3, 2][i % 5], 0, 300, 1130 + i * 37);
+
+  // ---- the farms south of the yards ----
+  const nv = m.props.length, dry = (x, d, r) => Math.abs(x - 300) > 17 + r && d < 2150 && !m.onRoad(x, d, r) && T.isFree(x, d, r) && !T.onLink(x, d, r);
+  landVillage(m, R, T, { x: road, a: () => 0, v0: 380, v1: 1010, sides: [-1], church: { s: -1, v: 700, k: 1 }, fits: (x, d, r) => x > 6 });
+  m.grids = [parcelGrid(R, { x: road, s: -1, d0: -120, d1: 2140, u0: 19, n: 3, gaps: [[370, 1020]] }), parcelGrid(R, { x: () => 300, s: 1, d0: -120, d1: 2140, u0: 17, n: 3 }), parcelGrid(R, { x: road, s: 1, d0: -120, d1: 2140, u0: 15, n: 1, long: [150, 260], max: d => 300 - road(d) - 17, type: () => R.pick(['pasture', 'rough', 'hay', 'stubble', 'greens']) })];
+  for (const [s, v] of [[1, 640], [1, 1580], [-1, 1480]]) { const G = m.grids[s > 0 ? 1 : 0], q = G.cols[0].ps.find(q => v >= q.v0 && v < q.v1); if (q && q.type !== 'village' && s < 0) landFarm(m, R, T, G, q, () => 0); }
+  dressParcels(m, R, m.grids, (x, d, r) => !dry(x, d, r));
+  for (let d = -100; d < 2140; d += 58) if (T.isFree(278, d, 5)) prop('telepole', 0, 0, 279, d);
+
+  // ---- weeds, thorn and saplings along the fences; the flyers' bombs ----
+  for (let d = 2150; d < HV.GEN_END; d += 15) for (let x = -8; x < W + 10; x += 15) {
+    const X = x + R.range(-6, 6), D = d + R.range(-6, 6); if (inYard(X, D, 4) && !R.chance(0.04)) continue;
+    if (R.chance(0.24) && Noise.at(X / 2.2 + 9, D / 2.2) > 0.46 && Math.abs(X - 300) > 15 && T.isFree(X, D, 6) && !T.onLink(X, D, 5) && !m.tracks.some(t => D > t.d0 - 10 && D < t.d1 + 10 && Math.abs(t.x(D) - X) < 14) && !m.leads.some(l => segDist(l, X, D) < 14)) prop(R.chance(0.4) ? 'bush' : 'oak', R.int(0, 3), 0, X, D);
+    const q = m.props[m.props.length - 1]; if (q && q.k === 'oak' && q.r === undefined) q.r = R.range(4, 8);
+  }
+  for (const q of m.props) if (q.k === 'oak') q.m = R.pick(['rust', 'dryleaf', 'dryleaf', 'leafC', 'thorn']);
+  for (let i = 0; i < 64; i++) { const x = R.range(20, W - 20), d = R.range(HV.YARD0, HV.HOLD - 60), r = R.range(7, 17); if (T.isFree(x, d, r) && !m.crossings.some(q => Math.abs(d - q) < r + 14) && Math.abs(x - 300) > r + 14 && m.craters.every(k => dist2(k.x, k.d, x, d) > (k.r + r) ** 2)) { m.craters.push({ x, d, r, wet: R.chance(0.3) }); if (R.chance(0.3)) prop('rubble', R.int(0, 9), R() * 3, x + r + 6, d - 4); } }
+  m.props = m.props.filter(q => (q.k !== 'wagon' && q.k !== 'oak' && q.k !== 'lampmast') || HV_SAPS.every(([x, d]) => dist2(x, d, q.x, q.d) > 34 ** 2));
+  m.props = m.props.filter(q => q.k !== 'wagon' || m.craters.every(k => dist2(k.x, k.d, q.x, q.d) > (k.r + 14) ** 2));
+  return northDone(m, T);
+}
+function* shadeHive(c) {
+  yield* northShade(c, {
+    green: true,
+    ground(P, o, x, d, n, gr, z) {
+      if (d > 2150 + (n - 0.5) * 60) worksGround(P, o, x, d, n, gr);
+      else { const w = Noise.at(x / 4 + c.m.oy, d / 4) + (n - 0.5) * 0.3; P.set(o, w > 0.52 ? [128 + z, 117 + z, 82 + z] : [106 + z, 102 + z, 64 + z]); }
+    },
+  });
+}
+function paintHive(g, c) {
+  const { m, d0, d1, near } = c;
+  roadDashes(g, c, m.roadX, m.road0, m.road1 - 16);
+  g.strokeStyle = 'rgba(160,156,141,0.45)'; g.lineWidth = 2; g.setLineDash([10, 12]);
+  for (const s of HV_STREETS) if (near(s, 20)) { for (const [a, b] of [[62, 276], [324, W + 40]]) { g.beginPath(); g.moveTo(a, -s); g.lineTo(b, -s); g.stroke(); } }
+  g.setLineDash([]);
+  for (const l of m.leads) if (l.ad < d1 + 40 && l.bd > d0 - 40) {
+    const s = l.s, pts = [[l.ax, l.ad - 34], [l.ax + s * 3, l.ad - 6]]; for (let t = 0.08; t < 0.96; t += 0.08) pts.push([lerp(l.ax, l.bx, t), lerp(l.ad, l.bd, t)]);
+    pts.push([l.bx - s * 3, l.bd + 3], [l.bx, l.bd + 24]); drawTrack(g, pts);
+  }
+  for (const [x, d] of m.buffers) if (near(d, 12)) drawBuffer(g, x, d);
+  return g2 => Kit.paint(g2, m.props, d0, d1, 160);
 }
 
 // ---------------------------------------------------------------------------
@@ -255,30 +330,13 @@ function hvFlock(x, y, n, mode, target, swing, life) {
 // ---------------------------------------------------------------------------
 function placeHive(m, seed) {
   const R = makeRng(seed ^ 0x41fe77);
-  const { list, add, reserve, place, finish } = groundPlacer(m);
+  const { list, add, reserve, finish } = groundPlacer(m);
   const yard = (kind, x, d) => { const f = makeFriend(kind, x, d, { tag: 'yard' }); list.push(f); reserve(x, d, f.def.r + 8); return f; };
   const sap = (x, d) => add('hsap', x, d, { tag: 'sappers' });
 
-  // --- the outer sidings
-  yard('yammo', 96, 2650); yard('ytower', 430, 2560); yard('yfuel', 200, 3000);
-  sap(140, 2900);
-  yard('yammo', 470, 3850); yard('yshed', 150, 4150);
-  sap(420, 3700);
-  // --- the middle yard (Gyrfalcon passes over it)
-  yard('yfuel', 100, 5350); yard('yammo', 470, 5600); yard('ytower', 220, 5850);
-  sap(360, 5500);
-  yard('yshed', 450, 6550); yard('yammo', 120, 6800);
-  sap(250, 6700);
-  // --- the inner sidings
-  yard('yfuel', 470, 7750); yard('yammo', 120, 8000);
-  sap(380, 7900);
-  yard('yshed', 150, 8900);
-  sap(330, 9000);
-  // --- the main yard, where you hold
-  yard('yround', 300, HV.HOLD + 400);
-  yard('yfuel', 96, HV.HOLD + 290);
-  yard('yammo', 504, HV.HOLD + 310);
-  yard('ytower', 200, HV.HOLD + 170);
+  for (const [k, x, d] of HV_FRIENDS) yard(k, x, d);
+  // --- saboteurs: the outer sidings, the middle yard, the inner sidings
+  for (const [x, d] of HV_SAPS) sap(x, d);
   return finish();
 }
 

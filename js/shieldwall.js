@@ -27,26 +27,114 @@ const AEG = {
   BOLT: 135, BAND: 10,
 };
 
+// the domes: [x, d, radius, [guns under it], [generators]]
+const SW_DOMES = [
+  [300, 2550, 100, [['aa', 262, 2530], ['flak', 338, 2580]], [[110, 2470]]],
+  [180, 3700, 110, [['sam', 150, 3680], ['lance', 220, 3740], ['aa', 130, 3770]], [[360, 3900]]],
+  [420, 4950, 115, [['htank', 390, 4930], ['flak', 460, 4980], ['aa', 420, 5030]], [[230, 4800], [250, 5150]]],
+  [150, 8150, 100, [['lance', 150, 8130], ['flak', 110, 8190]], [[300, 8360]]],
+  [450, 8150, 100, [['sam', 450, 8130], ['aa', 490, 8190]], []],
+  [300, 9550, 130, [['ripsaw', 255, 9530], ['lance', 345, 9505], ['flak', 300, 9610], ['sam', 235, 9620]], [[80, 9420], [520, 9440], [300, 9790]]],
+  [300, 10950, 110, [['htank', 300, 10930], ['aa', 255, 10990], ['flak', 345, 10990]], [[110, 10800], [490, 11130]]],
+];
+// the road: through the first dome, between the twins, round the two big ones
+const SW_ROAD = [[-300, 285], [900, 322], [1900, 290], [2450, 300], [2650, 300], [3500, 318], [3900, 314], [4880, 283], [5150, 290], [6300, 322], [7300, 285], [8000, 300], [8200, 300], [8380, 346], [8950, 326], [9400, 455], [9690, 457], [10150, 300], [10420, 300], [10770, 166], [11080, 163], [11480, 305], [12400, 300], [14000, 300]];
+const swRoadX = d => { for (let i = 1; i < SW_ROAD.length; i++) { const [b, y] = SW_ROAD[i]; if (d < b) { const [a, x] = SW_ROAD[i - 1]; return lerp(x, y, smooth(a, b, d)); } } return 300; };
+// the lines across the valley: a trench, wire in front of it, two rows of teeth
+const SW_LINES = [2210, 3330, 4600, 7780, 9180, 10580, 11800];
+
+// Skarnfjord's head: the old town, then a valley under snow held in depth
 function generateShieldwall(seed) {
-  const m = act4Map(seed, {
-    salt: 0x5e1d2026, end: SW.GEN_END,
-    road: { x: 300, amp: 40, to: SW.CORE_D - 260 },
-    rocks: [[0, SW.GEN_END, 46, 20, 40]],
-    craters: [[1800, SW.BOSS, 40]],
-    houses: [[60, 1600]],
-    trees: { step: 60, dense: 0.26, skip: [[SW.BOSS - 200, SW.GEN_END, 0.9]] },
-  });
-  // the walls of the fjord head: crags up both edges
-  const R = makeRng(seed ^ 0x5e1d77);
-  for (let d = -200; d < SW.GEN_END; d += R.range(80, 120)) {
-    for (const side of [-1, 1]) {
-      const r = R.range(24, 42), x = side < 0 ? R.range(-24, 14) : R.range(586, 624);
-      if (m.rocks.some(k => dist2(k.x, k.d, x, d) < (k.r + r - 8) ** 2)) continue;
-      m.rocks.push(makeBlob(R, x, d, r, 14, 0.75));
-    }
+  const { m, R, T } = northLand(seed, {
+    salt: 0x5e1d2026, stops: NORTH_STOPS, end: SW.GEN_END, shade: shadeShieldwall, paint: paintShieldwall,
+    road: { fn: swRoadX, to: SW.CORE_D - 236 },
+    cover: d => 0.72 + 0.08 * smooth(5600, 6400, d), wood: d => 0.46 - 0.2 * smooth(1700, 2100, d) + 0.26 * smooth(5600, 5900, d) - 0.24 * smooth(7300, 7600, d),
+  }), { prop, patch, link } = T, road = swRoadX, A = d => Math.atan2(m.roadDX(d), 1);
+
+  // ---- each dome stands over a round of concrete; its generators on slabs, with a track to each ----
+  for (const [x, d, r, , gens] of SW_DOMES) {
+    m.keep(x, d, r + 10); patch('concrete', x - r * 0.9, x + r * 0.9, d - r * 0.9, d + r * 0.9, { c: r * 0.9, n: 5, seed: d % 9 });
+    if (Math.abs(road(d) - x) > r) link('road', 15, x + Math.sign(road(d) - x) * r * 0.8, d - 6, road(d - 6), d - 6);
+    for (const [gx, gd] of gens) { m.keep(gx, gd, 27); patch('concrete', gx - 23, gx + 23, gd - 23, gd + 23, { c: 5, n: 2, seed: gx % 7 }); if (Math.abs(road(gd) - gx) < 190) link('dirt', 9, gx, gd - 22, road(gd - 22), gd - 22); }
   }
-  return m;
+  m.keep(140, 5450, 36); patch('concrete', 104, 176, 5414, 5486, { c: 8, n: 2, seed: 3 }); link('road', 14, 150, 5450, road(5450), 5450);
+  patch('concrete', 34, 566, SW.CORE_D - 262, SW.CORE_D + 236, { c: 110, n: 6, seed: 5 }); m.keep(300, SW.CORE_D, 262);
+  // the walls of the valley
+  const edge = (s, d) => (16 + 34 * Noise.at(d / 4 + 9, s * 40 + 90)) * (0.5 + 0.5 * smooth(1500, 2300, d)) + 150 * smooth(SW.CORE_D + 170, SW.CORE_D + 330, d);
+  m.wall = (x, d) => (x < W / 2 ? edge(-1, d) - x : x - W + edge(1, d)) - (Noise.at(x / 1.7 + 30, d / 1.7) - 0.5) * 16;
+  m.hilly = (x, d, r) => m.wall(x, d) > -r - 3;
+
+  // ---- the Skarna, and its bridge ----
+  { const S = 6420; m.brooks.push({ at: x => S + 24 * Math.sin(x * 0.012 + m.p1) + 8 * Math.sin(x * 0.034), hw: 24 }); const bd = m.brooks[0].at(road(S)); prop('roadbridge', 80, A(bd), road(bd), bd, 30); m.roadGap = (x, d) => Math.abs(d - bd) < 34 && Math.abs(x - road(d)) < 13; }
+
+  // ---- the town ----
+  northVillage(m, R, T, { v0: 40, v1: 1640, kinds: ['cabin', 'cabin', 'cabin', 'chalet', 'terrace'], vs: [0, 11], church: { s: 1, v: 860 }, back: 0.85 });
+  northVillage(m, R, T, { x: d => road(d) - 150, v0: 300, v1: 1300, kinds: ['cabin', 'cabin', 'barn'], vs: [0, 11], back: 0, sides: [-1] });
+  const n0 = m.props.length;
+  m.grids = [-1, 1].map(s => parcelGrid(R, { x: road, s, d0: -120, d1: 2080, u0: 19, n: 3, gaps: [[30, 1660]], type: (v, k, prev, t) => winterCrop(R, t) }));
+  dressParcels(m, R, m.grids, (x, d, r) => !m.open(x, d, r - 2)); winterProps(m, R, n0);
+
+  // ---- the lines: teeth, a trench behind them, pillboxes either side of the road ----
+  const hole = (x, d) => m.onRoad(x, d, 9) || !T.isFree(x, d, 8) || m.wall(x, d) > 4 || T.onLink(x, d, 4);
+  m.trenches = []; m.wires = [];
+  for (const L of SW_LINES) {
+    const z = R() * 9, at = x => L + 78 + 15 * (Math.abs((((x + 40) / 74 + z) % 2 + 2) % 2 - 1) - 0.5) * 2 + 7 * Math.sin(x * 0.011 + z), pts = [];
+    for (const s of [-1, 1]) { const x = road(L + 40) + s * 60; if (T.isFree(x, L + 44, 19) && m.wall(x, L + 44) < -16) { prop('pillbox', R.int(0, 5), 0, x, L + 44, 21); link('dirt', 8, x, L + 26, road(L + 26), L + 26); } }
+    for (let x = -10; x <= W + 10; x += 37) pts.push([x, at(x)]);
+    m.trenches.push(...trenchGaps([{ pts, w: 3.8 }], hole));
+    m.wires.push([[-10, L + 30], [W / 2, L + 26], [W + 10, L + 31]]);
+    for (let k = 0; k < 2; k++) for (let x = 12 + k * 13; x < W; x += 26) if (Math.abs(x - road(L + k * 20)) > 40 && T.isFree(x, L + k * 20, 9) && m.wall(x, L + k * 20) < -6) prop('tooth', 0, 0, x, L + k * 20, 9);
+  }
+  const inTrench = (x, d, r) => SW_LINES.some(L => d > L + 40 - r && d < L + 108 + r);
+  m.reserve = (x, d, r) => inTrench(x, d, r);
+
+  // ---- behind the front: camps, dumps and a gun park, wired in ----
+  const camp = (x0, x1, d0, d1, mat, big, small, nb, ns) => northCamp(m, R, T, { x0, x1, d0, d1, mat }, big, small, nb, ns, x1 < W / 2 ? 'e' : 'w');
+  camp(66, 246, 5880, 6190, 'concrete', ['bunkhut', 'bunkhut', 'bunkhut', 'office', 'hut'], ['lorry', 'crates', 'lorry', 'car'], 7, 8);
+  camp(372, 540, 5700, 5960, 'gravel', ['longshed', 'goods', 'bunkhut'], ['crates', 'crates', 'lorry', 'drum'], 3, 10);
+  camp(384, 546, 6640, 7010, 'concrete', ['bunkhut', 'bunkhut', 'hut', 'office', 'radiomast'], ['lorry', 'crates', 'car', 'lorry'], 8, 7);
+  camp(64, 226, 7090, 7400, 'gravel', ['hut', 'longshed', 'bunkhut', 'hut'], ['crates', 'drum', 'lorry', 'lorry', 'crates'], 5, 10);
+  camp(420, 546, 4180, 4420, 'gravel', ['hut', 'bunkhut'], ['crates', 'lorry', 'crates'], 3, 5);
+  camp(70, 214, 8640, 8960, 'concrete', ['bunkhut', 'bunkhut', 'hut'], ['lorry', 'crates', 'car'], 5, 6);
+  camp(410, 544, 11380, 11640, 'concrete', ['bunkhut', 'hut', 'bunkhut'], ['lorry', 'crates'], 4, 5);
+  camp(396, 548, 12080, 12420, 'concrete', ['bunkhut', 'bunkhut', 'office', 'hut'], ['lorry', 'crates', 'bowser', 'car'], 6, 7);
+  camp(54, 210, 12100, 12440, 'gravel', ['longshed', 'goods', 'hut'], ['crates', 'crates', 'lorry', 'drum'], 4, 9);
+  for (let i = 0; i < 30; i++) { const x = R.range(40, W - 40), d = R.range(2350, SW.BOSS), k = R.pick(['wreck', 'dugout', 'camonet', 'dugout', 'wreck']), v = k === 'camonet' ? 70 : R.int(0, 9), r = k === 'camonet' ? 34 : 17; if (m.open(x, d, r) && Math.abs(x - road(d)) > r + 20) { prop(k, v, k === 'wreck' ? R() * TAU : 0, x, d, r); patch('earth', x - r - 4, x + r + 4, d - r - 4, d + r + 4, { c: 14, n: 14 }); } }
+
+  // ---- shell holes, crags under the walls, firs ----
+  const sq = (x, d, r) => { if (m.open(x, d, r) && m.craters.every(k => dist2(k.x, k.d, x, d) > (k.r + r) ** 2 * 0.7)) m.craters.push({ x, d, r, wet: false }); };
+  for (let i = 0; i < 190; i++) { const d = R.range(1900, SW.BOSS - 100); if (d < 5650 || d > 7600) sq(R.range(20, W - 20), d, R.range(5, 16)); }
+  northCrags(m, R, T, 1900, 12300, [150, 290], [20, 38], 130);
+  northPoles(m, T, 40, 2150, 1);
+  northWoods(m, R, T, -20, SW.GEN_END, { white: 0.75, mix: 0.16, rocks: [30, 70] });
+  return northDone(m, T);
 }
+function* shadeShieldwall(c) {
+  const { m } = c;
+  yield* northShade(c, {
+    // the snow has gone where the ground's been fought over, and in a ring round every dome
+    bare(x, d) {
+      let k = 0;
+      for (const L of SW_LINES) if (Math.abs(d - L - 60) < 90) k = Math.max(k, 0.32 * (1 - smooth(30, 84, Math.abs(d - L - 60))));
+      for (const [gx, gd, r] of SW_DOMES) if (Math.abs(d - gd) < r + 40) k = Math.max(k, 0.5 * (1 - smooth(r + 4, r + 30, Math.hypot(x - gx, d - gd))));
+      return k;
+    },
+    after(c2, P) { landTrenches(c2, P); },
+    relief: { max: 74, hill: d => (d < -300 ? null : x => { const t = m.wall(x, d); if (t < 0) return 0; const v = Noise.at(x / 4 + 60, d / 2.6), h = 34 + 34 * smooth(1500, 2500, d); return h * (0.42 * smooth(0, 6, t) + 0.58 * smooth(8 + v * 14, 26 + v * 40, t)) + (Noise.at(x / 1.1, d / 1.1) - 0.5) * 5; }) },
+  });
+}
+function paintShieldwall(g, c) {
+  const { m, d0, d1, near } = c, YEL = 'rgba(199,154,46,0.8)';
+  roadDashes(g, c, m.roadX, m.road0, m.road1 - 14, d => m.roadGap(m.roadX(d), d));
+  for (const [x, d, r] of SW_DOMES) if (near(d, r + 10)) {      // the edge the field comes down on, and its anchor blocks
+    g.strokeStyle = YEL; g.lineWidth = 2; g.setLineDash([12, 9]); g.beginPath(); g.arc(x, -d, r * 0.8, 0, TAU); g.stroke(); g.setLineDash([]);
+    for (let k = 0; k < 16; k++) { const a = k * TAU / 16, px = x + Math.cos(a) * r * 0.94, y = -d + Math.sin(a) * r * 0.94; g.fillStyle = 'rgba(10,14,12,0.45)'; g.fillRect(px - 2, y - 1, 8, 7); g.fillStyle = '#6f6d64'; g.fillRect(px - 4, y - 4, 8, 7); g.fillStyle = '#5d8aa0'; g.fillRect(px - 1.5, y - 3, 3, 3); }
+  }
+  for (const w of m.wires) drawWire(g, c, w, (x, d) => m.onRoad(x, d, 5) || !T_free(m, x, d) || m.wall(x, d) > -2);
+  drawFences(g, c);
+  return g2 => Kit.paint(g2, m.props, d0, d1, 170);
+}
+const T_free = (m, x, d) => m.solid.every(q => dist2(q.x, q.d, x, d) > (q.r + 3) ** 2);
 
 // ---------------------------------------------------------------------------
 // Domes and their generators
@@ -199,34 +287,23 @@ function drawSwDomes(ctx, G) {
 
 // ---------------------------------------------------------------------------
 function placeShieldwall(m, seed) {
-  const { list, add, reserve, place, finish } = groundPlacer(m);
-  const domes = [];
-  const dome = (...a) => { const dm = swMakeDome(add, reserve, ...a); domes.push(dm); return dm; };
-  const gun = (k, x, d, o) => add(k, x, d, Object.assign({ tag: 'forts', rot: Math.PI, trot: Math.PI }, o || {}));
+  const { add, reserve, digIn, finish } = groundPlacer(m), fix = (x, d, r) => { reserve(x, d, r); m.clearSoft(x, d, r); };
+  const domes = SW_DOMES.map(([x, d, R, under, gens]) => { m.clearSoft(x, d, R - 6); gens.forEach(g => m.clearSoft(g[0], g[1], 24)); return swMakeDome(add, reserve, x, d, R, under, gens); });
+  const gun = (k, x, d, o) => digIn(k, x, d, Object.assign({ tag: 'forts', rot: Math.PI, trot: Math.PI }, o || {}));
+  // the twins are both on the one generator
+  domes[4].gens = domes[3].gens; domes[3].twin = domes[4];
 
-  // --- the first dome: its generator beside it, in plain view
-  dome(300, 2550, 100, [['aa', 262, 2530], ['flak', 338, 2580]], [[110, 2470]]);
-  gun('sam', 500, 2900); gun('aa', 110, 3050);
-  // --- the second: its generator behind it
-  dome(180, 3700, 110, [['sam', 150, 3680], ['lance', 220, 3740], ['aa', 130, 3770]], [[360, 3900]]);
-  gun('flak', 480, 3600);
+  // --- the first dome, its generator beside it, in plain view; the second, its generator behind it
+  gun('sam', 500, 2900); gun('aa', 110, 3050); gun('flak', 480, 3600);
   gun('wtank', 470, 4150);
   // --- the third: two generators, one ahead of it, one behind
-  dome(420, 4950, 115, [['htank', 390, 4930], ['flak', 460, 4980], ['aa', 420, 5030]], [[230, 4800], [250, 5150]]);
-  add('aegis', 140, 5450, { tag: 'forts', rot: Math.PI }); reserve(140, 5450, 30);
+  add('aegis', 140, 5450, { tag: 'forts', rot: Math.PI }); fix(140, 5450, 30);
   gun('wtank', 190, 5550); gun('aa', 90, 5380);
-  // --- the news, then the line proper: twin domes on one generator
+  // --- the news, then the line proper: the twin domes
   gun('flak', 60, 7960); gun('aa', 540, 7980);
-  dome(150, 8150, 100, [['lance', 150, 8130], ['flak', 110, 8190]], [[300, 8360]]);
-  dome(450, 8150, 100, [['sam', 450, 8130], ['aa', 490, 8190]], []);
-  domes[domes.length - 1].gens = domes[domes.length - 2].gens;   // (both on the one generator)
-  domes[domes.length - 2].twin = domes[domes.length - 1];
   gun('ripsaw', 470, 8750);
-  // --- the big one: three generators round it
-  dome(300, 9550, 130, [['ripsaw', 255, 9530], ['lance', 345, 9505], ['flak', 300, 9610], ['sam', 235, 9620]], [[80, 9420], [520, 9440], [300, 9790]]);
+  // --- the big one, three generators round it; and the last before the bastion
   gun('flak', 100, 10150); gun('wtank', 480, 10300);
-  // --- the last before the bastion: one generator in front of it, one behind
-  dome(300, 10950, 110, [['htank', 300, 10930], ['aa', 255, 10990], ['flak', 345, 10990]], [[110, 10800], [490, 11130]]);
   gun('aa', 110, 11500); gun('flak', 490, 11550);
 
   const out = finish();

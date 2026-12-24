@@ -26,21 +26,61 @@ const NL = {
 NL.GEN_END = NL.BOSS + 5600;
 const NL_STOPS = [[-1e9, [84, 88, 94]], [NL.CHAIN1, [82, 86, 94]], [1e9, [80, 84, 94]]];
 
+// the coast: the sea down the right-hand side, two islands off it
+const NL_SEA = [
+  { x: 770, d: 3200, rx: 300, ry: 4300, isl: [{ x: 532, d: 4400, rx: 40, ry: 62, vis: { x: 532, d: 4394, rx: 52, ry: 72 } }] },
+  { x: 730, d: 9000, rx: 300, ry: 4300, isl: [{ x: 498, d: 10300, rx: 44, ry: 66, vis: { x: 498, d: 10294, rx: 54, ry: 76 } }] },
+  { x: 780, d: 15200, rx: 320, ry: 4600 },
+];
+const NL_STATIONS = [[250, 2900], [532, 4400], [150, 5650], [330, 8700], [498, 10300], [170, 10950], [330, 11950], [220, 13000]];
+
 function generateNorthlight(seed) {
-  const m = act4Map(seed, {
-    salt: 0x4e0e7123, stops: NL_STOPS, end: NL.GEN_END,
-    road: { x: 170, amp: 60 },
-    lakes: [
-      { x: 770, d: 3200, rx: 300, ry: 4300, isl: [{ x: 532, d: 4400, rx: 40, ry: 62 }] },
-      { x: 730, d: 9000, rx: 300, ry: 4300, isl: [{ x: 498, d: 10300, rx: 44, ry: 66 }] },
-      { x: 780, d: 15200, rx: 320, ry: 4600 },
-    ],
-    rivers: [{ d: NL.CHAIN1 - 420, hw: 24 }],
-    lots: [[1100, 1400, 70, 290, 's'], [5200, 5500, 60, 280, 's'], [9300, 9600, 50, 260, 's'], [12200, 12500, 60, 280, 's']],
-    rocks: [[0, NL.GEN_END, 18, 14, 30]],
-    trees: { step: 50, dense: 0.46 },
+  const { m, R, T } = northLand(seed, {
+    salt: 0x4e0e7123, stops: NL_STOPS, end: NL.GEN_END, shade: shadeNorthlight, paint: paintNorthlight,
+    road: { x: 170, amp: 60, to: NL.GEN_END + 200 }, lakes: NL_SEA, ragged: 44,
+    cover: d => 0.74 + 0.08 * smooth(NL.CHAIN1, NL.CAPE, d), wood: d => 0.4 - 0.12 * smooth(NL.CAPE - 600, NL.CAPE + 200, d),
+  }), { prop, patch, link } = T, road = d => m.roadX(d), A = d => Math.atan2(m.roadDX(d), 1);
+  const isle = i => i === 1 || i === 4;
+  // (a station that would stand in the road is moved over beside it)
+  m.stations = NL_STATIONS.map(([x, d], i) => { const rx = road(d); if (isle(i) || Math.abs(x - rx) > 62) return [x, d]; const s = x < rx && rx - 62 > 50 ? -1 : 1; return [rx + s * 62, d]; });
+  // ---- the stations: each on a gravel pad inside its wire, a track to it ----
+  m.stations.forEach(([x, d], i) => {
+    m.keep(x, d, 34); patch('gravel', x - 37, x + 37, d - 34, d + 34, { c: 10, n: 5, seed: i });
+    if (isle(i)) return;
+    link('dirt', 9, x, d - 24, road(d - 24), d - 24);
+    (m.fences = m.fences || []).push({ pts: [[x - 42, d - 38], [x + 42, d - 38], [x + 42, d + 40], [x - 42, d + 40], [x - 42, d - 38]], gd: d - 24 });
+    for (const [k, dx, dd, r] of [['hut', 56, 18, 20], ['radiomast', -60, 10, 18]]) for (const s of [1, -1]) { const px = x + s * dx, pd = d + dd; if (px > 24 && px < W - 24 && m.open(px, pd, r)) { prop(k, 1, 0, px, pd, r); break; } }
   });
-  return m;
+
+  // ---- the river, and the coast road over it ----
+  { const S = NL.CHAIN1 - 420; m.brooks.push({ at: x => S + 20 * Math.sin(x * 0.012 + m.p1) + 8 * Math.sin(x * 0.033), hw: 22 }); const bd = m.brooks[0].at(road(S)); prop('roadbridge', 76, A(bd), road(bd), bd, 30); m.roadGap = (x, d) => Math.abs(d - bd) < 32 && Math.abs(x - road(d)) < 13; }
+
+  // ---- fishing villages: Sandvik, Ytre Holm, and a few houses under the cape ----
+  const land = (x, d, r) => m.depth(x, d) < -r - 14;
+  northHarbour(m, R, T, 860, 5, 330); northHarbour(m, R, T, 9330, 4, 330);
+  northVillage(m, R, T, { v0: 560, v1: 1480, kinds: ['cabin', 'cabin', 'cabin', 'fishshed'], vs: [0, 11], church: { s: -1, v: 1010 }, fits: land });
+  northVillage(m, R, T, { v0: 7620, v1: 8240, kinds: ['cabin'], vs: [0, 11], back: 0.3, fits: land });
+  northVillage(m, R, T, { v0: 9240, v1: 9660, kinds: ['cabin', 'cabin', 'fishshed'], vs: [0, 11], back: 0.8, fits: land });
+  for (let d = 1700; d < NL.GEN_END; d += R.range(420, 760)) { const s = R.pick([-1, 1]), x = road(d) + s * R.range(56, 150); if (!m.open(x, d, 26) || !land(x, d, 24)) continue; prop('cabin', R.int(0, 11), R.pick([0, Math.PI / 2]), x, d, 22); patch('yard', x - 28, x + 28, d - 27, d + 26, { c: 12, n: 12 }); link('dirt', 7, x, d - 18, road(d - 18), d - 18); if (m.open(x + s * 38, d, 12)) prop(R.pick(['shedbox', 'dryrack', 'logs', 'skiff']), R.int(0, 3), 0, x + s * 38, d, 12); }
+  // ---- the garrison's camps, and a fuel wharf ----
+  const camp = (d0, d1, x0, x1, big, n) => { const rx = Math.min(road(d0), road(d1)); if (x1 > rx - 26) { const q = x1 - (rx - 26); x1 -= q; } if (x1 - x0 > 60) northCamp(m, R, T, { x0, x1, d0, d1 }, big, ['lorry', 'crates', 'car', 'drum', 'lorry'], n, 8); };
+  camp(5140, 5420, 24, 200, ['bunkhut', 'office', 'bunkhut', 'hut'], 5); camp(12180, 12440, 22, 200, ['bunkhut', 'pillbox', 'radiomast', 'bunkhut'], 5);
+
+  // ---- rocks, moor and thin woods; the cape's crags ----
+  for (let d = -40; d < NL.GEN_END; d += R.range(26, 60)) { const x = m.shoreX(d, 300, 1) - R.range(-6, 16); if (x < W + 8 && T.isFree(x, d, 9)) m.props.push({ k: R.chance(0.5) ? 'boulder' : 'rock', v: R.int(9, 17), a: 0, x, d }); }
+  northCrags(m, R, T, 1700, NL.CHAIN1 - 600, [240, 420], [22, 40], 120); northCrags(m, R, T, NL.CHAIN1, NL.CAPE - 100, [220, 380], [24, 44], 150);
+  for (let d = NL.CAPE - 200; d < NL.GEN_END; d += R.range(90, 190)) { const r = R.range(26, 46), x = m.shoreX(d, 330, 1) - r - R.range(4, 26); if (x > road(d) + 40 + r && x < W + 10 && T.isFree(x, d, r + 6) && m.crags.every(o => dist2(o.x, o.d, x, d) > (o.r + r - 6) ** 2)) m.crags.push(Object.assign(landBlob(R, x, d, r, 0.85), { h: r * R.range(0.7, 1) })); }      // headlands
+  northCrags(m, R, T, NL.CAPE, NL.GEN_END, [170, 300], [28, 54], 90);
+  northPoles(m, T, 60, NL.GEN_END, -1);
+  northWoods(m, R, T, -20, NL.GEN_END, { white: 0.76, mix: 0.16, size: [5, 9.5], rocks: [18, 46] });
+  return northDone(m, T);
+}
+function* shadeNorthlight(c) { yield* northShade(c, { water: 'sea', floes: d => 0.34 + 0.3 * Noise.at(d / 60, 3), relief: { max: 56 } }); }
+function paintNorthlight(g, c) {
+  const { m, d0, d1 } = c;
+  roadDashes(g, c, m.roadX, m.road0, m.road1, d => m.roadGap(m.roadX(d), d));
+  drawFences(g, c);
+  return g2 => Kit.paint(g2, m.props, d0, d1, 150);
 }
 
 // ---------------------------------------------------------------------------
@@ -282,14 +322,15 @@ function drawGhost(ctx, e) {
 // ---------------------------------------------------------------------------
 function placeNorthlight(m, seed) {
   const R = makeRng(seed ^ 0x4e0eee23);
-  const { add, reserve, place, finish } = groundPlacer(m);
-  const guns = L => L.forEach(([kind, x, d, opts]) => place(kind, x, d + R.range(-14, 14), opts || {}));
+  const { add, reserve, digIn, finish } = groundPlacer(m);
+  const guns = L => L.forEach(([kind, x, d, opts]) => digIn(kind, x, d + R.range(-14, 14), opts || {}));
   // a station and the SAMs it lays
-  const station = (x, d, sams) => {
-    add('nlradar', x, d, { tag: 'radars', rot: 0 }); reserve(x, d, 36);
-    sams.forEach(([dx, dd]) => place('nlsam', x + dx, d + dd, { tag: 'sams', rot: Math.PI, trot: Math.PI }));
+  const station = (x0, d, sams) => {
+    const [x] = m.stations.find(q => q[1] === d);
+    add('nlradar', x, d, { tag: 'radars', rot: 0 }); reserve(x, d, 36); m.clearSoft(x, d, 30);
+    sams.forEach(([dx, dd]) => digIn('nlsam', x + dx, d + dd, { tag: 'sams', rot: Math.PI, trot: Math.PI }));
   };
-  const slight = (x, d) => place('slight', x, d);
+  const slight = (x, d) => digIn('slight', x, d);
 
   // (nothing that fires comes into view while the opening briefs play, or
   // from 6650 to 8550 while the news comes in)

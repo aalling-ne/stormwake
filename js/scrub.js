@@ -353,7 +353,7 @@ Object.assign(KIT, {
     r.box(7 * Math.cos(a), 7 * Math.sin(a), 2, 12 + v % 3 * 3, 2.4, { top: MAT.timber }, a + 1); if (v % 2) r.box(-5, 4, 1.6, 9, 1.8, { top: MAT.dark }, a * 2);
     return r;
   },
-  telepole() { const r = new Relief(44, 44, { rot: this.a }); r.box(0, 0, 2, 2, 26, { top: MAT.timber }); r.box(0, 0, 13, 1.6, 24, { top: MAT.timber }); return r; },
+  telepole() { const r = new Relief(44, 44, { rot: this.a }); r.box(0, 0, 2, 2, 26, { top: MAT.timber }); r.box(0, 0, 13, 1.6, 24, { top: MAT.timber, open: true }); r.box(0, 0, 2, 2, 26, { top: MAT.timber }); return r; },
   chalet(v) {     // stone below, timber above, a steep roof under snow
     const r = new Relief(82, 86, { rot: this.a }), L = 28 + v % 3 * 6;
     r.box(0, 0, 21, L - 3, 7, { top: MAT.stone });

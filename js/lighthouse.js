@@ -42,28 +42,50 @@ const LH_LAKES = [
   { x: 300, d: 11950, rx: 206, ry: 950 },
   { x: 300, d: 12900, rx: 222, ry: 1500 },
   { x: 300, d: 13900, rx: 222, ry: 1200 },
-  { x: 300, d: LTH.ROCK, rx: 262, ry: 1150, isl: [{ x: 300, d: LTH.ROCK, rx: 62, ry: 52 }] },
+  { x: 300, d: LTH.ROCK, rx: 262, ry: 1150, isl: [{ x: 300, d: LTH.ROCK, rx: 62, ry: 52, vis: { x: 300, d: LTH.ROCK - 24, rx: 108, ry: 72, ph: [1.2, 4.1, 2.6] } }] },      // (vis: the rock as it's drawn, wider than what the ships' water stops at)
 ];
 
+// the shore batteries: [x, d], walked back out of the water by lhShore
+const LH_BATS = [[70, 2300], [530, 3400], [70, 4550], [530, 5350], [536, 8450], [66, 9450], [540, 10800], [72, 11400], [530, 12100]];
+const LH_LANCES = [[64, 8250], [540, 8900], [60, 10050], [548, 11050], [66, 11700]];
+const lhShore = (m, x, d) => { const s = x < 300 ? -6 : 6; for (let k = 0; k < 20 && m.inLake(x, d, 26); k++) x += s; return x; };
+
 function generateLighthouse(seed) {
-  const m = act4Map(seed, {
-    salt: 0x1a7e4024, stops: LH_STOPS, end: LTH.GEN_END, noRoad: true,
-    lakes: LH_LAKES,
-    rocks: [[0, LTH.GEN_END, 70, 22, 44]],
-    trees: { step: 56, dense: 0.3 },
-  });
-  // the fjord's walls: crags all the way up both banks
-  const R = makeRng(seed ^ 0x5ca1f0);
-  for (let d = -200; d < LTH.GEN_END; d += R.range(70, 110)) {
-    for (const side of [-1, 1]) {
-      const r = R.range(26, 46), x = side < 0 ? R.range(-24, 18) : R.range(582, 624);
-      if (m.inLake(x, d, r + 6)) continue;
-      if (m.rocks.some(k => dist2(k.x, k.d, x, d) < (k.r + r - 8) ** 2)) continue;
-      m.rocks.push(makeBlob(R, x, d, r, 14, 0.75));
-    }
+  const { m, R, T } = northLand(seed, {
+    salt: 0x1a7e4024, stops: LH_STOPS, end: LTH.GEN_END, shade: shadeLighthouse, paint: paintLighthouse, lakes: LH_LAKES, ragged: 20,
+    cover: d => 0.76 + 0.1 * smooth(LTH.NEWS, LTH.CLIFFS, d), wood: d => 0.52 - 0.16 * smooth(LTH.CLIFFS, LTH.NARROWS, d),
+  }), { prop } = T;
+  for (const [x, d] of LH_BATS) m.keep(lhShore(m, x, d), d, 32);
+  for (const [x, d] of LH_LANCES) m.keep(lhShore(m, x, d), d, 26);
+  // ---- hamlets under the hills at the mouth: a boathouse each, a jetty ----
+  for (let d = 60; d < LTH.CLIFFS - 300; d += R.range(170, 420)) {
+    const s = R.pick([-1, 1]), x = m.shoreX(d, s < 0 ? 0 : W, -s) + s * 19; if (x < 14 || x > W - 14 || !T.isFree(x, d, 26)) continue;
+    prop(R.pick(['fishshed', 'boathouse', 'cabin', 'cabin']), R.int(0, 5), 0, x, d, 22); m.bays.push({ x, d, r: 22 });
+    if (R.chance(0.6)) { const L = R.pick([36, 44]); prop('pier', L, Math.PI / 2, x - s * (L / 2 + 12), d - 26, 12); if (R.chance(0.7)) prop('trawler', R.int(0, 3), R.pick([1, -1]) * Math.PI / 2, x - s * (L / 2 + 14), d - 47); }
+    if (T.isFree(x + s * 8, d + 44, 12)) { prop(R.pick(['dryrack', 'skiff', 'cabin']), R.int(0, 5), 0, x + s * 8, d + 44, 16); m.bays.push({ x: x + s * 8, d: d + 44, r: 16 }); }
   }
-  return m;
+  // ---- skerries, boulders at the foot of the cliffs, firs on the slopes ----
+  for (let d = -60; d < LTH.GEN_END; d += R.range(12, 34)) { const s = R.pick([-1, 1]), x = m.shoreX(d, s < 0 ? -6 : W + 6, -s) + s * R.range(-9, 8); if (x > -4 && x < W + 4 && T.isFree(x, d, 6)) m.props.push({ k: R.chance(0.6) ? 'boulder' : 'rock', v: R.int(9, 17), a: 0, x, d }); }
+  const I = LH_LAKES[LH_LAKES.length - 1].isl[0].vis;      // the Lighthouse's own rock
+  for (let i = 0; i < 64; i++) { const a = R() * TAU, k = R.range(0.93, 1.06), x = I.x + Math.cos(a) * I.rx * k, d = I.d + Math.sin(a) * I.ry * k; if (!(Math.abs(x - 300) < 22 && d < I.d)) m.props.push({ k: R.chance(0.7) ? 'boulder' : 'rock', v: R.int(9, 17), a: 0, x, d }); }
+  m.reserve = (x, d, r) => Math.abs(x - I.x) < I.rx * 1.2 + r && Math.abs(d - I.d) < I.ry * 1.2 + r;
+  northWoods(m, R, T, -20, LTH.GEN_END, { white: 0.85, mix: 0.05, size: [5, 9], rocks: 0 });
+  return northDone(m, T, { road: () => 1e4 });
 }
+// the fjord's walls: hills at the mouth, cliffs in steps further in; and the low rim of the rock
+function lhWalls(m) {
+  return d => {
+    const L = m.lakesBy(d, d), hi = 34 + 58 * smooth(LTH.CLIFFS - 700, LTH.CLIFFS + 200, d), last = m.lakes[m.lakes.length - 1].isl[0].vis, rim = Math.abs(d - last.d) < 110;
+    return x => {
+      if (Math.abs(x - 300) < 170) { if (!rim) return 0; const t = lakeDepth(last, x, d) + (Noise.at(x / 1.4, d / 1.4) - 0.5) * 12; return t < 4 ? 0 : 12 * smooth(4, 7, t); }
+      const t = -m.depth(x, d, L) - 15 - (Noise.at(x / 2 + 30, d / 2.4) - 0.5) * 26 - (Noise.at(x / 0.8, d / 0.8 + 9) - 0.5) * 16; if (t < 0) return 0;
+      const v = Noise.at(x / 5 + 60, d / 2.2), k = smooth(0.34, 0.62, v);      // here a sheer face, there a broken slope
+      return hi * ((0.2 + 0.36 * k) * smooth(0, 7, t) + 0.32 * (1 - k) * smooth(16, 24, t + (v - 0.5) * 30) + 0.44 * smooth(20, 66, t) * (0.3 + Noise.at(x / 1.9, d / 1.9))) + (Noise.at(x / 1.1, d / 1.1) - 0.5) * 7;
+    };
+  };
+}
+function* shadeLighthouse(c) { yield* northShade(c, { water: 'sea', floes: d => 0.2 + 0.16 * Noise.at(d / 50, 3), relief: { max: 104, hill: lhWalls(c.m) } }); }
+function paintLighthouse(g, c) { const { m, d0, d1 } = c; return g2 => Kit.paint(g2, m.props, d0, d1, 150); }
 
 // ---------------------------------------------------------------------------
 // Brask's task force: three destroyers ahead of two troopships. It holds the
@@ -317,17 +339,12 @@ function drawLhTorps(ctx, G) {
 // ---------------------------------------------------------------------------
 function placeLighthouse(m, seed) {
   const R = makeRng(seed ^ 0x1a7e44);
-  const { add, reserve, place, finish } = groundPlacer(m);
-  const guns = L => L.forEach(([kind, x, d, opts]) => place(kind, x, d + R.range(-14, 14), opts || {}));
+  const { add, reserve, digIn, finish } = groundPlacer(m), fix = (x, d, r) => { reserve(x, d, r); m.clearSoft(x, d, r); };
+  const guns = L => L.forEach(([kind, x, d, opts]) => digIn(kind, x, d + R.range(-14, 14), opts || {}));
   // shore batteries sit at the water's edge, the bank behind them
-  const shore = (x, d) => {
-    const left = x < 300;
-    let px = x;
-    for (let k = 0; k < 20 && m.inLake(px, d, 26); k++) px += left ? -6 : 6;
-    return px;
-  };
-  const bat = (x, d) => { const px = shore(x, d); add('tibat', px, d, { tag: 'batteries', rot: 0 }); reserve(px, d, 34); };
-  const lance = (x, d) => { const px = shore(x, d); add('lance', px, d, { tag: 'batteries', shipAim: true }); reserve(px, d, 30); };
+  const shore = (x, d) => lhShore(m, x, d);
+  const bat = (x, d) => { const px = shore(x, d); add('tibat', px, d, { tag: 'batteries', rot: 0 }); fix(px, d, 32); };
+  const lance = (x, d) => { const px = shore(x, d); add('lance', px, d, { tag: 'batteries', shipAim: true }); fix(px, d, 26); };
   const boats = (d, xs) => xs.forEach((x, i) => add('ltboat', x, d + i * 70, { tag: 'boats', lane: x }));
 
   // (nothing that fires comes into view while the opening briefs play, from
@@ -732,7 +749,6 @@ function drawLighthouse(ctx, G) {
     drawSpr(ctx, SPR.lhStump, x, y, 0);
     return;
   }
-  drawSpr(ctx, SPR.lhShadow, x + 46, y + 58, 0, 1, 0.38, 1, 'shadow');
   drawSpr(ctx, SPR.lhTower, x, y, 0);
   if (o.flash > 0) drawSpr(ctx, SPR.lhTower, x, y, 0, 1, 0.4, 1, 'white');
   for (const a of lhBeams(o)) drawSpr(ctx, SPR.lhLens, x, y, a);
