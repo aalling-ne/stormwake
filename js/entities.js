@@ -83,24 +83,27 @@ function updatePlayer(p, dt) {
   shrikeDownwash(p, dt);
 }
 
-// Where the mouse is, while it has the stick: the browser's own pointer is
-// hidden over the game, and the jet can lag well behind a quick flick. Four
-// pale ticks round a dot (warnings are red and locks amber, so it can't pass
-// for either), dimmed once the jet is sitting on it.
+// Where the mouse is, while it has the stick and the jet hasn't caught up with
+// it (the browser's own pointer is hidden over the game). Four pale ticks round
+// a dot: warnings are red and locks amber, so it can't pass for either. It fades
+// in as the two part and out as the jet comes to sit on it. It's an even number
+// of pixels across, like the jet, so the two share a centre to the pixel.
+const MOUSE_MARK = { a: 0, t: 0, on: false, FADE: 0.07 };
 function drawMouseMark(ctx) {
-  const p = Game.player;
-  if (Input.mode !== 'mouse' || Game.state !== 'play' || !p.alive || p.departing) return;
-  const m = Input.mouse;
-  const x = Math.round(clamp(m.x, 0, W) * PX), y = Math.round(clamp(m.y, 0, H) * PX);
-  const far = Math.hypot(clamp(m.x, 26, W - 26) - p.x, clamp(m.y, 70, H - 40) - p.y);
-  ctx.globalAlpha = lerp(0.65, 1, smooth(10, 34, far));
+  const p = Game.player, K = MOUSE_MARK, m = Input.mouse, dt = clamp(Game.t - K.t, 0, 0.05);
+  K.t = Game.t;
+  if (Input.mode !== 'mouse' || Game.state !== 'play' || !p.alive || p.departing) { K.a = 0; K.on = false; return; }
+  const mx = clamp(m.x, 0, W), my = clamp(m.y, 0, H), off = Math.hypot(mx - p.x, my - p.y);
+  K.on = off > (K.on ? 1.5 : 4);
+  K.a = clamp(K.a + (K.on ? dt : -dt) / K.FADE, 0, 1);
+  if (!K.a) return;
+  const x = Math.round(mx * PX), y = Math.round(my * PX);   // the line between two pixels
+  ctx.globalAlpha = K.a;
   const tick = (c, g) => {
     ctx.fillStyle = c;
-    ctx.fillRect(x - g, y - g, 1 + 2 * g, 1 + 2 * g);
-    for (const s of [-1, 1]) {
-      ctx.fillRect(x + (s < 0 ? -7 : 4) - g, y - g, 4 + 2 * g, 1 + 2 * g);
-      ctx.fillRect(x - g, y + (s < 0 ? -7 : 4) - g, 1 + 2 * g, 4 + 2 * g);
-    }
+    const box = (x0, y0, w, h) => ctx.fillRect(x + x0 - g, y + y0 - g, w + 2 * g, h + 2 * g);
+    box(-1, -1, 2, 2);
+    box(-7, -1, 3, 2); box(4, -1, 3, 2); box(-1, -7, 2, 3); box(-1, 4, 2, 3);
   };
   tick(PC.ink, 1); tick(PC.white, 0);
   ctx.globalAlpha = 1;
@@ -237,13 +240,14 @@ function drawPlayer(ctx, p) {
   const T = p.loadout && p.gun ? gunTurret(p.gun) : null;
   const barrel = T && SPR.gunBarrel[p.gun.trk ? 'tracker' : 'auto'];
   // (the NG+ twin auto-gun: two barrels side by side, each on its own aim)
-  const bars = !barrel ? [] : p.gun.twin ? [[p.gun.barrels[0], p.gunAng], [p.gun.barrels[1], p.gunAng2 || 0]] : [[0, p.gunAng]];
+  // They're drawn from the jet's own pixel, two either side, so they can't drift against it.
+  const bars = !barrel ? [] : p.gun.twin ? [[-2 / PX, p.gunAng], [2 / PX, p.gunAng2 || 0]] : [[0, p.gunAng]], bx = Math.round(p.x * PX) / PX;
   if (!blink) {
     drawSpr(ctx, spr, p.x, p.y, 0, 1, 1, roll);
-    for (const [ox, a] of bars) drawSpr(ctx, barrel, p.x + ox, p.y + T.y, a);
+    for (const [ox, a] of bars) drawSpr(ctx, barrel, bx + ox, p.y + T.y, a);
     if (p.flash > 0) {
       drawSpr(ctx, spr, p.x, p.y, 0, 1, 0.8, roll, 'white');
-      for (const [ox, a] of bars) drawSpr(ctx, barrel, p.x + ox, p.y + T.y, a, 1, 0.8, 1, 'white');
+      for (const [ox, a] of bars) drawSpr(ctx, barrel, bx + ox, p.y + T.y, a, 1, 0.8, 1, 'white');
     }
   }
   drawShrikeRcs(ctx, p.x, p.y, sx, v);

@@ -20,7 +20,7 @@ Then open http://localhost:8765.
 
 | Action | Keys |
 | --- | --- |
-| Move | WASD / arrow keys, or move the mouse over the game (the jet follows the cursor). Every way of steering has the same top speed. The mouse only takes over once you move it during play, so clicking Start or Resume never sends the jet after the cursor While the mouse is steering, a small four-tick marker shows where the cursor is. |
+| Move | WASD / arrow keys, or move the mouse over the game (the jet follows the cursor). Every way of steering has the same top speed. The mouse only takes over once you move it during play, so clicking Start or Resume never sends the jet after the cursor. A small four-tick marker shows where the cursor is whenever the jet hasn't caught up with it. |
 | Guns | Hold Space / Z / J, or hold the left mouse button |
 | Main weapon | Hold X / K, or hold the right mouse button |
 | Special weapon | Press C / L, or click the middle mouse button |
@@ -227,7 +227,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/fx.js` | Particles: explosions, smoke, sparks, wakes, score pops. Ground-layer effects (wakes, dust) may fill at most 65% of the 1,800-particle cap, so explosions always have room; ship wakes spawn at a fixed rate per second, not per frame, so high-refresh screens don't flood the list |
 | `js/entities.js` | Player, enemy bullets and missiles, air enemies, ground targets, boss, pickups |
 | `js/weapons.js` | Weapon data and loadout, gun heat, every weapon's firing and flight (guns, rail, airburst shells, missiles, splitters, flak, micro-missiles, arc, drones, plasma orbs, bombs, rockets, JDAMs, Hammerfall, napalm, the scythe, air strikes, EMP), the systems in flight, and the stats shown in the hangar |
-| `js/weaponart.js` | Weapon art: the Shrike with the gun and stores it's carrying (modelled, in flight and in the hangar), projectile sprites, and the hangar icons |
+| `js/weaponart.js` | Weapon art: the Shrike with the gun and stores it's carrying (modelled, in flight and in the hangar; the nose guns in flight are set pixel by pixel in `NOSE_GUNS`, so banking can't change their shape), projectile sprites, and the hangar icons |
 | `js/level.js` | Saltline script (radio and waves by distance), wave types, ground placement helper, objectives |
 | `js/friendly.js` | Friendly ground units, escorted transports, strikes and their markers, the wingman |
 | `js/republic.js` | The Republic's own aircraft (Wren trainer, Gannet fighter), scripted friendly flights with their guns, rockets and flares, and `radioCue` for lines played in turn |

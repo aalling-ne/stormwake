@@ -428,6 +428,7 @@ function classify(src, toks, k, t, text, stack, C, cast) {
   }
   const callee = top && top.v === '(' ? top.callee || '' : '';
   if (/^(rgba?|hsla?)\([\d\s.,%]+\)$|^#[0-9a-fA-F]{3,8}$/.test(text)) return null;   // a colour
+  if (top && top.v === '[' && top.name === 'art') return null;   // pixel art, row by row
   if (key && CODE_KEYS.has(key)) return null;
   if (callee && CODE_CALLS.test(callee) && !SHOW_CALLS.test(callee)) return null;
   if (key && TEXT_KEYS.has(key)) return { key };

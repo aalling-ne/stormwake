@@ -16,6 +16,7 @@
 // ---------------------------------------------------------------------------
 
 const AIR_BANK = 0.66;        // the steepest roll, in radians
+const AIR_AXIS = 6.7;         // the height a jet rolls about: the middle of its fuselage, so its nose stays put
 const AIR_ROLLS = 4;          // steps to it each way
 const AIR_BUDGET = 5;         // ms a frame to spend building new views in play
 const NONE = -1e4;
@@ -45,7 +46,8 @@ class AirRelief extends Relief {
     this.rot = opt.rot || 0;
     this.H.fill(NONE);
     this.roll = opt.roll || 0; this.cr = Math.cos(this.roll); this.sr = Math.sin(this.roll);
-    this.zref = opt.zref === undefined ? 5 : opt.zref;       // the height drawn on the sprite's centre
+    this.zref = opt.zref === undefined ? 5 : opt.zref;       // the height drawn on the sprite's centre, and that it rolls about
+    this.stamp = opt.stamp;
     this.maxH = NONE; this.minH = -NONE;
   }
   // f(lx, ly): the height of the part there, or -1 outside. opt.z: the height
@@ -127,6 +129,11 @@ class AirRelief extends Relief {
       if (n < need) continue;
       const o = y * ow + x; u[o] = snapRgb(r / n, gg / n, b / n); solid[o] = 1;
     }
+    // pixels set by hand, over the model and under the outline (opt.stamp)
+    if (this.stamp) {
+      const cx = ow / 2, cy = Math.round((ny / 2 + up) / ss);
+      this.stamp((x, y, rgb) => { const X = cx + x, Y = cy + y, o = Y * ow + X; if (X < 0 || Y < 0 || X >= ow || Y >= oh) return; u[o] = rgb; solid[o] = rgb ? 1 : 0; });
+    }
     if (this.outline) {
       const u2 = u.slice();
       for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
@@ -143,7 +150,8 @@ class AirRelief extends Relief {
 // ---------------------------------------------------------------------------
 // opt: fixed (never turns: only its north view is built early), flat (never
 // rolls), bank (leans into its turns, see airBank), rolls (headings whose every
-// roll is worth building early), steps, px, room, zref, ss, props [[x, y, radius,
+// roll is worth building early), steps, px, room, zref, ss, stamp (sets single
+// pixels by hand: for a jet that only ever faces north), props [[x, y, radius,
 // blades]] (drawn live)
 class AirModel {
   constructor(w, h, make, opt = {}) {
@@ -180,7 +188,7 @@ class AirModel {
   render(rot, roll, elite) {
     const t0 = performance.now(), o = this.opt, room = (o.room || Math.hypot(this.w, this.h)) + 14, ca = Math.abs(Math.cos(rot)), sa = Math.abs(Math.sin(rot));
     const w = this.w + 18, h = this.h + 18;
-    const r = new AirRelief(o.room ? room : w * ca + h * sa, o.room ? room : w * sa + h * ca, { rot, roll, zref: o.zref, ss: o.ss || 3, px: o.px, outline: o.outline === undefined ? PC.ink : o.outline });
+    const r = new AirRelief(o.room ? room : w * ca + h * sa, o.room ? room : w * sa + h * ca, { rot, roll, zref: o.zref, stamp: o.stamp, ss: o.ss || 3, px: o.px, outline: o.outline === undefined ? PC.ink : o.outline });
     this.make(r, elite);
     const m = r.render(), hh = Math.ceil(Math.max(m.ay, m.img.height - m.ay)), c = document.createElement('canvas');
     c.width = m.img.width; c.height = hh * 2; c.getContext('2d').drawImage(m.img, 0, hh - m.ay);

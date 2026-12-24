@@ -17,7 +17,7 @@ function airWear(g, w, h, n, seed, a = 0.16) {
 // ---- the VK-3 Shrike -------------------------------------------------------
 const SHRIKE = {
   wing: [[3, -4.6], [27, 11], [28, 18], [22, 19], [3, 14.8]], tail: [[3, 15.2], [14, 24], [14.5, 29], [3, 28]],
-  body: [[0.2, -33.4], [1.5, -31], [2.9, -27], [4, -22], [4.7, -16], [5.4, -8], [6.4, 5], [6.4, 20], [5.2, 28.5], [4.6, 29.6]],
+  body: [[0.2, -33.4], [1.5, -31], [2.9, -27], [4.2, -22], [5.2, -15], [6, -7], [6.5, 5], [6.4, 20], [5.2, 28.5], [4.6, 29.6]],
   // whose: tip and band colour, roundel dot, an extra spine stripe, canopy
   you: { tip: '#e3b838', edge: '#5e4a12' },
   tinker: { tip: '#8fbf5c', edge: '#2f4a22', spine: '#c75b26' },
@@ -448,7 +448,7 @@ function mkAir(r, two) {
 }
 
 function buildAirModels() {
-  const A = (w, h, make, o) => new AirModel(w, h, make, o), UP = { rolls: [0] }, BOTH = { rolls: [0, Math.PI] };
+  const A = (w, h, make, o) => new AirModel(w, h, make, Object.assign({ zref: AIR_AXIS }, o)), UP = { rolls: [0] }, BOTH = { rolls: [0, Math.PI] };
   SPR.player = A(60, 68, r => shrikeAir(r, 'you'));
   SPR.wing = A(60, 68, r => shrikeAir(r, 'tinker'), UP);
   SPR.k3 = A(60, 68, r => shrikeAir(r, 'k3'), UP);

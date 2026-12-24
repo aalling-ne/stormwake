@@ -208,8 +208,10 @@ function turretMuzzle(p, T, a = p.gunAng) { return { x: p.x + Math.sin(a) * T.le
 // a turret's barrel, pointing up from its pivot
 function drawGunBarrel(g, id) {
   if (id === 'auto') {
-    g.fillStyle = '#1b1d1a'; g.fillRect(-1, -10.5, 2, 9);
-    g.fillStyle = '#383a35'; g.fillRect(-1.3, -10.8, 2.6, 1.6);
+    g.fillStyle = '#5c5d55'; g.fillRect(-1.2, -10.5, 1.2, 9);          // lit down one side, so it shows against its own outline
+    g.fillStyle = '#292b27'; g.fillRect(0, -10.5, 1.2, 9);
+    g.fillStyle = '#88867b'; g.fillRect(-1.4, -10.8, 1.4, 1.8);
+    g.fillStyle = '#5c5d55'; g.fillRect(0, -10.8, 1.4, 1.8);
   } else if (id === 'tracker') {
     both(s => { g.fillStyle = '#383a35'; g.fillRect(1.15 * s - 0.75, -13.5, 1.5, 12); });
     g.fillStyle = '#5d8aa0'; g.fillRect(-1.8, -10.5, 3.6, 1.2); g.fillRect(-1.8, -6.5, 3.6, 1.2);
@@ -312,9 +314,9 @@ function playerSprite(p) {
   const m = p.main, md = m.def, s = p.special;
   const mainN = md.stores === 'each' ? Math.min(2, m.ammo) : md.kind === 'drones' ? (m.drones || m.ammo <= 0 ? 0 : 2) : m.ammo > 0 ? 2 : 0;
   const specN = s.def.recharge ? 2 : s.def.stores === 'each' || s.def.kind === 'napalm' || s.def.kind === 'bomb' && !s.def.moab ? Math.min(2, s.ammo) : s.ammo > 0 ? 2 : 0;
-  const key = `${l.gun}|${l.main}|${l.special}|${mainN}|${specN}|${!!l.flares}|${!!l.pdl}|${!!l.ecm}`;
+  const key = `${l.gun}|${l.main}|${l.special}|${mainN}|${specN}|${!!l.flares}|${!!l.pdl}|${!!l.ecm}|${twinAuto(l.gun)}`;
   let spr = LOADED_SPR.get(key);
-  if (!spr) { spr = new AirModel(62, 84, r => shrikeLoaded(r, l, mainN, specN), { zref: 5 }); LOADED_SPR.set(key, spr); }
+  if (!spr) { spr = new AirModel(62, 96, r => shrikeLoaded(r, l, mainN, specN, true), { zref: AIR_AXIS, stamp: noseGun(l.gun) }); LOADED_SPR.set(key, spr); }
   return spr;
 }
 // every angle of bank she'll be drawn at, ready before the sortie starts
@@ -325,12 +327,40 @@ function warmPlayer(p) {
 // Your jet as a model, with what's hung on it: the nose gun, a store under each
 // wing (mainN of them left), the special on the belly or the inner racks. Each is
 // its flat drawing below, made solid. g's origin stays the jet's centre.
+// The gun in flight is set pixel by pixel instead: a barrel is thinner than a
+// pixel, so as a model it came and went, and changed length, as she banked. It
+// sits on her centreline, which banking doesn't move. Each picture replaces
+// everything ahead of the canopy: the radome and the gun growing out of it.
+// Columns run either side of the centreline, `top` is the first row, counted in
+// game pixels from the jet's centre; '.' is clear ahead of row -12, untouched after.
+const NOSE_INK = { k: 'coal', d: 'dark', i: 'iron', s: 'steel', g: 'grey', a: 'ash', b: 'bone', w: 'white', G: 'green', H: 'greenHi', B: 'blue', C: 'blueHi', m: 'mustard', y: 'yellow' };
+const NOSE_GUNS = {
+  single: { top: -19, art: ['..ik..', '..ik..', '..ik..', '..gs..', '..si..', '.gsid.', '.asid.'] },
+  double: { top: -16, art: ['..gs..', 'k.gs.k', 's.gs.i', 'sasidi', 's....i', 's....i', 's....i', 'i....d', 'i....d'] },
+  heavy: { top: -21, art: ['.siik.', '.ikkk.', '..si..', '..si..', '..si..', '.gsik.', '.gsid.', '.gsid.', '.asid.'] },
+  auto: { top: -17, art: ['..gs..', '.gsii.', '.siid.', '.sidd.', '.asid.'] },
+  twin: { top: -17, art: ['.gssi.', 'gsiiid', 'ssiidd', '.sidd.', '.asid.'] },
+  smart: { top: -19, art: ['..ik..', '..ik..', '..ik..', '..gs..', '..siHG', '..siGG', '.asiGG'] },
+  rotary: { top: -21, art: ['.skks.', '.skks.', '.iiik.', '.skks.', '.gsii.', '.gsii.', '.siid.', '.gsid.', '.asid.'] },
+  pulse: { top: -19, art: ['..CB..', '.CwCB.', '.CCBB.', '..BB..', '..gs..', '.BgsB.', '.BsiB.', '.B..B.', '.B..B.'] },
+  tracker: { top: -17, art: ['.gssi.', '.gsii.', '.siid.', '.sidd.', '.asid.'] },
+  rail: { top: -22, art: ['.sCCi.', '.skki.', '.CCBB.', '.skki.', '.skki.', '.CCBB.', '.skki.', '.skki.', '.CCBB.', '.sssi.'] },
+  burst: { top: -21, art: ['.siik.', '.ikkk.', '..si..', '.ymmm.', '..si..', '.gsik.', '.gsids', '.gsids', '.asid.'] },
+};
+const twinAuto = gun => gun === 'auto' && typeof NGP !== 'undefined' && !!NGP.gear;
+function noseGun(gun) {
+  const N = NOSE_GUNS[twinAuto(gun) ? 'twin' : gun];
+  return set => {
+    for (let y = -24; y < -12; y++) for (let x = -6; x < 6; x++) set(x, y, 0);
+    N.art.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') set(i - row.length / 2, N.top + j, snapRgb(...hexRgb(PC[NOSE_INK[row[i]]]))); });
+  };
+}
 const BELLY = { moab: 1, hammer: 1, emp: 1, scythe: 1, strike: 1 };
-function shrikeLoaded(r, l, mainN, specN) {
+function shrikeLoaded(r, l, mainN, specN, flying) {
   const K = shrikeAir(r, 'you');
   const part = (key, x, y, w, h, draw, o) => K.solid(key, w, h, g => { g.translate(-x, -y); draw(g); }, { x, y, K: 6, ...o });
   const twin = l.gun === 'auto' && typeof NGP !== 'undefined' && NGP.gear ? '2' : '';
-  part('gun ' + l.gun + twin, 0, -30, 12, 34, g => drawGunMount(g, l.gun, null), { z: l.gun === 'double' ? 7 : 6, t: 1.6, round: 1.2 });
+  if (!flying) part('gun ' + l.gun + twin, 0, -30, 12, 34, g => drawGunMount(g, l.gun, null), { z: l.gun === 'double' ? 7 : 6, t: 1.6, round: 1.2 });
   for (const s of [-1, 1]) part(`main ${l.main} ${mainN} ${s}`, 19.5 * s, 11, 13, 36, g => MAIN_STORES[l.main](g, mainN), { z: 6, t: 2.4, round: 1.8 });
   if (specN) {
     if (BELLY[l.special]) part(`spec ${l.special} ${specN}`, 0, 7, 20, 38, g => SPECIAL_STORES[l.special](g, specN), { z: 10.6, t: 3, round: 2.4 });
