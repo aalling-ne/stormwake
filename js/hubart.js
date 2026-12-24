@@ -211,152 +211,79 @@ const HUBKIT = {
   },
 };
 // ---- the ground crew ----
-// Drawn by joints rather than modelled: a height map can only make a person a
-// peg with a ball on top. Units as the jet's, feet at the origin, up is minus,
-// lamp from the upper left. Each is about nine units tall, head to boots.
-// ramps: [outline, shade, mid, light]
+// Seen from overhead like everything else on the apron and lit by the same
+// lamp, in worn, quiet colours: they're there to be noticed second. Built from
+// rounded limbs, never boxes. Facing -y; limbs are `open`, so they aren't
+// carried down to the ground as walls.
 const CREW = {
-  olive: ['#161c11', '#344126', '#525e36', '#7d8850'], blue: ['#101a20', '#2c444c', '#456069', '#7b958c'], dun: ['#241b12', '#57503c', '#837958', '#b09a6c'],
-  hi: ['#4a1a10', '#b84f22', '#e08236', '#f3bd6c'], yel: ['#55390f', '#c79a2e', '#e3c24e', '#f7e09a'], boot: ['#0b0c0a', '#1b1d1a', '#34362f', '#5c5d55'],
-  pale: ['#4a2a18', '#a8765a', '#d2a07c', '#ecc7a4'], tan: ['#3b2114', '#8a6446', '#b88a66', '#d8b090'], brown: ['#1e120a', '#4f3625', '#75513a', '#99704f'],
-  white: ['#33342f', '#a09c8d', '#d3cbb4', '#fff6d6'], steel: ['#1b1d1a', '#5c5d55', '#88867b', '#c9c4b0'], dark: ['#0b0c0a', '#1b1d1a', '#383a35', '#5c5d55'], glove: ['#1b1108', '#5a4028', '#8a6a44', '#b08a5c'],
+  olive: ramp('#161c11', '#28331d', '#3a4528', '#525e36'), blue: ramp('#131c22', '#22353e', '#2c444c', '#4a6769'), dun: ramp('#2a2018', '#45402f', '#6b6248', '#8a7c58'),
+  vest: ramp('#2a2018', '#4a2a20', '#744032', '#9c5a3e'), boot: ramp('#0e0f0d', '#1b1d1a', '#292b27', '#494b44'), bone: ramp('#383a35', '#717068', '#a09c8d', '#c8bda2'),
+  pale: ramp('#4a2a18', '#8a6446', '#b88a66', '#d2a07c'), tan: ramp('#3b2114', '#664c34', '#977650', '#b88a66'), brown: ramp('#1e120a', '#3b2a1c', '#5c4430', '#75513a'),
+  dark: ramp('#0e0f0d', '#1b1d1a', '#292b27', '#494b44'), grey: ramp('#383a35', '#5c5d55', '#88867b', '#a09c8d'),
 };
-class CrewPen {
-  constructor(g, px) { this.g = g; this.px = px; this.o = Math.max(0.17, px * 0.95); g.lineCap = g.lineJoin = 'round'; }
-  line(pts, w, col, dx = 0, dy = 0) { const g = this.g; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0][0] + dx, pts[0][1] + dy); for (const p of pts.slice(1)) g.lineTo(p[0] + dx, p[1] + dy); if (pts.length === 1) g.lineTo(pts[0][0] + dx + 0.01, pts[0][1] + dy); g.stroke(); }
-  // an arm or a leg, bent at its middle points
-  limb(pts, w, R) {
-    this.line(pts, w + this.o * 2, R[0]); this.line(pts, w, R[2]);
-    this.line(pts, w * 0.36, R[1], w * 0.3, w * 0.06); this.line(pts, w * 0.3, R[3], -w * 0.27, -w * 0.05);
+class Crew {
+  constructor(r) { this.r = r; }
+  // a limb between two points [x, y, height], round all the way along
+  limb(a, b, w, col) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1e-6;
+    this.r.add((x, y) => { const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1), d = (x - a[0] - dx * t) ** 2 + (y - a[1] - dy * t) ** 2; return d > w * w ? -1 : a[2] + (b[2] - a[2]) * t + Math.sqrt(w * w - d); },
+      Math.max(Math.hypot(a[0], a[1]), Math.hypot(b[0], b[1])) + w + 0.5, 0, 0, 0, { top: col, open: true });
+    return this;
   }
-  // a closed shape through points, lit from the left
-  slab(pts, R, turn = 0.2) {
-    const g = this.g, xs = pts.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), w = x1 - x0;
-    const path = () => { g.beginPath(); g.moveTo((pts[0][0] + pts[pts.length - 1][0]) / 2, (pts[0][1] + pts[pts.length - 1][1]) / 2); pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }); g.closePath(); };
-    path(); g.strokeStyle = R[0]; g.lineWidth = this.o * 2; g.stroke(); g.fillStyle = R[2]; g.fill();
-    g.save(); path(); g.clip();
-    const ys = pts.map(p => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), h = y1 - y0;
-    g.fillStyle = R[1]; g.beginPath(); g.moveTo(x1 - w * 0.3, y0 - 1); g.quadraticCurveTo(x1 - w * (0.3 + turn), y0 + h / 2, x1 - w * 0.34, y1 + 1); g.lineTo(x1 + 1, y1 + 1); g.lineTo(x1 + 1, y0 - 1); g.fill();
-    g.fillStyle = R[3]; g.beginPath(); g.moveTo(x0 - 1, y0 - 1); g.lineTo(x0 + w * 0.3, y0 - 1); g.quadraticCurveTo(x0 + w * 0.14, y0 + h * 0.4, x0 + w * 0.12, y1 + 1); g.lineTo(x0 - 1, y1 + 1); g.fill();
-    g.restore();
+  arm(pts, col, skin) { this.limb(pts[0], pts[1], 0.44, col).limb(pts[1], pts[2], 0.36, col); const h = pts[2]; return this.ball(h[0], h[1], h[2], 0.36, 0.36, 0.36, skin); }
+  ball(x, y, z, rx, ry, rz, col, tone, a = 0) { this.r.add((u, v) => { const q = (u / rx) ** 2 + (v / ry) ** 2; return q > 1 ? -1 : z + rz * Math.sqrt(1 - q); }, Math.max(rx, ry) + 0.5, x, y, a, { top: col, tone, round: rx }); return this; }
+  boot(x, y, a = 0) { return this.ball(x, y, 0.1, 0.42, 0.8, 0.5, CREW.boot, null, a); }
+  // face and ears first, then the hair or hat a little behind them
+  head(x, y, z, skin, hair, back = 0.16) {
+    for (const s of [-1, 1]) this.ball(x + s * 0.64, y, z - 0.1, 0.18, 0.24, 0.2, skin);
+    return this.ball(x, y - 0.06, z, 0.64, 0.84, 0.6, skin).ball(x, y + back, z + 0.12, 0.68, 0.72, 0.66, hair);
   }
-  dot(x, y, rx, ry, col) { const g = this.g; g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }
-  ball(x, y, rx, ry, R) { const o = this.o; this.dot(x, y, rx + o, ry + o, R[0]); this.dot(x, y, rx, ry, R[2]); const g = this.g; g.save(); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.clip(); this.dot(x + rx * 0.95, y + ry * 0.15, rx * 0.62, ry * 1.1, R[1]); this.dot(x - rx * 0.42, y - ry * 0.45, rx * 0.42, ry * 0.36, R[3]); g.restore(); }
-  box(x, y, w, h, col) { this.g.fillStyle = col; this.g.fillRect(x, y, w, h); }
-  // small marks sit on whole pixels, so eyes stay eyes at any size
-  mark(x, y, w, h, col) { const q = this.px, a = Math.round((x - w / 2) / q) * q, b = Math.round((y - h / 2) / q) * q; this.g.fillStyle = col; this.g.fillRect(a, b, Math.max(1, Math.round(w / q)) * q, Math.max(1, Math.round(h / q)) * q); }
-  hand(x, y, R) { this.ball(x, y, 0.42, 0.42, R); }
-  boot(x, y, s = 0) { const g = this.g, o = this.o, w = 0.64 + Math.abs(s) * 0.2, B = CREW.boot; x += s * 0.28;
-    g.fillStyle = B[0]; g.beginPath(); g.roundRect(x - w - o, y - 0.78 - o, (w + o) * 2, 0.86 + o * 2, [0.6, 0.6, 0.2, 0.2]); g.fill();
-    g.fillStyle = B[2]; g.beginPath(); g.roundRect(x - w, y - 0.78, w * 2, 0.86, [0.5, 0.5, 0.1, 0.1]); g.fill(); this.dot(x - w * 0.35, y - 0.48, w * 0.4, 0.16, B[3]); }
-  // heads. view: 'front', 'back' or 'side' (facing right)
-  head(x, y, R, view = 'front') {
-    this.limb([[x, y + 0.7], [x, y + 1.45]], 0.72, R);
-    if (view === 'front') for (const s of [-1, 1]) this.dot(x + s * 1.02, y + 0.1, 0.24 + this.o * 0.4, 0.36, s < 0 ? R[2] : R[1]);
-    this.ball(x, y, 0.98, 1.16, R);
-    if (view === 'front') { for (const s of [-1, 1]) this.mark(x + s * 0.44, y + 0.18, 0.2, 0.4, '#17100b'); this.mark(x, y + 0.76, 0.5, 0.2, R[0]); }
-    if (view === 'side') { this.dot(x + 1.0, y + 0.3, 0.24, 0.24, R[2]); this.mark(x + 0.56, y + 0.2, 0.2, 0.4, '#17100b'); this.mark(x + 0.72, y + 0.76, 0.4, 0.2, R[0]); this.dot(x - 0.18, y + 0.22, 0.2, 0.3, R[1]); }
-  }
-  // hair or a cap: the top of the head down to a line, with an optional nape
-  crown(x, y, R, drop = 0, rx = 1.08, ry = 1.22) {
-    const g = this.g, p = k => { g.beginPath(); g.ellipse(x, y, rx + k, ry + k, 0, Math.PI, TAU); g.quadraticCurveTo(x + rx + k, y + drop, x + rx * 0.7, y + drop); g.lineTo(x - rx * 0.7, y + drop); g.quadraticCurveTo(x - rx - k, y + drop, x - rx - k, y); g.closePath(); };
-    p(this.o); g.fillStyle = R[0]; g.fill(); p(0); g.fillStyle = R[2]; g.fill();
-    g.save(); p(0); g.clip(); this.dot(x + rx, y - 0.2, rx * 0.6, ry * 1.1, R[1]); this.dot(x - rx * 0.4, y - ry * 0.6, rx * 0.45, ry * 0.26, R[3]); g.restore();
-  }
+  muffs(x, y, z, col) { for (const s of [-1, 1]) this.ball(x + s * 0.72, y, z + 0.1, 0.24, 0.34, 0.3, col); return this.limb([x - 0.62, y, z + 0.55], [x + 0.62, y, z + 0.55], 0.12, CREW.grey); }
 }
 const CREW_ART = {
-  // you, on the way to the ladder: helmet on, harness over a flight suit
+  // you, walking to the ladder in your helmet
   pilot(p) {
-    const c = CREW, s = c.dun;
-    p.limb([[0.62, -3.3], [0.72, -1.75], [0.95, -0.2]], 1.06, s); p.boot(1.0, 0.15);                       // trailing leg
-    p.limb([[-0.55, -3.3], [-0.85, -2.15], [-0.62, -0.95]], 1.06, s); p.boot(-0.62, -0.62);                 // leading leg
-    p.limb([[-1.42, -5.75], [-2.1, -4.7], [-1.95, -3.55]], 0.86, s); p.hand(-1.9, -3.2, c.glove);
-    p.slab([[-1.55, -6.35], [1.55, -6.35], [1.85, -5.6], [1.15, -4.2], [1.25, -3.0], [-1.25, -3.0], [-1.15, -4.2], [-1.85, -5.6]], s);
-    // harness straps, belt and the squadron patch across the shoulders
-    p.line([[-0.95, -6.1], [0.75, -3.6]], 0.36, '#33352f'); p.line([[0.95, -6.1], [-0.75, -3.6]], 0.36, '#262822'); p.line([[-1.15, -3.55], [1.15, -3.55]], 0.4, '#2a2018');
-    p.dot(0, -5.05, 0.66, 0.66, '#1b1d1a'); p.line([[-0.42, -5.2], [0, -4.92], [0.42, -5.2]], 0.24, '#e3c24e');
-    p.limb([[1.42, -5.75], [2.15, -4.85], [2.0, -3.9]], 0.86, s); p.hand(1.98, -3.55, c.glove);
-    p.slab([[1.35, -3.2], [2.75, -3.2], [2.85, -1.7], [1.25, -1.7]], c.olive); p.line([[1.7, -3.35], [2.35, -3.35]], 0.26, '#1b1d1a');   // kit bag
-    p.head(0.1, -7.55, c.tan, 'back');
-    p.slab([[-0.85, -6.75], [1.05, -6.75], [1.2, -5.95], [-1.0, -5.95]], s, 0.1);                               // collar
-    p.crown(0.1, -7.6, c.white, 1.0, 1.22, 1.3); p.line([[0.1, -8.75], [0.1, -6.8]], 0.42, '#c79a2e'); for (const e of [-1, 1]) p.dot(0.1 + e * 1.14, -7.35, 0.34, 0.44, '#383a35');
+    const c = CREW, s = c.olive;
+    p.limb([-0.5, 0, 0.8], [-0.55, -1.3, 0.6], 0.5, s).boot(-0.55, -1.8).limb([0.5, 0.2, 0.8], [0.6, 1.5, 0.4], 0.5, s).boot(0.6, 2.0);
+    p.arm([[-1.6, 0.1, 1.5], [-1.95, 0.8, 1.2], [-1.75, 1.5, 1]], s, c.dark).arm([[1.6, 0.1, 1.5], [1.95, -0.7, 1.2], [1.6, -1.5, 1.1]], s, c.dark);
+    p.ball(0, 0.15, 1.5, 1.8, 0.82, 0.8, s, x => (Math.abs(Math.abs(x) - 0.95) < 0.16 ? -0.35 : 0));      // harness straps
+    p.ball(0, -0.1, 2.2, 0.8, 0.94, 0.8, c.bone, x => (Math.abs(x) < 0.14 ? [150, 118, 48] : 0));
   },
-  // the chief: broad, bald, a big grey beard, goggles pushed up, reading a list
+  // Chief Bram: broad, bald, grey-bearded, reading his list
   chief(p) {
-    const c = CREW, s = c.blue;
-    for (const e of [-1, 1]) { p.limb([[e * 0.72, -3.1], [e * 0.92, -1.6], [e * 0.95, -0.35]], 1.22, s); p.boot(e * 1.02, 0.1, e * 0.4); }
-    p.slab([[-1.75, -6.3], [1.75, -6.3], [2.15, -5.4], [1.75, -4.2], [1.6, -2.8], [-1.6, -2.8], [-1.75, -4.2], [-2.15, -5.4]], c.white);
-    p.slab([[-1.2, -5.5], [1.2, -5.5], [1.75, -4.2], [1.6, -2.75], [-1.6, -2.75], [-1.75, -4.2]], s);           // bib of the overalls
-    for (const e of [-1, 1]) { p.line([[e * 1.0, -5.3], [e * 1.25, -6.35]], 0.42, s[1]); p.dot(e * 1.0, -5.15, 0.2, 0.2, '#e3c24e'); }
-    p.line([[-1.5, -3.35], [1.5, -3.35]], 0.42, '#2a2018');
-    p.limb([[-1.85, -5.7], [-2.45, -4.6], [-1.35, -3.95]], 0.98, c.white); p.hand(-1.2, -3.9, c.pale);
-    p.limb([[1.85, -5.7], [2.5, -4.7], [1.6, -4.1]], 0.98, c.white);
-    p.box(-1.0, -4.95, 2.4, 2.1, '#1b1108'); p.box(-0.85, -4.8, 2.1, 1.8, '#8a6a44'); p.box(-0.6, -4.55, 1.6, 1.45, '#ebe2c8'); for (const y of [-4.15, -3.7, -3.3]) p.mark(0.15, y, 1.1, 0.16, '#717068'); p.mark(0.2, -4.75, 0.7, 0.3, '#5c5d55');
-    p.hand(1.5, -3.8, c.pale);
-    p.head(0, -7.35, c.pale);
-    p.slab([[-1.14, -7.05], [-0.6, -6.72], [0.6, -6.72], [1.14, -7.05], [1.05, -5.85], [0, -5.15], [-1.05, -5.85]], c.steel, 0.1); p.mark(0, -6.4, 0.6, 0.2, '#4a241c');
-    p.line([[-0.95, -8.15], [0.95, -8.15]], 0.3, '#1b1d1a'); for (const e of [-1, 1]) { p.dot(e * 0.46, -8.2, 0.44, 0.4, '#1b1d1a'); p.mark(e * 0.46, -8.2, 0.4, 0.36, '#8fb8c9'); }
+    const c = CREW;
+    p.boot(-0.6, -0.7, -0.15).boot(0.6, -0.7, 0.15);
+    p.arm([[-1.75, 0.1, 1.5], [-1.8, -0.9, 1.3], [-0.8, -1.8, 1.4]], c.grey, c.pale).arm([[1.75, 0.1, 1.5], [1.8, -0.9, 1.3], [0.8, -1.8, 1.4]], c.grey, c.pale);
+    p.ball(0, 0.2, 1.5, 1.95, 0.95, 0.85, c.blue, x => (Math.abs(x) > 1.2 ? [118, 116, 104] : 0));
+    p.r.add((x, y) => (Math.abs(x) > 0.6 || Math.abs(y) > 0.7 ? -1 : 1.9), 1.2, 0, -2.05, 0, { top: c.bone, open: true, tone: (x, y) => (Math.abs(x) > 0.44 || Math.abs(y) > 0.54 ? -0.45 : -0.1) });
+    p.ball(0, -0.75, 1.9, 0.5, 0.45, 0.4, c.grey).head(0, -0.1, 2.2, c.pale, c.pale, 0.1);
   },
-  // leaning into the trolley, seen from behind
+  // leaning into the trolley
   push(p) {
     const c = CREW, s = c.olive;
-    p.limb([[0.55, -3.3], [1.35, -2.35], [1.15, -1.1]], 1.06, s); p.boot(1.2, -0.75);
-    p.limb([[-0.35, -3.2], [-0.55, -1.7], [-1.35, -0.25]], 1.06, s); p.boot(-1.45, 0.12);
-    p.limb([[-0.35, -5.9], [0.1, -5.6], [0.9, -4.9]], 0.84, s);
-    p.slab([[-0.75, -6.05], [1.9, -6.15], [2.25, -5.2], [1.35, -3.9], [0.95, -2.8], [-1.1, -3.05], [-1.0, -4.4], [-1.05, -5.4]], c.hi);
-    p.line([[-0.98, -4.55], [1.4, -4.25]], 0.36, '#fff6d6'); p.line([[-0.2, -5.95], [-0.45, -4.6]], 0.3, '#f7e09a'); p.line([[1.25, -6.0], [0.95, -4.4]], 0.3, '#e3c24e'); p.line([[-1.0, -3.2], [0.85, -3.0]], 0.34, '#2a2018');
-    p.limb([[1.8, -5.6], [2.9, -4.7], [3.1, -3.55]], 0.86, s); p.hand(3.05, -3.25, c.glove);
-    p.head(1.15, -7.15, c.brown, 'back'); p.crown(1.15, -7.15, ['#0b0c0a', '#141512', '#22211d', '#3b362c'], 0.35);
-    p.line([[0.05, -7.2], [0.3, -8.35], [1.2, -8.62], [2.1, -8.35], [2.3, -7.2]], 0.26, '#5c5d55'); p.ball(0.05, -7.0, 0.36, 0.5, c.yel); p.ball(2.25, -7.0, 0.36, 0.5, c.yel);      // ear defenders
+    p.limb([-0.5, 0.7, 0.8], [-0.55, 2.1, 0.4], 0.52, s).boot(-0.55, 2.6).limb([0.5, 0.6, 0.8], [0.65, 1.2, 0.5], 0.52, s).boot(0.65, 1.5);
+    p.arm([[-1.5, -0.4, 1.5], [-1.6, -1.4, 1.3], [-1.1, -2.4, 1.3]], s, c.brown).arm([[1.5, -0.4, 1.5], [1.6, -1.4, 1.3], [1.1, -2.4, 1.3]], s, c.brown);
+    p.ball(0, 0.05, 1.4, 1.7, 1.15, 0.8, c.vest, (x, y) => (Math.abs(y - 0.4) < 0.14 ? [140, 132, 104] : 0));
+    p.head(0, -1.0, 2, c.brown, c.dark).muffs(0, -0.95, 2, c.dun);
   },
-  // fuelling: both hands on the nozzle, watching it
+  // both hands on the fuel nozzle
   fuel(p) {
     const c = CREW, s = c.olive;
-    for (const e of [-1, 1]) { p.limb([[e * 0.55, -3.2], [e * 0.85, -1.7], [e * 0.85, -0.3]], 1.04, s); p.boot(e * 0.92, 0.08, e * 0.3); }
-    p.slab([[-1.4, -6.15], [1.4, -6.15], [1.7, -5.4], [1.15, -4.2], [1.2, -2.9], [-1.2, -2.9], [-1.15, -4.2], [-1.7, -5.4]], c.hi);
-    p.line([[-1.15, -3.95], [1.15, -3.95]], 0.36, '#fff6d6'); for (const e of [-1, 1]) p.line([[e * 0.78, -6.0], [e * 0.7, -4.1]], 0.3, e < 0 ? '#f7e09a' : '#e3c24e');
-    p.limb([[-1.4, -5.6], [-2.0, -4.35], [-0.75, -3.45]], 0.84, s); p.limb([[1.4, -5.6], [2.1, -4.5], [1.0, -3.3]], 0.84, s);
-    p.limb([[1.5, -3.75], [0.1, -2.95], [-0.2, -0.9]], 0.6, c.steel); p.box(-0.3, -3.6, 0.5, 0.42, '#b8483a');                   // the nozzle
-    p.hand(-0.4, -3.2, c.glove); p.hand(0.85, -3.25, c.glove);
-    p.head(-0.05, -7.2, c.tan);
-    p.crown(-0.05, -7.4, ['#24100a', '#5a2a18', '#7a3a22', '#a85a34'], 0.02); p.dot(-1.0, -7.0, 0.26, 0.7, '#7a3a22'); p.dot(0.92, -7.0, 0.26, 0.7, '#5a2a18');
-    p.line([[-1.15, -7.2], [-0.95, -8.3], [-0.05, -8.68], [0.85, -8.3], [1.05, -7.2]], 0.26, '#5c5d55'); p.ball(-1.2, -7.05, 0.34, 0.48, c.white); p.ball(1.1, -7.05, 0.34, 0.48, c.white);
+    p.boot(-0.55, -0.7, -0.1).boot(0.55, -0.7, 0.1);
+    p.limb([1.3, 0.9, 1], [0.15, -1.8, 1.3], 0.24, c.dark).limb([0.15, -1.7, 1.3], [0, -2.7, 1.2], 0.2, c.grey);
+    p.arm([[-1.6, 0.05, 1.5], [-1.6, -0.95, 1.3], [-0.4, -1.8, 1.4]], s, c.tan).arm([[1.6, 0.05, 1.5], [1.65, -0.8, 1.3], [0.55, -1.5, 1.4]], s, c.tan);
+    p.ball(0, 0.15, 1.5, 1.75, 0.85, 0.8, c.vest, x => (Math.abs(Math.abs(x) - 0.95) < 0.13 ? [140, 132, 104] : 0));
+    p.head(0, -0.2, 2.2, c.tan, c.dark).muffs(0, -0.1, 2.2, c.grey);
   },
-  // the armourer, down on one knee at the missiles, facing left (drawn facing right)
+  // the armourer, down on one knee
   arm(p) {
     const c = CREW, s = c.olive;
-    p.limb([[-0.5, -2.7], [-0.25, -0.55], [-2.1, -0.35]], 1.08, s); p.boot(-2.35, 0.0);
-    p.limb([[0.55, -4.75], [1.5, -4.15], [2.75, -3.8]], 0.8, s); p.hand(3.0, -3.8, c.tan);
-    p.slab([[-0.35, -5.7], [0.95, -5.75], [1.3, -4.7], [0.75, -3.4], [0.4, -2.2], [-1.25, -2.3], [-1.3, -3.6], [-0.95, -5.0]], s);
-    p.line([[-1.15, -2.95], [0.5, -2.75]], 0.4, '#2a2018'); p.slab([[-1.5, -2.9], [-0.7, -2.8], [-0.7, -1.9], [-1.5, -2.0]], ['#0b0c0a', '#2a2018', '#3b2d21', '#57503c']);               // tool pouch
-    p.limb([[-0.35, -2.45], [1.25, -2.6], [1.15, -0.4]], 1.12, s); p.boot(1.35, 0.05, 0.5);
-    p.limb([[0.15, -5.15], [1.0, -3.95], [2.25, -3.05]], 0.86, s); p.hand(2.5, -2.95, c.tan); p.line([[2.6, -3.0], [3.5, -3.5]], 0.3, '#c9c4b0'); p.dot(3.6, -3.55, 0.3, 0.3, '#ebe2c8');      // a spanner
-    p.head(0.75, -6.85, c.tan, 'side');
-    p.crown(0.68, -7.05, c.olive, -0.02, 1.1, 1.08); p.slab([[1.3, -7.35], [2.3, -7.05], [2.25, -6.85], [1.2, -6.95]], c.olive);                       // soft cap
-  },
-  // sat on the crates with a mug of tea, off shift
-  tea(p) {
-    const c = CREW, s = c.blue;
-    p.slab([[-1.3, -4.9], [1.3, -4.9], [1.6, -4.2], [1.15, -3.0], [1.3, -1.7], [-1.3, -1.7], [-1.15, -3.0], [-1.6, -4.2]], s);
-    p.line([[0, -4.8], [0, -2.0]], 0.2, '#1d2b30'); p.slab([[-0.9, -5.2], [0.9, -5.2], [0.6, -4.4], [-0.6, -4.4]], c.hi, 0.1);                                        // neckerchief
-    for (const e of [-1, 1]) { p.limb([[e * 0.6, -1.95], [e * 0.95, -1.15], [e * 0.9, 0.55]], 1.04, s); p.boot(e * 0.95, 0.95, e * 0.3); }
-    p.limb([[1.35, -4.35], [1.85, -3.2], [0.95, -1.95]], 0.82, s); p.hand(0.8, -1.75, c.brown);
-    p.limb([[-1.35, -4.35], [-1.95, -3.35], [-0.75, -3.35]], 0.82, s); p.box(-0.75, -4.3, 1.2, 1.35, '#1b1d1a'); p.box(-0.58, -4.12, 0.86, 1.02, '#ebe2c8'); p.mark(-0.15, -4.05, 0.8, 0.2, '#5a3a22'); p.hand(-0.8, -3.4, c.brown);
-    p.head(0, -6.15, c.brown);
-    p.crown(0, -6.3, c.dark, -0.12, 1.12, 1.1);                                                                                                                      // watch cap
-    p.line([[-0.95, -6.5], [0.95, -6.5]], 0.36, '#494b44');
+    p.limb([-0.6, 0.4, 0.8], [-0.7, -1.1, 0.9], 0.55, s).boot(-0.7, -1.5).limb([0.6, 0.5, 0.6], [0.75, 2.1, 0.2], 0.52, s).boot(0.75, 2.6);
+    p.arm([[-1.5, 0, 1.4], [-1.5, -1.1, 1.3], [-0.6, -2.2, 1.3]], s, c.tan).arm([[1.5, 0, 1.4], [1.6, -1.2, 1.3], [0.8, -2.5, 1.4]], s, c.tan);
+    p.ball(0, 0.2, 1.3, 1.7, 0.95, 0.8, s);
+    p.head(0, -0.4, 1.9, c.tan, c.dun).ball(0, -0.95, 2.1, 0.5, 0.34, 0.15, c.dun);       // soft cap and its peak
   },
 };
-// one figure as a sprite with its own shadow, thrown the way the lamp throws the rest
-function crewStamp(name, px, o = {}) {
-  const U = 1 / px, w = Math.ceil(11 * U), h = Math.ceil(12.5 * U), ax = Math.round(5.5 * U), ay = Math.round(10.5 * U), mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  const img = mk(), g = img.getContext('2d', { willReadFrequently: true });
-  g.setTransform(o.flip ? -U : U, 0, 0, U, ax, ay); CREW_ART[name](new CrewPen(g, px)); g.setTransform(1, 0, 0, 1, 0, 0);
-  if (o.dim) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(12,17,27,${o.dim})`; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
-  pixelize(g, w, h, { dither: 2, alpha: 120 });
-  const sh = mk(), q = sh.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#070907'; q.fillRect(0, 0, w, h);
-  return { img, ax, ay, sh };
-}
 
 const HUB_ART = { key: '', stamps: null };
 function hubStamps(px, rot, won) {
@@ -369,8 +296,7 @@ function hubStamps(px, rot, won) {
   S.bowser = mk(62, 62, 0.16, HUBKIT.bowser); S.trolley = mk(36, 36, 0.62, HUBKIT.trolley);
   S.tools = mk(26, 24, -0.42, HUBKIT.tools); S.crates = mk(30, 28, 0.08, HUBKIT.crates); S.bottle = mk(16, 16, 0.5, HUBKIT.bottle);
   S.ladder = mk(36, 36, rot + Math.PI / 2 + 0.06, HUBKIT.ladder); S.mast = mk(30, 30, 0, HUBKIT.mast); S.heads = mk(16, 16, 0, HUBKIT.heads, { base: 18.9, noShadow: true });
-  S.pilot = crewStamp('pilot', px); S.chief = crewStamp('chief', px, { dim: 0.12 }); S.fuel = crewStamp('fuel', px, { dim: 0.06 });
-  S.push = crewStamp('push', px, { dim: 0.2 }); S.arm = crewStamp('arm', px, { flip: true, dim: 0.12 }); S.tea = crewStamp('tea', px, { dim: 0.08 });
+  for (const [n, a] of [['pilot', 1.2], ['chief', -0.7], ['fuel', Math.PI], ['arm', -0.95], ['push', 0.62]]) S[n] = mk(16, 16, a, r => CREW_ART[n](new Crew(r)), { px: px * 0.92, dither: 2 });
   HUB_ART.key = key; HUB_ART.stamps = S;
   return S;
 }
@@ -447,7 +373,7 @@ function drawHubBg() {
 
   // ---- hoses and cables ----
   const line = (pts, col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(pts[0][0]), Y(pts[0][1])); for (let i = 1; i + 2 < pts.length; i += 3) g.bezierCurveTo(X(pts[i][0]), Y(pts[i][1]), X(pts[i + 1][0]), Y(pts[i + 1][1]), X(pts[i + 2][0]), Y(pts[i + 2][1])); g.stroke(); };
-  const port = jet(17, 6.5), hose = [[29, -9], [29.5, -3], [27, -1.5], [24.5, -2.4], [22.4, -3.2], [21.6, -6.6], [port[0] + 0.9, port[1] - 6.4]];
+  const port = jet(17, 6.5), hose = [[29, -9], [29.5, -3], [27, -2.5], [24, -4.4], [22, -6.6], [20.6, -7.6], [port[0] - 1.4, port[1] - 7]];
   line(hose.map(p => [p[0] + 0.5, p[1] + 0.6]), 'rgba(8,9,8,0.6)', U * 1.1); line(hose, '#1b1d1a', U * 0.95); line(hose.map(p => [p[0] - 0.14, p[1] - 0.16]), '#5c5d55', U * 0.3);
   const cab = [[-29, -22], [-35, -14], [-37, -6], [-33, 2], [-34, 14], [-30, 40], [-38, 60]];
   line(cab, 'rgba(8,9,8,0.55)', U * 0.6); line(cab, '#292b27', U * 0.42);
@@ -463,15 +389,13 @@ function drawHubBg() {
 
   // ---- everything solid, north to south ----
   const put = (s, u, v) => g.drawImage(s.img, X(u) - s.ax, Y(v) - s.ay);
-  // people: [sprite, u, v, shadow?]; their shadows go down before anything stands on them
   const sill = jet(-3.4, -14.5), T = [-32, 25.5];
-  const crew = { fuel: [port[0] - 0.7, port[1] - 2.6], pilot: [sill[0] - 11.5, sill[1] + 5.5], arm: [T[0] + 6.4, T[1] + 5], push: [T[0] - 7.9, T[1] + 12.4], chief: [19.5, 31.5] };
-  for (const n in crew) { const s = S[n]; g.save(); g.globalAlpha = 0.6; g.setTransform(0.72, -0.3, -0.82, -0.44, X(crew[n][0]), Y(crew[n][1])); g.drawImage(s.sh, -s.ax, -s.ay); g.restore(); }
+  const crew = { fuel: [port[0] - 0.4, port[1] - 5.8], pilot: [sill[0] - 9.4, sill[1] + 4.6], arm: [T[0] + 6, T[1] + 4.4], push: [T[0] - 8, T[1] + 11.6], chief: [20, 30] };
   const man = n => put(S[n], ...crew[n]);
   put(S.bowser, 31, -23); man('fuel');
   put(S.jet, 0, 0);
   put(S.ladder, sill[0], sill[1]); man('pilot');
-  put(S.crates, -31, 2); put(S.tea, -28.2, 2.2); put(S.bottle, 13, -31);
+  put(S.crates, -31, 2); put(S.bottle, 13, -31);
   put(S.trolley, ...T); man('arm'); man('push');
   man('chief'); put(S.tools, 27, 33);
   put(S.mast, -31, -24); put(S.heads, -31, -24);
