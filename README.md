@@ -292,7 +292,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/ngp.js` | NG+: the tier switch at sortie start (`ngpBegin`, which also scales boss armor from `NGP_BOSS` and puts it back afterwards), the NG+ weapon changes (`NGP_GEAR`), elites (`NGP_ELITE`, their attacks, the plasma orb, and the Falcon livery: a gunmetal recolor plus the gold bands each ground elite wears, `ELITE_TRIM`), and the escort waves. Everything is off unless the pilot is flying NG+ |
 | `js/codex.js` | Intelligence: the enemy catalog data (`CODEX_UNITS`), kill records per pilot file, and the Enemy forces screen |
 | `js/ui.js` | Hub (campaign and freeplay), hangar, Quartermaster, side panels, pause, debrief |
-| `js/hubart.js` | Hub backdrop: the Shrike on a floodlit apron, modelled and lit with `relief.js` |
+| `js/hubart.js` | Hub backdrop: the Shrike on a floodlit apron, modelled and lit with `relief.js`, and the ground crew, drawn by joints (`CREW_ART`) |
 | `js/main.js` | Boot, low-res canvas scaling, scanline overlay, frame loop |
 | `tools/writing.html` | The writing editor: every piece of the game's text, mission by mission, editable, with export. Not loaded by the game |
 | `tools/writing.js` | Node script: `extract` finds the player-facing text in the code (a small JavaScript lexer, speakers and context), `apply` writes exported edits back into the code |
