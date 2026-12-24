@@ -41,13 +41,6 @@ function stopColor(stops, d) {
 }
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-const FIELD_COLS = [
-  ['#a39048', '#b39f54'], ['#56663a', '#687a46'], ['#6b5539', '#7e6748'],
-  ['#727c48', '#868f56'], ['#4c5a32', '#5c6b3c'], ['#8c7d4a', '#a39048'],
-];
-const ROOFS = [['#8a4a33', '#663526'], ['#6c6b63', '#4f4e48'], ['#7d5b40', '#5c4330'], ['#8e4b34', '#693628']];
-const TREE_COLS = [['#25311c', '#3b4a2a'], ['#2a3a20', '#46572f'], ['#1f2a17', '#344326'], ['#303f22', '#4e5f33']];
-
 function distToPolyline(x, d, pts) {
   let best = Infinity;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -58,27 +51,6 @@ function distToPolyline(x, d, pts) {
     if (dd < best) best = dd;
   }
   return Math.sqrt(best);
-}
-
-function makeBlob(R, x, d, r, n = 16, squash = 0.85) {
-  const pts = [];
-  for (let j = 0; j < n; j++) {
-    const a = (j / n) * TAU, rr = r * (0.75 + 0.35 * R());
-    pts.push([Math.cos(a) * rr, Math.sin(a) * rr * squash]);
-  }
-  return { x, d, r, pts };
-}
-function blobPath(g, b, scale) {
-  const P = b.pts.map(([px, pd]) => [b.x + px * scale, -(b.d + pd * scale)]);
-  g.beginPath();
-  const n = P.length;
-  let mx = (P[n - 1][0] + P[0][0]) / 2, my = (P[n - 1][1] + P[0][1]) / 2;
-  g.moveTo(mx, my);
-  for (let i = 0; i < n; i++) {
-    const a = P[i], b2 = P[(i + 1) % n];
-    g.quadraticCurveTo(a[0], a[1], (a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2);
-  }
-  g.closePath();
 }
 
 // ---------------------------------------------------------------------------
@@ -153,30 +125,6 @@ function baseGround({ m, d0, d1, buf, cw, ch }) {
       }
       buf[o] = r; buf[o + 1] = g; buf[o + 2] = b; buf[o + 3] = 255;
     }
-  }
-}
-
-// Trees (or scrub): modelled canopies (kit.js) in the mission's own colours,
-// north first so nearer ones overlap. cols: [shade, light] pairs by tree.c;
-// m.treeKind can make some of them pines.
-const TREE_RAMPS = new Map();
-function treeRamp(c) {
-  const id = c.join();
-  let r = TREE_RAMPS.get(id);
-  if (!r) {
-    const [a, b] = ramp(c[0], c[1]);
-    r = [mixRgb(a, [10, 12, 10], 0.45), a, mixRgb(a, b, 0.55), b, mixRgb(b, [214, 206, 150], 0.26)];
-    r.id = id; TREE_RAMPS.set(id, r);
-  }
-  return r;
-}
-function paintTrees(g, trees, d0, d1, cols, kind = 'oak') {
-  const i0 = lowerBound(trees, d0 - 44);
-  let i = i0;
-  while (i < trees.length && trees[i].d < d1 + 44) i++;
-  for (i--; i >= i0; i--) {
-    const t = trees[i];
-    Stamps.put(g, Kit.tree(t.kind || kind, t.r * 1.12, (t.o * 7 | 0) % 4, treeRamp(cols[t.c % cols.length])), t.x, t.d, d1);
   }
 }
 

@@ -16,26 +16,6 @@ const RRL = {
   YARD0: 13400, TOWER4: 16100, YARD1: 17000, FORK: 18500, BOSS: 19400,
 };
 RRL.GEN_END = RRL.BOSS + 1700;
-const RR_STOPS = [[-1e9, [70, 74, 62]], [RRL.SIGHT, [74, 72, 64]], [RRL.YARD0, [68, 66, 60]], [1e9, [66, 64, 58]]];
-
-function generateRingrail(seed) {
-  const m = act3Map(seed, {
-    salt: 0x41a6a11, stops: RR_STOPS, end: RRL.GEN_END,
-    road: { x: 510, amp: 16, from: -200, to: RRL.BOSS - 300 },
-    rail: { x: 250, amp: 58, from: RRL.RAIL0, to: RRL.FORK },
-    rivers: [{ d: RRL.RIVER, hw: 78 }],
-    fields: [[0, 700], [2700, 6300]],
-    houses: [[700, 2500], [6700, 9800], [10600, 11600]],
-    streets: [1200, 1900, 7000, 7700, 8500, 9300, 11000],
-    lots: [[RRL.YARD0, RRL.YARD1, 120, 390, 'g'], [RRL.FORK - 300, RRL.BOSS + 1000, 0, 600, 'g'], [8000, 8600, 380, 470, 'c']],
-    rocks: [[3000, 6000, 5, 14, 26]],
-    craters: [[2600, 6400, 26], [RRL.FORK - 600, RRL.BOSS + 900, 30]],
-    trees: { step: 56, dense: 0.3, skip: [[RRL.YARD0 - 100, RRL.YARD1 + 100, 1], [RRL.FORK - 400, RRL.BOSS + 1200, 1], [6700, 9800, 0.7]] },
-  });
-  m.paintExtra = paintRingrailExtra;
-  return m;
-}
-
 // the Kreuz: the three lines the Ring Guard runs on, in world (x, d). (On the
 // two that run up the screen the engine's always the top end of its train, so
 // from below you come to its cars first.)
@@ -46,91 +26,144 @@ const RG_TRACKS = {
 };
 const rgHead = (tr, s) => { const [x0, d0] = tr.at(s - 2), [x1, d1] = tr.at(s + 2); return headingOf(x1 - x0, -(d1 - d0)); };
 
-// a track along points [x, d]: ballast, sleepers, two rails
-function rrPaintTrack(g, pts) {
-  if (pts.length < 2) return;
-  const path = o => {
-    const p = new Path2D();
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-      const dx = b[0] - a[0], dy = -(b[1] - a[1]), l = Math.hypot(dx, dy) || 1;
-      const x = pts[i][0] - dy / l * o, y = -pts[i][1] + dx / l * o;
-      i ? p.lineTo(x, y) : p.moveTo(x, y);
-    }
-    return p;
-  };
-  const mid = path(0);
-  g.lineCap = 'butt';
-  g.strokeStyle = '#5c574e'; g.lineWidth = 17; g.stroke(mid);
-  g.save(); g.setLineDash([2, 4]); g.strokeStyle = '#3b2d21'; g.lineWidth = 12; g.stroke(mid); g.restore();
-  g.strokeStyle = '#88867b'; g.lineWidth = 2;
-  g.stroke(path(-4)); g.stroke(path(4));
-}
+const RR_STREETS = [[700, 1200, 1560, 1930, 2480], [6760, 7110, 7700, 8500, 9300, 9950], [10640, 11000, 11600, 12200, 12780, 13230]];      // the suburbs, the outskirts, the north bank
+const RR_PLACES = [
+  [], [[-1, 7110, 7315, 'park', 1], [-1, 7700, 7905, 'church0'], [-1, 9110, 9300, 'market'], [1, 8500, 8705, 'park']],
+  [[-1, 10820, 11200, 'yard'], [-1, 11600, 11800, 'townhall'], [-1, 12200, 12390, 'park', 1]],
+];
+const RR_CITY = [[], [['ftower', 380, 8850], ['flak', 400, 9430], ['lance', 390, 9800]], [['flak', 420, 11400], ['sam', 440, 12080]]];
+const RR_SPURS = [-76, -38, 38, 76];      // the ring yards' sidings, either side of the main line
+const RR_FLAKTURM = [428, 13000];
 
-function paintRingrailExtra(g, c) {
-  const { m, near, d0, d1 } = c;
-  const seg = (fx, a, b, step = 8) => {
-    const pts = [], lo = Math.max(a, d0 - 60), hi = Math.min(b, d1 + 60);
-    for (let d = lo; d <= hi + 0.1; d += step) pts.push([fx(Math.min(d, hi)), Math.min(d, hi)]);
-    return pts;
-  };
-  // the ring yards: sidings either side of the main line, with points at the ends
-  if (near((RRL.YARD0 + RRL.YARD1) / 2, (RRL.YARD1 - RRL.YARD0) / 2 + 80)) {
-    const k = d => smooth(RRL.YARD0, RRL.YARD0 + 300, d) * (1 - smooth(RRL.YARD1 - 300, RRL.YARD1, d));
-    for (const off of [-76, -38, 38, 76]) rrPaintTrack(g, seg(d => m.railX(d) + off * k(d), RRL.YARD0, RRL.YARD1));
-    // platforms and lamp posts between the tracks
-    g.fillStyle = '#6e6a5e';
-    for (let d = RRL.YARD0 + 500; d < RRL.YARD1 - 500; d += 380) if (d > d0 - 100 && d < d1 + 100) {
-      const x = m.railX(d);
-      g.fillRect(x + 54, -d - 60, 6, 120); g.fillRect(x - 60, -d - 60, 6, 120);
-    }
+Object.assign(KIT, {
+  railplat(v) {     // a goods platform between two tracks under its long roof; v 1: a halt, open to the sky
+    const L = v ? 110 : 118, w = v ? 9 : 13, r = new Relief(60, L + 60, { rot: this.a }); r.box(0, 0, w, L, 4, { top: MAT.concrete, tone: (x, y) => (Math.abs(x) > w / 2 - 1.6 ? 0.3 : ((y + 90) % 12) < 1 ? -0.16 : 0) });
+    if (v) { r.box(0, 8, 6, 26, 12, { top: MAT.slate, wall: MAT.timber, tone: ribs(4) }); for (const y of [-40, 44]) r.box(0, y, 1.6, 1.6, 17, { top: MAT.white }); return r; }
+    for (let y = -L / 2 + 8; y < L / 2; y += 17) r.box(0, y, 2, 2, 13, { top: MAT.dark });
+    r.gable(0, 0, w + 3, L - 8, 14, 18, { top: v % 2 ? MAT.slate : MAT.tin, open: true, tone: (x, y) => ribs(5)(x, y) + (Math.abs(x) < 1.6 && ((y + 90) % 14) < 8 ? 0.5 : 0) });
+    for (const [x, y] of [[-3, -L / 2 + 3], [3, L / 2 - 4]]) r.box(x, y, 4, 4, 9, { top: MAT.timber }); return r;
+  },
+  viaduct(v) {      // the masonry end of the Hohen viaduct, v long, along y: arches under a ballasted deck
+    const r = new Relief(70, v + 60, { rot: this.a }); r.box(0, 0, 25, v, 13, { top: MAT.stone, wall: MAT.stone, tone: (x, y) => (Math.abs(x) > 10.5 ? 0.24 : Math.abs(x) > 9 ? -0.4 : -0.1), face: (u, z) => (z < 9 && Math.abs(u) < 8 ? -0.6 : 0) });
+    for (const s of [-1, 1]) r.box(0, s * (v / 2 - 4), 34, 9, 15, { top: MAT.stone, wall: MAT.stone, tone: x => (Math.abs(x) < 9 ? -0.3 : 0.12) }); return r;
+  },
+});
+
+// The ring from its southern arc: suburbs, farmland and the signal towers,
+// the first of Hohenwacht, the viaduct, the north bank, the ring yards and
+// the Kreuz. The line's on your left all the way, the road on your right.
+function generateRingrail(seed) {
+  const { m, R, T } = northLand(seed, {
+    salt: 0x41a6a11, stops: NORTH_STOPS, end: RRL.GEN_END, shade: shadeRingrail, paint: paintRingrail, cover: () => 0,
+    road: { x: 510, amp: 16, from: -200, to: RRL.FORK + 150 },
+    wood: d => 0.34 * (1 - smooth(640, 720, d)) + 0.36 * smooth(2500, 2700, d) * (1 - smooth(6600, 6750, d)) + 0.3 * smooth(9990, 10060, d) * (1 - smooth(10560, 10640, d)),
+  }), { prop, patch, link } = T, road = m.roadX, A = d => Math.atan2(m.roadDX(d), 1);
+  m.railX = d => 250 + 58 * Math.sin(d * 0.0011 + m.p2); m.railRot = d => headingOf(m.railX(d + 1) - m.railX(d - 1), -2); m.rail0 = 640; m.rail1 = RRL.FORK;
+  const rail = m.railX, lean = d => Math.atan2(rail(d + 1) - rail(d - 1), 2), RV = RRL.RIVER;
+
+  // ---- the lines: in from the west, up the arc, the yards' sidings, the Kreuz ----
+  const curve = (P, n = 20) => { const L = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; L.push([u * u * P[0][0] + 2 * u * t * P[1][0] + t * t * P[2][0], u * u * P[0][1] + 2 * u * t * P[1][1] + t * t * P[2][1]]); } return L; };
+  const yardK = d => smooth(RRL.YARD0, RRL.YARD0 + 300, d) * (1 - smooth(RRL.YARD1 - 300, RRL.YARD1, d)), siding = (a, b, off) => ({ x: d => rail(d) + off * smooth(a, a + 110, d) * (1 - smooth(b - 110, b, d)), d0: a, d1: b });
+  const W0 = RG_TRACKS.west, E0 = RG_TRACKS.east, onLine = tr => d => tr.at(d - (RRL.BOSS - 450))[0], tw = RRL.TOWER4, ts = rail(tw) > 300 ? -76 : 76;      // (one siding stops either side of the signal tower)
+  const rx = rail(RRL.FORK), forks = [W0, E0].map(t => curve([[rx, RRL.FORK - 4], [rx, RRL.FORK + 260], t.at(0)], 24)), ringLine = []; for (let s = 380; s <= 1240; s += 20) ringLine.push(RG_TRACKS.ring.at(s));
+  m.curves = [curve([[-70, 60], [rail(500), 170], [rail(646), 646]]), ...forks, ringLine];
+  m.tracks = [{ x: rail, d0: 640, d1: RRL.FORK }, siding(7760, 8660, 19), siding(3000, 3520, 19)];
+  for (const off of RR_SPURS) { const x = d => rail(d) + off * yardK(d); if (off === ts) m.tracks.push({ x, d0: RRL.YARD0, d1: tw - 38 }, { x, d0: tw + 38, d1: RRL.YARD1 }); else m.tracks.push({ x, d0: RRL.YARD0, d1: RRL.YARD1 }); }
+  m.buffers = [[rail(tw - 38) + ts, tw - 38, 1], [rail(tw + 38) + ts, tw + 38, -1]];
+  for (const t of [W0, E0]) { const x = onLine(t), s = t === W0 ? -1 : 1, a = RRL.BOSS - 330, b = RRL.BOSS + 540; m.tracks.push({ x, d0: RRL.BOSS - 454, d1: RRL.GEN_END + 200 });
+    for (const [o, e] of [[27, 0], [54, 60]]) m.tracks.push({ x: d => x(d) + s * o * smooth(a + e, a + e + 130, d) * (1 - smooth(b - e - 130, b - e, d)), d0: a + e, d1: b - e }); }
+  m.crossings = RR_STREETS.flat().filter(d => d !== 13230);
+  const onLines = (x, d, r) => (d > 640 && d < RRL.FORK && Math.abs(x - rail(d)) < 14 + r + (d > RRL.YARD0 && d < RRL.YARD1 ? 76 * yardK(d) : 0)) || (d > RRL.BOSS - 460 && m.tracks.some(t => d > t.d0 && d < t.d1 && Math.abs(x - t.x(d)) < 13 + r))
+    || m.curves.some(L => d > Math.min(L[0][1], L[L.length - 1][1]) - 80 - r && d < Math.max(L[0][1], L[L.length - 1][1]) + 80 + r && distToPolyline(x, d, L) < 13 + r) || (d > 2980 && d < 3540 && Math.abs(x - rail(d) - 10) < 24 + r) || (d > 7740 && d < 8680 && Math.abs(x - rail(d) - 10) < 24 + r);
+  m.reserve = (x, d, r) => onLines(x, d, r) || (Math.abs(d - RV) < 170 && Math.abs(x - rail(d)) < 26 + r) || (d > 10780 && d < 11240 && x > rail(d) && x < road(d));
+  const west = (x, d, r) => x > rail(d) - 22 - r || onLines(x, d, r) || Math.abs(d - RV) < 100 + r, mid = (x, d, r) => x < rail(d) + 22 + r || x > road(d) - 24 - r || onLines(x, d, r);
+
+  // ---- what stands by the line: signal towers, the flak tower ----
+  for (const d of [RRL.TOWER1, RRL.TOWER2, RRL.TOWER3, tw]) { const x = clamp(rail(d) + (rail(d) > 300 ? -70 : 70), 40, W - 40); patch('cinder', x - 32, x + 32, d - 34, d + 32, { c: 7, n: 5 }); m.keep(x, d, 34); }
+  for (const d of [700, 2000, 3100]) { const D = RRL.YARD0 + d; m.keep(clamp(rail(D) - 150, 50, W - 60), D, 44); }
+  for (const [d, o] of [[1100, -130], [2700, 130]]) { const D = RRL.YARD0 + d; m.keep(clamp(rail(D) + o, 40, W - 40), D, 26); }
+
+  // ---- the river, the viaduct, the road bridge, wharves along both banks ----
+  m.brooks.push({ at: x => RV + 7 * Math.sin(x * 0.012 + m.p1) * smooth(20, 120, Math.abs(x - rail(RV))), hw: 78, open: 0 });
+  prop('grandbridge', 190, 0, road(RV), RV, 40); m.roadGap = (x, d) => Math.abs(d - RV) < 84 && Math.abs(x - road(d)) < 15;
+  for (const s of [-1, 1]) prop('viaduct', 58, lean(RV), rail(RV + s * 82), RV + s * 82);
+  for (const [x, dd, v] of [[60, -48, 0], [400, 46, 3], [586, -44, 1]]) prop('barge', v, Math.PI / 2, x, RV + dd);
+  for (const s of [-1, 1]) for (let x = 20; x < W; x += R.range(30, 52)) if (m.open(x, RV + s * 104, 8)) m.props.push({ k: 'oak', r: R.range(6, 9), v: R.int(0, 3), m: R.pick(['leaf', 'leafB', 'leafC']), x, d: RV + s * R.range(102, 116) });
+
+  // ---- town: between the line and the road, and east of the road ----
+  m.yardGun = [(m.railX(11010) + m.roadX(11010)) / 2, 11010]; m.keep(...m.yardGun, 40);      // where a super-heavy stands between road and rail
+  RR_STREETS.forEach((streets, i) => {
+    cityQuarter(m, R, T, {
+      streets, places: RR_PLACES[i], guns: RR_CITY[i], half: 26, step: 195, xa: d => rail(d) + 24 + (d > 7700 && d < 8680 ? 22 : 0), hit: i ? () => 0.08 : () => 0.03, solid: i === 2 ? [[...RR_FLAKTURM, 44]] : [],
+      fill: (B, R2) => (i === 0 ? R2.pick(['villas', 'villas', 'terraces']) : B.s < 0 && i === 1 && B.d0 > 7880 && B.d0 < 8600 ? 'works' : B.s > 0 ? R2.pick(['court', 'slabs', 'court', 'terraces']) : R2.pick(i === 1 ? ['court', 'terraces', 'court', 'slabs', 'villas'] : ['court', 'court', 'works', 'terraces'])),
+      keep: (x, d, r) => onLines(x, d, r),
+    });
+    cityAvenue(m, R, T, streets[0] + 20, streets[streets.length - 1] - 10, { half: 26 });
+    // west of the line: a level crossing at each street, railwaymen's terraces, their allotments
+    streets.forEach((s, k) => {
+      if (s === 13230) return; const n = streets[k + 1] ? Math.min(streets[k + 1], s + 420) : s + 90; link('setts', 15, rail(s) - 24, s, rail(s) + 26, s);
+      const homes = k % 2 === 0, end = homes ? n : s + 60; terraceStreets(m, R, T, { d0: s - 58, d1: end, xa: () => -50, xb: d => rail(d) - 25, join: '', step: 122, ruin: i ? 0.14 : 0.03, more: west });
+      if (!homes) for (let d = s + 70; d < n - 30; d += 34) for (let x = 6; x < rail(d) - 50; x += 46) if (m.open(x + 20, d + 14, 17)) { patch(R.pick(['veg', 'veg', 'lawn', 'veg', 'earth']), x + 1, x + 41, d + 1, d + 30, { c: 2, n: 1.5, seed: x & 3 }); if (R.chance(0.35)) prop('shedbox', R.int(0, 3), 0, x + 34, d + 22, 7); else if (R.chance(0.4)) landTree(m, R, x + 8, d + 22, R.range(5, 7), 0); }
+    });
+  });
+  patch('concrete', RR_FLAKTURM[0] - 50, RR_FLAKTURM[0] + 50, RR_FLAKTURM[1] - 50, RR_FLAKTURM[1] + 50, { c: 8, n: 3, seed: 1 });
+  for (const s of [-1, 1]) for (const d of [1740, 9620]) prop('railplat', 1, lean(d), rail(d) + s * 17, d);
+  prop('signalbox', 0, 0, rail(7700) - 26, 7664, 12); prop('signalbox', 0, 0, rail(1930) - 26, 1966, 12); prop('signalbox', 0, 0, rail(11600) - 26, 11564, 12);
+  for (let q = 0; q < 6; q++) if (q !== 3) prop('wagon', R.int(0, 3), lean(8060 + q * 38), rail(8060 + q * 38) + 19, 8060 + q * 38);
+
+  // ---- farmland under the arc ----
+  landVillage(m, R, T, { x: road, a: A, v0: 5180, v1: 5560, church: { s: 1, v: 5370, k: 1 }, fits: (x, d, r) => !onLines(x, d, r) });
+  const inner = d => road(d) - rail(d) - 18;
+  m.grids = [parcelGrid(R, { x: road, s: 1, d0: -60, d1: 660, n: 1 }), parcelGrid(R, { x: road, s: -1, d0: -60, d1: 660, n: 3 }),
+    parcelGrid(R, { x: road, s: 1, d0: 2560, d1: 6700, n: 1, gaps: [[5160, 5580]] }), parcelGrid(R, { x: road, s: -1, d0: 2560, d1: 6700, n: 2, max: inner, gaps: [[5160, 5580]] }), parcelGrid(R, { x: rail, s: -1, d0: 2560, d1: 6700, u0: 17, n: 2 })];
+  for (const [g, v] of [[3, 3560], [3, 4550], [2, 4900]]) { const G = m.grids[g], p = G.cols[0].ps.find(q => v >= q.v0 && v < q.v1); if (p && p.type !== 'village' && (g === 2 || inner(v) > 150) && Math.abs(v - RRL.TOWER1) > 120) landFarm(m, R, T, G, p, A); }
+
+  // ---- the ring yards: platforms between the tracks, sheds, coal and stores either side ----
+  for (let d = RRL.YARD0 + 480, i = 0; d < RRL.YARD1 - 460; d += 300, i++) for (const s of [-1, 1]) if (Math.abs(d - tw) > 110 && (i + (s > 0)) % 2 === 0) prop('railplat', 0, lean(d), rail(d) + s * 57, d);
+  for (let d = RRL.YARD0 + 330, i = 0; d < RRL.YARD1 - 330; d += 150, i++) prop('lampmast', 0, 0, rail(d) + (i % 2 ? 19 : -19), d);
+  const yardOut = d => (d > RRL.YARD0 && d < RRL.YARD1 ? 76 * yardK(d) : 0) + 20;
+  for (const s of [-1, 1]) for (let d = RRL.YARD0 - 60; d < RRL.FORK - 160; d += 280) {
+    if (d > RRL.YARD1 && d < RRL.YARD1 + 420) continue;      // (open ground, where the yard's armour draws up)
+    const q = d + 140, L = { x0: s < 0 ? -20 : rail(q) + yardOut(q), x1: s < 0 ? rail(q) - yardOut(q) : road(q) - 24, d0: d, d1: d + 268 };
+    fillLot(m, R, T, L, ['goods', 'longshed', 'stage', 'heap', 'warehouse', 'goods', 'coke', 'crane', 'office'], ['crates', 'lorry', 'drum', 'hut', 'crates', 'mast', 'shed', 'heap'], Math.max(1, Math.round((L.x1 - L.x0) / 60)), 7, s < 0 ? west : mid);
   }
-  // the Hohen viaduct: stone piers in the water, a deck across
-  if (near(RRL.RIVER, 140)) {
-    const x = m.railX(RRL.RIVER), top = -(RRL.RIVER + 110), bot = -(RRL.RIVER - 110);
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - 14, top + 6, 36, bot - top);
-    for (const pd of [-56, 0, 56]) {
-      g.fillStyle = '#4a463e'; g.fillRect(x - 18, -(RRL.RIVER + pd) - 7, 36, 14);
-      g.fillStyle = '#6e6a5e'; g.fillRect(x - 16, -(RRL.RIVER + pd) - 5, 32, 10);
-    }
-    g.fillStyle = '#3b3a35'; g.fillRect(x - 13, top, 26, bot - top);
-    g.fillStyle = '#5c5d55'; g.fillRect(x - 11, top, 22, bot - top);
-    rrPaintTrack(g, [[x, RRL.RIVER - 112], [x, RRL.RIVER + 112]]);
-    g.fillStyle = '#2a2c28'; for (let y = top; y < bot; y += 12) { g.fillRect(x - 13, y, 2, 6); g.fillRect(x + 11, y, 2, 6); }
-  }
-  // the city coming up on the right: the edge of Hohenwacht's terraces, the
-  // ring boulevard, tall blocks throwing long shadows
-  if (near((RRL.SIGHT + RRL.YARD0) / 2, (RRL.YARD0 - RRL.SIGHT) / 2 + 200)) {
-    const R = makeRng(0x40e2);
-    for (let d = RRL.SIGHT - 100; d < RRL.YARD0 + 200; d += R.range(46, 70)) {
-      if (d < d0 - 120 || d > d1 + 120 || Math.abs(d - RRL.RIVER) < 110) continue;
-      const w = R.range(40, 70), h = R.range(30, 52), x = 600 - R.range(0, 40);
-      g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(x - w / 2 - 14, -d - h / 2 + 10, w, h);
-      g.fillStyle = R() < 0.5 ? '#6a5c4a' : '#5c574e'; g.fillRect(x - w / 2, -d - h / 2, w, h);
-      g.fillStyle = 'rgba(255,240,200,0.12)'; g.fillRect(x - w / 2, -d - h / 2, w, 3);
-      g.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 6; i < w; i += 9) g.fillRect(x - w / 2 + i, -d - h / 2 + 4, 2, h - 8);
-    }
-  }
-  // the Kreuz: the main line forks into the west and east lines, and the
-  // ring crosses both
-  if (near(RRL.BOSS + 300, 1200)) {
-    const rx = m.railX(RRL.FORK);
-    const fork = (x1, d1) => { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t; pts.push([u * u * rx + 2 * u * t * rx + t * t * x1, u * u * RRL.FORK + 2 * u * t * (RRL.FORK + 260) + t * t * d1]); } return pts; };
-    const W0 = RG_TRACKS.west.at(0), E0 = RG_TRACKS.east.at(0);
-    rrPaintTrack(g, fork(W0[0], W0[1]));
-    rrPaintTrack(g, fork(E0[0], E0[1]));
-    for (const id of ['west', 'east', 'ring']) {
-      const tr = RG_TRACKS[id], pts = [];
-      for (let s = 0; s <= tr.L; s += 12) pts.push(tr.at(s));
-      rrPaintTrack(g, pts);
-    }
-    // the signal box at the crossing and a footbridge
-    const bx = 300, bd = RRL.BOSS + 380;
-    g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(bx - 20, -bd - 12, 46, 30);
-    g.fillStyle = '#5a3a2a'; g.fillRect(bx - 24, -bd - 16, 46, 30);
-    g.fillStyle = '#7a4c34'; g.fillRect(bx - 24, -bd - 16, 46, 4);
-    g.fillStyle = '#2a2c28'; for (let i = 0; i < 5; i++) g.fillRect(bx - 20 + i * 9, -bd - 6, 5, 6);
-  }
+  for (let d = RRL.YARD0 - 100; d < RRL.FORK; d += R.range(50, 88)) { const [k, vs, w, l] = PLANT[R.pick(['warehouse', 'office', 'block', 'goods', 'crates', 'lorry', 'hut', 'drum', 'factory'])]; T.build(k, R.int(0, vs - 1), 0, R.range(road(d) + 26 + w, 612), d, w, l, 2, (x, D, r) => x < road(D) + 24 + r || Math.abs(D - RRL.YARD1 - 300) < 90 + r); }
+
+  // ---- the Kreuz: cinders, a signal box where the lines cross, old engines' leavings at the edges ----
+  link('road', 20, road(RRL.FORK + 140), RRL.FORK + 140, 660, RRL.FORK + 220);
+  { const K = RRL.BOSS; prop('signalbox', 0, 0, 300, K + 380, 22); prop('watertower', 0, 0, 300, K + 120, 16); prop('coalstage', 0, 0, 300, K - 230, 30);
+    for (const [k, v, x, d, r] of [['goodsshed', 3, 22, K + 60, 40], ['goodsshed', 1, 576, K - 110, 40], ['longshed', 5, 20, K + 340, 50], ['longshed', 9, 580, K + 430, 50], ['goodsshed', 4, 576, K + 130, 40], ['works', 2, 34, K - 260, 40], ['factory', 1, 566, K - 330, 46], ['goodsshed', 0, 24, K + 520, 40]]) if (!onLines(x, d, 16)) prop(k, v, 0, x, d, r);
+    prop('turntable', 0, 0, 300, K - 70, 34); for (const [x, d, v] of [[230, K + 170, 2], [372, K + 60, 5], [240, K + 470, 7], [380, K + 330, 1]]) prop('coalheap', v, 0, x, d, 24);
+    patch('gravel', 210, 392, K - 130, K + 560, { c: 26, n: 26 });
+    for (let d = RRL.FORK - 100; d < RRL.GEN_END; d += 62) for (let t = 0; t < 3; t++) { const x = R.range(20, W - 20), D = d + R.range(-20, 20), [k, vs, w, l] = PLANT[R.pick(['crates', 'drum', 'mast', 'hut', 'lorry', 'crates'])]; T.build(k, R.int(0, vs - 1), R.pick([0, Math.PI / 2]), x, D, w, l, 3, (X, Q, r) => onLines(X, Q, r) || T.onLink(X, Q, r)); } }
+
+  // ---- what the raids have left, weeds, trees ----
+  for (const [a, b, n] of [[2600, 6500, 24], [RRL.RIVER - 260, RRL.RIVER + 280, 6], [RRL.YARD0 - 100, RRL.YARD1 + 700, 20], [RRL.FORK, RRL.GEN_END, 26]]) for (let i = 0; i < n; i++) { const x = R.range(16, W - 16), d = R.range(a, b), r = R.range(7, 15); if (m.open(x, d, r) && m.craters.every(k => dist2(k.x, k.d, x, d) > (k.r + r) ** 2)) m.craters.push({ x, d, r, wet: R.chance(0.35) }); }
+  dressParcels(m, R, m.grids, (x, d, r) => !m.open(x, d, r - 2));
+  for (let d = RRL.YARD0 - 160; d < RRL.GEN_END; d += 15) for (let x = -8; x < W + 10; x += 15) { const X = x + R.range(-6, 6), D = d + R.range(-6, 6); if (R.chance(0.26) && Noise.at(X / 2.2 + 9, D / 2.2) > 0.56 && m.open(X, D, 6)) { if (R.chance(0.5)) prop('bush', R.int(0, 5), 0, X, D); else m.props.push({ k: 'oak', r: R.range(4, 7.5), v: R.int(0, 3), m: R.pick(['leaf', 'leafB', 'thorn']), x: X, d: D }); } }
+  for (let d = 700; d < RRL.YARD0 - 40; d += 62) { const x = rail(d) - 21; if (T.isFree(x, d, 5) && !m.crossings.some(q => Math.abs(q - d) < 16) && Math.abs(d - RV) > 110) m.props.push({ k: 'telepole', v: 0, a: lean(d), x, d }); }
+  northWoods(m, R, T, -20, 10660, { white: 0, mix: 0.7, mats: ['leaf', 'leafB', 'leafC'], rocks: null });
+  return northDone(m, T, { road: (x, d) => ((d > 640 && d < 2520) || (d > 6700 && d < 13300) || d > RRL.YARD0 || (x - rail(d)) * (road(d) - rail(d)) < 0 ? 1e4 : road(d)) });
+}
+function* shadeRingrail(c) {
+  const { m } = c;
+  yield* northShade(c, {
+    green: true,
+    ground(P, o, x, d, n, gr, z) {
+      const w = Noise.at(x / 4 + m.oy, d / 4 + m.ox) + (n - 0.5) * 0.3, y = z * 0.8, k = smooth(RRL.YARD0 - 190, RRL.YARD0 - 60, d + (n - 0.5) * 60);
+      if (cityGround(P, m, o, x, d, n, gr)) return;
+      P.set(o, w > 0.52 ? [124 + y, 122 + y, 76 + y] : [102 + y, 109 + y, 62 + y]);
+      if (k > 0) worksGround(P, o, x, d, n, gr, k);
+      else if (d > 640) { const u = Math.abs(x - m.railX(d)); if (u < 26 + n * 14) P.tint(o, 98 + z, 90 + z, 72 + z, 0.75); }
+    },
+  });
+}
+function paintRingrail(g, c) {
+  const { m, d0, d1, near } = c;
+  roadDashes(g, c, m.roadX, -100, m.road1 - 20, d => m.roadGap(m.roadX(d), d));
+  for (const L of m.curves) if (Math.max(L[0][1], L[L.length - 1][1]) + 90 > d0 && Math.min(L[0][1], L[L.length - 1][1]) - 90 < d1) drawTrack(g, L);
+  for (const [x, d, s] of m.buffers) if (near(d, 12)) drawBuffer(g, x, d, s);
+  return g2 => Kit.paint(g2, m.props, d0, d1, 170);
 }
 
 const RR_ZONES = [
@@ -247,9 +280,10 @@ function rrSpanDown(o) {
 
 function placeRingrail(m, seed) {
   const R = makeRng(seed ^ 0x41ac1e);
-  const { add, reserve, place, finish } = groundPlacer(m);
-  const HARD = { aa: 18, bunker: 30, flak: 45, sam: 20, atgun: 44 };
-  const put = (kind, x, d, opts = {}) => place(kind, x, d + R.range(-14, 14), Object.assign(HARD[kind] ? { hp: HARD[kind] } : {}, opts));
+  const { add, reserve, place, digIn, finish } = groundPlacer(m);
+  const HARD = { aa: 18, bunker: 30, flak: 45, sam: 20, atgun: 44 }, hard = (kind, opts) => Object.assign(HARD[kind] ? { hp: HARD[kind] } : {}, opts);
+  const put = (kind, x, d, opts = {}) => digIn(kind, x, d + R.range(-14, 14), hard(kind, opts));
+  for (const [k, x, d, o] of m.guns) { add(k, x, d, hard(k, o)); reserve(x, d, 26); }
   const guns = L => L.forEach(([kind, x, d, opts]) => put(kind, x, d, opts));
   const side = (d, off) => clamp(m.railX(d) + off, 40, W - 40);
   const column = (d0, kinds, speed = 16) => kinds.forEach((k, i) =>
@@ -270,7 +304,7 @@ function placeRingrail(m, seed) {
   // super-heavies out in the fields, abreast across the line, coming at you
   armorLine(place, R, RRL.TOWER2 + 250, 5, { warded: [2], advance: true });
   // --- the outskirts: the first sight of the city
-  guns([['ftower', 360, 8900], ['sam', 140, 9150], ['flak', 400, 9400], ['aa', 130, 9600], ['lance', 380, 9800], ['ftower', 140, 9950]]);
+  guns([['sam', 140, 9150], ['aa', 130, 9600], ['ftower', 140, 9950]]);
   column(9000, ['wtank', 'truck', 'htank', 'ripsaw']);
   // --- the Hohen viaduct and its guns
   const vx = m.railX(RRL.RIVER);
@@ -278,11 +312,11 @@ function placeRingrail(m, seed) {
   for (const [dx, dd] of [[-90, -150], [90, -150], [-90, 150], [90, 150]]) put('flak', vx + dx, RRL.RIVER + dd);
   guns([['aa', vx - 140, RRL.RIVER - 220], ['aa', vx + 140, RRL.RIVER + 220], ['sam', 470, RRL.RIVER + 260], ['bunker', vx + 60, RRL.RIVER + 320]]);
   // --- the northern arc
-  guns([['ftower', 130, 11000], ['flak', 420, 11400], ['lance', 130, 11800], ['sam', 440, 12100], ['aa', 150, 12400]]);
+  guns([['ftower', 130, 11000], ['lance', 130, 11800], ['aa', 150, 12400]]);
   tower(RRL.TOWER3);
-  add('flakturm', 470, 13000);
+  add('flakturm', ...RR_FLAKTURM); reserve(...RR_FLAKTURM, 40);
   column(11500, ['wtank', 'aegis', 'htank', 'truck']);
-  placeMammoth(place, 160, 10950, true); placeMammoth(place, 440, 11000);
+  placeMammoth(digIn, 130, 10900, true); placeMammoth(add, m.yardGun[0], 11010);
   // --- the ring yards: parked trains (the tank wagons go up together), sheds, flak
   parked(RRL.YARD0 + 500, -76, ['tankcar', 'tankcar', 'tankcar', 'boxcar']);
   parked(RRL.YARD0 + 900, 38, ['boxcar', 'flatcar', 'tankcar', 'tankcar', 'tankcar']);
@@ -777,66 +811,6 @@ const RINGGUARD = {
     }
   },
 };
-
-// ---------------------------------------------------------------------------
-// Sprites
-// ---------------------------------------------------------------------------
-function buildRingrailSprites() {
-  const P = (w, h, fn) => new PSprite(w, h, fn);
-  // armored trolley: a low riveted box on four wheels
-  SPR.rrCart = P(24, 40, g => {
-    g.fillStyle = '#1b1d1a'; g.fillRect(-11, -18, 4, 8); g.fillRect(7, -18, 4, 8); g.fillRect(-11, 10, 4, 8); g.fillRect(7, 10, 4, 8);
-    fillStroke(g, '#4f5a3a', '#1b1d1a', 1); g.beginPath(); g.moveTo(-9, -17); g.lineTo(9, -17); g.lineTo(10, 17); g.lineTo(-10, 17); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#6a7550'; g.fillRect(-7, -15, 14, 4);
-    g.fillStyle = '#2a2c28'; for (const y of [-6, 4, 12]) { g.fillRect(-8, y, 2, 2); g.fillRect(6, y, 2, 2); }
-  });
-  SPR.rrCartGun = P(16, 26, g => {
-    g.fillStyle = '#2a2c28'; g.fillRect(-4, -12, 2, 9); g.fillRect(2, -12, 2, 9);
-    fillStroke(g, '#5a6540', '#1b1d1a', 1); g.beginPath(); g.arc(0, 2, 6, 0, TAU); g.fill(); g.stroke();
-    g.fillStyle = '#7a8560'; g.fillRect(-2, -1, 4, 2);
-  });
-  // a signal tower: brick, a long glazed upper floor, a gantry of signals
-  SPR.rrTower = P(52, 44, g => {
-    fillStroke(g, '#6a3a28', '#1b1d1a', 1.2); g.fillRect(-23, -18, 46, 36); g.strokeRect(-23, -18, 46, 36);
-    g.fillStyle = '#7f4a32'; g.fillRect(-23, -18, 46, 5);
-    g.fillStyle = '#3d4a4a'; g.fillRect(-20, -10, 40, 9);
-    g.fillStyle = 'rgba(160,190,190,0.55)'; for (let i = 0; i < 6; i++) g.fillRect(-19 + i * 6.6, -9, 4, 7);
-    g.fillStyle = '#2a2c28'; g.fillRect(-20, 4, 40, 2);
-    g.fillStyle = '#1b1d1a'; g.fillRect(-25, 12, 50, 3);
-    for (const x of [-18, -6, 6, 18]) { g.fillStyle = '#1b1d1a'; g.fillRect(x - 2, 9, 4, 4); g.fillStyle = x % 12 ? '#8fbf5c' : '#c0392b'; g.fillRect(x - 1, 10, 2, 2); }
-  });
-  // the viaduct's middle span: a girder deck
-  SPR.rrSpan = P(30, 116, g => {
-    g.fillStyle = '#3b3a35'; g.fillRect(-13, -56, 26, 112);
-    g.fillStyle = '#5c5d55'; g.fillRect(-11, -56, 22, 112);
-    g.strokeStyle = '#2a2c28'; g.lineWidth = 1;
-    for (let y = -56; y < 56; y += 14) { g.beginPath(); g.moveTo(-13, y); g.lineTo(13, y + 14); g.moveTo(13, y); g.lineTo(-13, y + 14); g.stroke(); }
-    g.fillStyle = '#88867b'; g.fillRect(-5, -56, 2, 112); g.fillRect(3, -56, 2, 112);
-    g.fillStyle = '#2a2c28'; g.fillRect(-14, -56, 2, 112); g.fillRect(12, -56, 2, 112);
-  });
-  // a box of rocket tubes
-  SPR.rrRocketRack = P(24, 30, g => {
-    fillStroke(g, '#4a4a3a', '#1b1d1a', 1); g.fillRect(-10, -12, 20, 22); g.strokeRect(-10, -12, 20, 22);
-    g.fillStyle = '#1b1d1a'; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) g.beginPath(), g.arc(-5 + i * 5, -7 + j * 6, 1.8, 0, TAU), g.fill();
-    g.fillStyle = '#c79a2e'; g.fillRect(-10, 8, 20, 2);
-  });
-  // the lance car: an armored flat with a domed emitter housing
-  SPR.rrLanceCar = P(32, 92, g => {
-    fillStroke(g, '#3b3e38', '#1b1d1a', 1.2); g.fillRect(-14, -44, 28, 88); g.strokeRect(-14, -44, 28, 88);
-    g.fillStyle = '#4d514a'; g.fillRect(-12, -42, 24, 84);
-    g.fillStyle = '#2a2c28'; for (let y = -38; y < 40; y += 10) { g.fillRect(-13, y, 2, 4); g.fillRect(11, y, 2, 4); }
-    g.fillStyle = '#1b1d1a'; g.beginPath(); g.arc(0, 0, 12, 0, TAU); g.fill();
-    g.fillStyle = '#5c5d55'; g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.fill();
-    g.fillStyle = '#a3421f'; g.fillRect(-12, 26, 24, 3); g.fillRect(-12, -30, 24, 3);
-  });
-  SPR.rrLanceHead = P(20, 40, g => {
-    g.fillStyle = '#1b1d1a'; g.fillRect(-3, -18, 6, 14);
-    g.fillStyle = '#6e6a5e'; g.fillRect(-2, -18, 4, 13);
-    g.fillStyle = '#ff6a4a'; g.fillRect(-1.5, -19, 3, 3);
-    fillStroke(g, '#4d514a', '#1b1d1a', 1); g.beginPath(); g.arc(0, 2, 7, 0, TAU); g.fill(); g.stroke();
-    g.fillStyle = 'rgba(255,106,74,0.7)'; g.beginPath(); g.arc(0, 2, 3, 0, TAU); g.fill();
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Mission hooks

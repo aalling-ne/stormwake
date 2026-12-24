@@ -222,6 +222,11 @@ function patchColor(mat, x, d, q, n, gr, p, ex, ed) {
     case 'yard': { const z = k + (n - 0.5) * 40 + (q > -4 ? -14 : 0) + (gr > 0.96 ? 22 : 0); return [126 + z, 112 + z, 84 + z]; }
     case 'earth': { const z = k * 0.7 + (n - 0.5) * 34; return [108 + z, 95 + z, 69 + z]; }
     case 'ash': { const z = k + (n - 0.5) * 34 + (gr > 0.95 ? 20 : 0); return [66 + z, 63 + z, 56 + z]; }
+    case 'char': {    // a crop burnt where it stood: black rows, brown earth, straw the fire missed
+      const w = Noise.at(x / 3.4 + 90, d / 3.4), row = (((ex % 9) + 9) % 9) < 4, z = k + (n - 0.5) * 24;
+      if (w + (n - 0.5) * 0.5 > 0.66) return row ? [150 + z, 124 + z, 72 + z] : [116 + z, 92 + z, 58 + z];
+      const b = smooth(0.34, 0.6, w); return [lerp(62, 96, b) + z + (row ? -9 : 5), lerp(57, 80, b) + z + (row ? -9 : 4), lerp(48, 56, b) + z + (row ? -8 : 3)];
+    }
     case 'burnt': {   // a burnt building's floor, the stubs of its walls round it
       const z = k + (n - 0.5) * 30;
       if (q > -3.4) return (((x + d + 900) % 23) < 5 ? [70 + z, 66 + z, 58 + z] : [128 + z, 122 + z, 108 + z]);
@@ -338,8 +343,11 @@ function landPatches(c, P) {
         const x = X[i], ex = p.uv ? (x - rx) * p.uv : x, qx = Math.abs(ex - mx) - hx, qd = Math.abs(d - md) - hd;
         const n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
         const q = Math.min(Math.max(qx, qd), 0) + Math.hypot(Math.max(qx, 0), Math.max(qd, 0)) - p.c + (n - 0.5) * 2 * M;
-        if (q > 0) continue;
-        P.set((j * cw + i) * 4, patchColor(p.mat, x, d, q, n, Noise.grain(i + 71, gj + 13), p, ex, d));
+        if (q > 0 || (p.lim && ex > p.lim(d) + (n - 0.5) * 20)) continue;
+        const gr = Noise.grain(i + 71, gj + 13), o = (j * cw + i) * 4;
+        P.set(o, patchColor(p.mat, x, d, q, n, gr, p, ex, d));
+        // winter: grass gone dun, snow lying on it
+        if (m.winter && (p.mat === 'lawn' || p.mat === 'veg')) { const z = (gr - 0.5) * 14; if (m.snow(x, d) + 0.12 + (n - 0.5) * 0.14 > 0.36) P.set(o, snowTone(x, d, n, gr)); else P.tint(o, 118 + z, 112 + z, 78 + z, 0.62); }
       }
     }
   }
@@ -395,7 +403,7 @@ function landRoads(c, X) {
       const d = d1 - (j + 0.5) * U;
       if (d < r.d0 - 4 || d > r.d1) continue;
       const rx = r.x(d), f = 1 / Math.hypot(1, (r.x(d + 1) - r.x(d - 1)) / 2);
-      for (let i = Math.max(0, ((rx - 44 + CHUNK_PAD) * PX) | 0), e = Math.min(cw - 1, ((rx + 44 + CHUNK_PAD) * PX) | 0); i <= e; i++) {
+      for (let M = Math.max(44, r.half + 24), i = Math.max(0, ((rx - M + CHUNK_PAD) * PX) | 0), e = Math.min(cw - 1, ((rx + M + CHUNK_PAD) * PX) | 0); i <= e; i++) {
         const u = (X[i] - rx) * f, o = j * cw + i, v = Math.abs(u) - r.half;
         if (r.kind === 'dirt') { if (v < DR[o]) { DR[o] = v; DA[o] = u; } } else { PV[o] = v; KD[o] = 1; AX[o] = u; }
       }
@@ -532,10 +540,11 @@ function paintAirfield(g, c, gateX) {
     // hold lines before the runway
     for (const ld of A.links) for (const x of [rw.x - rw.w / 2 - 9, rw.x - rw.w / 2 - 13]) line(YEL, 1.6, [[x, ld - 10], [x, ld + 10]], x % 2 ? [3, 3] : undefined);
     // a lead-in line and stop mark for each parked jet
-    for (let d = ap.d0 + 40; d < ap.d1 - 20; d += 105) {
-      g.strokeStyle = YEL; g.lineWidth = 2; g.beginPath(); g.moveTo(tw.x, -(d - 26)); g.quadraticCurveTo(tw.x, -d, tw.x - 24, -d); g.lineTo(ap.x1 - 76, -d); g.stroke();
-      line(YEL, 2, [[ap.x1 - 76, d - 8], [ap.x1 - 76, d + 8]]);
-      if (d + 52 < ap.d1 - 10) line('rgba(211,203,180,0.55)', 2, [[ap.x1 - 78, d + 52], [ap.x1 - 12, d + 52]], [8, 6]);
+    const stop = A.stop || ap.x1 - 76, stands = A.stands || []; if (!A.stands) for (let d = ap.d0 + 40; d < ap.d1 - 20; d += 105) stands.push(d);
+    for (const d of stands) {
+      g.strokeStyle = YEL; g.lineWidth = 2; g.beginPath(); g.moveTo(tw.x, -(d - 26)); g.quadraticCurveTo(tw.x, -d, tw.x - 24, -d); g.lineTo(stop, -d); g.stroke();
+      line(YEL, 2, [[stop, d - 8], [stop, d + 8]]);
+      if (!A.stands && d + 52 < ap.d1 - 10) line('rgba(211,203,180,0.55)', 2, [[ap.x1 - 78, d + 52], [ap.x1 - 12, d + 52]], [8, 6]);
     }
     // runway
     const rx = rw.x, hw = rw.w / 2;

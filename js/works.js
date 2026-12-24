@@ -141,15 +141,16 @@ const tenWall = v => [MAT.plaster, MAT.stone, MAT.brick, MAT.plaster, MAT.sandst
 const tenFace = (v, top) => { const win = windows(7.5, 3.4, 7.4, { storey: 9, w: 3.2 }); return (u, z, s) => (z > top - 2.4 ? 0.22 : z < 8.6 ? (((u + 300) % 15) < 8 && z > 1 && z < 7 ? [44, 42, 38] : 0.08) : z % 9 < 0.9 ? 0.16 : win(u, z, s)); };
 Object.assign(KIT, {
   tenement(v) {
+    const sn = v > 104, sd = v * 3.7; v %= 105;      // (105 up: snow on the roofs)
     const L = TEN_L[v % 3], w = 30, h = 36, r = new Relief(w + 74, L + 70, { rot: this.a }), wall = tenWall(v), roof = [MAT.slate, MAT.tile, MAT.slate, MAT.tileOld, MAT.tar][(v >> 1) % 5], face = tenFace(v, h);
     if (v % 7 === 6) {      // a modern one: flat roof, stair heads, a water tank
-      r.box(0, 0, w, L, h + 4, { top: MAT.stone, wall, face }); r.box(0, 0, w - 4, L - 4, h + 4.2, { top: MAT.tar, tone: blotch(0.35) });
+      r.box(0, 0, w, L, h + 4, { top: MAT.stone, wall, face }); r.box(0, 0, w - 4, L - 4, h + 4.2, { top: MAT.tar, tone: sn ? roofSnow(blotch(0.35), sd) : blotch(0.35) });
       for (const s of [-1, 1]) r.box(3, s * L * 0.28, 9, 8, h + 11, { top: MAT.tin, wall }); r.cyl(-8, 0, 3.6, h + 12, { top: MAT.timber });
       return r;
     }
     // a mansard: steep slates below, a flatter top, dormers down both sides
     r.box(0, 0, w, L, h, { top: MAT.stone, wall, face });
-    r.add((x, y) => { const q = Math.min(w / 2 - Math.abs(x), L / 2 - Math.abs(y)); return q < 0.8 ? -1 : h + Math.min(9, (q - 0.8) * 2.6) + Math.max(0, Math.min(4, (q - 4.4) * 0.45)); }, L, 0, 0, 0, { top: roof, wall: roof, hw: w / 2, hl: L / 2, tone: (x, y) => courses(2.6)(x, y) + (Math.abs(((y + L / 2) % 24) - 12) > 11.2 ? -0.16 : 0) });
+    r.add((x, y) => { const q = Math.min(w / 2 - Math.abs(x), L / 2 - Math.abs(y)); return q < 0.8 ? -1 : h + Math.min(9, (q - 0.8) * 2.6) + Math.max(0, Math.min(4, (q - 4.4) * 0.45)); }, L, 0, 0, 0, { top: roof, wall: roof, hw: w / 2, hl: L / 2, tone: sn ? roofSnow(courses(2.6), sd) : (x, y) => courses(2.6)(x, y) + (Math.abs(((y + L / 2) % 24) - 12) > 11.2 ? -0.16 : 0) });
     for (let y = -L / 2 + 8; y < L / 2 - 4; y += 11) for (const s of [-1, 1]) r.box(s * (w / 2 - 3.4), y, 4.6, 4.4, h + 8, { top: roof, wall: MAT.stone });
     for (let y = -L / 2 + 6; y < L / 2; y += 24) r.box((v % 2 ? 1 : -1) * 3, Math.min(y, L / 2 - 5), 5, 8, h + 20, { top: MAT.dark, wall: MAT.brick });
     return r;

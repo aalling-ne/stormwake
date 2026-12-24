@@ -390,8 +390,8 @@ function hwBasin(g, c) {
   for (let i = 0; i < 16; i++) { g.fillStyle = 'rgba(123,149,140,0.22)'; g.fillRect(rr.range(T + 8, Rr - 16), -rr.range(B.out + 6, B.d1 - 8), rr.range(5, 12), 1.5); }
   g.restore();
   // baffle blocks across the pool, staggered against the chute
-  for (let i = 0; i < 7; i++) {
-    const x = T + 22 + i * 21.5, y = -(B.d1 - 40);
+  for (let i = 0, st = B.hw > 80 ? 21.5 : (2 * B.hw - 44) / 6; i < 7; i++) {
+    const x = T + 22 + i * st, y = -(B.d1 - 40);
     g.fillStyle = 'rgba(14,15,13,0.45)'; g.fillRect(x - 3, y - 2, 10, 8);
     g.fillStyle = '#6b6a62'; g.fillRect(x - 5, y - 4, 10, 7);
     g.fillStyle = '#9a978a'; g.fillRect(x - 5, y - 4, 10, 2);

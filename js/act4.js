@@ -18,10 +18,6 @@
 
 // Nordmark colours: snow over grey rock
 const NORTH_STOPS = [[-1e9, [92, 94, 88]], [1e9, [86, 90, 86]]];
-function act4Map(seed, spec) {
-  return act3Map(seed, Object.assign({ snow: true, stops: NORTH_STOPS }, spec));
-}
-
 // ============================== WARDS ======================================
 const WARD = { DELAY: 2.6, REGEN: 24, PROJ_R: 120, PROJ_HP: 32 };
 

@@ -31,67 +31,162 @@ const HO = {
   PLAZA1: 12750, PLAZA2: 14050,
 };
 HO.GEN_END = HO.BOSS + 1700;
-const HO_STOPS = [[-1e9, [78, 78, 66]], [HO.COLUMN, [76, 74, 66]], [HO.QUARTER, [74, 72, 64]], [1e9, [70, 68, 62]]];
+
+// The capital, south to north: the south bank, the far bank, the Ring boulevard
+// (half: from the middle of it to the housefronts), the government quarter down
+// the great axis, the palace gardens, the last streets before the Wacht.
+const HO_RING = [HO.COLUMN - 100, HO.HALT + 500], HO_GARDEN = [16500, 17400], HO_GLACIS = HO.BOSS - 330;
+const HO_STREETS = [
+  [390, 800, 1210, 1620, 2030, 2440, 2850, 3120, 3390], [3850, 4260, 4670, 5080, HO_RING[0]],
+  [HO_RING[0], 6010, 6420, 6830, 7240, 7650, 8060, 8600, 8900, 9455, 9865, 10275, 10685, 11100, HO_RING[1]],
+  [HO_RING[1], 11810, 12210, 12620, 12880, 13290, 13540, 13920, 14180, 14590, 15000, 15180, 15440, 15850, 16260, HO_GARDEN[0]],
+  [HO_GARDEN[1], 17700, 18020, 18380, 18700, HO_GLACIS],
+];
+const HO_PLACES = [
+  [[1, 800, 1210, 'park', 1], [-1, 1620, 2030, 'church0'], [1, 2440, 2850, 'market']], [[-1, 4260, 4670, 'park']],
+  [[1, 6010, 6420, 'opera'], [-1, 6420, 6830, 'museum'], [1, 7240, 7650, 'townhall'], [0, 8600, 8900, 'plaza'], [1, 9865, 10275, 'church0'], [-1, 10685, 11100, 'museum'], [1, 11100, 11400, 'park']],
+  [[0, 11810, 12210, 'ministry', 0], [1, 12210, 12620, 'museum'], [-1, 12210, 12620, 'park', 1], [0, 12620, 12880, 'plaza'], [-1, 13540, 13920, 'tower'], [1, 13540, 13920, 'opera'], [0, 13920, 14180, 'plaza'], [1, 14180, 14590, 'townhall'],
+    [-1, 14180, 14590, 'ministry', 1], [-1, 14590, 15000, 'tower'], [1, 14590, 15000, 'church0'], [0, 15180, 15440, 'yard'], [1, 15440, 15850, 'ministry', 1], [-1, 15850, 16260, 'ministry', 0]],
+  [[0, 18020, 18380, 'yard'], [1, 17400, 17700, 'park']],
+];
+const HO_TOWERS = [[190, 13690], [120, 14800], [150, 18270]], HO_ROND = 9250;      // the flak towers; the circle in the Ring that Brask's guns clear
+// the guns among the streets, and the armour out on the boulevard
+const HO_GUNS = [
+  ['aa', 120, 2700], ['flak', 470, 2780], ['tank', 300, 2900], ['aa', 500, 3000], ['bunker', 100, 3080], ['flak', 300, 3150], ['sam', 480, 3220], ['hailstorm', 160, 3300],
+  ['flak', 200, 3920], ['aa', 420, 3940], ['bunker', 300, 4010], ['htank', 150, 4060], ['htank', 450, 4110], ['aa', 100, 4250], ['flak', 500, 4350], ['tank', 250, 4500], ['sam', 80, 4650], ['flak', 400, 4720], ['aa', 520, 4880],
+  ['atgun', 90, 7000], ['atgun', 510, 7100], ['flak', 520, 7200], ['howler', 80, 7280, { barrage: true }], ['aa', 500, 7450], ['lance', 90, 7600], ['atgun', 520, 7800], ['hailstorm', 520, 8100], ['flak', 80, 8220], ['atgun', 90, 8420],
+  ['atgun', 510, 9000], ['aa', 70, 9100], ['howler', 520, 9400, { barrage: true }], ['lance', 520, 9800], ['atgun', 80, 9900], ['sam', 500, 10100], ['flak', 80, 10450], ['atgun', 520, 10520], ['aa', 90, 10700], ['flak', 500, 11000], ['aa', 120, 11250],
+  ['bunker', 100, 13060], ['atgun', 500, 13090], ['howler', 370, 13150, { barrage: true }], ['htank', 150, 13250], ['flak', 480, 13300], ['atgun', 80, 13400], ['bunker', 520, 13500], ['aa', 100, 13700], ['howler', 500, 13800, { barrage: true }],
+  ['atgun', 90, 14300], ['bunker', 510, 14320], ['htank', 360, 14420], ['flak', 100, 14520], ['howler', 480, 14620, { barrage: true }], ['atgun', 360, 14720], ['aa', 500, 14900], ['sam', 240, 15060], ['atgun', 520, 15100],
+  ['aa', 80, 15480], ['flak', 520, 15600], ['tank', 240, 15800], ['aa', 500, 16100], ['flak', 100, 16300],
+  ['lance', 100, 17950], ['flak', 500, 18050], ['llsquall', 360, 18160], ['sam', 60, 18330], ['lance', 520, 18400], ['aa', 450, 18500], ['llsquall', 520, 18620], ['flak', 80, 18700], ['lance', 240, 18800], ['aa', 150, 18900], ['sam', 500, 18950], ['flak', 370, 19000],
+];
+const HO_BLVD = [['tank', 250, 7050], ['htank', 340, 7320], ['wtank', 220, 7920], ['htank', 380, 8520], ['wtank', 260, 9600], ['mammoth', 300, 10300], ['htank', 330, 11300]];
+const hoRoadHalf = d => (d < HO_RING[0] ? 11 : d < HO_RING[1] ? 64 : d < HO_GARDEN[0] ? 21 : 11);
 
 function generateHohenwacht(seed) {
-  const m = act3Map(seed, {
-    salt: 0x40e9a7c1, stops: HO_STOPS, end: HO.GEN_END,
-    road: { x: 300, amp: 26, from: -200, to: HO.BOSS - 200 },
-    rivers: [{ d: HO.RIVER, hw: 80 }],
-    houses: [[300, 3420], [3800, 11700], [11800, 18800]],
-    streets: [900, 1600, 2300, 3000, 4300, 5000, 11900, 13300, 14600, 15500, 16300, 17100, 17900, 18600],
-    lots: [
-      [HO.COLUMN - 100, HO.HALT + 500, 140, 460, 'c'],             // the Ring boulevard
-      [HO.PLAZA1 - 130, HO.PLAZA1 + 130, 70, 530, 'c'],             // the squares the 3rd lands on
-      [HO.PLAZA2 - 130, HO.PLAZA2 + 130, 70, 530, 'c'],
-      [HO.BOSS - 300, HO.GEN_END, 0, 600, 'c'],                     // the Wacht's glacis
-    ],
-    craters: [[300, 11000, 16], [11800, 18800, 22], [HO.BOSS - 300, HO.BOSS + 1300, 18]],
-    trees: { step: 70, dense: 0.2, skip: [[11800, HO.GEN_END, 0.85], [HO.COLUMN - 200, HO.HALT + 600, 0.7]] },
-  });
-  m.paintExtra = paintHohenExtra;
-  return m;
+  const ph = makeRng(seed ^ 0x40e9a7c1)() * TAU, RV = HO.RIVER, FD = HO.BOSS + 630;
+  const roadX = d => 300 + (18 * Math.sin(d * 0.0019 + ph) + 6 * Math.sin(d * 0.0053 + 1.3)) * (1 - smooth(4700, 5500, d));      // wandering in, then dead straight
+  const { m, R, T } = northLand(seed, {
+    salt: 0x40e9a7c1, stops: NORTH_STOPS, end: HO.GEN_END, shade: shadeHohenwacht, paint: paintHohenwacht, cover: () => 0,
+    road: { fn: roadX, from: -200, to: FD - 172 }, wood: d => (d < 380 ? 0.4 : 0),
+  }), { prop, patch, link } = T, A = d => Math.atan2(m.roadDX(d), 1);
+  m.roads = [[m.road0, HO_RING[0]], HO_RING, [HO_RING[1], HO_GARDEN[0]], [HO_GARDEN[0], m.road1]].map(([d0, d1]) => ({ x: roadX, d0, d1, half: hoRoadHalf(d0 + 1) }));
+  m.onRoad = (x, d, r) => d > m.road0 - r && d < m.road1 + r && Math.abs(x - roadX(d)) < hoRoadHalf(d) + 5 + r;
+  m.grids = [-1, 1].map(s => parcelGrid(R, { x: roadX, s, d0: -60, d1: 370, u0: 19, n: 3 }));
+
+  // ---- the Hohen between its embankments: Marrick's two pontoons, the Kaiser bridge blown between them ----
+  m.brooks.push({ at: () => RV, hw: 80, open: 0 });
+  { const x = roadX(RV); prop('blownbridge', 0, 0, x, RV, 60); for (const [ox, od, v] of [[-14, -8, 2], [16, 6, 5], [-4, 20, 7], [12, -22, 1], [-18, 12, 4]]) prop('rubble', v, 0, x + ox, RV + od); m.roadGap = (X, d) => Math.abs(d - RV) < 98 && Math.abs(X - roadX(d)) < 15; }
+  for (const x of [150, 450]) { prop('pontoon', 196, 0, x, RV); link('dirt', 20, x, RV - 190, x, RV - 92); link('dirt', 20, x, RV + 92, x, RV + 250); for (const s of [-1, 1]) T.solid(x, RV + s * 130, 22); }
+  link('setts', 15, -44, RV - 118, 644, RV - 118); link('setts', 15, -44, RV + 128, 644, RV + 128);
+  for (const [k, v, x, o] of [['barge', 1, 52, -58], ['barge', 4, 560, 58], ['barge', 2, 236, 60]]) prop(k, v, Math.PI / 2, x, RV + o);
+  for (const x of [96, 504]) { patch('earth', x - 26, x + 26, RV - 178, RV - 124, { c: 14, n: 10 }); T.solid(x, RV - 150, 24); } for (const x of [90, 510]) { patch('ash', x - 24, x + 24, RV + 156, RV + 204, { c: 14, n: 10 }); T.solid(x, RV + 180, 24); }
+  for (const [x, d] of [[186, -164], [204, -186], [410, -166], [392, -184], [186, 168], [414, 170]]) prop(R.pick(['crates', 'lorry', 'crates']), R.int(0, 5), 0, x, RV + d, 10);
+
+  // ---- the streets ----
+  const gunsIn = L => HO_GUNS.filter(g => g[2] > L[0] + 12 && g[2] < L[L.length - 1] - 12), towers = L => HO_TOWERS.filter(([, d]) => d > L[0] && d < L[L.length - 1]).map(([x, d]) => [x, d, 56]);
+  const hit = [d => 0.08 + 0.18 * smooth(2400, 3300, d), d => 0.3 - 0.14 * smooth(4300, 5400, d), () => 0.12, () => 0.08, () => 0.26], half = [34, 34, 168, 44, 34];
+  const fill = [(B, q) => (B.d0 < 1200 ? q.pick(['slabs', 'villas', 'terraces']) : (B.x0 < 60 || B.x1 > 540) && q.chance(0.35) ? q.pick(['works', 'dock', 'slabs']) : 'court'), (B, q) => (B.d0 < 4100 && q.chance(0.4) ? 'dock' : 'court'), () => 'court', () => 'court', (B, q) => (q.chance(0.2) ? 'depot' : 'court')];
+  HO_STREETS.forEach((streets, i) => cityQuarter(m, R, T, { streets, places: HO_PLACES[i], guns: gunsIn(streets), solid: towers(streets), hit: hit[i], half: half[i], fill: fill[i], leaf: ['leafB', 'leafC', 'leaf', 'leafB'] }));
+  for (const [a, b] of [[410, 3380], [3870, 5590], [17420, 19050]]) cityAvenue(m, R, T, a, b, { leaf: ['leafB', 'leafC'], stump: 0.1 });
+  cityAvenue(m, R, T, HO_RING[0] + 20, HO_RING[1] - 10, { half: 154, leaf: ['leafB', 'leafC'], stump: 0.08, skip: d => d > 8610 && d < 8890 });
+  // pylons and limes down the great axis, a victory column in each of its squares
+  for (let d = HO_RING[1] + 34, i = 0; d < HO_GARDEN[0] - 10; d += 40, i++) for (const s of [-1, 1]) { if (m.cityStreets.some(q => Math.abs(q.d - d) < 17)) continue; const x = 300 + s * 35; if (i % 3 === 1) prop('pylon', i % 2, 0, x, d, 6); else m.props.push({ k: 'oak', r: R.range(5.6, 6.6), v: R.int(0, 3), m: 'leafC', x, d }); }
+  for (const pd of [HO.PLAZA1, HO.PLAZA2]) {
+    patch('setts', 246, 354, pd - 54, pd + 54, { c: 52, n: 1, seed: 1 }); m.keep(300, pd, 60); prop('column', 0, 0, 300, pd, 22);
+    for (const [x, o, k] of [[120, -70, 'fountain'], [480, -70, 'fountain'], [120, 70, 'statue'], [480, 70, 'statue']]) prop(k, 0, 0, x, pd + o, k === 'statue' ? 9 : 20);
+    for (const x of [80, 180, 420, 520]) for (const o of [-1, 1]) { patch('lawn', x - 26, x + 26, pd + o * 92 - 12, pd + o * 92 + 12, { c: 3, n: 1.5, seed: 1 }); }
+  }
+  patch('setts', 300 - 74, 300 + 74, HO_ROND - 74, HO_ROND + 74, { c: 72, n: 1, seed: 1 }); patch('concrete', 300 - 52, 300 + 52, HO_ROND - 52, HO_ROND + 52, { c: 8, n: 2, seed: 4 });
+  cityWrecks(m, R, T, 62, [['car', 1], ['lorry', 2], ['tram', 2], ['car', 4], ['tram', 0], ['hedgehog', 0], ['roadblock', 0]]);
+
+  // ---- the palace gardens: clipped beds round fountains, limes in rows either side ----
+  const [G0, G1] = HO_GARDEN;
+  for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
+    const c0 = G0 + 30 + k * 292, cd = c0 + 131, cx = 300 + s * 106;
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      const x0 = cx + a * 39, d0 = cd + b * 68; patch(k === 1 ? 'veg' : 'lawn', x0 - 28, x0 + 28, d0 - 50, d0 + 50, { c: 4, n: 1, seed: 2 }); T.solid(x0, d0, 30);
+      for (let q = -46; q <= 46; q += 7.6) for (const e of [-26, 26]) prop('bush', R.int(0, 5), 0, x0 + e, d0 + q); for (let q = -18; q <= 18; q += 7.6) for (const e of [-48, 48]) prop('bush', R.int(0, 5), 0, x0 + q, d0 + e);
+      m.props.push({ k: 'oak', r: 8.4, v: R.int(0, 3), m: 'leafC', x: x0, d: d0 });
+    }
+    prop(k === 1 ? 'fountain' : 'statue', 0, 0, cx, cd, 14);
+    for (let d = c0; d < c0 + 270; d += 21) for (let j = 0; j < 6; j++) { const x = 300 + s * (196 + j * 21); if (Math.abs(d - cd) > 13 && R() > 0.06) m.props.push({ k: 'oak', r: R.range(8, 9.6), v: R.int(0, 3), m: 'leafB', x, d }); }
+  }
+  for (let i = 0; i < 12; i++) { const x = R.range(20, W - 20), d = R.range(G0 + 20, G1 - 20), r = R.range(7, 13); if (m.open(x, d, r)) m.craters.push({ x, d, r, wet: R.chance(0.3) }); }
+
+  wachtSite(m, R, T, FD, 0);
+  dressParcels(m, R, m.grids, (x, d, r) => !m.open(x, d, r - 2));
+  northPoles(m, T, -100, 380, 1); northWoods(m, R, T, -20, 380, { white: 0, mix: 0.8, mats: ['leaf', 'leafB', 'leafC'], rocks: null });
+  const was = m.reserve; m.reserve = (x, d, r) => d > HO_GLACIS || (was && was(x, d, r));
+  return northDone(m, T, { road: (x, d) => (d > 390 ? 1e4 : roadX(d)) });
 }
 
-// Marrick's two pontoon bridges, the blown road bridge between them, and a
-// monument in each of the squares
-function paintHohenExtra(g, c) {
-  const { m, near } = c;
-  if (near(HO.RIVER, 120)) {
-    const top = HO.RIVER + 92, bot = HO.RIVER - 92;
-    for (const x of [150, 450]) {
-      // pontoon boats under the deck
-      for (let d = bot + 10; d < top; d += 28) {
-        g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x + 4, -d + 4, 20, 6, 0, 0, TAU); g.fill();
-        g.fillStyle = '#3c4232'; g.beginPath(); g.ellipse(x, -d, 20, 6, 0, 0, TAU); g.fill();
-        g.fillStyle = '#5a6142'; g.beginPath(); g.ellipse(x, -d - 1, 17, 4, 0, 0, TAU); g.fill();
-      }
-      // the deck: planks and side rails
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - 10, -top + 4, 24, top - bot);
-      g.fillStyle = '#6a5a40'; g.fillRect(x - 12, -top, 24, top - bot);
-      g.fillStyle = 'rgba(0,0,0,0.25)'; for (let d = bot; d < top; d += 6) g.fillRect(x - 12, -d, 24, 1.5);
-      g.fillStyle = '#a09c8d'; g.fillRect(x - 13, -top, 2, top - bot); g.fillRect(x + 11, -top, 2, top - bot);
-    }
-    // the road bridge, blown: a gap of open water and broken ends
-    const rx = m.roadX(HO.RIVER);
-    g.fillStyle = '#22353e'; g.fillRect(rx - 19, -(HO.RIVER + 26), 38, 52);
-    g.fillStyle = '#1b1d1a';
-    g.beginPath(); g.moveTo(rx - 18, -(HO.RIVER + 26)); for (let i = 0; i <= 6; i++) g.lineTo(rx - 18 + i * 6, -(HO.RIVER + 26) + (i % 2 ? 7 : 2)); g.lineTo(rx + 18, -(HO.RIVER + 26)); g.fill();
-    g.beginPath(); g.moveTo(rx - 18, -(HO.RIVER - 26)); for (let i = 0; i <= 6; i++) g.lineTo(rx - 18 + i * 6, -(HO.RIVER - 26) - (i % 2 ? 7 : 2)); g.lineTo(rx + 18, -(HO.RIVER - 26)); g.fill();
-    g.fillStyle = '#5c5d55'; for (const [dx, dd, r] of [[-8, 8, 5], [10, -4, 6], [2, -14, 4], [-12, -10, 3]]) { g.beginPath(); g.arc(rx + dx, -(HO.RIVER + dd), r, 0, TAU); g.fill(); }
+// ---- the Wacht's own ground, round a fort at (300, fd): the parade ground the
+// road crosses, lawns and limes either side; war: how much of it is shelled ----
+function wachtSite(m, R, T, fd, war) {
+  const { prop, patch } = T, D0 = fd - 960;
+  m.keep(300, fd, 214); T.solid(300, fd - 330, 60);
+  for (const s of [-1, 1]) {
+    for (let d = D0 + 24; d < fd - 230; d += 26) for (const u of [150, 176]) { const x = 300 + s * u; if (R() < war * 0.5) prop('stump', R.int(0, 11), 0, x, d); else m.props.push({ k: 'oak', r: R.range(7.4, 9), v: R.int(0, 3), m: R.pick(['leafB', 'leafC']), x, d }); T.solid(x, d, 7); }
+    for (let d = D0 + 40; d < fd - 250; d += 118) { prop('streetlamp', 0, 0, 300 + s * 132, d, 3); if (d > D0 + 100) prop('pylon', 0, 0, 300 + s * 26, d, 6); }
+    for (const [k, v, u, o, r] of [['bunkhut', 0, 236, 130, 28], ['bunkhut', 1, 236, 200, 28], ['bunkhut', 2, 236, 270, 28], ['longshed', 3, 240, 420, 42], ['hut', 1, 228, 520, 22], ['magazine', 0, 262, 620, 28]]) { patch('gravel', 300 + s * u - r, 300 + s * u + r, D0 + o - r, D0 + o + r, { c: 8, n: 5 }); prop(k, v, 0, 300 + s * u, D0 + o, r); }
   }
-  for (const pd of [HO.PLAZA1, HO.PLAZA2]) {
-    if (!near(pd, 60)) continue;
-    const x = 300;
-    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x - 18, -pd - 14, 40, 36);
-    g.fillStyle = '#88867b'; g.fillRect(x - 20, -pd - 18, 40, 36);
-    g.fillStyle = '#6a695f'; g.fillRect(x - 14, -pd - 12, 28, 24);
-    g.fillStyle = '#4f5a4a'; g.beginPath(); g.arc(x, -pd, 8, 0, TAU); g.fill();
-    g.strokeStyle = 'rgba(160,156,141,0.5)'; g.lineWidth = 2;
-    for (let r = 50; r <= 110; r += 30) { g.beginPath(); g.arc(x, -pd, r, 0, TAU); g.stroke(); }
-  }
-  return null;
+  const n = 8 + war * 46; for (let i = 0; i < n; i++) { const x = R.range(14, W - 14), d = R.range(D0, fd + 260), r = R.range(6, 13 + war * 3); if (T.isFree(x, d, r - 3) && Math.hypot(x - 300, d - fd) > 206 && Math.abs(x - 300) > 20 + r && m.craters.every(k => dist2(k.x, k.d, x, d) > (k.r + r) ** 2 * 0.8)) m.craters.push({ x, d, r, wet: R.chance(0.2 + war * 0.4) }); }
+  for (let i = 0; i < 90; i++) { const s = i % 2 ? 1 : -1, x = 300 + s * R.range(205, 300), d = R.range(fd - 240, fd + 400), r = R.range(7, 11); if (T.isFree(x, d, r) && Math.hypot(x - 300, d - fd) > 226) { m.props.push({ k: R.chance(war * 0.4) ? 'stump' : 'oak', r, v: R.int(0, 3), m: R.pick(['leaf', 'leafB', 'leafC']), a: 0, x, d }); T.solid(x, d, r - 3); } }
 }
+function wachtGround(P, m, o, x, d, n, gr, z, fd, war) {
+  const D0 = fd - 960; if (d < D0) return false;
+  const u = Math.abs(x - 300), v = d - fd, q = Math.hypot(x - 300, v), w = Noise.at(x / 4 + m.oy, d / 4 + m.ox) + (n - 0.5) * 0.3, y = z * 0.8;
+  const a = Math.abs((((Math.atan2(x - 300, v) / TAU * 5 + 5.5) % 1) + 1) % 1 - 0.5) * 2, star = 206 - 44 * (1 - a) + 4;      // the counterscarp follows the fort's points
+  if (u < 122 && d < fd - 214) {      // the parade ground, its slabs, a painted border
+    const jx = ((x + 900) % 20) < 1.3 || ((d + 900) % 20) < 1.3, k = (Noise.grain((x + 900) / 20, (d + 900) / 20) - 0.5) * 12, l = u > 112 && u < 115; P.set(o, l ? [172 + y, 164 + y, 142 + y] : [122 + y + k - (jx ? 20 : 0), 118 + y + k - (jx ? 20 : 0), 105 + y + k - (jx ? 18 : 0)]);
+  } else if (q < star + 16) P.set(o, [134 + z, 126 + z, 104 + z]);      // the covered way round the moat
+  else { const f = q < star + 90 ? (Math.floor((Math.atan2(x - 300, v) / TAU + 1) * 40) & 1 ? 7 : -5) : ((d + 900) % 44) < 22 ? 4 : -4; P.set(o, w > 0.55 ? [116 + y + f, 122 + y + f, 72 + y] : [98 + y + f, 112 + y + f, 60 + y]); }
+  if (war > 0) { const b = Noise.at(x / 5 + 200, d / 5 + 31) + (n - 0.5) * 0.2; if (b > 0.5) P.tint(o, 66 + y, 60 + y, 50 + y, war * smooth(0.5, 0.62, b) * 0.85); else if (b < 0.36) P.tint(o, 106 + y, 94 + y, 72 + y, war * 0.7); }
+  return true;
+}
+
+function* shadeHohenwacht(c) {
+  const { m } = c, RV = HO.RIVER;
+  yield* northShade(c, {
+    green: true,
+    first(P, o, x, d, n, gr) { const v = d - RV, q = Math.abs(v) - 80; return q < 24 && embankment(P, o, q, v > 0, x, d, v, n, gr); },
+    ground(P, o, x, d, n, gr, z) {
+      const u = Math.abs(x - m.roadX(d));
+      if (d > HO_RING[0] && d < HO_RING[1] && u < 168) {      // the Ring: tramway setts, a gravel ride under the limes, pavement
+        const k = u < 70 || Math.abs(u - 132) < 2 || Math.abs(u - 158) < 1.6; if (k) P.set(o, [154 + z * 0.5, 149 + z * 0.5, 133 + z * 0.5]); else P.set(o, u < 132 ? patchColor('setts', x, d, -9, n, gr, null, 0, 0) : u < 158 ? [138 + z, 126 + z, 98 + z] : [130 + z - (((d + 900) % 9) < 1.2 ? 16 : 0), 124 + z - (((d + 900) % 9) < 1.2 ? 16 : 0), 108 + z]); return;
+      }
+      if (cityGround(P, m, o, x, d, n, gr) || wachtGround(P, m, o, x, d, n, gr, z, HO.BOSS + 630, 0)) return;
+      if (d > HO_GARDEN[0] && d < HO_GARDEN[1]) { const k = (gr - 0.5) * 20 + (n - 0.5) * 18; P.set(o, u > 182 ? [104 + k, 104 + k, 66 + k] : u < 24 ? [128 + k, 122 + k, 106 + k] : [150 + k, 137 + k, 106 + k]); return; }
+      const w = Noise.at(x / 4 + m.oy, d / 4 + m.ox) + (n - 0.5) * 0.3, y = z * 0.8; if (Math.abs(d - RV) < 270) P.set(o, w > 0.5 ? [118 + z, 106 + z, 82 + z] : [104 + z, 100 + z, 86 + z]); else P.set(o, w > 0.52 ? [122 + y, 124 + y, 74 + y] : [100 + y, 110 + y, 60 + y]);
+    },
+  });
+}
+function paintHohenwacht(g, c) {
+  const { m, d0, d1 } = c, [A, B] = HO_RING, X = k => d => m.roadX(d) + k;
+  tramLines(g, c, 1210, 3400); tramLines(g, c, 3850, A);
+  roadDashes(g, c, m.roadX, -100, 1200);
+  for (const k of [-34, 34]) roadDashes(g, c, X(k), A + 12, B - 12, d => Math.abs(d - HO_ROND) < 78, 'rgba(211,203,180,0.5)'); for (const k of [-2, 2]) roadDashes(g, c, X(k), A + 12, B - 12, d => Math.abs(d - HO_ROND) < 78);
+  if (c.near((A + B) / 2, (B - A) / 2)) { g.save(); g.lineWidth = 1.4; for (const s of [-1, 1]) for (const u of [88, 93, 104, 109]) { g.strokeStyle = 'rgba(24,24,21,0.55)'; g.beginPath(); g.moveTo(300 + s * u, -Math.max(A, d0 - 10)); g.lineTo(300 + s * u, -Math.min(B, d1 + 10)); g.stroke(); } g.restore(); }
+  for (const k of [-10.5, 10.5]) roadDashes(g, c, X(k), B + 12, HO_GARDEN[0] - 6, d => [HO.PLAZA1, HO.PLAZA2].some(p => Math.abs(d - p) < 60), 'rgba(211,203,180,0.5)'); roadDashes(g, c, m.roadX, B + 12, HO_GARDEN[0] - 6, d => [HO.PLAZA1, HO.PLAZA2].some(p => Math.abs(d - p) < 60));
+  roadDashes(g, c, m.roadX, HO_GARDEN[0] + 10, HO_GARDEN[1] - 8); tramLines(g, c, HO_GARDEN[1], HO_GLACIS); roadDashes(g, c, m.roadX, HO_GLACIS + 16, m.road1 - 6);
+  return g2 => Kit.paint(g2, m.props, d0, d1, 170);
+}
+Object.assign(KIT, {
+  pontoon(v) {      // an engineers' bridge, v long, along y: boats, bearers, a plank road
+    const r = new Relief(80, v + 40); for (let y = -v / 2 + 16; y < v / 2 - 8; y += 27) r.add((x, q) => { const k = (x / 23) ** 2 + (q / 6.6) ** 2 * (Math.abs(x) > 12 ? 1 : 0.8); return k > 1 ? -1 : 5; }, 24, 0, y, 0, { top: MAT.slateRep, wall: MAT.dark, hw: 23, hl: 6.6, tone: (a, b) => (Math.abs(b) < 3.6 && Math.abs(a) < 18 ? -0.4 : 0.14) });
+    r.box(0, 0, 24, v, 7, { top: MAT.timber, wall: MAT.dark, tone: (a, b) => (((b + 900) % 5) < 1 ? -0.34 : Math.abs(Math.abs(a) - 5.6) < 1.8 ? -0.16 : (Noise.at(a, b * 3) - 0.5) * 0.4) }); for (const s of [-1, 1]) { r.box(s * 11.4, 0, 1.6, v, 9, { top: MAT.timber }); for (let y = -v / 2 + 8; y < v / 2; y += 27) r.box(s * 11.4, y, 2, 2, 14, { top: MAT.dark }); }
+    return r;
+  },
+  blownbridge() {   // the stone bridge with its middle arches down
+    const r = new Relief(100, 250), cut = (x, y) => Math.abs(y) - 24 - (Noise.at(x / 1.3 + 40, y > 0 ? 7 : 31) - 0.5) * 34 - Math.abs(x) * 0.12;
+    r.add((x, y) => (Math.abs(x) > 30 || Math.abs(y) > 98 || cut(x, y) < 0 ? -1 : cut(x, y) < 5 ? 2.4 : 4), 103, 0, 0, 0, { top: MAT.stone, wall: MAT.stone, hw: 30, hl: 98, tone: (x, y) => { const a = Math.abs(x), z = (Noise.at(x * 2 + 40, y * 2) - 0.5) * 14, e = cut(x, y); if (e < 5) return [96 + z * 2, 88 + z * 2, 74 + z * 2]; return a < 16 ? (e < 18 ? [48 + z, 46 + z, 41 + z] : [61 + z, 62 + z, 56 + z]) : a < 17.6 ? 0.3 : (((y + 400) % 8) < 1 || ((a + 1) % 6) < 0.9 ? -0.14 : 0.04); } });
+    for (const s of [-1, 1]) for (const e of [-1, 1]) { const a = 44 + (s * e > 0 ? 8 : 0); r.box(s * 28.6, e * (98 + a) / 2, 3, 98 - a, 9, { top: MAT.stone, tone: (x, y) => (((y + 400) % 6) < 1.8 ? -0.22 : 0) }); for (const y of [98, 66]) { r.box(s * 29.6, e * y, 8, 9, 13, { top: MAT.stone }); if (y > 90) r.box(s * 29.6, e * y, 3, 5, 22, { top: MAT.green }); else r.box(s * 29.6, e * y, 1.6, 1.6, 26, { top: MAT.dark }); } }
+    for (const [x, y, w, l, a] of [[-8, 6, 15, 7, 0.4], [14, -8, 11, 8, -0.6], [-19, -12, 8, 6, 0.9]]) r.box(x, y, w, l, 2.6, { top: MAT.stone, tone: speck(0.4) }, a);
+    return r;
+  },
+});
 
 // a key section of a pontoon bridge, with its crew and their boat
 Object.assign(FRIEND_TYPES, {
@@ -103,61 +198,28 @@ Object.assign(FRIEND_TYPES, {
 // ---------------------------------------------------------------------------
 function placeHohenwacht(m, seed) {
   const R = makeRng(seed ^ 0x5e0c4a11);
-  const { list, add, reserve, place, finish } = groundPlacer(m);
-  const down = { rot: Math.PI, trot: Math.PI };
-  const facing = k => (k === 'tank' || k === 'htank' || k === 'wtank' || k === 'mammoth' ? down : { trot: Math.PI });
-  const guns = (arr, extra = {}) => arr.forEach(([k, x, d, o]) => place(k, x, d + R.range(-12, 12), Object.assign(facing(k), extra, o || {})));
+  const { list, add, reserve, digIn, finish } = groundPlacer(m);
+  const facing = k => (['tank', 'htank', 'wtank', 'mammoth'].includes(k) ? { rot: Math.PI, trot: Math.PI } : { trot: Math.PI });
+  const fixed = ([k, x, d, o]) => { add(k, x, d, Object.assign(facing(k), o || {})); reserve(x, d, 20); };
 
-  // --- the south bank, the Hohen and the far bank
-  guns([
-    ['aa', 120, 2700], ['flak', 470, 2780], ['tank', 300, 2900], ['aa', 500, 3000], ['bunker', 100, 3080],
-    ['flak', 300, 3150], ['sam', 480, 3220], ['hailstorm', 160, 3300],
-  ]);
   // Marrick's bridges: the pontoons are the objective; two AA pits on our bank
   for (const x of [150, 450]) for (const d of [HO.RIVER - 40, HO.RIVER + 40]) list.push(makeFriend('hopont', x, d, { tag: 'bridges', beamR: 16 }));
   for (const x of [96, 504]) list.push(makeFriend('rgun', x, HO.RIVER - 150, {}));
   // the far bank: the anti-tank guns that shell the bridges
   for (const x of [90, 510]) { add('atgun', x, HO.RIVER + 180 + R.range(-10, 10), { trot: Math.PI, tag: 'atgun' }); reserve(x, HO.RIVER + 180, 20); }
-  place('bunker', 300, HO.RIVER + 200, { trot: Math.PI });
-  guns([
-    ['flak', 200, 3880], ['aa', 420, 3900], ['bunker', 300, 4010], ['htank', 150, 4060], ['htank', 450, 4110],
-    ['aa', 100, 4250], ['flak', 500, 4350], ['tank', 250, 4500], ['sam', 80, 4650], ['flak', 400, 4720], ['aa', 520, 4880],
-  ]);
+  digIn('bunker', 240, HO.RIVER + 196, { trot: Math.PI });
 
-  // --- the Ring boulevard (lull 1 clear: d 5800 to 6500)
-  guns([
-    ['atgun', 90, 7000], ['tank', 250, 7050], ['atgun', 510, 7100], ['flak', 520, 7200], ['howler', 80, 7280, { barrage: true }],
-    ['htank', 340, 7320], ['aa', 500, 7450], ['lance', 90, 7600], ['atgun', 520, 7800], ['wtank', 220, 7920],
-    ['hailstorm', 520, 8100], ['flak', 80, 8220], ['atgun', 90, 8420], ['htank', 380, 8520], ['atgun', 510, 9000],
-    ['aa', 70, 9100], ['howler', 520, 9400, { barrage: true }], ['wtank', 260, 9600], ['lance', 520, 9800], ['atgun', 80, 9900],
-    ['sam', 500, 10100], ['mammoth', 300, 10300], ['flak', 80, 10450], ['atgun', 520, 10520], ['aa', 90, 10700],
-    ['flak', 500, 11000], ['aa', 120, 11250], ['htank', 330, 11400],
-  ]);
-  // the flak tower Brask's guns take out
-  add('flakturm', 300, 9250, { brask: true }); reserve(300, 9250, 52);
-  // super-heavies: the Ring's armour drawn up across the boulevard
-  armorLine(place, R, 8750, 5, { warded: [1, 3] });
-
-  // --- the government quarter (lull 2 clear: d 11700 to 12800)
-  guns([
-    ['bunker', 100, 13060], ['atgun', 500, 13090], ['howler', 300, 13150, { barrage: true }], ['htank', 150, 13250], ['flak', 480, 13300],
-    ['atgun', 80, 13400], ['bunker', 520, 13500], ['aa', 100, 13700], ['howler', 500, 13800, { barrage: true }],
-    ['atgun', 90, 14300], ['bunker', 510, 14320], ['htank', 300, 14420], ['flak', 100, 14520], ['howler', 480, 14620, { barrage: true }],
-    ['atgun', 300, 14720], ['aa', 500, 14900], ['sam', 300, 15000], ['atgun', 520, 15100],
-    ['aa', 80, 15400], ['flak', 520, 15600], ['tank', 300, 15800], ['aa', 500, 16100], ['flak', 100, 16300],
-  ]);
-  for (const [x, d] of [[300, 13650], [120, 14850]]) { add('flakturm', x, d, {}); reserve(x, d, 52); }
-  placeMammoth(place, 220, 15300, true); placeMammoth(place, 430, 15350);
-
-  // --- the last approach to the Wacht (lull 3 clear: d 16500 to 17400)
-  guns([
-    ['lance', 100, 17950], ['flak', 500, 18050], ['llsquall', 300, 18150], ['sam', 80, 18320], ['lance', 520, 18400],
-    ['aa', 450, 18500], ['llsquall', 520, 18620], ['flak', 80, 18700], ['lance', 300, 18800], ['aa', 150, 18900],
-    ['sam', 500, 18950], ['flak', 300, 19050],
-  ]);
-  add('flakturm', 150, 18250, {}); reserve(150, 18250, 52);
-  // the Wacht's last guard, abreast across the square
-  armorLine(place, R, 18150, 4, { warded: [0, 3] });
+  // --- dug in among the streets (the lulls are clear: d 5800 to 6500, 11700 to 12800, 16500 to 17400),
+  // and the armour out on the Ring boulevard
+  for (const [x, d] of HO_TOWERS) { add('flakturm', x, d, {}); reserve(x, d, 52); }
+  add('flakturm', 300, HO_ROND, { brask: true }); reserve(300, HO_ROND, 52);      // the one Brask's guns take out
+  m.guns.forEach(fixed);
+  HO_BLVD.forEach(([k, x, d]) => fixed([k, x + R.range(-6, 6), d + R.range(-12, 12)]));
+  // super-heavies: the Ring's armour drawn up across the boulevard, a pair in the
+  // quarter, the Wacht's last guard abreast across the square
+  armorLine((k, x, d, o) => { add(k, x, d, o); reserve(x, d, 34); return true; }, R, 8750, 5, { warded: [1, 3] });
+  placeMammoth(digIn, 210, 15300, true); placeMammoth(digIn, 420, 15330);
+  armorLine(digIn, R, 18150, 4, { warded: [0, 3] });
   return finish();
 }
 
@@ -262,7 +324,8 @@ function hoDropTick(G, dt) {
     e.t += dt; e.y -= 230 * dt;
     while (e.drops.length && e.y < e.drops[0]) {
       e.drops.shift();
-      G.hoChutes.push({ x0: e.x, y0: e.y + 20, tx: clamp(e.x + rand(-70, 70), 80, 520), d: e.plazaD + rand(-90, 90), t: 0, dur: 2.6 });
+      let tx = clamp(e.x + rand(-70, 70), 80, 520); if (Math.abs(tx - 300) < 34) tx += tx < 300 ? -34 : 34;      // (not on top of the column)
+      G.hoChutes.push({ x0: e.x, y0: e.y + 20, tx, d: e.plazaD + rand(-90, 90), t: 0, dur: 2.6 });
     }
     if (e.y < -140) { G.hoPlanes[i] = G.hoPlanes[G.hoPlanes.length - 1]; G.hoPlanes.pop(); }
   }
@@ -1022,77 +1085,12 @@ function hohenwachtDrawAir(ctx, G) {
 // ---------------------------------------------------------------------------
 // Art (all nose-up)
 // ---------------------------------------------------------------------------
-function drawHoPont(g) {
-  // two pontoon boats under a deck section, an engineer truck on top
-  for (const y of [-12, 12]) {
-    g.beginPath(); g.ellipse(0, y, 20, 6, 0, 0, TAU); fillStroke(g, '#3c4232', '#141512', 1);
-    g.fillStyle = '#5a6142'; g.beginPath(); g.ellipse(0, y - 1, 17, 4, 0, 0, TAU); g.fill();
-  }
-  g.beginPath(); g.rect(-12, -22, 24, 44); fillStroke(g, '#7a6848', '#141512', 1);
-  g.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = -20; y < 22; y += 6) g.fillRect(-12, y, 24, 1.5);
-  // the crane truck
-  g.beginPath(); g.roundRect(-7, -12, 14, 22, 2); fillStroke(g, '#4f5a3c', '#141512', 0.9);
-  g.fillStyle = '#6a7a4e'; g.fillRect(-6, -11, 12, 7);
-  g.strokeStyle = '#2a2c28'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, 2); g.lineTo(9, -16); g.stroke();
-  g.fillStyle = '#d3cbb4'; g.fillRect(-2, 4, 4, 4);
-}
-
-function drawCrnFort(g) {
-  // a pentagonal star fort in a moat; the keep in the middle with the
-  // Diadem core on its roof; the terrace the lances stand on
-  const star = (r1, r2) => {
-    g.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? r2 : r1;
-      const x = Math.cos(a) * r, y = Math.sin(a) * r;
-      if (i) g.lineTo(x, y); else g.moveTo(x, y);
-    }
-    g.closePath();
-  };
-  star(188, 140); g.fillStyle = '#22353e'; g.fill();                              // the moat
-  g.fillStyle = 'rgba(0,0,0,0.35)'; g.save(); g.translate(8, 10); star(168, 122); g.fill(); g.restore();
-  star(168, 122); fillStroke(g, linGrad(g, -160, -160, 160, 160, ['#8a887c', '#6a695f', '#47463f']), '#141512', 1.8);
-  star(150, 108); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
-  g.fillStyle = 'rgba(0,0,0,0.14)'; for (let i = -150; i < 150; i += 14) g.fillRect(i, -150, 1.2, 300);
-  // gun platforms on four of the bastions
-  for (const [x, y] of CRN_BAST) { g.beginPath(); g.arc(x, y, 22, 0, TAU); fillStroke(g, '#6a695f', '#141512', 1.1); }
-  // the terrace: an arc of concrete under the lances
-  g.beginPath(); g.arc(0, 0, 112, Math.PI / 2 - 1.3, Math.PI / 2 + 1.3); g.arc(0, 0, 70, Math.PI / 2 + 1.3, Math.PI / 2 - 1.3, true); g.closePath();
-  fillStroke(g, '#4f4e48', '#141512', 1);
-  for (const a of CRN_PRONGS) { g.beginPath(); g.arc(CRN.R * Math.sin(a), CRN.R * Math.cos(a), 16, 0, TAU); fillStroke(g, '#3b3a35', '#141512', 1); }
-  // the keep
-  g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(-54, -58, 120, 120);
-  g.beginPath(); g.moveTo(-50, -66); g.lineTo(50, -66); g.lineTo(66, -50); g.lineTo(66, 50); g.lineTo(50, 66); g.lineTo(-50, 66); g.lineTo(-66, 50); g.lineTo(-66, -50); g.closePath();
-  fillStroke(g, linGrad(g, -66, -66, 66, 66, ['#9a978a', '#757368', '#4f4e48']), '#141512', 1.6);
-  g.beginPath(); g.rect(-52, -52, 104, 104); fillStroke(g, '#6a695f', '#1b1d1a', 1);
-  // conduits from the core out to each lance
-  g.strokeStyle = '#7a4c34'; g.lineWidth = 3;
-  for (const a of CRN_PRONGS) { g.beginPath(); g.moveTo(Math.sin(a) * 36, Math.cos(a) * 36); g.lineTo(Math.sin(a) * (CRN.R - 14), Math.cos(a) * (CRN.R - 14)); g.stroke(); }
-  g.strokeStyle = '#c98a4a'; g.lineWidth = 1;
-  for (const a of CRN_PRONGS) { g.beginPath(); g.moveTo(Math.sin(a) * 36, Math.cos(a) * 36); g.lineTo(Math.sin(a) * (CRN.R - 14), Math.cos(a) * (CRN.R - 14)); g.stroke(); }
-  // the Diadem's housing: a copper ring with coils round it
-  g.beginPath(); g.arc(0, 0, 40, 0, TAU); fillStroke(g, '#3b3a35', '#141512', 1.4);
-  for (let i = 0; i < 12; i++) { const a = i * TAU / 12; g.beginPath(); g.arc(Math.cos(a) * 34, Math.sin(a) * 34, 5, 0, TAU); fillStroke(g, '#b8794a', '#3a2418', 0.8); }
-  g.beginPath(); g.arc(0, 0, 24, 0, TAU); fillStroke(g, '#1b1d1a', '#7a4c34', 1.5);
-  // flags of the Directorate on the corners of the keep
-  g.fillStyle = EN_RED; for (const [x, y] of [[-60, -60], [54, -60], [-60, 54], [54, 54]]) g.fillRect(x, y, 6, 6);
-}
-
-function drawCrnProng(g, wreck) {
-  // a lance pylon: a round base, a tapered emitter pointing out
-  g.beginPath(); g.arc(0, 4, 14, 0, TAU); fillStroke(g, wreck ? '#2a2c28' : '#5c5d55', '#141512', 1.1);
-  if (wreck) { g.fillStyle = '#16110c'; g.beginPath(); g.arc(1, 3, 8, 0, TAU); g.fill(); g.fillStyle = '#383a35'; g.fillRect(-3, -12, 5, 10); return; }
-  g.beginPath(); g.moveTo(-7, 4); g.lineTo(-4, -20); g.lineTo(4, -20); g.lineTo(7, 4); g.closePath(); fillStroke(g, '#47463f', '#141512', 0.9);
-  for (let i = 0; i < 3; i++) { g.fillStyle = '#b8794a'; g.fillRect(-6 + i * 0.8, -2 - i * 6, 12 - i * 1.6, 2.5); }
-  g.beginPath(); g.arc(0, -21, 4, 0, TAU); fillStroke(g, '#efb055', '#7a4c34', 0.8);
-}
-
 // The Wacht once the Crown has burned: every lance and flak gun wrecked, the
 // core a dark hole, still smoking. Hohenwacht leaves it so; Stormwake flies
 // over it again.
 function crnDrawWreck(ctx, G, x, y) {
   if (y < -260 || y > H + 260) return;
-  drawSpr(ctx, SPR.crnFort, x, y);
+  drawSpr(ctx, SPR.crnFortWreck, x, y);
   for (const [bx, by] of CRN_BAST) drawSpr(ctx, SPR.llHGunWreck, x + bx, y + by, Math.PI);
   CRN_PRONGS.forEach((a, i) => drawPartWreck(ctx, x + CRN.R * Math.sin(a), y + CRN.R * Math.cos(a), 15, Math.PI - a, i + 2));
   // the core burned out: a dark hole, embers
@@ -1124,12 +1122,4 @@ function crnDrawFort(ctx, b) {
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
   }
-}
-
-function buildHohenwachtSprites() {
-  const P = (w, h, fn, o) => new PSprite(w, h, fn, o);
-  SPR.hoPont = P(44, 50, drawHoPont);
-  SPR.crnFort = P(384, 384, drawCrnFort);
-  SPR.crnProng = P(32, 50, g => drawCrnProng(g, false), { steps: 96 });
-  SPR.crnProngWreck = P(32, 50, g => drawCrnProng(g, true));
 }

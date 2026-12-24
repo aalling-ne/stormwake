@@ -222,6 +222,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/scrub.js` | The same for wilder ground: raised terrain (mesas, crags, ridges, gorges) with cliffs and shadows, dry country, heath, snow, battlefield mud, trenches and wire, railway track, and their scenery |
 | `js/works.js` | The same for built-up ground: works yards, cobbled terraces, walled lots, canals between stone quays, city blocks and landmarks, pipe racks, bridges and power lines |
 | `js/north.js` | The same for the Nordmark (Act IV): country under more or less snow, firs, crags and cliffs, frozen lakes and rivers, sea ice, timber villages, harbours, army camps |
+| `js/city.js` | The same for the capital: apartment quarters round courtyards, avenues with tram lines and trees, squares, ministries, docks and harbour quays |
 | `js/saltline.js` | The Saltline map: channel, coast, hedged farmland, villages, river, depot, airfield and woods |
 | `js/fx.js` | Particles: explosions, smoke, sparks, wakes, score pops. Ground-layer effects (wakes, dust) may fill at most 65% of the 1,800-particle cap, so explosions always have room; ship wakes spawn at a fixed rate per second, not per frame, so high-refresh screens don't flood the list |
 | `js/entities.js` | Player, enemy bullets and missiles, air enemies, ground targets, boss, pickups |
@@ -235,6 +236,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/act2models.js` | Act II's ground units and bosses as 3D models: the *Juggernaut*, the *Bastion*, railway guns, the Velmar dam fort, radar and rocket trucks, the crossing's vehicles, the *Warden* and its batteries, turbine halls and transformers |
 | `js/act3models.js` | Act III's ground units and bosses as 3D models: furnaces and fuel works, flak towers, lock gates and barges, the rescue helicopter, blast doors, the *Cauldron*, *Ironside*, *Behemoth*, *Argus* and *Citadel* |
 | `js/act4models.js` | Act IV's ground units, ships and bosses as 3D models: warded tanks, lances and shield projectors, radar stations, Brask's fleet, torpedo boats, the *Narwhal*, the *Lighthouse*, the rail yard's sheds and roundhouse, dome generators and the *Aegis*, pylons and the Ulmen substation, laboratories, relays, arc towers and the *Aurora* |
+| `js/act5models.js` | Act V's ground units and bosses as 3D models: the Seawall's guns and landing craft, the ring trains, sappers, the flak towers and *the Crown* |
 | `js/night.js` | The night layer (darkness with light cut out of it, including the map's own lamps) and searchlights |
 | `js/holloway.js` | Operation Holloway: river map (fields, ruined village, blown bridge, trench line), east-bank friendlies, howitzers, bridges, boats, script, and the *Bulwark* |
 | `js/undertow.js` | Operation Undertow: sea map (skerries, breakwaters, buoyed channel) and Merrow Spit (beach, dunes, pines, depot, hamlet, lighthouse), corvettes, freighters, dumps, script, and the *Dominion* |
@@ -248,7 +250,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/tripwire.js` | Operation Tripwire: old front, heath, Tarnholt and Kessel river map, Marrick's column and the obstacles that stop it, demolition trucks and boats, mortar pits, the bridge, script, objectives, HUD overlay, and the *Thresher* |
 | `js/breakthrough.js` | Operation Breakthrough: Kessel belt, Halden, Grau airfield and heights map, the armor's formation, anti-tank guns, the Mammoth and aim-spoiling, script, objectives, and the *Warden* |
 | `js/crucible.js` | Operation Crucible: works-belt map (foundries, coal, terraces, canal, power station), cluster placement, script, objectives, and Gyrfalcon (flybys, edge warning, VTOL duel) |
-| `js/act3.js` | The Act III kit the missions share: a terrain generator and painter driven by a spec, marked impact zones (`addMark`), the Sabre interceptor (bigger than a Dart, brown-grey, with an oxblood wing band and a missile on each wingtip), Ripsaw rocket trucks, flak towers, barges, `loopWaves` for boss escorts |
+| `js/act3.js` | The Act III kit the missions share: marked impact zones (`addMark`), the Sabre interceptor (bigger than a Dart, brown-grey, with an oxblood wing band and a missile on each wingtip), Ripsaw rocket trucks, flak towers, barges, `loopWaves` for boss escorts |
 | `js/smokestack.js` | Operation Smokestack: the Ostbahn yards and Leuna plant at night (sidings, turntables, stills, pipe racks), and the *Cauldron* |
 | `js/eyrie.js` | Operation Eyrie: the snowed-in Hagen valley (chalets, iced river, airfield, rock shelters, the hangar in the mountain), the Sabre scramble, and Gyrfalcon's full duel, wingmen and ejection |
 | `js/lockstep.js` | Operation Lockstep: the Mittel canal and its lake (stone locks, wharves, islands, seaplane station), draining pounds, barges, and the *Ironside* |
@@ -256,7 +258,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/lifeline.js` | Operation Lifeline: the Ammer woods (rides, log stacks, a burnt-out village, the crash clearing), Dustoff One, flak traps, the clearing hold with hunter tanks and mortars |
 | `js/undercroft.js` | Operation Undercroft: the terraced hillside (rock faces, bulkheads, rail tunnels, walled halls), blast doors, air shafts, and the *Argus* laser |
 | `js/vossberg.js` | Operation Vossberg Falls: the city (tenement blocks, tram avenue, parks and landmarks, the star fort), Gyrfalcon's last passes, Dr. Sand's staff car, and the *Citadel* |
-| `js/act4.js` | The Act IV kit the missions share: the old Nordmark terrain (Act V maps still use it), wards and ward projectors, lances and their beams (`drawBeam`, `burnLine`), mite swarm drones and kite laser fighters |
+| `js/act4.js` | The Act IV kit the missions share: wards and ward projectors, lances and their beams (`drawBeam`, `burnLine`), mite swarm drones and kite laser fighters |
 | `js/act5.js` | The Act V heavies: Mammoth lines abreast (`armorLine`, `placeMammoth`, some warded) and Tinker's call-out for them |
 | `js/blackarchive.js` | Operation Black Archive: the road through Hohenbrücke, the Grauwald and the Steinach valley to the vault in the cliff, the convoy, and the *Furies* |
 | `js/thinice.js` | Operation Thin Ice: Vessa and its frozen lake (clear and drifted ice, cracks, pressure ridges, fishermen's huts), breakable ice, the column, and the *Narwhal* |
@@ -266,14 +268,14 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/shieldwall.js` | Operation Shieldwall: Skarn and the fortified valley behind it (trenches, teeth, camps, dome forts), shield domes and their generators, and the *Aegis* |
 | `js/prototype.js` | Operation Prototype: Ulmen (company town, power station, forest lines, substation), the false finish, and the Aurora Mk1 duel |
 | `js/aurora.js` | Operation Aurora: Tann (village, laboratories between two lakes, the burnt range, the ring's floor), the Mk1 flyout, the ring relays, and *Aurora* on its ring |
-| `js/overture.js` | Operation Overture: the barrage, Kestrel Three and Four, Hammer flight and its carpet, and *Falcon Wing* |
-| `js/seawall.js` | Operation Seawall: Brask's landing, the Seawall and Batterie Sturm, and the *Lindwurm* |
-| `js/ringrail.js` | Operation Ringrail: the ring railway round Hohenwacht, the supply trains, the Hohen viaduct and the *Ring Guard* |
-| `js/lastlight.js` | Operation Last Light: the night belts, Lodestar master lights and Squall rocket flak, Juno's cone, and the Nachtwache and its L-tower |
-| `js/hohenwacht.js` | Operation Hohenwacht: the bridge hold, Holm's column, the 3rd Airborne's drop, Brask's salvo, *the Crown* and Hammer's runs, and the storm overlay |
-| `js/stormwake.js` | Operation Stormwake: the storm, the Stormeye radars, the Wacht, and Gyrfalcon's Aurora Mk2 with its lances, lightning and cloud dives |
+| `js/overture.js` | Operation Overture: Nordheim map (cratered trench belts, snow-patched farmland, the army depots, the works quarter), the barrage, Kestrel Three and Four, Hammer flight and its carpet, and *Falcon Wing* |
+| `js/seawall.js` | Operation Seawall: Sturmhafen coast map (surf, sea stacks, dunes, the harbour town), Brask's landing, the Seawall and Batterie Sturm, and the *Lindwurm* |
+| `js/ringrail.js` | Operation Ringrail: suburbs map (farmland, allotments, terraces, works yards), the ring railway round Hohenwacht, the supply trains, the Hohen viaduct and the *Ring Guard* |
+| `js/lastlight.js` | Operation Last Light: the capital's outer districts by night (apartment blocks, tram avenues, park, rail yards), the belts, Lodestar master lights and Squall rocket flak, Juno's cone, and the Nachtwache and its L-tower |
+| `js/hohenwacht.js` | Operation Hohenwacht: the capital map (river quays, the Ring boulevard, the parade ground, ministries, the star fort), the bridge hold, Holm's column, the 3rd Airborne's drop, Brask's salvo, *the Crown* and Hammer's runs, and the storm overlay |
+| `js/stormwake.js` | Operation Stormwake: the storm coast map (harbour moles and docks, the old city, the heath and its radars, the ruined streets round the Wacht), the storm itself, the Stormeye radars, the Wacht, and Gyrfalcon's Aurora Mk2 with its lances, lightning and cloud dives |
 | `js/cloudbreak.js` | Operation Cloudbreak: the dawn cloud deck, Watchman pickets and Spark rockets, Bastion gunship boxes, the Zenith, the four on four and Pip's loss |
-| `js/scorched.js` | Operation Scorched Earth: the Vorn valley, the burning bridges and torch crews, the lower dam's pioneer teams, and Gyrfalcon and Saker |
+| `js/scorched.js` | Operation Scorched Earth: the Vorn valley map (strip fields, orchards, burning wheat, depots, the gorge), the burning bridges and torch crews, the lower dam's pioneer teams, and Gyrfalcon and Saker |
 | `js/virtual.js` | The flight simulator: the virtual (trial) loadout and what it may fit, the vaporwave palette swap, the neon grid map, the random air and ground spawner, resupply, the readout, and the `virtual` mission entry |
 | `js/missions.js` | Mission registry (map, script, objectives, boss, debrief, hub text per operation) and the difficulty settings |
 | `js/campaign.js` | Campaign order and progress, save migration, the Quartermaster's stock and purchases, systems (flares), the campaign/freeplay mode, the freeplay mission pick |

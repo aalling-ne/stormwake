@@ -21,7 +21,7 @@ const App = {
   buildLongGunsSprites();
     buildHighwaterSprites();
     buildThunderheadSprites(); buildTripwireSprites(); buildBreakthroughSprites(); buildAct2Models();
-    buildAct3Sprites(); buildSmokestackSprites(); buildEyrieSprites(); buildLockstepSprites(); buildIronTideSprites(); buildLifelineSprites(); buildUndercroftSprites(); buildVossbergSprites(); buildAct3Models(); buildAct4Sprites(); buildArchiveSprites(); buildThinIceSprites(); buildNorthlightSprites(); buildLighthouseSprites(); buildHiveSprites(); buildShieldwallSprites(); buildPrototypeSprites(); buildAuroraSprites(); buildAct4Models(); buildOvertureSprites(); buildSeawallSprites(); buildRingrailSprites(); buildScorchedSprites(); buildCloudbreakSprites(); buildLastLightSprites(); buildHohenwachtSprites(); buildNgpSprites();
+    buildAct3Sprites(); buildSmokestackSprites(); buildEyrieSprites(); buildLockstepSprites(); buildIronTideSprites(); buildLifelineSprites(); buildUndercroftSprites(); buildVossbergSprites(); buildAct3Models(); buildAct4Sprites(); buildArchiveSprites(); buildThinIceSprites(); buildNorthlightSprites(); buildLighthouseSprites(); buildHiveSprites(); buildShieldwallSprites(); buildPrototypeSprites(); buildAuroraSprites(); buildAct4Models(); buildOvertureSprites(); buildSeawallSprites(); buildCloudbreakSprites(); buildLastLightSprites(); buildAct5Models(); buildNgpSprites();
   buildStormwakeSprites();
   buildRepublicSprites();
     buildPortraits();

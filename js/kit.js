@@ -407,7 +407,6 @@ const KIT = {
 
 // Trees: 'oak' (broadleaf), 'pine' and 'poplar', in sizes by canopy radius
 const TREE_KINDS = { oak: 1, pine: 1, poplar: 1 };
-const TREE_MATS = [MAT.leaf, MAT.leafB, MAT.leafC, MAT.leafB];
 function modelTree(kind, r, v, mat) {
   const R = makeRng(hashSeed(v + 1, r * 10, kind === 'pine' ? 5 : 9)), box = r * 2 + 8;
   const m = new Relief(box + r * (kind === 'poplar' ? 6.4 : 3.2), box + r * (kind === 'poplar' ? 6.4 : 3.2));

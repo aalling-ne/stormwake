@@ -22,7 +22,6 @@ const LL = {
   CONE_X: 120, CONE_D: 8900 + 660, CONE_T: 10, JUNO_FLOOR: 30,
 };
 LL.GEN_END = LL.BOSS + 1700;
-const LL_STOPS = [[-1e9, [66, 68, 60]], [LL.INNER, [62, 62, 56]], [1e9, [58, 58, 54]]];
 
 // the Nachtwache: hp, and where it stands (world x, d)
 const NCH = {
@@ -32,36 +31,114 @@ const NCH = {
   LIGHT: [2.2, 2.7], STAR_EVERY: 7.5, STAR_R: 120, RKT_EVERY: 5, LOOP: 12,
 };
 
+// the suburbs, then the city proper past the river; the streets, and what stands on them
+const LL_STREETS = [[560, 980, 1400, 1810, 2220, 2630, 3040, 3450, 3860, 4270, 4520, 4790, 5200, 5400],
+  [7150, 7500, 7910, 8230, 8640, 9060, 9450, 9730, 10130, 10540, 10950, 11400, 11810, 12220, 12630, 13040, 13450, 13860, 14280, 14700, 15120, 15540, 15900, 16210, 16620, 17040, 17460, 17880, 18300, 18720, 19060]];
+const LL_PLACES = [
+  [[-1, 1400, 1810, 'church0'], [1, 2220, 2630, 'park'], [1, 3860, 4270, 'tower'], [0, 4520, 4790, 'yard']],
+  [[0, 7910, 8230, 'yard'], [-1, 8230, 8640, 'tower'], [1, 8640, 9060, 'market'], [-1, 9450, 9730, 'tower'], [-1, 10130, 10540, 'park', 1], [1, 10540, 10745, 'tower'], [1, 11810, 12220, 'church0'], [-1, 12630, 13040, 'park', 1],
+    [1, 13860, 14280, 'museum'], [-1, 14280, 14700, 'townhall'], [1, 15120, 15540, 'tower'], [0, 15900, 16210, 'yard'], [-1, 16620, 17040, 'opera'], [1, 17040, 17460, 'park', 1], [-1, 17460, 17880, 'tower'], [1, 18300, 18720, 'ministry', 1], [-1, 18300, 18720, 'ministry', 0]],
+];
+const LL_TOWERS = [[470, 4050], [130, 8450], [470, 10640], [480, 15330], [120, 17670]];
+// the three belts: lamps, the radar-laid masters, and the guns among them
+const LL_LIGHTS = { tag: 'lights' };
+const LL_BELTS = [
+  ...[[90, 2400], [510, 2450], [300, 2900], [80, 3400], [520, 3700], [200, 4300], [460, 4700], [90, 5300], [520, 5700], [300, 6050], [520, 7700], [100, 7950], [320, 8350], [500, 8800], [300, 9900], [520, 10300], [90, 10650],
+    [80, 14500], [520, 14700], [300, 15100], [90, 15600], [510, 15900], [230, 16400], [470, 16850], [80, 17300], [380, 17700], [520, 18100], [180, 18500], [460, 18900], [300, 19000]].map(([x, d]) => ['slight', x, d, LL_LIGHTS]),
+  ...[[470, 3150], [130, 5000], [330, 10100], [300, 14900], [120, 16500], [470, 17800]].map(([x, d]) => ['llmaster', x, d, LL_LIGHTS]),
+  // the outer belt
+  ['aa', 180, 2350], ['flak', 420, 2550], ['aa', 520, 2800], ['ripsaw', 60, 3000], ['flak', 300, 3300], ['aa', 420, 3600], ['sam', 140, 3900], ['flak', 520, 4200], ['ripsaw', 300, 4500], ['aa', 60, 4800],
+  ['flak', 400, 5100], ['aa', 220, 5500], ['sam', 480, 5900], ['flak', 120, 6100],
+  // the middle belt
+  ['flak', 300, 7600], ['aa', 460, 7900], ['ripsaw', 200, 8200], ['flak', 520, 8500], ['aa', 60, 8700], ['sam', 380, 9100], ['flak', 520, 9400], ['aa', 260, 9800], ['ripsaw', 440, 10000], ['flak', 180, 10400], ['aa', 520, 10800],
+  ['llsquall', 200, 7800], ['llsquall', 420, 9300], ['llsquall', 300, 10550], ['flak', 260, LL.CONE_D + 120], ['aa', 40, LL.CONE_D - 160],
+  // the inner belt
+  ['flak', 200, 14150], ['aa', 420, 14300], ['ripsaw', 520, 14700], ['sam', 100, 14900], ['flak', 400, 15100], ['aa', 60, 15500], ['flak', 300, 15800], ['ripsaw', 140, 16200], ['aa', 520, 16300], ['sam', 380, 16700],
+  ['flak', 60, 17100], ['aa', 260, 17300], ['ripsaw', 440, 17600], ['flak', 140, 17900], ['aa', 360, 18200], ['sam', 60, 18500], ['flak', 520, 18800], ['aa', 200, 19000],
+  ['llsquall', 420, 14900], ['llsquall', 160, 16200], ['llsquall', 460, 17300], ['llsquall', 260, 18300], ['llsquall', 100, 19000],
+];
+const llInTown = d => LL_STREETS.some(q => d > q[0] + 16 && d < q[q.length - 1] - 16);
+// the burned district round the second lull
+const llBurnt = d => smooth(11300, 11700, d) * (1 - smooth(13650, 13950, d));
+const LL_PARK = LL.BOSS - 330;      // the towers stand in the old royal park
+
 function generateLastLight(seed) {
-  const m = act3Map(seed, {
-    salt: 0x1a571167, stops: LL_STOPS, end: LL.GEN_END,
-    road: { x: 300, amp: 46, from: -200, to: LL.BOSS - 200 },
-    rivers: [{ d: 7000, hw: 54 }],
-    houses: [[400, 6700], [7300, 11500], [13800, 18900]],
-    streets: [900, 1700, 2600, 3500, 4400, 5300, 7900, 8800, 9700, 10600, 14200, 15100, 16000, 16900, 17800, 18600],
-    lots: [[11600, 13700, 20, 580, 'c'], [LL.BOSS - 300, LL.GEN_END, 0, 600, 'c']],
-    craters: [[11500, 13800, 30], [LL.BOSS - 300, LL.BOSS + 1300, 24]],
-    trees: { step: 70, dense: 0.25, skip: [[11500, 13800, 0.9], [LL.BOSS - 400, LL.GEN_END, 1]] },
+  const ph = makeRng(seed ^ 0x1a571167)() * TAU, BO = LL.BOSS;
+  // the avenue in, bending between the two towers at the end of it
+  const roadX = d => lerp(300 + 26 * Math.sin(d * 0.0019 + ph) + 7 * Math.sin(d * 0.0053 + 1.3), 392, smooth(BO - 500, BO + 240, d));
+  const { m, R, T } = northLand(seed, {
+    salt: 0x1a571167, stops: NORTH_STOPS, end: LL.GEN_END, shade: shadeLastLight, paint: paintLastLight, cover: () => 0,
+    road: { fn: roadX, from: -200, to: LL.GEN_END }, lakes: [{ x: 126, d: 6400, rx: 96, ry: 120, isl: [{ x: 120, d: 6420, rx: 22, ry: 26 }] }], ragged: 12,
+    wood: d => (d < 520 ? 0.4 : d > 5410 && d < 6860 ? 0.62 : 0),
+  }), { prop, patch, link } = T, A = d => Math.atan2(m.roadDX(d), 1), RV = 7000;
+
+  // ---- fields and a farm short of the first streets ----
+  m.grids = [-1, 1].map(s => parcelGrid(R, { x: roadX, s, d0: -60, d1: 540, u0: 19, n: 3 }));
+  landFarm(m, R, T, m.grids[1], m.grids[1].cols[0].ps[1] || m.grids[1].cols[0].ps[0], A);
+
+  // ---- the river through its embankments, and the bridge ----
+  m.brooks.push({ at: x => RV + 10 * Math.sin(x * 0.008 + m.p1), hw: 54, open: 0 });
+  { const bd = m.brooks[0].at(roadX(RV)); prop('grandbridge', 142, 0, roadX(bd), bd, 40); m.roadGap = (x, d) => Math.abs(d - bd) < 62 && Math.abs(x - roadX(d)) < 15; }
+  for (const [k, v, x, o] of [['barge', 1, 84, -34], ['barge', 3, 170, 34], ['barge', 2, 470, -35], ['barge', 5, 556, 32]]) prop(k, v, Math.PI / 2, x, m.brooks[0].at(x) + o);
+  link('setts', 13, -44, RV - 82, 644, RV - 82);
+
+  // ---- the city, south to north; the middle of it burnt out last winter ----
+  const inQ = i => LL_BELTS.filter(g => g[2] > LL_STREETS[i][0] + 16 && g[2] < LL_STREETS[i][LL_STREETS[i].length - 1] - 16), towers = i => LL_TOWERS.filter(([, d]) => (d < 6000) === (i === 0)).map(([x, d]) => [x, d, 56]);
+  m.keep(LL.CONE_X, LL.CONE_D - 14, 62);
+  cityQuarter(m, R, T, {
+    streets: LL_STREETS[0], places: LL_PLACES[0], guns: inQ(0), solid: towers(0), hit: d => 0.05 + 0.12 * smooth(3000, 5000, d), leaf: ['leaf', 'leafB', 'leafC', 'leaf'],
+    fill: (B, R2) => (B.d0 < 1700 ? (R2.chance(0.2) ? 'terraces' : 'villas') : B.d0 < 3400 ? R2.pick(['slabs', 'slabs', 'terraces', 'villas']) : R2.pick(['works', 'slabs', 'terraces', 'court', 'works'])),
   });
-  m.paintExtra = paintLastLightExtra;
-  return m;
+  cityQuarter(m, R, T, {
+    streets: LL_STREETS[1], places: LL_PLACES[1], guns: inQ(1), solid: towers(1), hit: d => 0.1 + 0.74 * llBurnt(d), leaf: ['leaf', 'leafB', 'leafC', 'dryleaf'],
+    fill: (B, R2) => (B.d0 < 8000 ? R2.pick(['works', 'dock', 'court']) : (B.x0 < 60 || B.x1 > 540) && (B.d0 < 11300 || B.d0 > 13800) && R2.chance(B.d0 > 13800 ? 0.12 : 0.3) ? R2.pick(['slabs', 'works', 'terraces']) : 'court'),
+  });
+  cityAvenue(m, R, T, 1740, 5380, { leaf: ['leafB', 'leafC'], stump: 0.05 }); cityAvenue(m, R, T, 7170, 11380, { leaf: ['leafB', 'leafC'], stump: 0.08 });
+  cityAvenue(m, R, T, 11400, 13850, { leaf: ['bare', 'bare', 'leafC'], stump: 0.6 }); cityAvenue(m, R, T, 13860, 19040, { leaf: ['leafB', 'leafC'], stump: 0.1 });
+  const W2 = [['car', 1], ['lorry', 2], ['tram', 2], ['car', 4], ['tram', 0], ['hedgehog', 0], ['roadblock', 0]]; cityWrecks(m, R, T, 58, W2);
+  for (let i = 0; i < 34; i++) { const x = R.range(20, W - 20), d = R.range(11600, 13700); if (m.open(x, d, 9)) prop('rubble', R.int(0, 9), R() * 3, x, d, 8); }
+
+  // ---- the city wood and its boating lake, allotments down to the river ----
+  { const L = m.lakes[0], x = m.shoreX(6330, roadX(6330) - 30, -1) + 8; prop('boathouse', 0, 0, x + 14, 6312, 20); prop('pier', 40, Math.PI / 2, x - 26, 6352); link('dirt', 9, x + 16, 6300, roadX(6240), 6240); }
+  link('dirt', 9, roadX(5620), 5620, 30, 5880); link('dirt', 9, 30, 5880, roadX(6130), 6130); link('dirt', 9, roadX(5700), 5700, 566, 5960); link('dirt', 9, 566, 5960, roadX(6240), 6240);
+  for (let row = 0; row < 3; row++) for (let k = 0; k < 5; k++) { const x = roadX(6400) + 46 + k * 50, d = 6420 + row * 96; if (x > 590) continue; patch(R.pick(['veg', 'veg', 'lawn', 'veg']), x - 21, x + 21, d - 38, d + 38, { c: 3, n: 2, seed: k }); T.solid(x, d, 24); T.solid(x, d - 26, 20); if (R.chance(0.8)) prop('shedbox', R.int(0, 3), 0, x + R.range(-10, 10), d + 26); for (let q = d - 36; q < d + 38; q += 9) prop('bush', R.int(0, 5), 0, x + 25, q); }
+
+  // ---- the royal park round the towers: walks and beds, dug up for slit trenches, camps and guns ----
+  const G = [NCH.GX, NCH.GD], L2 = [NCH.LX, NCH.LD];
+  patch('concrete', G[0] - 112, G[0] + 112, G[1] - 116, G[1] + 112, { c: 14, n: 3, seed: 3 }); patch('concrete', L2[0] - 58, L2[0] + 62, L2[1] - 66, L2[1] + 60, { c: 10, n: 3, seed: 5 }); T.solid(...G, 128); T.solid(...L2, 74);
+  const C = [196, BO + 300]; link('gravel', 14, C[0], C[1], ...[G[0], G[1] - 100]); link('gravel', 14, C[0], C[1], roadX(C[1]), C[1]); link('gravel', 12, C[0], C[1], 30, BO + 40); link('gravel', 12, C[0], C[1], 20, BO + 560); link('gravel', 12, roadX(BO + 330), BO + 330, 566, BO + 120); link('road', 15, roadX(L2[1] - 20), L2[1] - 20, L2[0] - 40, L2[1] - 20); link('road', 15, roadX(G[1] - 20), G[1] - 20, G[0] + 90, G[1] - 20);
+  patch('gravel', C[0] - 34, C[0] + 34, C[1] - 34, C[1] + 34, { c: 32, n: 2 }); prop('fountain', 0, 0, ...C, 24);
+  for (const [x, d, w, l] of [[84, BO + 210, 34, 30], [120, BO + 400, 34, 26], [286, BO + 200, 26, 34], [500, BO + 40, 40, 30], [470, BO + 440, 34, 40], [70, BO - 130, 34, 40], [200, BO - 160, 40, 34], [480, BO - 180, 44, 34]]) { patch(R.pick(['veg', 'veg', 'lawn', 'earth']), x - w, x + w, d - l, d + l, { c: 5, n: 3, seed: w & 3 }); T.solid(x, d, Math.min(w, l)); for (let q = -w + 5; q < w; q += 10) for (const e of [-1, 1]) prop('bush', R.int(0, 5), 0, x + q, d + e * (l + 3)); }
+  m.trenches = trenchGaps([[[20, BO + 474], [54, BO + 494], [88, BO + 476], [118, BO + 496]], [[300, BO + 446], [330, BO + 466], [358, BO + 448]], [[424, BO + 560], [458, BO + 580], [494, BO + 562], [530, BO + 582], [570, BO + 564]]].map(pts => ({ d: pts[0][1], pts, w: 3.4 })), (x, d) => m.onRoad(x, d, 8) || T.onLink(x, d, 6));
+  for (const [k, v, x, d, r] of [['bunkhut', 0, 548, BO + 330, 26], ['bunkhut', 1, 548, BO + 400, 26], ['tent', 0, 40, BO + 330, 14], ['tent', 1, 40, BO + 366, 14], ['crates', 3, 330, BO + 560, 12], ['lorry', 1, 352, BO + 600, 10], ['crates', 5, 116, BO + 566, 12], ['lorry', 2, 420, BO + 640, 10], ['magazine', 0, 548, BO + 800, 26], ['radiomast', 0, 420, BO + 800, 14]]) prop(k, v, 0, x, d, r);
+  for (let i = 0; i < 26; i++) { const x = R.range(20, W - 20), d = R.range(LL_PARK + 20, BO + 900), r = R.range(6, 14); if (m.open(x, d, r) && m.craters.every(k => dist2(k.x, k.d, x, d) > (k.r + r) ** 2)) m.craters.push({ x, d, r, wet: R.chance(0.3) }); }
+  for (let i = 0; i < 260; i++) { const x = R.range(4, W - 4), d = R.range(LL_PARK + 10, LL.GEN_END), r = R.range(7, 11), e = Math.min(x, W - x); if (R() < smooth(110, 20, e) * 0.9 + (d > BO + 900 ? 0.5 : 0.05) && m.open(x, d, r) && !m.craters.some(k => dist2(k.x, k.d, x, d) < (k.r + r) ** 2)) { if (R.chance(0.2)) prop('stump', R.int(0, 11), 0, x, d); else m.props.push({ k: 'oak', r, v: R.int(0, 3), m: R.pick(['leaf', 'leafB', 'leafC']), x, d }); T.solid(x, d, r - 3); } }
+
+  dressParcels(m, R, m.grids, (x, d, r) => !m.open(x, d, r - 2));
+  northPoles(m, T, -100, 520, 1);
+  northWoods(m, R, T, -20, 6900, { white: 0, mix: 0.75, mats: ['leaf', 'leafB', 'leafC'], rocks: null });
+  const was = m.reserve; m.reserve = (x, d, r) => d > LL_PARK || (was && was(x, d, r));
+  return northDone(m, T, { road: (x, d) => (d > 560 ? 1e4 : roadX(d)) });
 }
 
-// the burned-out district round the second lull: roofless blocks
-function paintLastLightExtra(g, c) {
-  const { d0, d1 } = c;
-  const R = makeRng(0x11a57);
-  for (let d = 11700; d < 13600; d += R.range(60, 90)) {
-    if (d < d0 - 80 || d > d1 + 80) { R(); R(); R(); continue; }
-    for (const x of [R.range(40, 200), R.range(400, 560)]) {
-      const w = R.range(40, 64), h = R.range(30, 46);
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - w / 2 + 8, -d - h / 2 + 8, w, h);
-      g.fillStyle = '#4a463e'; g.fillRect(x - w / 2, -d - h / 2, w, h);
-      g.fillStyle = '#26241f'; g.fillRect(x - w / 2 + 4, -d - h / 2 + 4, w - 8, h - 8);
-      g.fillStyle = '#3b3a35'; for (let i = 10; i < w - 6; i += 14) g.fillRect(x - w / 2 + i, -d - h / 2 + 4, 3, h - 8);
-    }
-  }
-  return null;
+function* shadeLastLight(c) {
+  const { m } = c, B = m.brooks[0];
+  yield* northShade(c, {
+    green: true,
+    first(P, o, x, d, n, gr, wet) { const v = d - B.at(x), q = Math.abs(v) - B.hw; return (q < 20 && embankment(P, o, q, v > 0, x, d, v, n, gr)) || (wet > -40 && P.lake(o, wet, x, d, n, gr)); },
+    ground(P, o, x, d, n, gr, z) {
+      if (cityGround(P, m, o, x, d, n, gr)) return;
+      const w = Noise.at(x / 4 + m.oy, d / 4 + m.ox) + (n - 0.5) * 0.3, y = z * 0.8; P.set(o, w > 0.52 ? [120 + y, 124 + y, 74 + y] : [98 + y, 110 + y, 60 + y]);
+      if (d > LL_PARK) { const u = Math.abs(x - m.roadX(d)); if (u < 24) P.set(o, [128 + z, 122 + z, 106 + z]); else if (w < 0.4) P.tint(o, 112 + z, 98 + z, 72 + z, 0.85 * smooth(0.4, 0.33, w)); }
+    },
+    after(c2, P) { landTrenches(c2, P); },
+  });
+}
+function paintLastLight(g, c) {
+  const { m, d0, d1 } = c;
+  tramLines(g, c, 2220, 5400); tramLines(g, c, 7160, 19050);
+  roadDashes(g, c, m.roadX, -100, 2200); roadDashes(g, c, m.roadX, 5420, 6900); roadDashes(g, c, m.roadX, LL_PARK + 10, LL.GEN_END - 20);
+  return g2 => Kit.paint(g2, m.props, d0, d1, 170);
 }
 
 // ---------------------------------------------------------------------------
@@ -170,54 +247,20 @@ function llRipple(x, y, ang, n, spread, speed, gap, dmg = 6) {
 // ---------------------------------------------------------------------------
 function placeLastLight(m, seed) {
   const R = makeRng(seed ^ 0x2b11a7);
-  const { add, reserve, place, finish } = groundPlacer(m);
-  const lamp = (x, d) => place('slight', x, d + R.range(-10, 10), { tag: 'lights' });
-  const master = (x, d) => place('llmaster', x, d, { tag: 'lights' });
-  const tower = (x, d) => { add('flakturm', x, d, { tag: 'towers' }); reserve(x, d, 52); };
-  const guns = list => list.forEach(([kind, x, d]) => place(kind, x, d + R.range(-14, 14), {}));
-
-  // --- the outer belt
-  for (const [x, d] of [[90, 2400], [510, 2450], [300, 2900], [80, 3400], [520, 3700], [200, 4300], [460, 4700], [90, 5300], [520, 5700], [300, 6050]]) lamp(x, d);
-  master(470, 3150); master(130, 5000);
-  guns([
-    ['aa', 180, 2350], ['flak', 420, 2550], ['aa', 520, 2800], ['ripsaw', 60, 3000], ['flak', 300, 3300],
-    ['aa', 420, 3600], ['sam', 140, 3900], ['flak', 520, 4200], ['ripsaw', 300, 4500], ['aa', 60, 4800],
-    ['flak', 400, 5100], ['aa', 220, 5500], ['sam', 480, 5900], ['flak', 120, 6100],
-  ]);
-  tower(470, 4050);
-  // super-heavies: the outer belt's armour drawn up across the approach
-  armorLine(place, R, 4650, 5, { warded: [1, 3] });
-
-  // --- the middle belt (lull 1 is clear, d 6400 to 7400)
-  for (const [x, d] of [[520, 7700], [100, 7950], [320, 8350], [500, 8800], [300, 9900], [520, 10300], [90, 10650]]) lamp(x, d);
-  master(330, 10100);
-  guns([
-    ['flak', 300, 7600], ['aa', 460, 7900], ['ripsaw', 200, 8200], ['flak', 520, 8500], ['aa', 60, 8700],
-    ['sam', 380, 9100], ['flak', 520, 9400], ['aa', 260, 9800], ['ripsaw', 440, 10000], ['flak', 180, 10400], ['aa', 520, 10800],
-  ]);
-  for (const [x, d] of [[200, 7800], [420, 9300], [300, 10550]]) place('llsquall', x, d, {});
-  tower(130, 8450); tower(470, 10600);
-  placeMammoth(place, 260, 8050, true); placeMammoth(place, 400, 8100);
+  const { add, reserve, digIn, finish } = groundPlacer(m);
+  for (const [x, d] of LL_TOWERS) { add('flakturm', x, d, { tag: 'towers' }); reserve(x, d, 52); }
   // the cone: the master light Juno goes for, and the lamps that catch her
   add('llmaster', LL.CONE_X, LL.CONE_D + 40, { tag: 'lights' }); reserve(LL.CONE_X, LL.CONE_D + 40, 20);
   for (const [dx, dd] of [[-50, -20], [56, -30], [-20, -70], [44, 26]]) {
     add('lljlamp', LL.CONE_X + dx, LL.CONE_D + dd, { tag: 'lights', cone: true }); reserve(LL.CONE_X + dx, LL.CONE_D + dd, 14);
   }
-  guns([['flak', 260, LL.CONE_D + 120], ['aa', 40, LL.CONE_D - 160]]);
-
-  // --- the inner belt (lull 2 is clear, d 11700 to 13700)
-  for (const [x, d] of [[80, 14500], [520, 14700], [300, 15100], [90, 15600], [510, 15900], [230, 16400], [470, 16850],
-    [80, 17300], [380, 17700], [520, 18100], [180, 18500], [460, 18900], [300, 19000]]) lamp(x, d);
-  master(300, 14900); master(120, 16500); master(470, 17800);
-  guns([
-    ['flak', 200, 14150], ['aa', 420, 14300], ['ripsaw', 520, 14700], ['sam', 100, 14900], ['flak', 400, 15100],
-    ['aa', 60, 15500], ['flak', 300, 15800], ['ripsaw', 140, 16200], ['aa', 520, 16300], ['sam', 380, 16700],
-    ['flak', 60, 17100], ['aa', 260, 17300], ['ripsaw', 440, 17600], ['flak', 140, 17900], ['aa', 360, 18200],
-    ['sam', 60, 18500], ['flak', 520, 18800], ['aa', 200, 19000],
-  ]);
-  for (const [x, d] of [[420, 14900], [160, 16200], [460, 17300], [260, 18300], [100, 19000]]) place('llsquall', x, d, {});
-  tower(480, 15400); tower(120, 17600);
-  armorLine(place, R, 16050, 4, { warded: [0, 3] });
+  // the three belts (the lulls, d 6400 to 7400 and 11700 to 13700, are clear)
+  for (const [k, x, d, o] of m.guns) { add(k, x, d, Object.assign({}, o)); reserve(x, d, 18); }
+  for (const [k, x, d, o] of LL_BELTS) if (!llInTown(d)) digIn(k, x, d + R.range(-12, 12), Object.assign({}, o));
+  // super-heavies: the belts' armour drawn up across the approach, a pair past the river
+  armorLine(digIn, R, 4655, 5, { warded: [1, 3] });
+  placeMammoth(digIn, 230, 8050, true); placeMammoth(digIn, 390, 8100);
+  armorLine(digIn, R, 16055, 4, { warded: [0, 3] });
   return finish();
 }
 
@@ -487,8 +530,8 @@ const NACHTWACHE = {
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     // flashes when hit
-    if (b.flash > 0) drawSpr(ctx, SPR.llGTower, b.x, b.y, 0, 1, 0.45, 1, 'white');
-    if (b.lt.alive && b.lt.flash > 0) drawSpr(ctx, SPR.llLTower, b.lt.x, b.lt.y, 0, 1, 0.45, 1, 'white');
+    if (b.flash > 0) drawSpr(ctx, SPR.llGTower, b.x, b.y, 0, 1, 0.24, 1, 'white');
+    if (b.lt.alive && b.lt.flash > 0) drawSpr(ctx, SPR.llLTower, b.lt.x, b.lt.y, 0, 1, 0.24, 1, 'white');
     for (const q of b.guns) if (q.alive && q.flash > 0) drawSpr(ctx, SPR.llHGun, b.x + q.ox, b.y + q.oy, q.rot, 1, 0.8, 1, 'white');
     // star shells
     for (const s of b.stars) {
@@ -736,8 +779,7 @@ function nchDrawTowers(ctx, b) {
   const h = b.hatch;
   if (h > 0.02) {
     ctx.fillStyle = '#16110c'; ctx.fillRect(b.x - 20, b.y - 20, 40, 40);
-    ctx.fillStyle = '#7a4c34';
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) ctx.fillRect(b.x - 15 + i * 8, b.y - 12 + j * 9, 5, 6);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const x = b.x - 15 + i * 8, y = b.y - 12 + j * 9; ctx.fillStyle = '#2a2b26'; ctx.fillRect(x - 1, y - 1, 7, 8); ctx.fillStyle = '#8e4a2e'; ctx.fillRect(x, y, 5, 6); ctx.fillStyle = '#d08a4a'; ctx.fillRect(x + 1, y + 1, 2, 2); }
   }
   ctx.fillStyle = '#5c5d55'; ctx.fillRect(b.x - 20 - 20 * h, b.y - 20, 20, 40); ctx.fillRect(b.x + 20 * h, b.y - 20, 20, 40);
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(b.x - 1 - 20 * h, b.y - 20, 2, 40); ctx.fillRect(b.x - 1 + 20 * h, b.y - 20, 2, 40);
@@ -928,110 +970,6 @@ function lastLightDrawAir(ctx, G) {
   ovDrawFlight(ctx, G, false);
 }
 
-// ---------------------------------------------------------------------------
-// Art (all nose-up)
-// ---------------------------------------------------------------------------
-function drawLlGTower(g) {
-  // a massive square flak tower: thick parapet, four round gun bays, a roof
-  // hatch in the middle, lamp platforms on the south side
-  g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(-80, -76, 176, 176);
-  g.beginPath(); g.rect(-88, -88, 176, 176); fillStroke(g, linGrad(g, -88, -88, 88, 88, ['#8a887c', '#6a695f', '#47463f']), '#141512', 1.6);
-  g.beginPath(); g.rect(-78, -78, 156, 156); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
-  g.fillStyle = 'rgba(0,0,0,0.16)'; for (let i = -70; i < 78; i += 14) { g.fillRect(i, -78, 1.5, 156); g.fillRect(-78, i, 156, 1.5); }
-  // the roof hatch frame
-  g.beginPath(); g.rect(-24, -24, 48, 48); fillStroke(g, '#47463f', '#141512', 1);
-  // corner gun bays
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-    g.beginPath(); g.arc(sx * 62, sy * 62, 24, 0, TAU); fillStroke(g, '#8a887c', '#141512', 1.2);
-    g.beginPath(); g.arc(sx * 62, sy * 62, 18, 0, TAU); g.fillStyle = '#3b3a35'; g.fill();
-  }
-  // parapet light-gun tubs and lamp platforms
-  for (const sx of [-1, 1]) { g.beginPath(); g.arc(sx * 94, 22, 9, 0, TAU); fillStroke(g, '#6a695f', '#141512', 1); }
-  for (const sx of [-1, 1]) { g.beginPath(); g.rect(sx * 46 - 12, 78, 24, 18); fillStroke(g, '#6a695f', '#141512', 1); }
-  // stair towers on the east and west faces
-  for (const sx of [-1, 1]) { g.beginPath(); g.rect(sx * 88 - (sx > 0 ? 0 : 10), -40, 10, 30); fillStroke(g, '#5c5d55', '#141512', 0.9); }
-  g.fillStyle = EN_RED; g.fillRect(-88, -3, 7, 6); g.fillRect(81, -3, 7, 6);
-}
-
-function drawLlLTower(g, wreck) {
-  g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(-46, -44, 104, 104);
-  g.beginPath(); g.rect(-52, -52, 104, 104); fillStroke(g, linGrad(g, -52, -52, 52, 52, wreck ? ['#3b3a35', '#2a2c28', '#1b1d1a'] : ['#8a887c', '#6a695f', '#47463f']), '#141512', 1.4);
-  if (wreck) {
-    g.fillStyle = '#16110c'; g.beginPath(); g.arc(4, -6, 30, 0, TAU); g.fill();
-    g.fillStyle = '#4a463e'; for (const [x, y, r] of [[-30, 20, 9], [24, 30, 7], [30, -30, 8], [-20, -34, 6]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
-    return;
-  }
-  g.beginPath(); g.rect(-44, -44, 88, 88); fillStroke(g, '#5c5d55', '#1b1d1a', 1);
-  g.fillStyle = 'rgba(0,0,0,0.16)'; for (let i = -36; i < 44; i += 12) { g.fillRect(i, -44, 1.5, 88); g.fillRect(-44, i, 88, 1.5); }
-  // the radar pedestal and the lamp platform
-  g.beginPath(); g.arc(10, -14, 16, 0, TAU); fillStroke(g, '#6a695f', '#141512', 1);
-  g.beginPath(); g.rect(-38, 28, 24, 22); fillStroke(g, '#6a695f', '#141512', 1);
-  g.beginPath(); g.arc(30, 34, 9, 0, TAU); fillStroke(g, '#6a695f', '#141512', 1);
-  g.fillStyle = EN_RED; g.fillRect(-52, -3, 6, 6);
-}
-
-function drawLlDish(g) {
-  // a Wurzburg-style parabolic dish seen from above
-  g.beginPath(); g.ellipse(0, 0, 22, 8, 0, 0, TAU); fillStroke(g, linGrad(g, -22, 0, 22, 0, ['#5c5d55', '#a09c8d', '#5c5d55']), '#141512', 1);
-  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 0.7;
-  for (const x of [-12, -4, 4, 12]) { g.beginPath(); g.moveTo(x, -7); g.lineTo(x, 7); g.stroke(); }
-  g.fillStyle = '#383a35'; g.fillRect(-2, -12, 4, 8);
-}
-
-function drawLlHGun(g, wreck) {
-  // a twin heavy flak mount, barrels up
-  g.beginPath(); g.arc(0, 4, 15, 0, TAU); fillStroke(g, wreck ? '#2a2c28' : '#6a695f', '#141512', 1.1);
-  if (wreck) { g.fillStyle = '#16110c'; g.beginPath(); g.arc(1, 3, 9, 0, TAU); g.fill(); g.fillStyle = '#383a35'; g.fillRect(-7, -14, 4, 14); return; }
-  g.beginPath(); g.roundRect(-10, -6, 20, 18, 3); fillStroke(g, '#4f4e48', '#141512', 0.9);
-  for (const sx of [-1, 1]) { g.beginPath(); g.rect(sx * 5 - 2, -26, 4, 22); fillStroke(g, '#383a35', '#141512', 0.7); g.fillStyle = '#1b1d1a'; g.fillRect(sx * 5 - 2.5, -27, 5, 3); }
-  g.fillStyle = '#88867b'; g.fillRect(-8, 6, 16, 2);
-}
-
-function drawLlLightGun(g) {
-  g.beginPath(); g.arc(0, 2, 7, 0, TAU); fillStroke(g, '#5c5d55', '#141512', 0.8);
-  for (const sx of [-1, 1]) { g.fillStyle = '#2a2c28'; g.fillRect(sx * 2.5 - 1, -10, 2, 10); }
-}
-
-function drawLlLamp(g, wreck) {
-  g.beginPath(); g.arc(0, 0, 10, 0, TAU); fillStroke(g, wreck ? '#2a2c28' : '#5c5d55', '#0e0f0d', 1);
-  if (wreck) { g.fillStyle = '#16110c'; g.beginPath(); g.arc(0, -2, 6, 0, TAU); g.fill(); return; }
-  g.beginPath(); g.ellipse(0, -4, 8, 5, 0, 0, TAU); fillStroke(g, '#ebe2c8', '#88867b', 0.7);
-}
-
-function drawLlMaster(g) {
-  // a big blue-white lamp on a concrete pad, with a small radar dish
-  g.beginPath(); g.rect(-15, -15, 30, 30); fillStroke(g, '#5c5d55', '#141512', 1);
-  g.beginPath(); g.arc(0, 2, 10, 0, TAU); fillStroke(g, '#47463f', '#0e0f0d', 1);
-  g.beginPath(); g.ellipse(0, -2, 8, 6, 0, 0, TAU); fillStroke(g, '#cfe0f0', '#6d8fb0', 0.8);
-  g.beginPath(); g.ellipse(9, -10, 5, 2.5, 0.6, 0, TAU); fillStroke(g, '#a09c8d', '#141512', 0.6);
-  g.fillStyle = EN_RED; g.fillRect(-15, 11, 6, 3);
-}
-
-function drawLlSquall(g) {
-  // a squat launcher emplacement in a sandbag ring
-  g.beginPath(); g.arc(0, 0, 16, 0, TAU); fillStroke(g, '#6a6450', '#141512', 1);
-  g.beginPath(); g.arc(0, 0, 11, 0, TAU); g.fillStyle = '#3b3a35'; g.fill();
-}
-function drawLlSquallRack(g) {
-  g.beginPath(); g.roundRect(-9, -12, 18, 22, 2); fillStroke(g, '#4f5246', '#141512', 0.9);
-  g.fillStyle = '#1b1d1a';
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.beginPath(); g.arc(-5 + i * 5, -6 + j * 7, 1.8, 0, TAU); g.fill(); }
-  g.fillStyle = EN_RED; g.fillRect(-9, 8, 18, 2);
-}
-
 function buildLastLightSprites() {
-  const P = (w, h, fn, o) => new PSprite(w, h, fn, o);
-  SPR.llGTower = P(184, 184, drawLlGTower);
-  SPR.llLTower = P(110, 110, g => drawLlLTower(g, false));
-  SPR.llLTowerWreck = P(110, 110, g => drawLlLTower(g, true));
-  SPR.llDish = P(48, 28, drawLlDish);
-  SPR.llHGun = P(34, 58, g => drawLlHGun(g, false), { steps: 96 });
-  SPR.llHGunWreck = P(34, 58, g => drawLlHGun(g, true));
-  SPR.llLightGun = P(18, 24, drawLlLightGun);
-  SPR.llLamp = P(24, 24, g => drawLlLamp(g, false));
-  SPR.llLampWreck = P(24, 24, g => drawLlLamp(g, true));
-  SPR.llMaster = P(34, 34, drawLlMaster);
-  SPR.llSquall = P(34, 34, drawLlSquall);
-  SPR.llSquallRack = P(22, 28, drawLlSquallRack);
   SPR.llRocket = new PSprite(8, 8, g => { g.beginPath(); g.arc(0, 0, 3, 0, TAU); fillStroke(g, '#efb055', '#b8483a', 1); }, { outline: null });
 }

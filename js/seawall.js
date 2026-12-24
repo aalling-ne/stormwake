@@ -38,50 +38,153 @@ const SW_ISLE = { x: 138, d: SWL.FORT, rx: 42, ry: 62 };
 SW_LAKES.push({ x: -18, d: 9400, rx: 322, ry: 1600 });            // Red beach
 SW_LAKES.push({ x: 150, d: SWL.BOSS + 520, rx: 330, ry: 1000 });  // Sturmhaven bay
 for (const L of SW_LAKES) L.isl = [SW_ISLE];   // every lake that reaches the rock knows it's land
-const SW_STOPS = [[-1e9, [74, 82, 72]], [SWL.TOWN0, [78, 80, 72]], [SWL.BAT0, [72, 78, 70]], [1e9, [70, 76, 70]]];
-const SW_LANE = [62, 104, 176, 210];   // the fleet's lanes (x)
+
+// the lie of the land, by distance: bluffs over the sea, sand, quay (0..1 each)
+const swSand = d => smooth01(SWL.RED0, SWL.RED0 + 300, d) * (1 - smooth01(SWL.WALL1 - 300, SWL.WALL1, d));
+const SW_QUAY0 = SWL.TOWN0 - 210, SW_QUAY1 = SWL.TOWN1 + 130;
+const swQuay = d => (d > SW_QUAY0 && d < SW_QUAY1 ? 1 : 0);
+const swBluff = d => 0.75 * smooth(500, 900, d) * (1 - 0.7 * smooth(5600, 6000, d)) * (1 - smooth(SWL.RED0 - 260, SWL.RED0 - 60, d))
+  + 0.8 * smooth(SW_QUAY1 + 40, SWL.BAT0 + 240, d) * (1 - smooth(SWL.BOSS - 60, SWL.BOSS + 260, d)) + 0.7 * smooth(SWL.BOSS + 860, SWL.BOSS + 1000, d);
+const swHeath = d => Math.max(smooth(2050, 2350, d) * (1 - smooth(5450, 5800, d)), smooth(SW_QUAY1, SWL.BAT0 + 60, d), 0.6 * swSand(d));
+const SW_STREETS = [-60, 560, 1180, 1800, 2430, 3060, 3680, 4130].map(q => SWL.TOWN0 + q);
+const SW_PLACES = [
+  [1, SW_STREETS[1], SW_STREETS[1] + 205, 'market'], [1, SW_STREETS[2] + 205, SW_STREETS[2] + 410, 'park', 1], [1, SW_STREETS[4], SW_STREETS[4] + 210, 'townhall'], [1, SW_STREETS[5] + 210, SW_STREETS[6], 'church0'],
+];
+// Sturmhaven's guns, among its houses and sheds
+const SW_CITY = [['aa', 370, 300], ['flak', 480, 550], ['ftower', 520, 900], ['sam', 520, 1200], ['aa', 360, 1500], ['lance', 500, 1800], ['flak', 380, 2100], ['aa', 520, 2400], ['ftower', 372, 2700],
+  ['hailstorm', 500, 3000], ['sam', 380, 3300], ['flak', 520, 3600], ['lance', 380, 3850], ['swgun', 350, 380, { tag: 'coast' }], ['swgun', 350, 1300, { tag: 'coast' }], ['swgun', 350, 2200, { tag: 'coast' }], ['swgun', 350, 3100, { tag: 'coast' }]]
+  .map(([k, x, d, o]) => [k, x, SWL.TOWN0 + d, o]);
+
+Object.assign(KIT, {
+  seawall(v) {      // 40 of the Seawall, the sea to its west; v 1: the bastion at its end
+    const r = new Relief(80, 96, { rot: this.a }), c = MAT.concrete, seams = (u, y, h) => (Math.abs(((y + 100) % 20) - 10) > 9.3 ? -0.2 : 0) + speck(0.2)(u, y, h);
+    if (v) {
+      r.box(0, 0, 34, 32, 16, { top: c, tone: seams, face: (u, z) => (z > 8 && z < 12 && Math.abs(u) < 10 ? -0.75 : ((z % 5) < 0.8 ? -0.14 : 0)) }); r.box(0, 0, 26, 24, 19, { top: c, tone: speck(0.24) }); r.box(-3, -2, 9, 9, 23, { top: MAT.dark, wall: MAT.steel });
+      r.box(-15, 0, 4, 26, 18, { top: c, tone: u => 0.1 }); return r;
+    }
+    r.add((x, y) => (Math.abs(y) > 21 ? -1 : 1.5 + (x + 6) * 0.95), 26, -10, 0, 0, { top: c, hw: 6, hl: 21, tone: (u, y) => 0.12 + (Math.abs(((y + 100) % 10) - 5) > 4.4 ? -0.16 : 0) }, { box: [6, 21] });       // the glacis the sea breaks on
+    r.box(2, 0, 13, 42, 13, { top: c, tone: seams }); r.box(-5, 0, 3.4, 42, 17, { top: c, tone: () => 0.16 });
+    for (const y of [-13, 0, 13]) r.box(-5, y, 4.4, 4, 16, { top: MAT.dark });
+    for (const y of [-14, 6]) r.box(11, y, 5, 4.4, 10, { top: c });
+    return r;
+  },
+  slipshed(v) {     // a building shed at the head of a slip: arched roof, its doors on the water (west)
+    const r = new Relief(150, 110, { rot: this.a }); r.vault(0, 0, 58, 108, 20, 24, { top: MAT.tin, wall: MAT.brick, tone: (u, y) => ribs(6)(u, y) + (Math.abs(Math.abs(u) - 13) < 2.4 ? -0.4 : 0), face: windows(10, 5, 14, { w: 6 }) }, Math.PI / 2); return r;
+  },
+});
+
+const SW_BATTERY = [[430, SWL.BAT0 + 850], [470, SWL.BAT0 + 2000]];      // Batterie Sturm's turrets: the road goes round behind them
 
 function generateSeawall(seed) {
-  const m = act3Map(seed, {
-    salt: 0x5ea3a1e0, stops: SW_STOPS, end: SWL.GEN_END,
-    road: { x: 440, amp: 22, from: SWL.RED0 - 200, to: SWL.BOSS - 200 },
-    lakes: SW_LAKES,
-    lots: [[SWL.TOWN0 + 200, SWL.TOWN0 + 700, 340, 420, 's'], [SWL.TOWN0 + 1800, SWL.TOWN0 + 2300, 330, 410, 's'], [SWL.TOWN1 - 900, SWL.TOWN1 - 400, 340, 420, 's'],
-      [SWL.BAT0 + 600, SWL.BAT0 + 1100, 340, 560, 'c'], [SWL.BAT0 + 1700, SWL.BAT0 + 2200, 340, 560, 'c']],
-    houses: [[SWL.TOWN0, SWL.TOWN1]],
-    rocks: [[SWL.OUTER0, SWL.SPLIT, 12, 22, 46], [SWL.BAT1 - 600, SWL.BOSS - 300, 4, 20, 40]],
-    trees: { step: 58, dense: 0.25, skip: [[SWL.RED0, SWL.WALL1 + 100, 0.85], [SWL.TOWN0 - 100, SWL.TOWN1 + 100, 1], [SWL.BAT0, SWL.BAT1, 0.7]] },
-  });
-  m.paintExtra = paintSeawallExtra;
-  // crags along the headlands, right on the waterline
-  const R = makeRng(seed ^ 0x5eaf00d);
-  for (let d = SWL.OUTER0; d < SWL.RED0 - 200; d += R.range(120, 200)) {
-    const sx = swShoreX(m, d), r = R.range(18, 32), x = sx + R.range(4, 24);
-    if (m.rocks.some(k => dist2(k.x, k.d, x, d) < (k.r + r) ** 2)) continue;
-    m.rocks.push(makeBlob(R, x, d, r, 12, 0.7));
-  }
-  // a rocky point at each end of Red beach, the sand running in between
+  const { m, R, T } = northLand(seed, {
+    salt: 0x5ea3a1e0, stops: NORTH_STOPS, end: SWL.GEN_END, shade: shadeSeawall, paint: paintSeawall, ragged: 9,
+    road: { x: 440, amp: 22, from: -200, to: SWL.BOSS - 200 }, lakes: SW_LAKES, cover: () => 0,
+    wood: d => (d > SW_QUAY0 && d < SW_QUAY1 ? 0 : 0.42 - 0.24 * swHeath(d) - 0.12 * swSand(d) + 0.3 * smooth(SWL.BOSS - 300, SWL.BOSS + 200, d)),
+  }), { prop, patch, link } = T;
+  // one rock, one shape: every stretch of sea that reaches it agrees where it is
+  for (const L of m.lakes) for (const i of L.isl) i.ph = m.lakes[0].isl[0].ph;
+  // where the sea comes in, the road keeps back from it (worked out once, every 50)
+  { const base = m.roadX, need = [], N = Math.ceil(SWL.GEN_END / 50) + 12, at = (L, i) => L[clamp(i, 0, N - 1)]; for (let i = 0; i < N; i++) need.push(Math.max(0, swShoreX(m, Math.min(i * 50, SWL.BOSS - 700)) + 128 - base(i * 50), ...SW_BATTERY.map(([x, d]) => (Math.abs(i * 50 - d) < 80 ? x + 64 - base(i * 50) : 0))));
+    const far = need.map((_, i) => { let v = 0; for (let k = -5; k <= 5; k++) v = Math.max(v, at(need, i + k)); return v; }), push = far.map((_, i) => { let v = 0; for (let k = -5; k <= 5; k++) v += at(far, i + k) / 11; return v; });
+    m.roadX = d => { const q = d / 50, i = Math.floor(q); return base(d) + lerp(at(push, i), at(push, i + 1), q - i); }; m.roads[0].x = m.roadX; }
+  const road = m.roadX, shore = d => swShoreX(m, d), out = { a: d => Math.atan2(shore(d + 16) - shore(d - 16), 32) };
+  const crater = (x, d, r, wet = 0.3) => { if (!m.onRoad(x, d, r) && T.isFree(x, d, r) && !T.onLink(x, d, r) && !m.wetNear(x, d, r) && m.craters.every(k => Math.abs(k.d - d) > 40 || dist2(k.x, k.d, x, d) > (k.r + r) ** 2 * 0.62)) m.craters.push({ x, d, r, wet: R.chance(wet) }); };
+
+  // ---- rocks: crags along the headlands' waterline, a rocky point at each end of the sand ----
+  const stack = (a, b, step) => { for (let d = a; d < b; d += R.range(...step)) { const r = R.range(15, 27), x = shore(d) + R.range(0, 18); if (m.crags.every(o => dist2(o.x, o.d, x, d) > (o.r + r + 8) ** 2)) m.crags.push(Object.assign(landBlob(R, x, d, r, 0.8), { h: r * R.range(0.55, 0.9) })); } };
+  stack(240, SWL.RED0 - 230, [90, 190]); stack(SW_QUAY1 + 90, SWL.BOSS - 160, [80, 170]); stack(SWL.BOSS + 900, SWL.GEN_END, [70, 130]);
   m.swBoulders = [];
   const point = (a, b) => {
-    for (let d = a; d < b; d += R.range(14, 26)) {
-      const f = 1 - Math.abs((d - (a + b) / 2) / ((b - a) / 2)), sx = swShoreX(m, d);
+    for (let d = a; d < b; d += R.range(12, 22)) {
+      const f = 1 - Math.abs((d - (a + b) / 2) / ((b - a) / 2)), sx = shore(d);
       for (let n = 0; n < 1 + (f > 0.4) + (f > 0.75); n++) {
-        const r = R.range(6, 10) + f * R.range(3, 8), x = sx + R.range(-34, 16) * (0.5 + f * 0.6), dd = d + R.range(-8, 8);
-        if (m.swBoulders.some(k => dist2(k.x, k.d, x, dd) < (k.r + r - 3) ** 2)) continue;
-        m.swBoulders.push({ x, d: dd, r, a: R.range(0, TAU), s: R.range(0, 1), wet: x < sx + 2 });
+        const r = R.range(7, 11) + f * 3, x = sx + R.range(-30, 18) * (0.5 + f * 0.6), dd = d + R.range(-8, 8);
+        if (m.swBoulders.some(k => dist2(k.x, k.d, x, dd) < (k.r + r - 6) ** 2)) continue;
+        m.swBoulders.push({ x, d: dd, r, wet: x < sx + 2 }); m.props.push({ k: R.chance(0.6) ? 'boulder' : 'rock', v: R.int(9, 17), a: 0, x, d: dd });
       }
     }
+    const d = (a + b) / 2; for (const [dx, dd, r] of [[6, 0, 26], [14, 52, 20], [12, -56, 19]]) m.crags.push(Object.assign(landBlob(R, shore(d + dd) + dx, d + dd, r, 0.8), { h: r * 0.8 }));
   };
-  point(SWL.RED0 - 200, SWL.RED0 + 230);
-  point(SWL.WALL1 - 230, SWL.WALL1 + 200);
-  const onBoulder = (x, d, r) => m.swBoulders.some(k => dist2(k.x, k.d, x, d) < (k.r + r) ** 2);
-  const was = m.reserved;
-  m.reserved = (x, d, r) => was(x, d, r) || onBoulder(x, d, r) || d > SWL.BOSS - 120 && x < 470;
-  return m;
+  point(SWL.RED0 - 200, SWL.RED0 + 230); point(SWL.WALL1 - 230, SWL.WALL1 + 170);
+  m.rocks = m.crags.slice();      // (what the fleet steers round)
+  const onBoulder = (x, d, r) => m.swBoulders.some(k => dist2(k.x, k.d, x, d) < (k.r + r) ** 2), arena = (x, d) => d > SWL.BOSS - 120 && x < 470;
+
+  // ---- the sea fort: a gun platform cast onto its rock ----
+  { const { x, d } = SW_ISLE; patch('concrete', x - 26, x + 26, d - 53, d + 52, { c: 18, n: 2, seed: 3 }); for (const [k, v, dx, dd, a] of [['pillbox', 1, 13, -34, 0], ['hut', 2, -13, 38, 0], ['lampmast', 0, 20, 8, 0], ['crates', 3, -18, 4, 0.2]]) prop(k, v, a, x + dx, d + dd); }
+
+  // ---- Red beach: the wall, stakes and hedgehogs on the sand, wire and a trench behind ----
+  const W0 = SWL.RED0 + 190, W1 = SWL.WALL1 - 190, B0 = SWL.RED0 - 60, B1 = SWL.WALL1 + 60, along = (a, b, step, off, wob = 0) => { const p = []; for (let d = a, i = 0; d <= b; d += step, i++) p.push([shore(d) + off + (i % 2 ? wob : -wob), d]); return p; };
+  for (let d = W0 + 20; d < W1; d += 40) { prop('seawall', 0, out.a(d), shore(d) + 63, d); for (const e of [-12, 12]) T.solid(shore(d) + 63, d + e, 15); }
+  for (const d of [W0 - 4, W1 + 4]) prop('seawall', 1, out.a(d), shore(d) + 62, d, 22);
+  for (let d = W0 + 10; d < W1; d += R.range(27, 38)) { prop('hedgehog', R.int(0, 3), 0, shore(d) + 14 + R.range(-6, 6), d); if (R.chance(0.4)) prop('hedgehog', R.int(0, 3), 0, shore(d + 9) + 34 + R.range(-5, 5), d + 9); }
+  const ditch = along(W0 + 20, W1 - 20, 34, 108, 8); m.trenches = trenchGaps([{ d: (W0 + W1) / 2, pts: ditch, w: 3.4, long: (W1 - W0) / 2 }], (x, d) => m.onRoad(x, d, 8));
+  const inTrench = (x, d, r) => d > W0 - r && d < W1 + r && distToPolyline(x, d, ditch.filter(p => Math.abs(p[1] - d) < 80)) < 10 + r;
+  m.wires = [along(W0, W1, 40, 84), along(SWL.BAT0 + 200, SWL.BAT1 - 100, 60, 96)];
+  m.reserve = (x, d, r) => onBoulder(x, d, r) || arena(x, d) || inTrench(x, d, r);
+  // what was a resort: villas behind the sand, most of them shelled out
+  for (let d = B0 + 80; d < B1; d += R.range(120, 210)) { const x = road(d) + R.pick([62, 66, 116, -58]); if (x < 30 || x > 574 || !m.open(x, d, 24)) continue; const g = R.chance(0.6); patch(g ? 'ash' : 'lawn', x - 29, x + 29, d - 30, d + 30, { c: 7, n: 7 }); prop(g ? 'ruin' : 'villa', g ? R.int(0, 9) : R.int(0, 5), R.pick([0, Math.PI / 2]), x, d, 23); }
+  for (let i = 0; i < 50; i++) crater(R.range(330, W + 10), R.range(B0, B1), R.range(6, 14));
+
+  // ---- the coast road: villages, a hamlet's jetties, fields inland of the bluffs ----
+  const A = d => Math.atan2(m.roadDX(d), 1), fits = (x, d, r) => m.open(x, d, r) && x < W + 10;
+  landVillage(m, R, T, { x: road, a: A, v0: 1020, v1: 1700, church: { s: 1, v: 1330, k: 1 }, fits });
+  landVillage(m, R, T, { x: road, a: A, v0: 5900, v1: 6420, big: 0.2, fits });
+  for (const [d, n] of [[1130, 4], [6040, 3]]) for (let i = 0; i < n; i++) {       // (the jetties end well inshore of the fleet)
+    const q = d + i * 86, x = shore(q); prop('pier', 40, Math.PI / 2, x - 12, q); m.rocks.push({ x: x - 16, d: q, r: 20 }); T.solid(x + 8, q, 14); if (R.chance(0.85)) prop('trawler', R.int(0, 3), R.pick([1, -1]) * Math.PI / 2, x - 18, q + 20);
+    if (m.open(x + 32, q + 2, 20)) { prop('fishshed', R.int(0, 5), Math.PI, x + 32, q + 4, 22); patch('gravel', x + 2, x + 56, q - 26, q + 32, { c: 8, n: 9 }); } if (m.open(x + 40, q - 38, 12)) prop('dryrack', i, 0.1, x + 40, q - 38, 13);
+  }
+  const west = d => road(d) - shore(d) - 52 - 26 * swBluff(d), crop = (v, k, prev, t) => (swHeath(v) > 0.4 ? R.pick(['rough', 'pasture', 'rough', 'hay']) : t);
+  m.grids = [parcelGrid(R, { x: road, s: 1, d0: -60, d1: SW_QUAY0 - 40, u0: 19, n: 2, gaps: [[980, 1730], [5870, 6450]], type: crop }),
+    parcelGrid(R, { x: road, s: -1, d0: -60, d1: 2050, u0: 19, n: 1, max: west, gaps: [[980, 1730]], type: crop }), parcelGrid(R, { x: road, s: -1, d0: 5600, d1: SWL.RED0 - 240, u0: 19, n: 1, max: west, gaps: [[5870, 6450]], type: crop })];
+  for (const [G, i] of [[m.grids[0], 1], [m.grids[0], 4]]) { const p = G.cols[0].ps.filter(q => q.type !== 'village' && q.v1 - q.v0 > 120 && swHeath((q.v0 + q.v1) / 2) < 0.2)[i]; if (p && fits(road((p.v0 + p.v1) / 2) + 80, (p.v0 + p.v1) / 2, 40)) landFarm(m, R, T, G, p, A); }
+
+  // ---- Sturmhaven: the quay with its cranes and wagons, sheds behind it, the town uphill ----
+  const railX = d => shore(d) + 17; m.tracks.push({ x: railX, d0: SW_QUAY0 + 24, d1: SW_QUAY1 - 26 });
+  for (let d = SW_QUAY0 + 90, i = 0; d < SW_QUAY1 - 60; i++) {
+    const k = i % 3; if (k === 0) prop('quaycrane', R.int(0, 9), Math.PI - out.a(d), railX(d), d); else { const n = R.int(1, 3); for (let q = 0; q < n; q++) prop('wagon', R.int(0, 3), out.a(d + q * 38), railX(d + q * 38), d + q * 38); d += (n - 1) * 38; }
+    d += R.range(76, 120);
+  }
+  for (let d = SW_QUAY0 + 40; d < SW_QUAY1 - 30; d += R.range(24, 60)) prop(R.pick(['crates', 'crates', 'cabledrum', 'crates', 'lorry']), 0 + R.int(0, 0), R.range(-0.2, 0.2), shore(d) + 2.5, d);
+  for (let d = SW_QUAY0 + 150; d < SW_QUAY1 - 90; d += R.range(210, 330)) if ([700, 1600, 2600, 3400].every(q => Math.abs(SWL.TOWN0 + q - d) > 95)) { const b = R.chance(0.4); prop(b ? 'barge' : 'trawler', R.int(0, 3), out.a(d), shore(d) - (b ? 19 : 16), d); m.rocks.push({ x: shore(d) - 16, d, r: 13 }); }
+  cityQuarter(m, R, T, {
+    streets: SW_STREETS, places: SW_PLACES, guns: SW_CITY, xa: d => shore(d) + 33, half: 30, step: 206, hit: d => 0.1 + 0.08 * Math.sin(d * 0.004),
+    fill: (B, R2) => (B.s < 0 ? (R2.chance(0.8) ? 'dock' : 'court') : B.d0 > SWL.TOWN1 - 420 ? 'terraces' : R2.pick(['court', 'court', 'terraces', 'slabs', 'court'])),
+  });
+  cityAvenue(m, R, T, SWL.TOWN0, SWL.TOWN1 - 60, { half: 30 }); cityWrecks(m, R, T, 12, [['car', 1], ['lorry', 2], ['hedgehog', 0]], x => x > 340);
+
+  // ---- Batterie Sturm: two turrets on their aprons, magazines dug in behind, barracks, wire ----
+  const BT = [[430, SWL.BAT0 + 850], [470, SWL.BAT0 + 2000]];
+  for (const [x, d] of BT) { m.keep(x, d, 52); patch('concrete', x - 60, x + 60, d - 58, d + 58, { c: 40, n: 3, seed: 5 }); link('road', 13, x + 30, d - 30, road(d - 30), d - 30); }
+  for (const [k, v, x, d, r, a] of [['magazine', 0, 545, 800, 28, 0], ['magazine', 0, 545, 900, 28, 0], ['igloo', 0, 365, 1010, 27, 0], ['magazine', 0, 376, 2110, 28, 0], ['igloo', 0, 565, 1960, 27, 0], ['magazine', 0, 565, 2060, 28, 0], ['radiomast', 0, 352, 680, 16, 0], ['hut', 1, 530, 700, 22, 0], ['pillbox', 2, 350, 1400, 20, 0], ['pillbox', 4, 372, 2380, 20, 0]]) {
+    const D = SWL.BAT0 + d; if (!m.open(x, D, r - 6)) continue; patch(k === 'hut' ? 'gravel' : 'concrete', x - r, x + r, D - r - 8, D + r, { c: 8, n: 4 }); prop(k, v, a, x, D, r); }
+  northCamp(m, R, T, { x0: 484, x1: 592, d0: SWL.BAT0 + 110, d1: SWL.BAT0 + 420, mat: 'gravel' }, ['bunkhut', 'bunkhut', 'hut', 'office'], ['lorry', 'crates', 'car'], 4, 6, 'w');
+  northCamp(m, R, T, { x0: 488, x1: 592, d0: SWL.BAT0 + 1540, d1: SWL.BAT0 + 1840, mat: 'gravel' }, ['longshed', 'bunkhut', 'hut'], ['lorry', 'crates', 'bowser'], 3, 7, 'w');
+  for (const [x, d] of [[395, 1210], [530, 1330], [400, 2520], [520, 2700]]) if (m.open(x, SWL.BAT0 + d, 26)) { prop('camonet', 60, R.range(-0.2, 0.2), x, SWL.BAT0 + d, 28); patch('earth', x - 32, x + 32, SWL.BAT0 + d - 30, SWL.BAT0 + d + 30, { c: 20, n: 14 }); }
+  for (let i = 0; i < 26; i++) crater(R.range(330, 590), R.range(SWL.BAT0, SWL.BAT1 + 200), R.range(6, 12));
+
+  // ---- the head of the bay: the Lindwurm's slip and the yard that built it ----
+  { const S = SWL.BOSS + 640; patch('concrete', 474, 646, S - 64, S + 70, { c: 6, n: 4, seed: 6 }); patch('cinder', 486, 646, S - 190, S - 64, { c: 8, n: 8 }); patch('cinder', 486, 646, S + 70, S + 190, { c: 8, n: 8 }); m.keep(540, S, 62); m.keep(470, S, 46);
+    prop('slipshed', 0, 0, 556, S - 124, 58); prop('longshed', 4, Math.PI / 2, 560, S + 118, 56); prop('quaycrane', 2, Math.PI, 498, S + 60, 14); prop('quaycrane', 5, Math.PI, 498, S - 62, 14);
+    for (const [k, v, x, d] of [['crates', 1, 505, S + 100], ['crates', 5, 508, S + 160], ['cabledrum', 0, 498, S - 170], ['lorry', 2, 590, S + 172], ['crates', 7, 600, S - 58]]) if (T.isFree(x, d, 6)) prop(k, v, 0.1, x, d, 9); }
+
+  dressParcels(m, R, m.grids, (x, d, r) => !m.open(x, d, r - 2));
+  northPoles(m, T, -100, SW_QUAY0 - 60, 1); northPoles(m, T, SW_QUAY1 + 40, SWL.BOSS - 260, 1);
+  for (const [a, b] of [[2050, 5700], [SWL.RED0 - 300, SW_QUAY0 - 40], [SW_QUAY1, SWL.GEN_END]]) for (let d = a; d < b; d += R.range(5, 11)) {      // gorse and broom on the heath
+    const x = R.range(300, W), r = 5; if (Noise.at(x / 5 + 8, d / 5) > 0.5 && m.open(x, d, r) && !parcelIn(m.grids, x, d)) prop(R.chance(0.2) ? 'rock' : 'bush', R.chance(0.2) ? R.int(9, 17) : R.int(0, 5), 0, x, d); }
+  northWoods(m, R, T, -20, SWL.GEN_END, { white: 0, mix: 0.45, mats: ['leaf', 'leafB', 'leafC'], rocks: [70, 170] });
+  m.props = m.props.filter(p => !(p.k === 'rock' && p.v < 9));
+  return northDone(m, T, { road: (x, d) => (d > SW_QUAY0 - 30 && d < SW_QUAY1 + 20 ? 1e4 : d < m.road1 ? road(d) : 1e4) });
 }
 
-// where the land starts (the waterline) at d: the sea is everything left of it
-function swShoreX(m, d) {
+// where the land starts (the waterline) at d: the sea is everything left of it.
+// Worked out once for every two units, as each row of the ground asks (kept
+// inside a function, so checkpoints don't copy it).
+const swShoreX = (m, d) => (m.shoreline || (m.shoreline = swShoreline(m)))(d);
+function swShoreline(m) {
+  const T = new Map(), at = k => { let v = T.get(k); if (v === undefined) T.set(k, v = swShoreFind(m, k * 2)); return v; };
+  return d => { const i = Math.floor(d / 2), f = d / 2 - i; return f ? at(i) * (1 - f) + at(i + 1) * f : at(i); };
+}
+function swShoreFind(m, d) {
   if (!m.inLake(4, d)) return 0;
   let lo = 4, hi = W;
   if (m.inLake(hi, d)) return W;
@@ -89,112 +192,63 @@ function swShoreX(m, d) {
   return lo;
 }
 
-// the beaches, the Seawall, the quays, the slipway
-function paintSeawallExtra(g, c) {
-  const { m, near, d0, d1 } = c;
-  const band = (a, b, fn) => {
-    const lo = Math.max(a, d0 - 40), hi = Math.min(b, d1 + 40);
-    if (lo >= hi) return;
-    const pts = [];
-    for (let d = lo; d <= hi + 0.1; d += 8) pts.push([swShoreX(m, Math.min(d, hi)), Math.min(d, hi)]);
-    fn(pts);
-  };
-  const strip = (pts, o0, o1, col) => {
-    g.beginPath();
-    pts.forEach(([x, d], i) => (i ? g.lineTo(x + o0, -d) : g.moveTo(x + o0, -d)));
-    for (let i = pts.length - 1; i >= 0; i--) g.lineTo(pts[i][0] + o1, -pts[i][1]);
-    g.closePath(); g.fillStyle = col; g.fill();
-  };
-  // Red beach: sand, the surf, the obstacles, the wall. The sand widens in
-  // from nothing at each end, behind a rocky point.
-  const kk = d => smooth01(SWL.RED0, SWL.RED0 + 300, d) * (1 - smooth01(SWL.WALL1 - 300, SWL.WALL1, d));
-  const stripK = (pts, o0, o1, col) => {
-    g.beginPath();
-    pts.forEach(([x, d], i) => (i ? g.lineTo(x + o0 * kk(d), -d) : g.moveTo(x + o0 * kk(d), -d)));
-    for (let i = pts.length - 1; i >= 0; i--) g.lineTo(pts[i][0] + o1 * kk(pts[i][1]), -pts[i][1]);
-    g.closePath(); g.fillStyle = col; g.fill();
-  };
-  if (near((SWL.RED0 + SWL.WALL1) / 2, (SWL.WALL1 - SWL.RED0) / 2 + 60)) band(SWL.RED0, SWL.WALL1, pts => {
-    stripK(pts, -14, 52, '#9c8a62');
-    stripK(pts, -6, 46, '#b39d6c');
-    stripK(pts, 8, 30, 'rgba(196,170,116,0.55)');
-    // surf
-    g.strokeStyle = 'rgba(235,226,200,0.45)'; g.lineWidth = 2;
-    g.beginPath(); pts.forEach(([x, d], i) => { const y = -d, xx = x - 10 + Math.sin(d * 0.05) * 3; i ? g.lineTo(xx, y) : g.moveTo(xx, y); }); g.stroke();
-    g.strokeStyle = 'rgba(235,226,200,0.25)'; g.lineWidth = 1.5;
-    g.beginPath(); pts.forEach(([x, d], i) => { const y = -d, xx = x - 22 + Math.sin(d * 0.04 + 1) * 4; i ? g.lineTo(xx, y) : g.moveTo(xx, y); }); g.stroke();
-    // hedgehogs in the shallows
-    g.strokeStyle = '#2a2c28'; g.lineWidth = 1.6;
-    for (const [x, d] of pts) {
-      if (((d / 8) | 0) % 3 || kk(d) < 0.5) continue;
-      const hx = x + 14 + Math.sin(d) * 6, y = -d;
-      g.beginPath(); g.moveTo(hx - 4, y - 4); g.lineTo(hx + 4, y + 4); g.moveTo(hx + 4, y - 4); g.lineTo(hx - 4, y + 4); g.stroke();
-    }
-    // the Seawall: a long concrete wall with a walkway, its face toward the
-    // sea, ending in a squat bastion at each end
-    const wp = pts.filter(([, d]) => d > SWL.RED0 + 190 && d < SWL.WALL1 - 190);
-    if (wp.length > 1) {
-      strip(wp, 54, 70, '#3b3a35');
-      strip(wp, 56, 66, '#8a887c');
-      strip(wp, 63, 66, '#5c5d55');
-      g.fillStyle = '#2a2c28';
-      for (const [x, d] of wp) if (((d / 8) | 0) % 6 === 0) g.fillRect(x + 55, -d - 2, 3, 4);
-      // a belt of wire behind it
-      g.fillStyle = 'rgba(30,28,24,0.8)';
-      for (const [x, d] of wp) if (((d / 8) | 0) % 2) g.fillRect(x + 82 + Math.sin(d * 0.3) * 2, -d, 1, 5);
-    }
-    for (const bd of [SWL.RED0 + 190, SWL.WALL1 - 190]) {
-      if (bd < pts[0][1] - 20 || bd > pts[pts.length - 1][1] + 20) continue;
-      const bx = swShoreX(m, bd) + 62, by = -bd;
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(bx - 13 + 4, by - 13 + 4, 28, 26);
-      g.fillStyle = '#3b3a35'; g.fillRect(bx - 14, by - 13, 28, 26);
-      g.fillStyle = '#8a887c'; g.fillRect(bx - 12, by - 11, 24, 22);
-      g.fillStyle = '#5c5d55'; g.fillRect(bx - 12, by - 11, 24, 3);
-      g.fillStyle = '#1b1d1a'; g.fillRect(bx - 11, by - 2, 4, 4);
-    }
-  });
-  // the rocky points, over the end of the sand
-  for (const k of m.swBoulders || []) {
-    if (!near(k.d, k.r + 8)) continue;
-    const y = -k.d, poly = (r, ox, oy) => {
-      g.beginPath();
-      for (let i = 0; i < 7; i++) {
-        const a = k.a + i / 7 * TAU, rr = r * (0.78 + 0.27 * Math.abs(Math.sin(i * 2.3 + k.s * 9)));
-        i ? g.lineTo(k.x + ox + Math.cos(a) * rr, y + oy + Math.sin(a) * rr * 0.85) : g.moveTo(k.x + ox + Math.cos(a) * rr, y + oy + Math.sin(a) * rr * 0.85);
+function* shadeSeawall(c) {
+  const { m } = c; let at = NaN, sx = 0, sand = 0, quay = 0, heath = 0; const row = d => { if (d !== at) { at = d; sx = swShoreX(m, d); sand = swSand(d); quay = swQuay(d); heath = swHeath(d); } };
+  yield* northShade(c, {
+    green: true,
+    first(P, o, x, d, n, gr, wet) {
+      row(d); const q = x - sx;
+      if (quay && q > -7 && q < 35 && x > 200) {      // the quay: granite kerb, then setts
+        const j = ((d + 900) % 15) < 1.1, z = (gr - 0.5) * 12 + (n - 0.5) * 22;
+        if (q < -5) P.set(o, [74 + z, 72 + z, 64 + z]); else if (q < 0) P.set(o, [148 + z - (j ? 40 : 0), 143 + z - (j ? 40 : 0), 127 + z - (j ? 38 : 0)]); else P.set(o, patchColor('setts', x, d, -9, n, gr, null, 0, 0)); return true;
       }
-      g.closePath();
-    };
-    if (k.wet) { g.fillStyle = 'rgba(235,226,200,0.28)'; poly(k.r + 4, 0, 1); g.fill(); }
-    g.fillStyle = 'rgba(0,0,0,0.4)'; poly(k.r, 3, 3); g.fill();
-    g.fillStyle = '#3b3a35'; poly(k.r, 0, 0); g.fill();
-    g.fillStyle = '#5c5d55'; poly(k.r * 0.8, -1, -1); g.fill();
-    g.fillStyle = '#88867b'; poly(k.r * 0.38, -k.r * 0.3, -k.r * 0.3); g.fill();
-    g.strokeStyle = '#1b1d1a'; g.lineWidth = 0.8;
-    g.beginPath(); g.moveTo(k.x - k.r * 0.2, y - k.r * 0.5); g.lineTo(k.x + k.r * 0.15, y + k.r * 0.3); g.stroke();
-  }
-  // Sturmhaven: stone quays all along the harbor, bollards, a mole
-  if (near((SWL.TOWN0 + SWL.BAT1) / 2, (SWL.BAT1 - SWL.TOWN0) / 2 + 60)) band(SWL.TOWN0 - 200, SWL.BAT1, pts => {
-    strip(pts, -6, 18, '#5c5d55');
-    strip(pts, -6, -2, '#3b3a35');
-    strip(pts, -1, 16, '#88867b');
-    g.fillStyle = '#292b27';
-    for (const [x, d] of pts) if (((d / 8) | 0) % 5 === 0) g.fillRect(x + 1, -d - 1, 3, 3);
-    // rail along the quay
-    g.strokeStyle = '#3b3a35'; g.lineWidth = 1;
-    g.beginPath(); pts.forEach(([x, d], i) => (i ? g.lineTo(x + 11, -d) : g.moveTo(x + 11, -d))); g.stroke();
-    g.beginPath(); pts.forEach(([x, d], i) => (i ? g.lineTo(x + 14, -d) : g.moveTo(x + 14, -d))); g.stroke();
+      if (wet > 0) { P.water(o, wet + (quay && x > 160 ? 26 : 0), x, d, n, gr); if (quay && q > -15 && x > 200) P.tint(o, 22, 34, 38, 0.6 * smooth(-15, -7, q)); return true; }
+      if (sand > 0.02 && q < 56 * sand + (n - 0.5) * 14 && x > 230) { P.sand(o, Math.max(0, -wet), n, gr); return true; }
+      if (x < 230 && Math.abs(d - SWL.FORT) < 110) { const z = (gr - 0.5) * 20 + (Noise.at(x / 1.2 + 7, d / 0.9) - 0.5) * 60; P.set(o, wet > -5 ? [62 + z * 0.5, 66 + z * 0.5, 52 + z * 0.4] : [112 + z, 108 + z, 96 + z]); return true; }
+      return wet > -18 && shoreRock(P, m, o, -wet, x, d, n, gr, 13);
+    },
+    ground(P, o, x, d, n, gr, z) {
+      if (cityGround(P, m, o, x, d, n, gr)) return;
+      row(d); const q = x - sx, w = Noise.at(x / 4 + m.oy, d / 4 + m.ox) + (n - 0.5) * 0.3, v = Noise.at(x / 6 + 60, d / 6 + m.oy) + (n - 0.5) * 0.24, y = z * 0.8;
+      P.set(o, w > 0.52 ? [124 + y, 126 + y, 74 + y] : [102 + y, 112 + y, 62 + y]);
+      if (heath > 0) { if (v > 0.56) P.tint(o, 112 + y, 92 + y, 74 + y, 0.8 * heath); else if (v < 0.4) P.tint(o, 134 + y, 128 + y, 84 + y, 0.7 * heath); }
+      const sea = smooth(110, 26, q); if (sea > 0) P.tint(o, 148 + y, 140 + y, 94 + y, 0.65 * sea);       // salt grass along the edge
+      if (sand > 0.05 && q < 150 && w + smooth(150, 60, q) * 0.24 > 0.62) P.tint(o, 178 + y, 156 + y, 108 + y, 0.9 * sand);      // blown sand
+    },
+    relief: {
+      max: 40,
+      hill(d) { const k = swBluff(d) * 25 * (0.7 + 0.5 * Noise.at(d / 34, 3)); if (k < 1.5) return null; const s0 = swShoreX(m, d); return x => { const s = x - s0 + (Noise.at(x / 2.2, d / 2.2 + 40) - 0.5) * 15; return s < 5 || s > 96 ? 0 : k * (0.85 + 0.3 * Noise.at(x / 3 + 9, d / 3)) * smooth(5, 10, s) * (1 - smooth(18, 94, s)); }; },
+      top(x, d, h, n, gr, g2, z) { return g2 < 0.3 && !m.crags.some(b => b.h && Math.abs(b.d - d) < b.r * 1.2 && Math.abs(b.x - x) < b.r * 1.2 && blobInside(b, x, d) > -4) ? null : [128 + z, 122 + z, 106 + z]; },
+    },
+    after(c2, P) { landTrenches(c2, P); },
   });
-  // the Lindwurm's pen: a slipway down into the bay
-  const sd = SWL.BOSS + 640;
-  if (near(sd, 140)) {
-    const x0 = 430, y = -sd;
-    g.fillStyle = '#3b3a35'; g.beginPath(); g.moveTo(x0 + 120, y - 40); g.lineTo(x0 - 30, y - 26); g.lineTo(x0 - 30, y + 26); g.lineTo(x0 + 120, y + 40); g.closePath(); g.fill();
-    g.fillStyle = '#5c5d55'; g.beginPath(); g.moveTo(x0 + 120, y - 34); g.lineTo(x0 - 24, y - 20); g.lineTo(x0 - 24, y + 20); g.lineTo(x0 + 120, y + 34); g.closePath(); g.fill();
-    g.strokeStyle = '#292b27'; g.lineWidth = 1.2;
-    for (let k = 0; k < 9; k++) { const x = x0 - 18 + k * 16; g.beginPath(); g.moveTo(x, y - 18 - k * 1.6); g.lineTo(x, y + 18 + k * 1.6); g.stroke(); }
-    g.fillStyle = 'rgba(14,15,13,0.5)'; g.fillRect(x0 - 24, y - 4, 144, 8);
+}
+
+function paintSeawall(g, c) {
+  const { m, d0, d1, near } = c;
+  roadDashes(g, c, m.roadX, -100, SW_QUAY0 - 40); roadDashes(g, c, m.roadX, SW_QUAY1 + 40, SWL.BOSS - 210);
+  for (const w of m.wires) drawWire(g, c, w, (x, d) => m.onRoad(x, d, 8));
+  drawFences(g, c);
+  // foam round the rocks standing in the water
+  for (const k of m.swBoulders) if (k.wet && near(k.d, k.r + 10)) for (const [r, a] of [[k.r + 5, 0.22], [k.r + 2, 0.45]]) { g.fillStyle = `rgba(226,218,198,${a})`; g.beginPath(); g.ellipse(k.x, -k.d + 2, r, r * 0.72, 0, 0, TAU); g.fill(); }
+  // bollards and ladders along the quay
+  if (d1 > SW_QUAY0 && d0 < SW_QUAY1) for (let d = Math.ceil(Math.max(SW_QUAY0 + 10, d0 - 10) / 30) * 30; d < Math.min(SW_QUAY1 - 6, d1 + 10); d += 30) {
+    const x = swShoreX(m, d); g.fillStyle = 'rgba(14,15,13,0.4)'; g.fillRect(x - 2, -d, 4, 3); g.fillStyle = '#292b27'; g.fillRect(x - 3.4, -d - 2, 3.4, 3.4); g.fillStyle = '#88867b'; g.fillRect(x - 3.4, -d - 2, 1.4, 1.4);
+    if (d % 90 === 0) { g.fillStyle = '#3f3024'; g.fillRect(x - 8, -d - 8, 2, 14); }
   }
-  return null;
+  // the slip: a concrete ramp running down under the water, rails and rollers on it
+  const S = SWL.BOSS + 640;
+  if (near(S, 90)) {
+    const sx = swShoreX(m, S), x1 = 530, x0 = sx - 46, h = x => 24 + (x - x0) * 0.09, y = -S;
+    const ramp = g.createLinearGradient(x0, 0, x1, 0), wet = clamp((sx - x0) / (x1 - x0), 0.02, 0.9); ramp.addColorStop(0, 'rgba(46,70,76,0)'); ramp.addColorStop(wet * 0.8, 'rgba(70,88,88,0.85)'); ramp.addColorStop(wet, '#5d5f57'); ramp.addColorStop(Math.min(1, wet + 0.2), '#84827a'); ramp.addColorStop(1, '#9a978b');
+    g.fillStyle = 'rgba(14,15,13,0.4)'; g.beginPath(); g.moveTo(sx, y - h(sx) + 5); g.lineTo(x1 + 4, y - h(x1) + 5); g.lineTo(x1 + 4, y + h(x1) + 6); g.lineTo(sx, y + h(sx) + 6); g.fill();
+    g.fillStyle = ramp; g.beginPath(); g.moveTo(x0, y - h(x0)); g.lineTo(x1, y - h(x1)); g.lineTo(x1, y + h(x1)); g.lineTo(x0, y + h(x0)); g.fill();
+    for (let x = sx - 20; x < x1; x += 11) { g.fillStyle = 'rgba(30,28,24,0.35)'; g.fillRect(x, y - h(x), 1.4, h(x) * 2); }
+    for (const e of [-1, 1]) { g.fillStyle = '#c4bfae'; for (let x = sx; x < x1; x += 4) g.fillRect(x, y + e * h(x) - (e > 0 ? 3 : 0), 4, 3); g.fillStyle = '#3b3a35'; g.fillRect(sx - 30, y + e * 11 - 1, x1 - sx + 30, 3); g.fillStyle = '#a09c8d'; g.fillRect(sx - 10, y + e * 11 - 1, x1 - sx + 10, 1); }
+    g.fillStyle = '#292b27'; for (let x = sx - 6; x < x1; x += 22) g.fillRect(x, y - 4, 5, 8);
+    g.strokeStyle = 'rgba(226,218,198,0.7)'; g.lineWidth = 1.6; g.beginPath(); for (let q = -h(sx); q <= h(sx); q += 3) g.lineTo(sx + 2 * Math.sin(q * 0.4), y + q); g.stroke();
+  }
+  return (g2, cd1, s) => Kit.paint(g2, m.props, d0, d1, 170);
 }
 
 // ---------------------------------------------------------------------------
@@ -598,9 +652,10 @@ function drawSwMarines(ctx, G) {
 // ---------------------------------------------------------------------------
 function placeSeawall(m, seed) {
   const R = makeRng(seed ^ 0x5eaa11);
-  const { add, reserve, place, finish } = groundPlacer(m);
-  const HARD = { aa: 18, bunker: 30, flak: 45, sam: 20, atgun: 44 };
-  const put = (kind, x, d, opts = {}) => place(kind, x, d + R.range(-14, 14), Object.assign(HARD[kind] ? { hp: HARD[kind] } : {}, opts));
+  const { add, reserve, place, digIn, finish } = groundPlacer(m);
+  const HARD = { aa: 18, bunker: 30, flak: 45, sam: 20, atgun: 44 }, hard = (kind, opts) => Object.assign(HARD[kind] ? { hp: HARD[kind] } : {}, opts);
+  const put = (kind, x, d, opts = {}) => digIn(kind, x, d + R.range(-14, 14), hard(kind, opts));
+  for (const [k, x, d, o] of m.guns) { add(k, x, d, hard(k, o)); reserve(x, d, 26); }
   const guns = L => L.forEach(([kind, x, d, opts]) => put(kind, x, d, opts));
   const onShore = (d, off) => clamp(swShoreX(m, d) + off, 30, W - 30);
   const column = (d0, kinds, speed = 16) => kinds.forEach((k, i) =>
@@ -628,11 +683,7 @@ function placeSeawall(m, seed) {
   column(SWL.RED0 + 2600, ['wtank', 'truck', 'htank']);
   boats(SWL.RED0 + 600, 2, 400);
 
-  // --- Sturmhaven: flak on the roofs, guns on the quays, gunboats in the harbor
-  guns([['aa', 370, SWL.TOWN0 + 300], ['flak', 480, SWL.TOWN0 + 550], ['ftower', 390, SWL.TOWN0 + 900], ['sam', 520, SWL.TOWN0 + 1200], ['aa', 360, SWL.TOWN0 + 1500],
-    ['lance', 500, SWL.TOWN0 + 1800], ['flak', 380, SWL.TOWN0 + 2100], ['aa', 520, SWL.TOWN0 + 2400], ['ftower', 370, SWL.TOWN0 + 2700], ['hailstorm', 500, SWL.TOWN0 + 3000],
-    ['sam', 380, SWL.TOWN0 + 3300], ['flak', 520, SWL.TOWN0 + 3600], ['lance', 380, SWL.TOWN0 + 3850]]);
-  for (const d of [SWL.TOWN0 + 380, SWL.TOWN0 + 1300, SWL.TOWN0 + 2200, SWL.TOWN0 + 3100]) put('swgun', onShore(d, 40), d, { tag: 'coast' });
+  // --- Sturmhaven: its guns stand among the houses (the map has set them out); gunboats in the harbor
   // gunboats tied up along the quays, freighters and flak rafts out in the
   // roads: the fleet edges round them, never boxed in where the harbor narrows
   for (const d of [SWL.TOWN0 + 700, SWL.TOWN0 + 1600, SWL.TOWN0 + 2600, SWL.TOWN0 + 3400]) add('boat', swShoreX(m, d) - 24, d, { moored: true });
@@ -644,7 +695,7 @@ function placeSeawall(m, seed) {
 
   // --- Batterie Sturm: the two turrets, their flak and their magazines
   const tur = (x, d) => { add('swturret', x, d, { tag: 'battery' }); reserve(x, d, 46); };
-  tur(430, SWL.BAT0 + 850); tur(470, SWL.BAT0 + 2000);
+  for (const [x, d] of SW_BATTERY) tur(x, d);
   for (const [x, d] of [[390, SWL.BAT0 + 650], [530, SWL.BAT0 + 1050], [395, SWL.BAT0 + 1800], [545, SWL.BAT0 + 2200]]) put('fuel', x, d);
   guns([['ftower', 370, SWL.BAT0 + 300], ['flak', 540, SWL.BAT0 + 500], ['sam', 370, SWL.BAT0 + 1300], ['aa', 520, SWL.BAT0 + 1450], ['flak', 370, SWL.BAT0 + 1650],
     ['ftower', 540, SWL.BAT0 + 2500], ['sam', 390, SWL.BAT0 + 2600], ['bunker', 480, SWL.BAT0 + 2800]]);
@@ -1159,60 +1210,6 @@ function swBayTick(G, dt) {
 // ---------------------------------------------------------------------------
 // Sprites
 // ---------------------------------------------------------------------------
-function drawLandingCraftSpr(g) {
-  // a squared-off bow ramp up front, a well deck, the wheelhouse aft
-  polyS(g, [[-8, -21], [8, -21], [10, -17], [10, 19], [7, 22], [-7, 22], [-10, 19], [-10, -17]]);
-  fillStroke(g, linGrad(g, -10, 0, 10, 0, ['#3d4232', '#5f6748', '#3d4232']), '#0e0f0d', 0.9);
-  g.fillStyle = '#2a2c22'; g.fillRect(-7, -15, 14, 22);
-  g.fillStyle = '#4c5433'; for (let y = -13; y < 6; y += 4) g.fillRect(-6, y, 12, 1.5);
-  g.fillStyle = '#6d7552'; g.fillRect(-8, -21, 16, 4);
-  g.fillStyle = '#88867b'; g.fillRect(-5, 9, 10, 8);
-  g.fillStyle = '#292b27'; g.fillRect(-4, 10, 8, 2);
-  g.fillStyle = '#d3cbb4'; g.fillRect(-1, 18, 2, 2);
-  g.fillStyle = '#b8483a'; g.fillRect(-9, 14, 2, 3); g.fillRect(7, 14, 2, 3);
-}
-function drawSwGunPitSpr(g) {
-  g.fillStyle = '#3b3a35'; g.beginPath(); g.arc(0, 0, 19, 0, TAU); g.fill();
-  g.fillStyle = '#6b6a62'; g.beginPath(); g.arc(0, 0, 16, 0, TAU); g.fill();
-  g.fillStyle = '#4a4c46'; g.beginPath(); g.arc(0, 0, 11, 0, TAU); g.fill();
-  g.strokeStyle = '#2a2c28'; g.lineWidth = 1;
-  for (let k = 0; k < 8; k++) { const a = k * TAU / 8; g.beginPath(); g.moveTo(Math.cos(a) * 12, Math.sin(a) * 12); g.lineTo(Math.cos(a) * 16, Math.sin(a) * 16); g.stroke(); }
-}
-function drawSwGunBarrelSpr(g) {
-  g.fillStyle = '#5c5d55'; g.fillRect(-7, -6, 14, 14); g.strokeStyle = '#0e0f0d'; g.lineWidth = 0.8; g.strokeRect(-7, -6, 14, 14);
-  g.fillStyle = '#383a35'; g.fillRect(-2.2, -26, 4.4, 22);
-  g.fillStyle = '#1b1d1a'; g.fillRect(-2.6, -27, 5.2, 3);
-  g.fillStyle = '#88867b'; g.fillRect(-5, -4, 10, 2);
-}
-function drawSwCaseSpr(g) {
-  // concrete casemate in the wall, embrasure on the sea side (left)
-  polyS(g, [[-18, -15], [16, -16], [20, -10], [20, 10], [16, 16], [-18, 15], [-21, 8], [-21, -8]]);
-  fillStroke(g, linGrad(g, -20, -14, 18, 14, ['#9a988c', '#6b6a62', '#4a4c46']), '#1b1d1a', 1);
-  g.fillStyle = '#7a786e'; g.fillRect(-14, -11, 28, 22);
-  g.fillStyle = '#5c5d55'; g.fillRect(-10, -7, 20, 14);
-  g.fillStyle = '#0e0f0d'; g.fillRect(-21, -4, 7, 8);
-  g.fillStyle = '#292b27'; g.fillRect(-23, -1.5, 6, 3);
-  g.strokeStyle = 'rgba(14,15,13,0.4)'; g.lineWidth = 0.6; g.strokeRect(-14, -11, 28, 22);
-}
-function drawSwTurretBaseSpr(g) {
-  g.fillStyle = '#2a2c28'; g.beginPath(); g.arc(0, 0, 36, 0, TAU); g.fill();
-  g.fillStyle = '#6b6a62'; g.beginPath(); g.arc(0, 0, 33, 0, TAU); g.fill();
-  g.fillStyle = '#88867b'; g.beginPath(); g.arc(0, 0, 28, 0, TAU); g.fill();
-  g.strokeStyle = '#4a4c46'; g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, 24, 0, TAU); g.stroke();
-  g.fillStyle = '#3b3a35';
-  for (let k = 0; k < 12; k++) { const a = k * TAU / 12; g.fillRect(Math.cos(a) * 30 - 1.5, Math.sin(a) * 30 - 1.5, 3, 3); }
-}
-function drawSwTurretGunsSpr(g) {
-  polyS(g, [[-17, -14], [17, -14], [20, 8], [14, 20], [-14, 20], [-20, 8]]);
-  fillStroke(g, linGrad(g, -20, 0, 20, 0, ['#3d3f39', '#6b6a62', '#3d3f39']), '#0e0f0d', 1);
-  g.fillStyle = '#4a4c46'; g.fillRect(-12, -6, 24, 18);
-  for (const k of [-1, 1]) {
-    g.fillStyle = '#383a35'; g.fillRect(k * 7 - 2.6, -44, 5.2, 32);
-    g.fillStyle = '#1b1d1a'; g.fillRect(k * 7 - 3, -45, 6, 3);
-  }
-  g.fillStyle = '#88867b'; g.fillRect(-10, 12, 20, 3);
-  g.fillStyle = '#b8483a'; g.fillRect(-2, 4, 4, 4);
-}
 // The Lindwurm, nose up: long slab-sided hull, stubby wings aft, canards up
 // front carrying the turbofans, a big tail with a T-plane
 function drawLindwurmSpr(g) {
@@ -1253,23 +1250,11 @@ function drawLwRackSpr(g) {
   g.fillStyle = '#0e0f0d'; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.beginPath(); g.arc(-3.5 + j * 7, -6 + i * 6, 2.2, 0, TAU); g.fill(); }
   g.fillStyle = '#b8483a'; g.fillRect(-7, 9, 14, 2);
 }
-function drawSwMineSpr(g) {
-  g.fillStyle = '#1b1d1a'; g.beginPath(); g.arc(0, 0, 4.5, 0, TAU); g.fill();
-  g.fillStyle = '#4a4c46'; g.beginPath(); g.arc(-1, -1, 3, 0, TAU); g.fill();
-  g.fillStyle = '#88867b'; for (let k = 0; k < 6; k++) { const a = k * TAU / 6; g.fillRect(Math.cos(a) * 5 - 0.6, Math.sin(a) * 5 - 0.6, 1.2, 1.2); }
-}
 function buildSeawallSprites() {
   const P = (w, h, fn) => new PSprite(w, h, fn);
-  SPR.rLanding = P(26, 48, drawLandingCraftSpr);
-  SPR.swGunPit = P(42, 42, drawSwGunPitSpr);
-  SPR.swGunBarrel = P(18, 58, drawSwGunBarrelSpr);
-  SPR.swCase = P(50, 38, drawSwCaseSpr);
-  SPR.swTurretBase = P(76, 76, drawSwTurretBaseSpr);
-  SPR.swTurretGuns = P(44, 96, drawSwTurretGunsSpr);
   SPR.lindwurm = P(140, 166, drawLindwurmSpr);
   SPR.lwEngine = P(22, 34, drawLwEngineSpr);
   SPR.lwRack = P(18, 26, drawLwRackSpr);
-  SPR.swMine = P(14, 14, drawSwMineSpr);
 }
 
 // ---------------------------------------------------------------------------

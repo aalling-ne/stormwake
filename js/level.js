@@ -134,6 +134,7 @@ const VIGIL_D = 4010;
 // Shared placement helpers. Fixed emplacements never overlap each other, sit
 // on the road, on water, or on anything the map reserves (rails, the dam
 // face): if the spot is taken, try a few nearby ones, otherwise leave it out.
+const UNDERFOOT = { bush: 2, stump: 3, crates: 7, lorry: 7, car: 5, cabledrum: 4, hedgehog: 5, lampmast: 3, streetlamp: 3, telepole: 3, washing: 6, shedbox: 5, rubble: 7, logs: 7, haystack: 5, rock: 6, boulder: 5, wreck: 10 };
 function groundPlacer(m) {
   const list = [], statics = [];
   const add = (kind, x, d, opts = {}) => { const o = makeGround(kind, x, d, opts); list.push(o); return o; };
@@ -156,6 +157,11 @@ function groundPlacer(m) {
   };
   // by distance, with mounted guns right after (so drawn over) their ship
   const finish = () => {
+    // nothing small left lying under a gun, a tank or a wagon
+    if (m.props) {
+      const by = {}, row = d => Math.floor(d / 80); for (const o of list) if (!o.parent && !o.road && !GROUND_TYPES[o.kind]?.water) (by[row(o.d)] = by[row(o.d)] || []).push(o);
+      m.props = m.props.filter(p => { const s = TREE_KINDS[p.k] ? (p.r || 8) * 0.6 : UNDERFOOT[p.k]; return !s || ![-1, 0, 1].some(i => (by[row(p.d) + i] || []).some(o => { const f = GROUND_TYPES[o.kind]; return f && dist2(p.x, p.d, o.x, o.d) < (radius(f) * 0.72 + s) ** 2; })); });
+    }
     const key = o => (o.parent ? o.parent.d + 0.5 : o.d);
     return list.sort((a, b) => key(a) - key(b));
   };

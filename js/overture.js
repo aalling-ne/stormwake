@@ -31,68 +31,137 @@ const OV = {
 };
 // trench lines: ours on the start line, then the three belts of theirs
 const OV_DUG = 0.4;   // the river line: damage they take from you
-const OV_TRENCHES = [[260, 'us'], [620, 'us'], [OV.LINE0 + 120, 'them'], [OV.LINE0 + 1450, 'them'], [OV.LINE0 + 2850, 'them'], [OV.RIVER - 360, 'them']];
-const OV_STREETS = [12780, 13420, 14060, 14700, 15340, 15980, 16620, 17260];
+const OV_TRENCHES = [[260, 'us'], [620, 'us'], [OV.LINE0 + 120, 'them'], [OV.LINE0 + 1450, 'them'], [OV.LINE0 + 2850, 'them'], [OV.RIVER - 347, 'belt']];
+// Nordheim: its main streets, what stands in the squares, and its guns
+const OV_MAINS = [12520, 13160, 13800, 14440, 14840, 15180, 15840, 16480, 17100, 17660];
+const OV_PLACES = [
+  [1, 12520, 12947, 'cathedral', 0], [-1, 12947, 13373, 'tower'], [-1, 13587, 14013, 'townhall'], [1, 14013, 14440, 'park', 1], [0, 14840, 15180, 'plaza'], [1, 15180, 15400, 'tower'],
+  [-1, 15400, 15840, 'market'], [-1, 15840, 16267, 'park'], [1, 16480, 16893, 'museum'], [-1, 16893, 17100, 'tower'],
+];
+const OV_TOWERS = [[135, 13200], [460, 15300], [140, 17000]];
+const OV_CITY = [
+  ['lance', 460, 13700], ['lance', 140, 14500], ['lance', 470, 16100], ['ftower', 460, 14240], ['ftower', 130, 16180],
+  ['aa', 250, 12700], ['flak', 380, 13000], ['sam', 460, 13350], ['aa', 230, 13900], ['ripsaw', 470, 14320], ['flak', 360, 14700],
+  ['aa', 120, 15240], ['sam', 380, 15600], ['hailstorm', 120, 16050], ['flak', 240, 16500], ['aa', 380, 16800], ['ripsaw', 480, 17000],
+  ['flak', 360, 17400], ['sam', 120, 17500],
+];
+// how badly the ground's been fought over at d: the Nordheim line, and the belt on the Nord
+const ovWar = d => Math.max(smooth(640, 1000, d) * (1 - smooth(OV.LINE1 - 250, OV.LINE1 + 260, d)), 0.42 * smooth(OV.RIVER - 760, OV.RIVER - 600, d) * (1 - smooth(OV.RIVER - 90, OV.RIVER + 40, d)));
 
 function generateOverture(seed) {
-  const m = act4Map(seed, {
-    salt: 0x0e29b4e1, end: OV.GEN_END,
-    road: { x: 300, amp: 34, to: OV.RW0 - 260 },
-    rivers: [{ d: OV.RIVER, hw: 56 }],
-    lots: [
-      // Nordheim: the flak tower squares, the depots
-      [13050, 13350, 40, 230, 'c'], [14100, 14380, 360, 560, 'c'], [15150, 15450, 360, 560, 'c'], [16050, 16300, 40, 230, 'c'], [16850, 17150, 40, 240, 'c'],
-      // Falkenhorst: the aprons either side of the runway
-      [OV.RW0 + 100, OV.RW1 - 100, 70, 230, 's'], [OV.RW0 + 200, OV.RW1 - 200, 372, 520, 's'],
-    ],
-    streets: OV_STREETS,
-    houses: [[OV.CITY0, OV.CITY1]],
-    runway: { x: 300, d0: OV.RW0, d1: OV.RW1, hw: 34 },
-    craters: [[200, OV.LINE1 + 200, 230], [OV.DROP, OV.RIVER + 300, 50]],
-    rocks: [[OV.LINE1 + 300, OV.HAMMER + 1800, 6, 30, 56], [OV.CITY1 + 150, OV.FIELD0 + 300, 5, 26, 48]],
-    trees: { step: 60, dense: 0.2, skip: [[0, OV.LINE1, 0.8], [OV.CITY0 - 100, OV.CITY1 + 100, 1], [OV.FIELD0, OV.GEN_END, 0.85]] },
-  });
-  m.paintExtra = paintOvertureExtra;
-  // the arena past the end of the runway stays clear
-  const was = m.reserved;
-  m.reserved = (x, d, r) => was(x, d, r) || d > OV.BOSS - 150;
-  return m;
-}
+  const { m, R, T } = northLand(seed, {
+    salt: 0x0e29b4e1, stops: NORTH_STOPS, end: OV.GEN_END, shade: shadeOverture, paint: paintOverture,
+    road: { x: 300, amp: 22, to: OV.RW0 - 210 },
+    // a thaw: mud and dead grass showing through, deeper snow behind their line
+    cover: d => 0.6 - 0.16 * ovWar(d) - 0.1 * smooth(OV.CITY0 - 60, OV.CITY0 + 60, d) * (1 - smooth(OV.CITY1, OV.CITY1 + 120, d)) + 0.06 * smooth(OV.RW1, OV.BOSS, d),
+    wood: d => (d > OV.CITY0 && d < OV.CITY1) ? 0 : 0.34 - 0.3 * ovWar(d) + 0.1 * smooth(OV.LINE1, OV.LINE1 + 400, d) - 0.2 * smooth(OV.RIVER - 900, OV.RIVER - 700, d) + 0.2 * smooth(OV.CITY1, OV.CITY1 + 200, d) - 0.16 * smooth(OV.RW0 - 300, OV.RW0, d),
+  }), { prop, patch, link } = T, road = m.roadX, RV = OV.RIVER; m.winter = true;
+  const crater = (x, d, r, wet = 0.25) => { if (!m.onRoad(x, d, r) && !inTrench(x, d, r) && T.isFree(x, d, r) && !T.onLink(x, d, r) && !m.wetNear(x, d, r) && m.craters.every(k => Math.abs(k.d - d) > 40 || dist2(k.x, k.d, x, d) > (k.r + r) ** 2 * 0.62)) m.craters.push({ x, d, r, wet: R.chance(wet) }); };
 
-// trenches and wire
-function paintOvertureExtra(g, c) {
-  const { near } = c;
-  for (const [d, side] of OV_TRENCHES) {
-    if (!near(d, 50)) continue;
-    const pts = [];
-    for (let x = -20, k = 0; x <= W + 20; x += 26, k++) pts.push([x, -d + (k % 2 ? 7 : -7) + Math.sin(x * 0.05 + d) * 3]);
-    const path = () => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); };
-    g.lineJoin = 'round';
-    path(); g.strokeStyle = 'rgba(70,58,40,0.85)'; g.lineWidth = 11; g.stroke();     // spoil
-    path(); g.strokeStyle = '#2a2018'; g.lineWidth = 6; g.stroke();                  // the trench
-    path(); g.strokeStyle = 'rgba(14,12,8,0.9)'; g.lineWidth = 2.5; g.stroke();
-    // sandbags along the parapet (the side facing the enemy)
-    const par = side === 'us' ? -9 : 9;
-    g.fillStyle = side === 'us' ? '#8a8270' : '#7a7262';
-    for (let i = 0; i < pts.length - 1; i++) {
-      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
-      for (let u = 0.1; u < 1; u += 0.28) g.fillRect(x0 + (x1 - x0) * u - 2, y0 + (y1 - y0) * u + par - 1.5, 4, 3);
-    }
-    // a belt of wire out in front
-    const wy = -d + (side === 'us' ? -34 : 34);
-    g.fillStyle = 'rgba(30,28,24,0.8)';
-    for (let x = 4; x < W; x += 9) { g.fillRect(x, wy + Math.sin(x * 0.3) * 2, 5, 1); if (x % 27 < 9) g.fillRect(x + 1, wy - 3, 1, 7); }
-  }
-  return null;
+  // ---- the trench lines: ours on the start line, three belts of theirs, one along the river ----
+  const lines = OV_TRENCHES.map(([d, side], i) => { const z = R() * 9, am = side === 'belt' ? 4 : 13, pts = []; for (let x = -12; x <= W + 14; x += side === 'belt' ? 28 : 38) pts.push([x, d + am * (Math.abs((((x + 40) / 74 + z) % 2 + 2) % 2 - 1) * 2 - 1) + (side === 'belt' ? 2 : 6) * Math.sin(x * 0.012 + z)]); return { d, side, pts, w: side === 'belt' ? 3 : 3.8 }; });
+  const comms = []; for (const L of lines) if (L.side === 'them') for (const s of [-1, 1]) { const x0 = [118, 140, 120][lines.indexOf(L) - 2], x = s < 0 ? x0 : W - x0, pts = []; for (let k = 0; k < 6; k++) pts.push([x + (k % 2 ? 9 : -9) * (k ? 1 : 0), L.d + 6 + k * 40]); comms.push({ d: L.d + 110, pts, w: 2.6, long: 120 }); }
+  const inTrench = (x, d, r) => lines.concat(comms).some(t => Math.abs(d - t.d) < (t.long || 30) + 24 + r && distToPolyline(x, d, t.pts) < 10 + r);
+  m.reserve = inTrench;
+  m.trenches = trenchGaps(lines.concat(comms), (x, d) => m.onRoad(x, d, 8));
+  m.wires = lines.filter(L => L.side !== 'belt').map(L => L.pts.map(([x, d]) => [x, d + (L.side === 'us' ? 42 : -44)]));
+  { const dug = (x, d) => { if (!inTrench(x, d, 13) && !m.onRoad(x, d, 14) && T.isFree(x, d, 14)) { prop('dugout', R.int(0, 5), 0, x, d, 14); patch('earth', x - 18, x + 18, d - 18, d + 18, { c: 12, n: 12 }); } };
+    for (const L of lines) for (let i = 0; i < 5; i++) dug(R.range(30, W - 30), L.d + (L.side === 'us' ? -1 : 1) * R.range(90, 130)); }
+  // our guns behind the start line, and what the barrage has used up
+  for (const x of [80, 210, 405, 530]) { prop('camonet', 70, R.range(-0.1, 0.1), x, R.range(20, 60), 34); patch('earth', x - 40, x + 40, -20, 104, { c: 24, n: 18 }); }
+  for (let i = 0; i < 26; i++) { const x = R.range(20, W - 20), d = R.range(-60, 560), k = R.pick(['crates', 'crates', 'lorry', 'tent', 'crates', 'drum']), [kk, vs] = k === 'drum' ? ['cabledrum', 1] : k === 'tent' ? ['tent', 2] : [k, 6]; if (m.open(x, d, 14)) prop(kk, R.int(0, vs - 1), R.pick([0, Math.PI / 2]) + R.range(-0.2, 0.2), x, d, 13); }
+  for (let i = 0; i < 26; i++) { const x = R.range(26, W - 26), d = R.range(900, OV.LINE1 - 200); if (m.open(x, d, 17) && !inTrench(x, d, 16)) prop('wreck', R.int(0, 5), R() * TAU, x, d, 17); }
+  for (let i = 0; i < 250; i++) crater(R.range(-10, W + 10), R.range(720, OV.LINE1 + 160), R.range(5, 18));
+  for (let i = 0; i < 40; i++) crater(R.range(-10, W + 10), R.range(RV - 700, RV + 340), R.range(5, 11));
+  // farms and hamlets the front has gone over
+  for (const [d0, n] of [[1080, 4], [2700, 5], [4060, 5], [5560, 4]]) for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, x = clamp(road(d0) + s * R.range(44, 130), 26, W - 26), d = d0 + i * 40 + R.range(-10, 10); if (!m.open(x, d, 20) || inTrench(x, d, 20)) continue; const k = R(); prop(k < 0.6 ? 'ruin' : k < 0.8 ? 'churchruin' : 'rubble', k < 0.6 ? R.int(0, 9) : 0, R.pick([0, Math.PI / 2, Math.PI]), x, d, k > 0.6 && k < 0.8 ? 38 : 20); patch(R.pick(['ash', 'burnt', 'earth']), x - 24, x + 24, d - 24, d + 24, { c: 14, n: 16 }); }
+  for (let i = 0; i < 230; i++) { const x = R.range(0, W), d = R.range(660, OV.LINE1 + 100); if (Noise.at(x / 6 + 5, d / 6) > 0.5 && m.open(x, d, 5) && !inTrench(x, d, 6) && !m.craters.some(k => dist2(k.x, k.d, x, d) < (k.r + 5) ** 2)) prop('stump', R.int(0, 11), 0, x, d); }
+
+  // ---- behind their line: winter fields, their dumps and camps along the road ----
+  const n0 = m.props.length;
+  const camp = (x0, x1, d0, d1, mat, big, small, nb, ns) => northCamp(m, R, T, { x0, x1, d0, d1, mat }, big, small, nb, ns, x1 < W / 2 ? 'e' : 'w');
+  camp(386, 548, 6700, 7010, 'gravel', ['longshed', 'goods', 'bunkhut'], ['crates', 'crates', 'lorry', 'drum', 'lorry'], 4, 10);
+  camp(52, 214, 7230, 7540, 'concrete', ['bunkhut', 'bunkhut', 'hut', 'office'], ['lorry', 'crates', 'car', 'lorry'], 6, 7);
+  camp(388, 548, 7700, 8040, 'concrete', ['bunkhut', 'bunkhut', 'hut', 'office', 'radiomast'], ['lorry', 'crates', 'bowser', 'car'], 7, 7);
+  camp(50, 210, 8130, 8480, 'gravel', ['magazine', 'igloo', 'magazine', 'hut'], ['crates', 'crates', 'lorry', 'crates'], 5, 9);
+  camp(390, 546, 8640, 8940, 'gravel', ['longshed', 'hut', 'goods'], ['crates', 'drum', 'lorry', 'crates'], 4, 9);
+  northVillage(m, R, T, { v0: 9560, v1: 10240, kinds: ['cabin', 'cabin', 'terrace', 'chalet'], vs: [0, 11], church: { s: 1, v: 9900 }, back: 0.8 });
+  m.grids = [-1, 1].map(s => parcelGrid(R, { x: road, s, d0: OV.LINE1 + 240, d1: RV - 720, u0: 19, n: 3, gaps: [[9540, 10260]], type: (v, k, prev, t) => winterCrop(R, t) }));
+  const inBelt = (x, d, r) => d > RV - 700 - r && d < RV - 40 + r;
+
+  // ---- the Nord, still running, ice along its banks; the bridge into town ----
+  m.brooks.push({ at: x => RV + 9 * Math.sin(x * 0.011 + m.p1) + 4 * Math.sin(x * 0.03), hw: 56, open: 0.22 });
+  { const bd = m.brooks[0].at(road(RV)); prop('grandbridge', 134, 0, road(bd), bd, 40); m.roadGap = (x, d) => Math.abs(d - bd) < 60 && Math.abs(x - road(d)) < 15; }
+  prop('barge', 2, Math.PI / 2, 62, RV - 30); prop('barge', 4, Math.PI / 2, 548, RV + 30);
+  northVillage(m, R, T, { v0: RV + 110, v1: 12470, kinds: ['cabin', 'terrace', 'cabin', 'villa'], vs: [0, 5], back: 0.9 });
+
+  // ---- Nordheim ----
+  for (const s of [-1, 1]) for (const [d0, d1] of [[OV.CITY0 - 60, OV.CITY1 + 10]]) m.keep(300 + s * 900, (d0 + d1) / 2, 1);
+  cityQuarter(m, R, T, {
+    streets: OV_MAINS, places: OV_PLACES, snow: true, leaf: ['bare', 'bare', 'bare', 'pineSnow'], hit: d => 0.1 + 0.12 * (1 - smooth(12600, 13600, d)),
+    solid: OV_TOWERS.map(([x, d]) => [x, d, 56]), guns: OV_CITY,
+    fill: (B, R2) => (B.d0 > 17080 ? (B.s > 0 ? 'works' : 'slabs') : B.d0 < 12740 ? 'terraces' : (B.x0 < 60 || B.x1 > 540) && R2.chance(0.34) ? R2.pick(['slabs', 'slabs', 'terraces', 'works']) : 'court'),
+  });
+  cityAvenue(m, R, T, OV.CITY0 + 20, OV.CITY1 - 30, { leaf: ['bare'], stump: 0.05, skip: d => d > 14840 && d < 15180 });
+  cityWrecks(m, R, T, 40, [['car', 1], ['lorry', 2], ['tram', 2], ['car', 4], ['hedgehog', 0]]);
+  northVillage(m, R, T, { v0: 17720, v1: 18560, kinds: ['cabin', 'cabin', 'villa'], vs: [0, 5], back: 0.6 });
+  const nf = m.props.length;
+  m.grids.push(...[-1, 1].map(s => parcelGrid(R, { x: road, s, d0: 17690, d1: OV.RW0 - 240, u0: 19, n: 3, gaps: [[17700, 18580]], type: (v, k, prev, t) => winterCrop(R, t) })));
+
+  // ---- Falkenhorst: hangars and the apron west of the runway, shelters east of it ----
+  const A = m.air = {
+    x0: 16, x1: 586, d0: OV.RW0 - 214, d1: OV.RW1 + 150, runway: { x: 300, w: 62, d0: OV.RW0, d1: OV.RW1 }, taxi: { x: 240, w: 20, d0: OV.RW0 + 60, d1: OV.RW1 - 60 },
+    links: [OV.RW0 + 90, OV.RW0 + 830, OV.RW0 + 1680, OV.RW1 - 90], apron: { x0: 84, x1: 214, d0: OV.RW0 + 170, d1: OV.RW1 - 260 }, stop: 178, stands: [300, 1150, 2000].flatMap(q => [70, 125].map(e => OV.RW0 + q + e)),
+  };
+  airfieldSurfaces(A, T);
+  for (const q of [300, 1150, 2000]) m.keep(120, OV.RW0 + q, 44);
+  for (const q of [650, 1500, 2350]) { const d = OV.RW0 + q; patch('concrete', 414, 490, d - 42, d + 40, { c: 5, n: 2, seed: q % 7 }); link('taxi', 18, 331, d - 6, 430, d - 6); m.keep(450, d, 44); }
+  patch('concrete', 488, 552, OV.RW0 + 1016, OV.RW0 + 1086, { c: 5, n: 2, seed: 2 }); m.keep(520, OV.RW0 + 1050, 34);
+  link('road', 14, 520, OV.RW0 + 30, 520, OV.RW0 + 1040); link('road', 14, 331, OV.RW0 + 40, 520, OV.RW0 + 40);
+  link('road', 16, road(OV.RW0 - 214), OV.RW0 - 212, 130, OV.RW0 - 60); link('road', 16, 130, OV.RW0 - 60, 130, OV.RW0 + 180);
+  const onField = (x, d, r) => d > OV.RW0 - 30 - r && d < OV.RW1 + 30 + r && ((x > 224 - r && x < 336 + r) || (x > 78 - r && x < 220 + r && d > A.apron.d0 - 6 - r && d < A.apron.d1 + 6 + r));
+  const was0 = m.reserve; m.reserve = (x, d, r) => was0(x, d, r) || onField(x, d, r) || (Math.abs(d - RV) < 90 && Math.abs(x - road(d)) < 34 + r);
+  for (const [k, v, x, d, r, a] of [['bunkhut', 0, 548, 330, 30, 0], ['bunkhut', 1, 578, 420, 30, 0], ['bunkhut', 2, 548, 470, 30, 0], ['office', 1, 478, 300, 26, 0], ['hut', 1, 460, 190, 22, 0], ['bunkhut', 3, 560, 860, 30, 0], ['office', 0, 470, 1140, 26, 0], ['bowser', 0, 404, 1240, 14, 0.2], ['watertower', 0, 40, 260, 16, 0], ['hut', 2, 46, 950, 22, 0], ['longshed', 7, 44, 1330, 40, 0], ['bunkhut', 1, 46, 1900, 30, 0], ['hut', 3, 560, 1680, 22, 0], ['radiomast', 0, 520, 1620, 16, 0], ['lorry', 2, 500, 960, 10, 0], ['lorry', 4, 504, 1000, 10, 0], ['bowser', 1, 196, 640, 14, 0], ['crates', 4, 170, 700, 12, 0], ['bowser', 0, 200, 1520, 14, 0.1], ['crates', 2, 104, 960, 12, 0], ['hut', 0, 548, 2200, 22, 0]]) if (T.isFree(x, OV.RW0 + d, r)) prop(k, v, a, x, OV.RW0 + d, r);
+  for (let i = 0; i < 14; i++) crater(R.range(340, 560), R.range(OV.RW0 + 100, OV.RW1), R.range(5, 10));
+
+  dressParcels(m, R, m.grids, (x, d, r) => !m.open(x, d, r - 2) || inBelt(x, d, r)); winterProps(m, R, n0);
+  northPoles(m, T, OV.LINE1 + 200, RV - 760, 1);
+  northCrags(m, R, T, OV.LINE1 + 300, RV - 900, [260, 480], [18, 34], 110); northCrags(m, R, T, OV.BOSS - 120, OV.GEN_END, [190, 330], [20, 38], 90);
+  northWoods(m, R, T, -20, OV.GEN_END, { white: 0.5, mix: 0.3, rocks: [40, 110] });
+  const keepOut = m.reserve; m.reserve = (x, d, r) => keepOut(x, d, r) || d > OV.BOSS - 150;      // the arena past the end of the runway stays clear
+  return northDone(m, T, { road: (x, d) => (d < OV.LINE1 || (d > RV - 700 && d < OV.FIELD0) || d > OV.RW0 - 220 ? 1e4 : road(d)) });
+}
+function* shadeOverture(c) {
+  const { m } = c;
+  yield* northShade(c, {
+    ground(P, o, x, d, n, gr, z) {
+      if (cityGround(P, m, o, x, d, n, gr)) return;
+      const w = Noise.at(x / 4 + m.oy, d / 4 + m.ox) + (n - 0.5) * 0.3, k = ovWar(d); P.set(o, w > 0.52 ? [122 + z, 113 + z, 88 + z] : [101 + z, 98 + z, 68 + z]);
+      if (k < 0.02) return;
+      // churned to mud where it was worst; between, dead grass, and ground burnt black
+      const v = Noise.at(x / 9 + m.ox, d / 9 + 77) + (n - 0.5) * 0.12, h = k * clamp(0.36 + (v - 0.36) * 2.6, 0.12, 1); battleGround(P, m, o, x, d, n, gr, h, h);
+      if (v < 0.4) P.tint(o, 92 + z, 86 + z, 70 + z, k * 0.5 * smooth(0.4, 0.3, v)); const b = Noise.at(x / 4 + 200, d / 4 + 31); if (b > 0.7) P.tint(o, 58 + z * 0.6, 54 + z * 0.6, 48 + z * 0.6, k * Math.min(0.7, (b - 0.7) * 9));
+    },
+    bare(x, d) { const a = m.air; return a && d > a.runway.d0 - 10 && d < a.runway.d1 + 10 && x > 224 && x < 336 ? 0.4 : 0.1 * ovWar(d); },
+    after(c2, P) { landTrenches(c2, P); },
+  });
+}
+function paintOverture(g, c) {
+  const { m, d0, d1 } = c, txt = paintAirfield(g, c, m.roadX(OV.RW0 - 214));
+  tramLines(g, c, OV.CITY0, OV.CITY1);
+  roadDashes(g, c, m.roadX, OV.LINE1 + 100, OV.CITY0 - 20, d => m.roadGap(m.roadX(d), d)); roadDashes(g, c, m.roadX, OV.CITY1 + 30, m.road1 - 6);
+  for (const w of m.wires) drawWire(g, c, w, (x, d) => m.onRoad(x, d, 8));
+  drawFences(g, c);
+  return (g2, cd1, s) => { letterRunway(g2, c, txt, cd1, s); return Kit.paint(g2, m.props, d0, d1, 170); };
 }
 
 // ---------------------------------------------------------------------------
 function placeOverture(m, seed) {
   const R = makeRng(seed ^ 0x0ebe2929);
-  const { add, reserve, place, finish } = groundPlacer(m);
+  const { add, reserve, place, digIn, finish } = groundPlacer(m);
   // Act V: their guns are dug in deeper than they used to be
   const HARD = { aa: 18, bunker: 30, flak: 45, sam: 20, atgun: 44 };
-  const put = (kind, x, d, opts = {}) => place(kind, x, d + R.range(-14, 14), Object.assign(HARD[kind] ? { hp: HARD[kind] } : {}, opts));
+  const put = (kind, x, d, opts = {}) => digIn(kind, x, d + R.range(-14, 14), Object.assign(HARD[kind] ? { hp: HARD[kind] } : {}, opts));
   const guns = L => L.forEach(([kind, x, d, opts]) => put(kind, x, d, opts));
   const column = (d0, kinds, speed = 16) => kinds.forEach((k, i) =>
     add(k, 0, d0 + i * 54, { road: true, dir: -1, speed, lane: i % 2 ? 6 : -6 }));
@@ -153,12 +222,8 @@ function placeOverture(m, seed) {
 
   // --- Nordheim
   const tower = (x, d) => { const o = add('flakturm', x, d, { tag: 'city', fast: 0.7 }); reserve(x, d, 52); return o; };
-  tower(135, 13200); tower(460, 15300); tower(140, 17000);
-  put('lance', 460, 13700, { tag: 'city' }); put('lance', 140, 14500, { tag: 'city' }); put('lance', 470, 16100, { tag: 'city' });
-  put('ftower', 460, 14240, { tag: 'city' }); put('ftower', 130, 16180, { tag: 'city' });
-  guns([['aa', 250, 12700], ['flak', 380, 13000], ['sam', 460, 13350], ['aa', 230, 13900], ['ripsaw', 470, 14320], ['flak', 360, 14800],
-    ['aa', 120, 15100], ['sam', 380, 15600], ['hailstorm', 120, 16150], ['flak', 240, 16500], ['aa', 380, 16800], ['ripsaw', 480, 17000],
-    ['flak', 360, 17400], ['sam', 120, 17500]]);
+  for (const [x, d] of OV_TOWERS) tower(x, d);
+  for (const [k, x, d] of m.guns) { add(k, x, d, Object.assign(HARD[k] ? { hp: HARD[k] } : {}, ['lance', 'ftower'].includes(k) ? { tag: 'city' } : {})); reserve(x, d, 18); }
   column(12900, ['wtank', 'tank', 'aegis', 'htank', 'truck']);
   column(14600, ['htank', 'truck', 'wtank', 'tank']);
   column(16300, ['wtank', 'aegis', 'htank', 'truck', 'tank']);

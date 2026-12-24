@@ -247,15 +247,24 @@ function brookIce(P, m, o, e, x, d, n, gr) {
   return false;
 }
 
+// a river that's still running: e out from its edge (negative in it), b across the
+// stream; ice: 0..1, how much there is along the banks and drifting down it
+function openRiver(P, m, o, e, x, b, d, n, gr, ice) {
+  if (!ice) return P.river(o, e, x, b, x, d, n, gr);
+  if (e < 0) { seaIce(P, m, o, -e, x, d, n, gr, ice); return true; }
+  return e < 9 && shoreRock(P, m, o, e, x, d, n, gr, 7);
+}
+
 // ---------------------------------------------------------------------------
 // The whole ground pass. F: { water: 'ice' or 'sea', floes: d → 0..1,
+// first(P, o, x, d, n, gr, wet): true where the mission paints the pixel itself,
 // ground(P, o, x, d, n, gr): what's under the snow, if not grass and earth,
 // bare(x, d): keep the snow off (0..1), relief: see northRelief, after(c, P) }
 // ---------------------------------------------------------------------------
 function* northShade(c, F = {}) {
   const { m, d0, d1, cw, ch, buf } = c, U = 1 / PX, P = landPainter(c), { X, set, tint } = P;
   const L = m.lakesBy(d0 - 40, d1 + 40), sea = F.water === 'sea', floes = F.floes || (() => 0.5);
-  const B = m.brooks.map(b => { const at = new Float32Array(cw), f = new Float32Array(cw); for (let i = 0; i < cw; i++) { at[i] = X[i] < (b.x0 || -99) || X[i] > (b.x1 || 999) ? 1e6 : b.at(X[i]); f[i] = P.lean(b.at, X[i]); } return { at, f, hw: b.hw }; }).filter(b => b.at.some(v => v > d0 - 60 && v < d1 + 60));
+  const B = m.brooks.map(b => { const at = new Float32Array(cw), f = new Float32Array(cw); for (let i = 0; i < cw; i++) { at[i] = X[i] < (b.x0 || -99) || X[i] > (b.x1 || 999) ? 1e6 : b.at(X[i]); f[i] = P.lean(b.at, X[i]); } return { at, f, hw: b.hw, open: b.open }; }).filter(b => b.at.some(v => v > d0 - 60 && v < d1 + 60));
   const G = m.grids.length > 0;
   for (let j = 0; j < ch; j++) {
     if (j && j % 34 === 0) yield;
@@ -263,7 +272,10 @@ function* northShade(c, F = {}) {
     pixel: for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
       const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox), z = (gr - 0.5) * 16 + (n - 0.5) * 26;
       let wet = L.length ? m.depth(x, d, L) + (n - 0.5) * 9 : -99;
-      for (const b of B) { const v = Math.abs(d - b.at[i]) * b.f[i]; if (wet > -30) wet -= 38 * (1 - smooth(b.hw, b.hw + 46, v)); if (wet < 0 && brookIce(P, m, o, v - b.hw - (wet > -30 ? (wet + 30) * 0.5 : 0) + (n - 0.5) * 7, x, d, n, gr)) continue pixel; }      // (a river's ice fans out into the sea)
+      if (F.first && F.first(P, o, x, d, n, gr, wet)) continue;
+      for (const b of B) { const v = Math.abs(d - b.at[i]) * b.f[i];
+        if (b.open !== undefined) { if (openRiver(P, m, o, v - b.hw + (n - 0.5) * 6, x, d - b.at[i], d, n, gr, b.open)) continue pixel; continue; }
+        if (wet > -30) wet -= 38 * (1 - smooth(b.hw, b.hw + 46, v)); if (wet < 0 && brookIce(P, m, o, v - b.hw - (wet > -30 ? (wet + 30) * 0.5 : 0) + (n - 0.5) * 7, x, d, n, gr)) continue pixel; }      // (a river's ice fans out into the sea)
       if (L.length) {
         if (wet > 0) { if (sea) seaIce(P, m, o, wet, x, d, n, gr, th); else lakeIce(P, m, o, wet, x, d, n, gr); continue; }
         if (wet > -18 && shoreRock(P, m, o, -wet, x, d, n, gr, sea ? 13 : 5)) continue;
@@ -283,14 +295,15 @@ function* northShade(c, F = {}) {
   yield;
   landRoads(c, X);
   yield;
-  const white = d => m.cover(d) > 0.55;
-  if (m.tracks.length) { landRails(c, P, m.tracks, white((d0 + d1) / 2) ? { snow: () => 1 } : {}); yield; }
-  if (white((d0 + d1) / 2)) {
+  // how the snow lies along roads and slabs: everywhere in real cold, in scraps in a thaw
+  const lies = (x, d) => { const k = m.cover(d); return k > 0.58 || (k > 0.47 && Noise.at(x / 2.3 + 11, d / 2.3) < (k - 0.45) * 5); }, white = d => m.cover(d) > 0.47;
+  if (m.tracks.length) { landRails(c, P, m.tracks, m.cover((d0 + d1) / 2) > 0.55 ? { snow: () => 1 } : {}); yield; }
+  if (white(d0) || white(d1)) {
     const slabs = m.patches.filter(p => p.mat === 'concrete' && p.d1 > d0 && p.d0 < d1), onSlab = (x, d) => slabs.some(p => x > p.x0 && x < p.x1 && d > p.d0 && d < p.d1), paved = m.links.filter(l => l.kind !== 'dirt');
-    snowBanks(c, P, paved, (x, d) => m.onRoad(x, d, -3) || onSlab(x, d));
+    snowBanks(c, P, paved, (x, d) => m.onRoad(x, d, -3) || onSlab(x, d) || !lies(x, d));
     if (m.roads.length && d0 < m.road1 && d1 > m.road0) for (let j = 0; j < ch; j++) {        // ploughed up along the road
       const d = d1 - (j + 0.5) * U; if (d > m.road1 || d < m.road0) continue; const rx = m.roadX(d);
-      for (let i = Math.max(0, ((rx - 30 + CHUNK_PAD) * PX) | 0), e = Math.min(cw - 1, ((rx + 30 + CHUNK_PAD) * PX) | 0); i <= e; i++) { const u = Math.abs(X[i] - rx), n = Noise.at(X[i] / 1.4, d / 1.4); if (u > 11 && u < 13.5 + n * 7 && !onSlab(X[i], d) && m.brookGap(X[i], d) > 4 && !m.links.some(l => l.kind !== 'runway' && Math.abs(l.ad - d) < 70 && segDist(l, X[i], d) < l.w / 2)) set((j * cw + i) * 4, u > 15.5 ? [172, 182, 184] : [226, 231, 227]); }
+      for (let i = Math.max(0, ((rx - 30 + CHUNK_PAD) * PX) | 0), e = Math.min(cw - 1, ((rx + 30 + CHUNK_PAD) * PX) | 0); i <= e; i++) { const u = Math.abs(X[i] - rx), n = Noise.at(X[i] / 1.4, d / 1.4); if (u > 11 && u < 13.5 + n * 7 && lies(X[i], d) && !onSlab(X[i], d) && m.brookGap(X[i], d) > 4 && !m.links.some(l => l.kind !== 'runway' && Math.abs(l.ad - d) < 70 && segDist(l, X[i], d) < l.w / 2)) set((j * cw + i) * 4, u > 15.5 ? [172, 182, 184] : [226, 231, 227]); }
     }
     if (slabs.length) { yield; snowDrifts(c, P, (x, d) => (onSlab(x, d) ? 0.5 : 0)); }
   }
