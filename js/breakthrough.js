@@ -286,7 +286,7 @@ function paintBreakthrough(g, c) {
     for (const s of [-1, 1]) { line(YEL, 2, [[300 + s * 100, F - 66], [300 + s * 210, F - 66], [300 + s * 246, F - 34], [300 + s * 246, F + 86], [300 + s * 210, F + 112], [300 + s * 40, F + 112]], [10, 5]); line('rgba(27,29,26,0.6)', 3, [[300 + s * 112, F - 74], [300 + s * 256, F - 74]]); }
     line('rgba(27,29,26,0.35)', 5, [[286, F - 84], [286, F - 58]]); line('rgba(27,29,26,0.35)', 5, [[314, F - 84], [314, F - 58]]);
   }
-  return (g2, cd1, s) => { letterRunway(g2, c, txt, cd1, s); Kit.paint(g2, m.props, d0, d1, 160); };
+  return (g2, cd1, s) => { letterRunway(g2, c, txt, cd1, s); return Kit.paint(g2, m.props, d0, d1, 160); };
 }
 
 // ---------------------------------------------------------------------------

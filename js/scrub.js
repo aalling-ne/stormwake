@@ -27,7 +27,7 @@ function* landRelief(c, P, F) {
   const rows = ch + mn + ms, HT = new Float32Array(rows * cw), SH = new Float32Array(rows * cw);
   let any = false;
   for (let j = 0; j < rows; j++) {
-    if (j && j % 70 === 0) yield;
+    if (j && j % 45 === 0) yield;
     const at = F.at(d1 + (mn - j - 0.5) * U), o = j * cw;
     for (let i = 0; i < cw; i++) {
       const h = at ? at(X[i]) : 0; HT[o + i] = h; if (h) any = true;
@@ -40,7 +40,7 @@ function* landRelief(c, P, F) {
   yield;
   const low = (a, b) => (a * b <= 0 ? 0 : Math.abs(a) < Math.abs(b) ? a : b);     // the gentler of two slopes: keeps lips crisp
   for (let i = 0; i < cw; i++) {
-    if (i && i % 110 === 0) yield;
+    if (i && i % 55 === 0) yield;
     const x = X[i];
     let cur = ch, ph = 0;
     for (let j = rows - 1; j >= 0; j--) {
@@ -106,7 +106,7 @@ function ridgeHeight(m, x, d, high, cut, ledges) {
   return high * face * smooth(0, 130, n + (Noise.at(x / 3, d / 3) - 0.5) * 60) + (s > 20 && n > 40 ? (Noise.at(x / 3 + 40, d / 3) - 0.5) * 16 : 0);
 }
 // snow lying: how much, 0..1, by a drift map and how high up the country is
-const snowTone = (x, d, n, gr) => { const w = Noise.at(x / 3.6 + 21, d / 2.2 + 8), z = (gr - 0.5) * 9 + (n - 0.5) * 12 + (w - 0.5) * 36; return [198 + z, 197 + z, 187 + z * 0.9]; };
+const snowTone = (x, d, n, gr) => { const w = Noise.at(x / 3.6 + 21, d / 2.2 + 8), z = (gr - 0.5) * 9 + (n - 0.5) * 12 + (w - 0.5) * 36; return [200 + z, 207 + z, 206 + z]; };
 
 // layered rock, z up the face. ROCKS: bands of colour by country
 const ROCKS = {
@@ -153,13 +153,14 @@ function landRails(c, P, tracks = c.m.tracks, look = {}) {
     const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), R = [];
     for (const t of T) if (d >= t.d0 && d <= t.d1) R.push([t.x(d), 1 / Math.hypot(1, (t.x(d + 1.5) - t.x(d - 1.5)) / 3)]);
     if (!R.length) continue;
-    const tie = ((d % 6) + 6) % 6 < 2.4;
+    const tie = ((d % 6) + 6) % 6 < 2.4, plank = c.m.crossings && c.m.crossings.some(q => Math.abs(d - q) < 9);
     for (let i = 0; i < cw; i++) {
       const x = X[i]; let a = 99, r = 99;
       for (const [tx, f] of R) { const q = Math.abs(x - tx) * f; if (q < a) a = q; const v = Math.abs(q - 4); if (v < r) r = v; }
       if (a > 13) continue;
       const gr = Noise.grain(i + 31, gj + 7), n = Noise.at(x / 1.3 + 40, d / 1.3 + 80), o = (j * cw + i) * 4, z = (gr - 0.5) * 28, w = snow(x, d);
       if (r < 1) P.set(o, [156, 150, 136]);
+      else if (plank) { if (a < 9.6) P.set(o, r < 2.2 ? [40, 36, 30] : [98 + z * 0.5, 80 + z * 0.5, 58 + z * 0.5]); }
       else if (a < 7 && tie) P.set(o, w ? [104, 98, 90] : [64, 49, 36]);
       else if (a < 9 + gr * 3.5 + (n - 0.5) * 2) P.set(o, w ? [150 + z, 152 + z, 148 + z] : [(a < 7 ? 92 : 112) + z, (a < 7 ? 86 : 105) + z, (a < 7 ? 75 : 91) + z]);
     }
@@ -221,6 +222,24 @@ function battleGround(P, m, o, x, d, n, gr, war, nml) {
   if (w > 0.62) { const y = (gr - 0.5) * 24 + (n - 0.5) * 36, wet = Noise.at(x / 1.5 + 60, d / 1.5 + 9) > 0.68 ? 1 : 0; P.tint(o, (wet ? 78 : 104) + y, (wet ? 66 : 87) + y, (wet ? 50 : 62) + y, Math.min(0.94, (w - 0.62) * 5)); }
   else if (w > 0.5) P.tint(o, 122 + z, 112 + z, 74 + z, 0.6 * war);
 }
+// the marks tracked vehicles leave: ruts [{x, d0, d1, a, p, g, w}], a pair of
+// tracks g either side of x, w wide, swaying by a
+function landRuts(c, P, list) {
+  const { d0, d1, cw, ch } = c, U = 1 / PX, X = P.X;
+  for (const r of list) {
+    if (r.d1 < d0 || r.d0 > d1) continue;
+    const w = r.w || 3, g = r.g || 8;
+    for (let j = Math.max(0, ((d1 - r.d1) * PX) | 0), e = Math.min(ch - 1, ((d1 - r.d0) * PX) | 0); j <= e; j++) {
+      const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), rx = r.x + r.a * Math.sin(d / 170 + r.p) + r.a * 0.3 * Math.sin(d / 61 + r.p * 2), k = Math.min(1, (d - r.d0) / 14, (r.d1 - d) / 120) * (r.k || 0.8);
+      if (k <= 0) continue;
+      for (const s of [-1, 1]) for (let i = Math.max(0, ((rx + s * g - w - 3 + CHUNK_PAD) * PX) | 0), f = Math.min(cw - 1, ((rx + s * g + w + 3 + CHUNK_PAD) * PX) | 0); i <= f; i++) {
+        const u = Math.abs(X[i] - rx - s * g), gr = Noise.grain(i + 71, gj + 13), n = Noise.at(X[i] / 1.4, d / 1.4); if (u > w + 2 || n + gr * 0.4 < 0.38 - k * 0.2) continue;
+        const z = (gr - 0.5) * 18, o = (j * cw + i) * 4;
+        if (u > w) P.tint(o, 134 + z, 116 + z, 82 + z, 0.4 * k); else { const b = ((d % 6) + 6) % 6 < 2.4 ? 14 : -4; P.tint(o, 80 + z + b, 65 + z + b, 45 + z + b, 0.95 * k); }
+      }
+    }
+  }
+}
 // open heath: rough grass, heather, bare peat; wood: how wooded it is there (over 0.5 is under trees)
 function heathGround(P, m, o, x, d, n, gr, wood, high = 0) {
   const z = (gr - 0.5) * 14 + (n - 0.5) * 26, e = Noise.at(x / 1.3, d / 1.3) - 0.5, b = Noise.at(x / 3 + 40, d / 3 + m.oy);
@@ -280,6 +299,7 @@ function landHamlet(m, R, T, x, d, n, fits) {
   }
 }
 
+MAT.snowRoof = ramp('#43484c', '#788084', '#a3b6bc', '#c4cccb', '#e0e5e1');
 Object.assign(KIT, {
   camonet(v) {    // camouflage netting, v long, slung over whatever stands under it
     const r = new Relief(74, v + 40, { rot: this.a }), seed = v % 7;
@@ -337,7 +357,7 @@ Object.assign(KIT, {
   chalet(v) {     // stone below, timber above, a steep roof under snow
     const r = new Relief(82, 86, { rot: this.a }), L = 28 + v % 3 * 6;
     r.box(0, 0, 21, L - 3, 7, { top: MAT.stone });
-    r.gable(0, 0, 25, L, 12, 24, { top: v % 2 ? MAT.white : MAT.slate, wall: MAT.timber, tone: (a, b) => (v % 2 ? 0.05 : Noise.at(a * 2 + v * 9, b * 2) > 0.5 ? [218, 214, 200] : 0), face: windows(6, 4, 9, { w: 2.6 }) });
+    r.gable(0, 0, 25, L, 12, 24, { top: v % 2 ? MAT.snowRoof : MAT.slate, wall: MAT.timber, tone: (a, b) => (v % 2 ? 0.05 : Noise.at(a * 2 + v * 9, b * 2) > 0.5 ? [216, 222, 219] : 0), face: windows(6, 4, 9, { w: 2.6 }) });
     r.box(6, L / 4, 4, 4, 27, { top: MAT.dark, wall: MAT.stone });
     return r;
   },

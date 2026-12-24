@@ -651,10 +651,10 @@ const GROUND_TYPES = {
   // (sprite offsets) that smoke, or steam for the cooling towers.
   gasometer: { spr: 'gasometer', hp: 60, r: 34, score: 900, credits: 130, size: 62, sh: 8, chain: 150, chainDmg: 70 },
   gastank:   { spr: 'gastank', hp: 8, r: 13, score: 150, credits: 20, size: 30, sh: 4, chain: 75, chainDmg: 16 },
-  furnace:   { spr: 'furnace', hp: 55, r: 24, score: 900, credits: 130, size: 46, sh: 10, chain: 105, chainDmg: 60, stack: [[-1, -6]], stackRate: 5 },
-  factory:   { spr: 'factory', hp: 50, rect: [44, 30], score: 700, credits: 100, size: 46, sh: 7, chain: 105, chainDmg: 60, stack: [[-36, -19], [-36, -5]], stackRate: 4 },
-  turbine:   { spr: 'turbine', hp: 70, rect: [46, 26], score: 900, credits: 130, size: 48, sh: 7, chain: 105, chainDmg: 60, stack: [[38, -12]], stackRate: 3 },
-  cooling:   { spr: 'cooling', hp: 85, r: 36, score: 1000, credits: 150, size: 56, sh: 10, chain: 110, chainDmg: 90, steam: true, stack: [[0, 0]], stackRate: 6 },
+  furnace:   { spr: 'furnace', hp: 55, r: 24, score: 900, credits: 130, size: 46, sh: 10, chain: 105, chainDmg: 60, stack: [[0, -13]], stackRate: 5 },
+  factory:   { spr: 'factory', hp: 50, rect: [44, 30], score: 700, credits: 100, size: 46, sh: 7, chain: 105, chainDmg: 60, stack: [[-37, -34], [-37, -21]], stackRate: 4 },
+  turbine:   { spr: 'turbine', hp: 70, rect: [46, 26], score: 900, credits: 130, size: 48, sh: 7, chain: 105, chainDmg: 60, stack: [[38, -26]], stackRate: 3 },
+  cooling:   { spr: 'cooling', hp: 85, r: 36, score: 1000, credits: 150, size: 56, sh: 10, chain: 110, chainDmg: 90, steam: true, stack: [[0, -4]], stackRate: 6 },
   xformer:   { spr: 'xformer', hp: 10, r: 11, score: 200, credits: 25, size: 22, sh: 3, chain: 72, chainDmg: 14, spark: true },
 };
 
@@ -995,7 +995,7 @@ function killGround(o, silent = false, bare = false) {
   o.dead = true;
   explosion(o.sx, o.sy, def.size, { ground: true });
   if (def.rect && def.size >= 26) explosion(o.sx + rand(-8, 8), o.sy + rand(-def.rect[1], def.rect[1]) * 0.6, def.size * 0.7, { ground: true });
-  if (def.wreck) Terrain.decal(o.x, o.d, Math.max(30, def.rect ? def.rect[1] + 8 : 0), decalWreck(SPR[def.spr], o.rot, def.wreck));
+  if (def.wreck) Terrain.decal(o.x, o.d, Math.max(30, def.rect ? def.rect[1] + 8 : 0), decalWreck(SPR[def.spr], o.rot, def.wreck, SPR[def.turret], o.trot));
   else if (def.rect) Terrain.decal(o.x, o.d, def.rect[0] + 20, decalRubble(def.rect[0], def.rect[1]));
   else Terrain.decal(o.x, o.d, def.size + 10, decalCrater(def.size * 0.9));
   Game.smokers.push({ x: o.x, d: o.d, t: rand(4, 8), rate: def.size > 30 ? 0.06 : 0.12, size: def.size * 0.35, cd: 0 });

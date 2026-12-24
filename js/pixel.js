@@ -31,6 +31,8 @@ const PALETTE = [
   '#45402f', '#57503c', '#6b6248', '#7f7556', '#968a66',
   // cold haze: ice, overcast, far sea
   '#8a9ea6', '#a3b6bc',
+  // snow
+  '#c4cccb', '#e0e5e1',
 ];
 const PAL_RGB = PALETTE.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
 
@@ -273,6 +275,7 @@ class PSprite {
   variant(v, kind) {
     if (kind === 'cast') return v.cast;            // a modelled sprite's own shadow (models.js)
     if (kind === 'elite') return v.elite || (v.elite = eliteRecolor(v.img));
+    if (kind === 'char') return v.char || (v.char = charred(v.img));
     if (!v[kind]) v[kind] = silhouette(v.img, kind === 'shadow' ? '#000000' : kind === 'white' ? PC.white : '#2a2018');
     return v[kind];
   }
@@ -285,6 +288,27 @@ function silhouette(img, color) {
   g.drawImage(img, 0, 0);
   g.globalCompositeOperation = 'source-in';
   g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+// A burnt-out copy: the same shape and shading, in soot, rust and ash.
+function charred(img) {
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), p = im.data, L = i => (p[i] * 0.3 + p[i + 1] * 0.55 + p[i + 2] * 0.15) / 255;
+  let lo = 1, hi = 0;
+  for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { const l = L(i); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const x = (i >> 2) % c.width, y = (i >> 2) / c.width | 0, l = Math.pow((L(i) - lo) / (hi - lo || 1), 0.9);
+    const n = Math.sin(x * 0.42 + y * 0.2 + c.width) * Math.sin(y * 0.38 - x * 0.16) + ((x * 73 ^ y * 151) & 7) / 26;
+    if (n > 0.62) { p[i] = 20 + l * 96; p[i + 1] = 14 + l * 60; p[i + 2] = 11 + l * 38; }               // rust
+    else if (n < -0.4) { p[i] = 18 + l * 104; p[i + 1] = 17 + l * 98; p[i + 2] = 16 + l * 88; }         // ash
+    else { p[i] = 11 + l * 72; p[i + 1] = 10 + l * 64; p[i + 2] = 10 + l * 56; }                        // soot
+  }
+  g.putImageData(im, 0, 0);
   return c;
 }
 

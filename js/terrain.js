@@ -127,7 +127,7 @@ function* chunkSteps(m, k) {
   // to the palette, with ordered dithering
   pixelize(g, canvas.width, canvas.height, { dither: m.dither === undefined ? TERRAIN_DITHER : m.dither });
   yield;
-  if (post) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); post(g, d1, s); g.restore(); pixelize(g, canvas.width, canvas.height, { dither: 6 }); }
+  if (post) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const r = post(g, d1, s); if (r && r.next) yield* r; g.restore(); pixelize(g, canvas.width, canvas.height, { dither: 6 }); }
   return { canvas, g, d1 };
 }
 
@@ -235,6 +235,7 @@ const Terrain = {
     for (const k of this.decals.keys()) if (k < k0 - 14) this.decals.delete(k);
   },
   decal(x, d, r, fn) {
+    r = Math.max(r, fn.reach || 0);
     const dc = { x, d, r, fn };
     const k0 = Math.floor((d - r) / CHUNK), k1 = Math.floor((d + r) / CHUNK);
     for (let k = k0; k <= k1; k++) {
@@ -274,16 +275,21 @@ function decalCrater(r, seed = Math.random() * 1e9) {
     }
   };
 }
-function decalWreck(spr, rot, r) {
-  const crater = decalCrater(r);
-  return (g, x, y) => {
+// The burnt-out hull, and its turret (if it had one) blown askew.
+function decalWreck(spr, rot, r, turret, trot = 0) {
+  const crater = decalCrater(r * 1.9), a = trot + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.8);
+  const tx = (Math.random() - 0.5) * 8, ty = (Math.random() - 0.5) * 8;
+  const fn = (g, x, y) => {
     crater(g, x, y);
-    const img = spr.variant(spr.get(rot), 'dark');
-    const w = img.width / PX, h = img.height / PX;
-    g.globalAlpha = 0.9;
-    g.drawImage(img, Math.round((x - w / 2) / 2) * 2, Math.round((y - h / 2) / 2) * 2, w, h);
-    g.globalAlpha = 1;
+    const put = (s, q, px, py) => {
+      const img = s.variant(s.get(q), 'char'), w = img.width / PX, h = img.height / PX;
+      g.drawImage(img, Math.round((px - w / 2) / 2) * 2, Math.round((py - h / 2) / 2) * 2, w, h);
+    };
+    put(spr, rot, x, y);
+    if (turret) put(turret, a, x + tx, y + ty);
   };
+  fn.reach = r * 1.9;
+  return fn;
 }
 function decalSlick(r) {
   return (g, x, y) => {

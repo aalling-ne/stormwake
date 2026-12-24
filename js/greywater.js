@@ -206,7 +206,7 @@ function paintGreywater(g, c) {
   // the drop zone: a T of marker panels, pegged out by the pathfinders
   if (near(T0, 40)) for (const [x, y, w, h] of [[284, 0, 32, 7], [296, 10, 8, 26]]) { g.fillStyle = 'rgba(10,12,10,0.4)'; g.fillRect(x + 2, -T0 + y + 2, w, h); g.fillStyle = '#efb055'; g.fillRect(x, -T0 + y, w, h); g.fillStyle = 'rgba(102,76,52,0.5)'; g.fillRect(x, -T0 + y + h - 2, w, 2); }
   g.restore();
-  return (g2, cd1, s) => { letterRunway(g2, c, txt, cd1, s); Kit.paint(g2, m.props, d0, d1); };
+  return (g2, cd1, s) => { letterRunway(g2, c, txt, cd1, s); return Kit.paint(g2, m.props, d0, d1); };
 }
 
 // ---------------------------------------------------------------------------

@@ -228,6 +228,9 @@ function patchColor(mat, x, d, q, n, gr, p, ex, ed) {
       const beam = Math.abs(((x * 0.8 + d * 0.6 + n * 9 + 900) % 29) - 14) < 1.3 || Math.abs(((x * 0.5 - d * 0.9 + n * 7 + 1900) % 37) - 18) < 1.2;
       return beam ? [96 + z, 62 + z, 42 + z] : gr > 0.93 ? [104, 100, 90] : [48 + z, 46 + z, 41 + z];
     }
+    case 'setts': { const row = Math.floor(d / 4) & 1, j = ((x + row * 3 + 900) % 6) < 1.2 || ((d % 4) + 4) % 4 < 1 ? -15 : 0, z = k * 1.1 + (n - 0.5) * 30 + j; return n > 0.78 ? [88 + z, 82 + z, 66 + z] : [116 + z, 111 + z, 98 + z]; }
+    case 'cinder': { const z = k + (n - 0.5) * 34 + (gr > 0.96 ? 22 : 0); return [76 + z, 72 + z, 63 + z]; }
+    case 'gravel': { const z = (gr - 0.5) * 34 + (n - 0.5) * 22; return n > 0.74 ? [104 + z, 104 + z, 70 + z] : [122 + z, 117 + z, 101 + z]; }
     case 'lawn': { const z = k * 0.7 + (n - 0.5) * 18; return [98 + z, 116 + z, 60 + z]; }
     case 'veg': { const r = ((ed % 7) + 7) % 7, z = k + (n - 0.5) * 16, bed = (((ex % 34) + 34) % 34) < 3; return bed ? [118 + z, 100 + z, 70 + z] : r < 3.5 ? ((ed / 7 | 0) % 3 ? [82 + z, 108 + z, 52 + z] : [134 + z, 140 + z, 76 + z]) : [92 + z, 72 + z, 50 + z]; }
     case 'concrete': {
@@ -370,7 +373,7 @@ function landCraters(c, P) {
 
 // Roads, lanes, drives, taxiways and the railway. Distances to every road of
 // a kind are joined with a soft minimum, which rounds the corners where they meet.
-const PAVED = { road: 1, taxi: 2, runway: 3 };
+const PAVED = { road: 1, taxi: 2, runway: 3, setts: 4 };
 function landRoads(c, X) {
   const { m, d0, d1, buf, cw, ch, near } = c, U = 1 / PX, N = cw * ch;
   const PV = new Float32Array(N).fill(99), DR = new Float32Array(N).fill(99), KD = new Uint8Array(N), AX = new Float32Array(N), DA = new Float32Array(N);
@@ -423,12 +426,13 @@ function landRoads(c, X) {
       const x = X[i];
       if (pv < 90 || dr < 90) {
         if (gap && pv < 12 && gap(x, d)) continue;       // a bridge, drawn over later
-        if (dr < 90 && pv < 90 && KD[o] === 1) dr = smin(dr, pv, 18);
+        if (dr < 90 && pv < 90 && (KD[o] === 1 || KD[o] === 4)) dr = smin(dr, pv, 18);
         const gr = Noise.grain(i + 31, gj + 7), n = Noise.at(x / 1.3 + 40, d / 1.3 + 80), q = o * 4, k = (gr - 0.5) * 10;
         let r = -1, g, b;
         if (pv < 0) {
           const u = Math.abs(AX[o]);
           if (KD[o] === 3) { const z = k + (n - 0.5) * 14 + (Noise.grain(d / 40, 3) - 0.5) * 8 + (u % 14 < 2 ? -7 : 0) - (Math.max(0, 1 - Math.min(Math.abs(d - m.air.runway.d0 - 190), Math.abs(d - m.air.runway.d1 + 190)) / 150)) * (u > 4 && u < 17 ? 17 + n * 12 : 0); r = 66 + z; g = 67 + z; b = 61 + z; }
+          else if (KD[o] === 4) { const q4 = pv > -2.6 ? [138 + k, 133 + k, 118 + k] : patchColor('setts', x, d, -9, n, gr); r = q4[0] - 6; g = q4[1] - 6; b = q4[2] - 6; }
           else if (KD[o] === 2) { const z = k + (n - 0.5) * 16 + (((x + d) % 22 + 22) % 22 < 1 ? -10 : 0) + (pv > -3 ? -8 : 0); r = 84 + z; g = 84 + z; b = 76 + z; }
           else { const z = k + (n - 0.5) * 14 + (u > 3 && u < 7 ? 8 : 0) + (pv > -2.4 ? -9 + n * 22 : 0) + (n > 0.82 ? -13 : 0) + (gr > 0.985 ? -14 : 0); r = 60 + z; g = 61 + z; b = 55 + z; }
         } else if (dr < 0) {

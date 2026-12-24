@@ -410,10 +410,10 @@ function paintSaltline(g, c) {
   const txt = paintAirfield(g, c, SL_GATE_X);      // runway numbers, lettered on after dithering
 
   // models go on after dithering, so they stay crisp
-  return (g2, cd1, s) => {
+  return function* (g2, cd1, s) {
     letterRunway(g2, c, txt, cd1, s);
-    if (near((dk.d0 + dk.d1) / 2, 160)) Kit.paint(g2, m.pierProps.slice().sort((a, b) => a.d - b.d), d0, d1);
-    Kit.paint(g2, m.props, d0, d1);
+    if (near((dk.d0 + dk.d1) / 2, 160)) yield* Kit.paint(g2, m.pierProps.slice().sort((a, b) => a.d - b.d), d0, d1);
+    yield* Kit.paint(g2, m.props, d0, d1);
     // power lines sag from mast to mast
     if (m.pylons.length && d1 > m.pylons[0].d - 60 && d0 < Z.AIR + 60) {
       g2.setTransform(s, 0, 0, s, CHUNK_PAD * s, s * cd1);

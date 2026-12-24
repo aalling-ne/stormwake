@@ -24,58 +24,155 @@ const SM_STOPS = [
 // rail yard: four lots of sidings, each with a few tracks
 const SM_YARDS = [[1650, 2250, 40, 300], [2450, 3050, 170, 430], [3250, 3800, 40, 300], [3950, 4250, 170, 430]];
 
-function generateSmokestack(seed) {
-  const lots = SM_YARDS.map(([a, b, x0, x1]) => [a, b, x0, x1, 'g']);
-  lots.push([5000, 5600, 40, 420, 'c'], [5800, 6500, 40, 420, 'c'], [6700, 7400, 60, 430, 'c'], [7600, 8250, 40, 420, 'c'], [SM.BOSS + 380, SM.BOSS + 900, 20, 580, 'c']);
-  const m = act3Map(seed, {
-    salt: 0x5e0c57ac, stops: SM_STOPS, end: SM.GEN_END,
-    road: { x: 510, amp: 12, to: SM.BOSS + 360 },
-    rail: { x: 470, amp: 0, from: -200, to: SM.YARD1 + 400 },
-    lots, streets: [5700, 6600, 7500],
-    houses: [[100, SM.YARD0 - 120], [SM.YARD1 + 150, SM.PLANT0 - 120]],
-    trees: { step: 70, skip: [[SM.YARD0, SM.PLANT1, 0.92], [SM.BOSS, SM.GEN_END, 0.95]] },
-  });
-  m.yards = SM_YARDS;
-  m.paintExtra = paintSmokestackExtra;
-  return m;
-}
-
-// siding tracks in the yards, and pipe racks through the plant
-function paintSmokestackExtra(g, c) {
-  const { m, d0, d1, near } = c;
-  for (const [a, b, x0, x1] of m.yards) {
-    if (b < d0 - 20 || a > d1 + 20) continue;
-    for (let x = x0 + 30; x < x1 - 10; x += 60) {
-      g.fillStyle = '#5c574e'; g.fillRect(x - 8, -b + 10, 16, b - a - 20);
-      g.fillStyle = '#3b2d21'; for (let d = a + 14; d < b - 10; d += 6) if (near(d, 4)) g.fillRect(x - 6, -d, 12, 3);
-      g.fillStyle = '#88867b'; g.fillRect(x - 5, -b + 10, 1.6, b - a - 20); g.fillRect(x + 3.4, -b + 10, 1.6, b - a - 20);
-    }
-  }
-  // pipe racks along the plant streets
-  for (const d of [5650, 6550, 7450]) {
-    if (!near(d, 20)) continue;
-    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(40, -d + 22, 400, 8);
-    for (const off of [16, 22]) { g.fillStyle = '#383a35'; g.fillRect(40, -d + off, 400, 4); g.fillStyle = '#88867b'; g.fillRect(40, -d + off, 400, 1.2); }
-  }
-  return null;
-}
-
 // clusters: [kind, dx, dd]
 const SM_TANKS = [['fuel', -40, 0], ['fuel', 0, 22], ['fuel', 40, 0], ['gastank', -20, -36], ['gastank', 22, -36]];
 const SM_COLUMN = [['factory', 0, 0], ['gastank', -64, 40], ['gastank', 64, 40], ['fuel', -66, -36], ['fuel', 66, -36]];
 const SM_TOWERS = [['cooling', -50, 0], ['cooling', 50, 0], ['xformer', 0, -50], ['xformer', 0, 50]];
 
+// where they stand in the plant, and the guns round the yards and the plant
+const SM_CLUSTERS = [[SM_TANKS, 140, 5150], [SM_COLUMN, 300, 5420], [SM_TOWERS, 160, 6000], [SM_TANKS, 330, 6300], [SM_COLUMN, 200, 6900], [SM_TANKS, 360, 7200], [SM_TOWERS, 300, 7820], [SM_TANKS, 130, 8100]];
+const SM_SHEDS = [[320, 2300], [130, 3150], [330, 3880]];
+const SM_FLAKTURMS = [[552, 3560], [552, 7550]];
+const SM_GUNS = [
+  ['slight', 540, 1980], ['slight', 40, 2600], ['slight', 540, 3400], ['slight', 40, 4100], ['slight', 560, 5300], ['slight', 480, 6150], ['slight', 560, 6850], ['slight', 480, 7700],
+  ['flak', 560, 1960], ['aa', 440, 2080], ['flak', 20, 2250], ['ripsaw', 560, 2550], ['aa', 470, 2900],
+  ['flak', 560, 3100], ['sam', 450, 3350], ['aa', 30, 3700], ['ripsaw', 560, 4000], ['flak', 440, 4200],
+  ['flak', 560, 5050], ['aa', 470, 5760], ['ripsaw', 560, 5900], ['sam', 480, 6000], ['flak', 20, 6450],
+  ['aa', 560, 6650], ['ripsaw', 20, 7050], ['flak', 560, 7350], ['sam', 470, 7900], ['aa', 20, 8200], ['ripsaw', 560, 8250],
+];
+
+function generateSmokestack(seed) {
+  const R = makeRng(seed ^ 0x5e0c57ac);
+  const m = { seed, stops: SM_STOPS, shadeGround: shadeSmokestack, paint: paintSmokestack, end: SM.GEN_END };
+  const p1 = R() * TAU, p2 = R() * TAU;
+  m.ox = R() * 200; m.oy = R() * 200;
+  // the road north, the Ostbahn main line beside it as far as the plant
+  m.roadX = d => 487 + 4 * Math.sin(d * 0.0021 + p1); m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
+  m.road0 = -200; m.road1 = SM.CORE_D - 210;
+  m.roads = [{ x: m.roadX, d0: -200, d1: m.road1, half: 11 }];
+  m.onRoad = (x, d, r) => d < m.road1 + r && Math.abs(x - m.roadX(d)) < 16 + r;
+  m.railX = () => 452; m.railRot = () => headingOf(0, -2); m.rail0 = -200; m.rail1 = 8420;
+  m.onWater = () => false;
+  m.streets = [5700, 6600, 7500];
+
+  // the yards: sidings every 60, fanning out from the main line at one end
+  m.yards = SM_YARDS; m.sidings = []; m.leads = [];
+  SM_YARDS.forEach(([a, b, x0, x1], i) => {
+    const north = i === 3, xs = []; for (let x = x0 + 30; x < x1 - 10; x += 60) xs.push(x);
+    const e = north ? b : a, s = north ? 1 : -1, L = { ax: 452, ad: e + s * 204, bx: xs[0], bd: e - s * 4 };      // the lead crosses to the far siding
+    m.leads.push(L);
+    for (const x of xs) { const j = lerp(L.ad, L.bd, (x - L.ax) / (L.bx - L.ax)); m.sidings.push(north ? { x, d0: a + 8, d1: j, buf: a + 8 } : { x, d0: j, d1: b - 6, buf: b - 6 }); }
+  });
+  m.tracks = [{ x: m.railX, d0: -200, d1: m.rail1 }, ...m.sidings.map(t => ({ x: () => t.x, d0: t.d0, d1: t.d1 }))];
+  const onLead = (x, d, r) => m.leads.some(l => segDist(l, x, d) < 9 + r), inYard = (x, d, r) => SM_YARDS.some(([a, b, x0, x1]) => x > x0 - r && x < x1 + r && d > a - r && d < b + r);
+  m.reserved = (x, d, r) => (d < m.rail1 + 10 && Math.abs(x - 452) < 12 + r) || onLead(x, d, r) || inYard(x, d, r) || m.streets.some(s => (Math.abs(d - s) < 13 + r || Math.abs(d - s + 21) < 10 + r) && x < m.roadX(d) + 10);
+  const T = boxTools(m, landTools(m)), { prop, patch, link, isFree } = T;
+  for (const s of m.streets) link('road', 20, -70, s, m.roadX(s), s);
+  m.crossings = m.streets.slice();
+
+  // ---- the targets' ground ----
+  for (const [k, x, d] of SM_CLUSTERS) clusterPad(T, k, x, d);
+  for (const [x, d] of SM_SHEDS) { T.solid(x, d, 44); patch('cinder', x - 50, x + 50, d - 50, d + 50, { c: 16, n: 12 }); }
+  for (const [x, d] of SM_FLAKTURMS) { T.solid(x, d, 44); patch('concrete', x - 46, x + 46, d - 46, d + 46, { c: 5, n: 2, seed: 3 }); link('road', 13, x - 30, d - 40, m.roadX(d - 40), d - 40); }
+  T.solid(300, SM.CORE_D, 150); T.solid(60, SM.CORE_D + 30, 50); T.solid(540, SM.CORE_D + 30, 50);
+  m.guns = gunPads(m, T, R, SM_GUNS, { track: (x, d) => (x > m.roadX(d) ? m.roadX(d) : null) });
+
+  // ---- the Ostbahn yards ----
+  for (const [a, b, x0, x1] of SM_YARDS) patch('cinder', x0 - 6, x1 + 6, a - 4, b + 4, { c: 12, n: 14 });
+  const off = (x, d, r) => m.reserved(x, d, r) || T.onLink(x, d, r - 2);
+  for (const L of [[310, 428, 1600, 2260], [8, 158, 2350, 3060], [312, 428, 3220, 3800], [8, 158, 3900, 4400]].map(([x0, x1, d0, d1]) => ({ x0, x1, d0, d1 }))) fillLot(m, R, T, L, ['goods', 'turntable', 'stage', 'goods', 'longshed', 'heap', 'office'], ['wagon', 'crates', 'tower', 'mast', 'hut', 'drum', 'lorry', 'heap'], 7, 16, off);
+  for (const t of m.sidings) if (R.chance(0.5)) prop('lampmast', 0, 0, t.x + 30, (t.d0 + t.d1) / 2 + R.range(-90, 90));
+  for (const d of [1470, 2240, 3040, 4500]) T.build('signalbox', 0, 0, 424, d, 11, 13, 0, off);
+
+  // ---- the Leuna plant ----
+  const lots = [[4960, 5660], [5715, 6560], [6615, 7460], [7515, 8300]].map(([d0, d1]) => ({ x0: 8, x1: 426, d0, d1 }));
+  m.lots = lots;
+  for (const L of lots) {
+    wallLot(m, T, { x0: L.x0, x1: L.x1 + 6, d0: L.d0 + (L.d0 === 4960 ? 0 : 6), d1: L.d1 - 6 }, L.d0 === 4960 ? 's' : '', [['s', 330]]);
+    fillLot(m, R, T, L, ['still', 'works', 'coolers', 'stack', 'still', 'longshed', 'bay', 'works', 'heap', 'office'], ['drum', 'crates', 'mast', 'lorry', 'tower', 'drum', 'hut'], 20, 26, off);
+  }
+  for (const s of m.streets) for (let x = 60; x < 440; x += 76) prop('piperack', 78, Math.PI / 2, x, s - 21);
+  for (let d = 5010; d < 8400; d += 38) if (R.chance(0.34) && !m.streets.some(s => Math.abs(d - s) < 44)) prop('wagon', 2, 0, 452, d);      // tank cars at the loading racks
+  // the strip east of the road, and the ground up to the Cauldron
+  const east = (x, d, r) => x < m.roadX(d) + 20 + r || T.onLink(x, d, r);
+  for (let d = SM.YARD0 - 60; d < SM.BOSS + 300; d += R.range(38, 70)) { const [k, vs, w, l] = PLANT[R.chance(0.55) ? R.pick(['office', 'goods', 'heap', 'hut', 'stack', 'works']) : R.pick(['crates', 'lorry', 'drum', 'mast', 'shed', 'tower', 'car'])]; T.build(k, R.int(0, vs - 1), 0, R.range(m.roadX(d) + 24 + w, 598), d, w, l, 2, east); }
+  fillLot(m, R, T, { x0: 8, x1: 460, d0: 8440, d1: SM.CORE_D - 250 }, ['coke', 'heap', 'longshed', 'stack', 'conveyor', 'crane', 'coke', 'works', 'heap', 'factory', 'still'], ['crates', 'drum', 'mast', 'lorry', 'wagon', 'heap', 'tower'], 34, 40, off);
+
+  // ---- the hydrogenation yard round the Cauldron ----
+  const C = SM.CORE_D;
+  patch('concrete', 14, 586, C - 240, C + 260, { c: 8, n: 4, seed: 5 });
+  for (const s of [-1, 1]) for (const [k, v, x, d, w, l] of [['works', 0, 232, -196, 38, 25], ['still', s > 0 ? 1 : 2, 240, -120, 32, 30], ['coolers', 2, 158, -186, 11, 42], ['heap', 2, 250, -40, 32, 26]]) if (!m.onRoad(300 + s * x, C + d, w - 6)) T.build(PLANT[k] ? PLANT[k][0] : k, v, 0, 300 + s * x, C + d, w, l);
+  for (const [k, v, x, d] of [['still', 0, 210, 190], ['still', 2, 392, 188], ['works', 2, 300, 214], ['stack', 0, 120, 176], ['stack', 1, 486, 176], ['works', 3, 40, 200], ['works', 4, 560, 206]]) prop(k, v, 0, x, C + d);
+  for (const [x, d] of [[176, 34], [424, 34]]) prop('piperack', 60, Math.PI / 2, x, C + d);
+
+  // ---- workers' streets, south of the yards and between them and the plant ----
+  const homes = (x, d, r) => m.reserved(x, d, r + 6);
+  for (const [a, b] of [[-60, SM.YARD0 - 60], [SM.YARD1 + 230, SM.PLANT0 - 10]]) {
+    terraceStreets(m, R, T, { d0: a, d1: b, xa: () => -50, xb: () => 432, join: 'b', more: homes });
+    terraceStreets(m, R, T, { d0: a, d1: b, xa: d => m.roadX(d) + 20, xb: () => W + 50, join: 'a', more: homes });
+  }
+  for (const l of m.links) if (l.kind === 'setts' && l.bx > 460 && l.ax < 440) m.crossings.push(l.ad);
+
+  // ---- weeds and thorn ----
+  m.grids = [];
+  const blocked = (x, d, r) => m.onRoad(x, d, r + 2) || m.reserved(x, d, r) || !isFree(x, d, r) || T.onLink(x, d, r) || Math.abs(d - C) < 260;
+  for (let d = -20; d < SM.GEN_END; d += 16) for (let x = -12; x < W + 14; x += 16) {
+    const X = x + R.range(-6, 6), D = d + R.range(-6, 6);
+    if (R.chance(D > C ? 0.12 : 0.05) && Noise.at(X / 2.2 + 9, D / 2.2) > 0.5 && !blocked(X, D, 6)) m.props.push({ k: 'oak', r: R.range(3.4, 5.8), v: R.int(0, 3), m: R.pick(['sage', 'dryleaf', 'thorn', 'leafC']), x: X, d: D });
+  }
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 1) || !isFree(x, d, r), road: (x, d) => m.roadX(d) });
+  m.onPlace = (kind, x, d, r) => m.clearSoft(x, d, r);
+  m.props.sort((a, b) => a.d - b.d);
+  return m;
+}
+
+function* shadeSmokestack(c) {
+  const { m, d0, d1, cw, ch } = c, U = 1 / PX, P = landPainter(c), { X, tint } = P, C = SM.CORE_D;
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), plant = smooth(4900, 4980, d) * (1 - smooth(8300, 8420, d));
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      worksGround(P, o, x, d, n, gr);
+      if (plant > 0.5 && x < 440) { const k = Noise.at(x / 4.4 + 33, d / 4.4 + m.oy) + (n - 0.5) * 0.2; if (k > 0.44) P.set(o, patchColor(k > 0.6 ? 'gravel' : 'cinder', x, d, -9, n, gr)); }
+      else if (Math.abs(x - 452) < 22 && d < m.rail1) { const z = (gr - 0.5) * 26 + (n - 0.5) * 18; tint(o, 92 + z, 86 + z, 74 + z, 0.7); }
+    }
+  }
+  landPatches(c, P);
+  yield;
+  // the Cauldron has burnt its yard black in front
+  if (d1 > C - 230 && d0 < C + 60) for (let j = 0; j < ch; j++) { const d = d1 - (j + 0.5) * U, q = C - 30 - d; if (q < -20 || q > 200) continue; for (let i = 0; i < cw; i++) { const a = Math.abs(X[i] - 300) / (q * 0.4 + 70); if (a > 1.3) continue; const n = Noise.at(X[i] / 1.5, d / 3); tint((j * cw + i) * 4, 38, 35, 30, clamp((1.2 - a) * 0.8 + (n - 0.5) * 0.7, 0, 0.7) * (1 - Math.max(0, q) / 210)); } }
+  yield;
+  landRoads(c, X);
+  yield;
+  landRails(c, P);
+}
+
+function paintSmokestack(g, c) {
+  const { m, d0, d1, near } = c, C = SM.CORE_D;
+  roadDashes(g, c, m.roadX, m.road0, m.road1 - 20, d => m.streets.some(s => Math.abs(d - s) < 24));
+  g.strokeStyle = 'rgba(160,156,141,0.45)'; g.lineWidth = 2; g.setLineDash([10, 12]);
+  for (const s of m.streets) if (near(s, 20)) { g.beginPath(); g.moveTo(-40, -s); g.lineTo(436, -s); g.stroke(); }
+  g.setLineDash([]);
+  for (const l of m.leads) if (Math.min(l.ad, l.bd) < d1 + 30 && Math.max(l.ad, l.bd) > d0 - 30) {
+    const s = Math.sign(l.bd - l.ad), pts = [[l.ax, l.ad - s * 34], [l.ax - 5, l.ad - s * 8]];
+    for (let t = 0.05; t < 0.95; t += 0.09) pts.push([lerp(l.ax, l.bx, t), lerp(l.ad, l.bd, t)]);
+    pts.push([l.bx + 6, l.bd - s * 1], [l.bx, l.bd + s * 18]); drawTrack(g, pts);
+  }
+  for (const t of m.sidings) if (near(t.buf, 12)) drawBuffer(g, t.x, t.buf);
+  if (near(m.rail1, 12)) drawBuffer(g, 452, m.rail1);
+  // hazard lines round the Cauldron's yard, and the drains into it
+  if (near(C, 280)) {
+    g.strokeStyle = 'rgba(199,154,46,0.75)'; g.lineWidth = 2.4; g.setLineDash([9, 6]);
+    g.strokeRect(150, -C - 120, 300, 190); g.setLineDash([]);
+    g.strokeStyle = 'rgba(27,29,26,0.6)'; g.lineWidth = 3; g.beginPath(); for (const s of [-1, 1]) { g.moveTo(300 + s * 120, -C + 90); g.lineTo(300 + s * 270, -C + 90); g.moveTo(300 + s * 60, -C + 70); g.lineTo(300 + s * 60, -C + 236); } g.stroke();
+  }
+  return g2 => Kit.paint(g2, m.props, d0, d1, 160);
+}
+
 function placeSmokestack(m, seed) {
   const R = makeRng(seed ^ 0x77a1e0d5);
   const { add, reserve, place, finish } = groundPlacer(m);
-  const radius = def => def.r || Math.max(def.rect[0], def.rect[1]);
-  const cluster = (T, cx, cd, tag) => {
-    for (const [kind, dx, dd] of T) {
-      add(kind, cx + dx, cd + dd, { tag });
-      reserve(cx + dx, cd + dd, radius(GROUND_TYPES[kind]) - 4);
-    }
-  };
-
   // --- the Ostbahn yards: trains standing on the sidings
   for (const [a, b, x0, x1] of SM_YARDS) {
     for (let x = x0 + 30; x < x1 - 10; x += 60) {
@@ -88,30 +185,12 @@ function placeSmokestack(m, seed) {
       }
     }
   }
-  for (const [x, d] of [[320, 2300], [130, 3150], [330, 3880]]) { add('shed', x, d, { tag: 'yards' }); reserve(x, d, 46); }
-  for (const [x, d] of [[540, 1980], [40, 2600], [540, 3400], [40, 4100]]) place('slight', x, d, {});
-  const guns = list => list.forEach(([kind, x, d, opts]) => place(kind, x, d + R.range(-12, 12), opts || {}));
-  guns([
-    ['flak', 560, 1960], ['aa', 440, 2080], ['flak', 20, 2250], ['ripsaw', 560, 2550], ['aa', 470, 2900],
-    ['flak', 560, 3100], ['sam', 450, 3350], ['aa', 30, 3700], ['ripsaw', 560, 4000], ['flak', 440, 4200],
-  ]);
-  add('flakturm', 530, 3560, { tag: 'flakturm' }); reserve(530, 3560, 50);
+  for (const [x, d] of SM_SHEDS) { add('shed', x, d, { tag: 'yards' }); reserve(x, d, 40); }
 
-  // --- the Leuna plant
-  cluster(SM_TANKS, 140, 5150, 'plant');
-  cluster(SM_COLUMN, 300, 5420, 'plant');
-  cluster(SM_TOWERS, 160, 6000, 'plant');
-  cluster(SM_TANKS, 330, 6300, 'plant');
-  cluster(SM_COLUMN, 200, 6900, 'plant');
-  cluster(SM_TANKS, 360, 7200, 'plant');
-  cluster(SM_TOWERS, 300, 7820, 'plant');
-  cluster(SM_TANKS, 130, 8100, 'plant');
-  for (const [x, d] of [[560, 5300], [480, 6150], [560, 6850], [480, 7700]]) place('slight', x, d, {});
-  guns([
-    ['flak', 560, 5050], ['aa', 470, 5760], ['ripsaw', 560, 5900], ['sam', 480, 6000], ['flak', 20, 6450],
-    ['aa', 560, 6650], ['ripsaw', 20, 7050], ['flak', 560, 7350], ['sam', 470, 7900], ['aa', 20, 8200], ['ripsaw', 560, 8250],
-  ]);
-  add('flakturm', 530, 7550, { tag: 'flakturm' }); reserve(530, 7550, 50);
+  // --- the Leuna plant, and the guns round both
+  for (const [kinds, x, d] of SM_CLUSTERS) for (const [kind, dx, dd] of kinds) { const def = GROUND_TYPES[kind]; add(kind, x + dx, d + dd, { tag: 'plant' }); reserve(x + dx, d + dd, (def.r || Math.max(...def.rect)) - 4); }
+  for (const [x, d] of SM_FLAKTURMS) { add('flakturm', x, d, { tag: 'flakturm' }); reserve(x, d, 42); }
+  for (const [kind, x, d, opts] of m.guns) place(kind, x, d, opts);
 
   // --- the Cauldron
   placeCauldron(add, reserve);
@@ -423,7 +502,7 @@ function smokestackDrawGround(ctx, G) {
   }
   const o = G.ground.find(q => q.kind === 'cauldron');
   if (!o || o.sy < -200 || o.sy > H + 200) return;
-  drawSpr(ctx, SPR.cauldron, o.sx + 6, o.sy + 8, 0, 1, 0.34, 1, 'shadow');
+  drawSpr(ctx, SPR.cauldron, o.sx, o.sy, 0, 1, 1, 1, 'cast');
   drawSpr(ctx, o.vstate === 'wreck' ? SPR.cauldronWreck : SPR.cauldron, o.sx, o.sy);
   if (o.flash > 0) drawSpr(ctx, SPR.cauldron, o.sx, o.sy, 0, 1, 0.2, 1, 'white');
   if (o.vstate !== 'wreck') {
@@ -441,9 +520,8 @@ function smokestackDrawGround(ctx, G) {
   }
   for (const q of o.stacks) {
     if (q.dead) { drawSpr(ctx, SPR.ctowerWreck, q.sx, q.sy); continue; }
-    drawSpr(ctx, SPR.cstack, q.sx + 5, q.sy + 6, 0, 1, 0.34, 1, 'shadow');
+    drawSpr(ctx, SPR.cstack, q.sx, q.sy, 0, 1, 1, 1, 'cast');
     drawSpr(ctx, SPR.cstack, q.sx, q.sy);
-    drawSpr(ctx, SPR.cnozzle, q.sx + 3, q.sy + 4, q.lean, 1, 0.3, 1, 'shadow');
     drawSpr(ctx, SPR.cnozzle, q.sx, q.sy, q.lean);
     if (q.flash > 0) drawSpr(ctx, SPR.cstack, q.sx, q.sy, 0, 1, 0.6, 1, 'white');
     // the pilot flame at the nozzle, flaring up as it's about to light

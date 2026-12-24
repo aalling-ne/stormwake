@@ -45,69 +45,164 @@ const UC_DOORS = [
   [3, 110, 'msl'], [3, 290, 'jet'], [3, 470, 'tank'],
 ];
 
+const UC_GUNS = [
+  // the north slope
+  ['aa', 120, 2280], ['flak', 400, 2330], ['sam', 260, 2420],
+  ['flak', 90, 2750], ['ripsaw', 330, 2900], ['aa', 470, 3050], ['sam', 150, 3250], ['htank', 380, 3400, { rot: Math.PI }], ['aa', 230, 3550],
+  // the second terrace, and past the halls
+  ['flak', 420, 3950], ['aa', 160, 4050], ['hailstorm', 300, 4200],
+  ['aa', 120, 5560], ['flak', 460, 5600], ['sam', 300, 5700], ['ripsaw', 90, 5880],
+  // the upper terraces
+  ['flak', 430, 6350], ['aa', 230, 6450], ['htank', 100, 6600, { rot: Math.PI }], ['sam', 470, 6750], ['hailstorm', 300, 6950], ['aa', 60, 7100],
+  ['flak', 160, 7550], ['aa', 420, 7650], ['ripsaw', 290, 7800], ['sam', 100, 7950], ['flak', 480, 8050],
+];
+// among the halls: two guns on pads, and the vents
+const UC_HALLGUNS = [['aa', 36, UC.HALLS0 + 380], ['flak', 500, UC.HALLS0 + 500]];
+const UC_VENTS = [[440, 180], [90, 500], [330, 560], [150, 900], [520, 1100], [260, 1180]].map(([x, d]) => [x, UC.HALLS0 + d]);
+
 function generateUndercroft(seed) {
-  const lots = UC_DOORS.map(([r, x]) => [UC.ROWS[r] - 110, UC.ROWS[r] - 4, x - 38, x + 38, 'g']);
-  lots.push([UC.HALLS0 + 100, UC.HALLS0 + 420, 60, 300], [UC.HALLS0 + 650, UC.HALLS0 + 980, 300, 560]);
-  lots.push([UC.DOME - 260, UC.DOME - 10, 60, 540, 'g']);
-  const m = act3Map(seed, {
-    salt: 0x0dc20f75, stops: UC_STOPS, end: UC.GEN_END, noRoad: true,
-    rail: { x: 540, amp: 8, to: UC.DOME - 120 },
-    rocks: [[600, UC.ROWS[0] - 160, 14, 26, 60], [UC.ROWS[0] + 80, UC.ROWS[1] - 160, 9, 26, 56], [UC.ROWS[1] + 80, UC.HALLS0, 7, 24, 50],
-      [UC.HALLS1 + 100, UC.ROWS[2] - 160, 8, 26, 56], [UC.ROWS[2] + 80, UC.ROWS[3] - 160, 9, 26, 60], [UC.ROWS[3] + 80, UC.BOSS + 200, 10, 26, 60]],
-    lots,
-    craters: [[1500, UC.BOSS, 50]],
-    trees: { step: 64, dense: 0.2, cols: SNOW_TREES, skip: [[UC.DOME - 400, UC.DOME + 400, 0.95]] },
-  });
-  m.paintExtra = paintUndercroftExtra;
-  // nothing grows or is placed on a rock face
-  m.reserve = (x, d, r) => UC.ROWS.some(f => d > f - 12 - r && d < f + UC.FACE_H + 12 + r) || (d > UC.DOME - 30 - r);
+  const R = makeRng(seed ^ 0x0dc20f75), m = { seed, stops: UC_STOPS, shadeGround: shadeUndercroft, paint: paintUndercroft, end: UC.GEN_END, noRoad: true };
+  const p2 = R() * TAU, D = UC.DOME, FT = D + 40;
+  m.ox = R() * 200; m.oy = R() * 200;
+  m.roadX = () => 1e4; m.roadDX = () => 0; m.road0 = m.road1 = -1e9; m.roads = []; m.onRoad = () => false; m.onWater = () => false;
+  // the works railway goes in at one face and comes out behind the next
+  m.railX = d => 566 + 4 * Math.sin(d * 0.0011 + p2);
+  m.railRot = d => headingOf(m.railX(d + 1) - m.railX(d - 1), -2);
+  m.rail0 = -200; m.rail1 = D - 268;
+  const cuts = [-200, ...UC.ROWS.flatMap(f => [f - 2, f + 120]), m.rail1];
+  m.tracks = []; for (let i = 0; i < cuts.length; i += 2) m.tracks.push({ x: m.railX, d0: cuts[i], d1: cuts[i + 1] });
+  const onRail = (x, d, r) => d < m.rail1 + r && Math.abs(x - m.railX(d)) < 14 + r;
+  m.reserve = (x, d, r) => UC.ROWS.some(f => d > f - 14 - r && d < f + UC.FACE_H + 16 + r) || (d > D - 30 - r);
+  const onFace = (d, r) => UC.ROWS.some(f => d > f - 10 - r && d < f + 128 + r);
+
+  const T = boxTools(m, landTools(m)), { prop, patch, link, isFree } = T;
+  // ---- the blast doors: a bulkhead, a ramp, a turning circle, a track to the railway ----
+  m.bays = UC_DOORS.map(([r, x]) => ({ x, f: UC.ROWS[r] }));
+  for (const b of m.bays) {
+    prop('launchbay', b.x % 7, 0, b.x, b.f); patch('gravel', b.x - 40, b.x + 40, b.f - 112, b.f - 6, { c: 12, n: 10 }); patch('concrete', b.x - 27, b.x + 27, b.f - 66, b.f - 4, { c: 5, n: 3, seed: b.x % 5 });
+    T.solid(b.x, b.f - 30, 34); T.solid(b.x, b.f - 78, 34);
+    for (const s of [-1, 1]) prop('lampmast', 0, 0, b.x + s * 38, b.f - 58);
+  }
+  for (const f of UC.ROWS) { const xs = m.bays.filter(b => b.f === f).map(b => b.x), x0 = Math.min(...xs), y = f - 104; link('dirt', 12, x0, y, 532, y); link('dirt', 12, 532, y, 532, Math.max(-60, Math.max(-200, ...UC.ROWS.filter(q => q < f)) + 132)); prop('portal', 0, 0, m.railX(f) + 2, f + 5); }
+  for (const x of [160, 440]) { m.bays.push({ x, f: D + 32, boss: true }); prop('launchbay', 3, 0, x, D + 32); }
+
+  // ---- the halls: what of the factory stands in the open ----
+  const H0 = UC.HALLS0, clear = (x, d, r) => onRail(x, d, r + 2) || UC_VENTS.some(v => dist2(v[0], v[1], x, d) < (24 + r) ** 2);
+  for (const [x, d] of UC_VENTS) { T.solid(x, d, 24); patch('concrete', x - 23, x + 23, d - 22, d + 22, { c: 4, n: 2, seed: x % 5 }); }
+  m.reserved = (x, d, r) => clear(x, d, r);
+  clusterPad(T, UC_POWER, 180, H0 + 260); clusterPad(T, UC_FUEL, 430, H0 + 820);
+  m.guns = gunPads(m, T, R, UC_HALLGUNS, { jitter: 6 });
+  link('dirt', 12, 532, H0 - 20, 532, H0 + 1230);
+  for (const [x0, x1, a, b, gate] of [[62, 300, 96, 424, 's'], [330, 512, 220, 480, 's'], [300, 514, 650, 984, 's'], [60, 262, 620, 860, 'n'], [60, 262, 950, 1130, 's']]) {
+    const L = { x0, x1, d0: H0 + a, d1: H0 + b }; patch(R.pick(['concrete', 'cinder']), x0, x1, L.d0, L.d1, { c: 6, n: 5, seed: x0 % 7 });
+    wallLot(m, T, L, 'nsew', [[gate, (x0 + x1) / 2], ['e', L.d0 + 40]]);
+    link('dirt', 11, x1 - 4, L.d0 + 40, 532, L.d0 + 40);
+    fillLot(m, R, T, L, ['longshed', 'works', 'factory', 'goods', 'still', 'coolers'], ['crates', 'lorry', 'drum', 'shed', 'hut', 'mast', 'crates'], b - a > 300 ? 2 : 3, 7, (x, d, r) => clear(x, d, r));
+  }
+  for (const [x, d, l] of [[306, H0 + 560, 84], [285, H0 + 760, 150], [44, H0 + 700, 120]]) if (T.fits(x, d, 9, l / 2)) { prop('piperack', l, 0, x, d); T.claim(x, d, 9, l / 2); }
+  for (const [x, d] of [[545, H0 + 330], [545, H0 + 392], [545, H0 + 900]]) prop('goodsshed', d % 6, 0, x, d);
+  m.siding = null;
+
+  // ---- the Argus's yard ----
+  patch('concrete', 66, 534, D - 262, D + 26, { c: 9, n: 3, seed: 6 }); prop('domering', 0, 0, 300, D);
+  for (const [px, pd] of UC_PUMPS) { const tx = 300 + Math.sign(px - 300) * 62, td = D - 40, l = Math.hypot(tx - px, td - pd); prop('piperack', Math.round(l), Math.atan2(tx - px, td - pd), (px + tx) / 2, (pd + td) / 2); patch('gravel', px - 30, px + 30, pd - 26, pd + 26, { c: 6, n: 3 }); }
+  for (const [k, v, x, d] of [['lampmast', 0, 90, -250], ['lampmast', 0, 510, -250], ['crates', 2, 300, -236], ['crates', 5, 270, -244], ['cabledrum', 0, 330, -230], ['bowser', 0, 84, -200], ['lorry', 2, 516, -196], ['office', 1, 24, -80], ['office', 2, 578, -90], ['switchbay', 0, 24, -190], ['crates', 7, 440, -240]]) prop(k, v, 0, x, D + d, 9);
+
+  // ---- outcrops, spoil from the diggings, sheepfolds from before all this ----
+  m.crags = []; m.tips = [];
+  const room = (x, d, r) => isFree(x, d, r) && !onFace(d, r) && !onRail(x, d, r + 6) && !T.onLink(x, d, r) && d < D - 290 - r && !(d > H0 + 20 - r && d < UC.HALLS1 + 20 + r);
+  const guns = UC_GUNS, off = (x, d, r) => guns.every(g => dist2(g[1], g[2], x, d) > (r + 40) ** 2);
+  for (let i = 0; i < 90 && m.crags.length < 34; i++) { const r = R.range(26, 60), x = R.range(-24, 540), d = R.range(500, D - 330); if (room(x, d, r + 4) && off(x, d, r)) { m.crags.push(Object.assign(landBlob(R, x, d, r, 0.8), { h: r * R.range(0.5, 0.8) })); T.solid(x, d, r); } }
+  for (let i = 0; i < 60 && m.tips.length < 7; i++) { const r = R.range(34, 56), x = R.range(300, 500), d = R.pick(UC.ROWS) - R.range(170, 420); if (room(x, d, r) && off(x, d, r)) { m.tips.push(Object.assign(landBlob(R, x, d, r, 0.8), { h: r * 0.5 })); T.solid(x, d, r); } }
+  for (let i = 0, t = 0; i < 5 && t < 50; t++) { const x = R.range(60, 480), d = R.pick([R.range(300, 2100), R.range(2700, 3500), R.range(6300, 7000)]); if (room(x, d, 34) && off(x, d, 34)) { prop('fold', i, R() * 3, x, d, 30); patch('earth', x - 24, x + 24, d - 24, d + 24, { c: 20, n: 10 }); i++; } }
+
+  m.reserved = (x, d, r) => m.reserve(x, d, r) || onRail(x, d, r + 2) || !isFree(x, d, r + 1) || onFace(d, r - 20);
+  m.grids = [];
+  const blocked = (x, d, r) => onRail(x, d, r + 4) || !isFree(x, d, r) || T.onLink(x, d, r) || onFace(d, r - 6) || (d > D - 270 && x > 60 - r && x < 540 + r);
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r) || T.onLink(x, d, r), road: () => 1e4 });
+  m.works = d => smooth(H0 - 60, H0 + 40, d) * (1 - smooth(UC.HALLS1 - 40, UC.HALLS1 + 60, d));
+  m.wood = (x, d) => Noise.at(x / 4.6 + m.ox, d / 4.6 + m.oy) * 0.66 + Noise.at(x / 1.7 + m.oy, d / 1.7) * 0.34 - m.works(d) - 0.04;
+  for (let d = -80; d < D + 60; d += 15) for (let x = -10; x < W + 12; x += 15) {
+    const X = x + R.range(-6, 6), Y = d + R.range(-6, 6), f = m.wood(X, Y), r = R.range(6.5, 11); if (d > FT - 20 || f < 0.34 || blocked(X, Y, r - 2)) continue;
+    if (f > 0.5) { if (R.chance(0.68)) m.props.push({ k: 'pine', r: r * 0.92, v: R.int(0, 3), m: R.pick(['pine', 'pineB']), x: X, d: Y }); else m.props.push({ k: 'oak', r, v: R.int(0, 3), m: R.pick(['rust', 'dryleaf', 'sage', 'rust']), x: X, d: Y }); }
+    else if (R.chance(0.13)) m.props.push(R.chance(0.45) ? { k: 'boulder', v: R.int(9, 17), a: 0, x: X, d: Y } : { k: 'oak', r: R.range(4, 6), v: R.int(0, 3), m: R.pick(['sage', 'dryleaf', 'rust']), x: X, d: Y });
+  }
+  // brush along the lips of the faces, pines on the ledges and the top of the great one
+  const lip = (d, x, p) => { if (R.chance(p) && m.bays.every(b => Math.abs(b.x - x) > 50 || Math.abs(b.f - d) > 160)) m.props.push(R.chance(0.6) ? { k: 'pine', r: R.range(5, 9), v: R.int(0, 3), m: 'pine', x, d } : { k: 'bush', v: R.int(0, 5), a: 0, x, d }); };
+  for (const f of UC.ROWS) for (let x = -8; x < W + 10; x += 12) if (Math.abs(x - 566) > 46) lip(f + R.range(76, 100), x + R.range(-4, 4), 0.42);
+  for (let x = -8; x < W + 10; x += 12) { lip(FT + R.range(66, 84), x, 0.36); lip(FT + R.range(152, 176), x, 0.42); for (let d = FT + 256; d < FT + 620; d += 15) lip(d + R.range(-5, 5), x + R.range(-4, 4), 0.72); }
+  m.props.sort((q, w) => q.d - w.d);
   return m;
 }
 
-// a rock face across the valley: the step up to the next terrace
-function paintUcFace(g, d, h, R) {
-  const y = -d;
-  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(-20, y - 4, W + 40, 18);   // its shadow on the ground below
-  g.fillStyle = '#383a35'; g.beginPath(); g.moveTo(-20, y);
-  for (let x = -20; x <= W + 20; x += 16) g.lineTo(x, y - 2 + Math.sin(x * 0.09 + d) * 3);
-  for (let x = W + 20; x >= -20; x -= 16) g.lineTo(x, y - h + Math.sin(x * 0.05 + d * 0.3) * 6);
-  g.closePath(); g.fill();
-  // strata and cracks
-  g.fillStyle = '#2b2c26';
-  for (let i = 0; i < 26; i++) g.fillRect(R.range(-20, W), y - R.range(6, h - 6), R.range(16, 60), 2);
-  g.fillStyle = '#4f4e48';
-  for (let i = 0; i < 18; i++) g.fillRect(R.range(-20, W), y - R.range(8, h - 8), R.range(8, 30), 1.5);
-  // the lip of the terrace above, catching the light
-  g.strokeStyle = '#88867b'; g.lineWidth = 2.5; g.beginPath();
-  for (let x = -20; x <= W + 20; x += 16) { const yy = y - h + Math.sin(x * 0.05 + d * 0.3) * 6; if (x === -20) g.moveTo(x, yy); else g.lineTo(x, yy); }
-  g.stroke();
+// The hillside goes up in steps: how high it stands at (x, d) near a face. The
+// rock is sheer where a bulkhead or the railway goes in.
+function ucFlat(m, x, f) { let k = smooth(36, 62, Math.abs(x - 566)); for (const b of m.bays) if (b.f === f) k = Math.min(k, smooth(40, 62, Math.abs(x - b.x))); return k; }
+function ucHeight(m, x, d, f) {
+  const s0 = d - f; if (s0 < -30 || s0 > 230) return 0;
+  const k = ucFlat(m, x, f), j = ((Noise.at(x / 2.2, d / 3 + 7) - 0.5) * 24 + (Noise.at(x / 0.9, d / 2) - 0.5) * 8) * k, s = s0 + j;
+  if (s < -12 * k) return 0;
+  const face = lerp(smooth(-1, 1, s0), 0.12 * smooth(-12, 0, s) + 0.5 * smooth(0, 4, s) + 0.38 * smooth(15, 19, s), k);
+  // an even slope down behind: any steeper and it would be painted as sunlit rock face
+  const t = clamp((218 - s0 + (Noise.at(x / 6, d / 6) - 0.5) * 24) / 186, 0, 1), back = t * 0.6 + smooth(0, 1, t) * 0.4;
+  return Math.max(0, back * (118 * face + (s > 22 ? (Noise.at(x / 4 + 40, d / 4) - 0.5) * 12 : 0)));
+}
+// the great face over the Argus: three cliffs, one behind another
+function ucGreat(m, x, d) {
+  const s0 = d - UC.DOME - 32; if (s0 < -30) return 0;
+  let k = 1; for (const b of m.bays) if (b.boss) k = Math.min(k, smooth(40, 62, Math.abs(x - b.x)));
+  const j = (Noise.at(x / 3.2, d / 4 + 7) - 0.5) * 34 + (Noise.at(x / 0.9, d / 2) - 0.5) * 9, s = s0 - 6 * k + j * k, t = s0 + (Noise.at(x / 4 + 30, d / 5) - 0.5) * 30 + (Noise.at(x / 0.9 + 20, d / 2) - 0.5) * 9;
+  if (s < -12 * k) return 0;
+  const lo = lerp(smooth(-1, 1, s0), 0.14 * smooth(-12, 0, s) + 0.5 * smooth(0, 4, s) + 0.36 * smooth(13, 17, s), k);
+  return 128 * lo + 128 * (0.6 * smooth(38, 42, t) + 0.4 * smooth(52, 56, t)) + 128 * (0.5 * smooth(84, 88, t) + 0.5 * smooth(98, 102, t)) + (t > 104 ? (Noise.at(x / 3, d / 3) - 0.5) * 14 : 0);
 }
 
-function paintUndercroftExtra(g, c) {
-  const { m, d0, d1 } = c;
-  for (const f of UC.ROWS) {
-    if (f + UC.FACE_H + 20 < d0 || f - 30 > d1) continue;
-    paintUcFace(g, f, UC.FACE_H, makeRng(f * 7 + 3));
-    // where the rail runs into the face: a tunnel portal
-    const rx = m.railX(f);
-    g.fillStyle = '#0e0f0d'; g.beginPath(); g.roundRect(rx - 13, -f - 26, 26, 26, [12, 12, 0, 0]); g.fill();
-    g.strokeStyle = '#717068'; g.lineWidth = 3; g.beginPath(); g.arc(rx, -f - 13, 14, Math.PI, TAU); g.stroke();
+function* shadeUndercroft(c) {
+  const { m, d0, d1, cw, ch } = c, U = 1 / PX, P = landPainter(c), { X, tint } = P;
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), wk = m.works(d), high = 0.3 + 0.5 * smooth(2000, 7500, d), foot = Math.min(...UC.ROWS.concat([UC.DOME + 40]).map(f => (d > f + 30 ? 999 : Math.abs(d - f))));
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      heathGround(P, m, o, x, d, n, gr, m.wood(x, d), high);
+      if (wk > 0) worksGround(P, o, x, d, n, gr, wk * 0.94);
+      if (foot < 44) { const s = Noise.at(x / 1.2 + 5, d / 1.2) + (1 - foot / 44) * 0.5 - 0.2; if (s > 0.56) { const z = (gr - 0.5) * 34 + (n - 0.5) * 30; tint(o, 116 + z, 110 + z, 94 + z, Math.min(0.9, (s - 0.56) * 6)); } }      // scree
+    }
   }
-  // the great face over the Argus, and the dome's ring of concrete
-  const top = UC.DOME + 40;
-  if (top + 360 > d0 && top - 120 < d1) {
-    paintUcFace(g, top, 340, makeRng(0xa49a5));
-    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(306, -UC.DOME + 10, 98, 86, 0, 0, TAU); g.fill();
-    g.fillStyle = '#5d5c55'; g.beginPath(); g.ellipse(300, -UC.DOME, 94, 82, 0, 0, TAU); g.fill();
-    g.fillStyle = '#4a4942'; g.beginPath(); g.ellipse(300, -UC.DOME, 78, 70, 0, 0, TAU); g.fill();
-    g.fillStyle = PC.yellow; for (let a = 0; a < TAU; a += TAU / 20) g.fillRect(300 + Math.cos(a) * 86 - 2, -UC.DOME + Math.sin(a) * 76 - 2, 4, 4);
-    // coolant pipes from the pumps into the dome
-    g.strokeStyle = '#2c444c'; g.lineWidth = 6;
-    for (const [px, pd] of UC_PUMPS) { g.beginPath(); g.moveTo(px, -pd); g.lineTo(300 + Math.sign(px - 300) * 56, -UC.DOME + 30); g.stroke(); }
-    g.strokeStyle = '#4a6769'; g.lineWidth = 2;
-    for (const [px, pd] of UC_PUMPS) { g.beginPath(); g.moveTo(px, -pd - 1); g.lineTo(300 + Math.sign(px - 300) * 56, -UC.DOME + 29); g.stroke(); }
+  landPatches(c, P);
+  yield;
+  landRails(c, P);
+  landRoads(c, X);
+  yield;
+  yield* landRelief(c, P, {
+    max: 126, near: (a, b) => UC.ROWS.some(f => f + 240 > a && f - 30 < b) || m.crags.concat(m.tips).some(q => q.d + q.r + 60 > a && q.d - q.r - 60 < b),
+    at(d) {
+      const C = m.crags.filter(b => Math.abs(b.d - d) < b.r + 24), S = m.tips.filter(b => Math.abs(b.d - d) < b.r + 24), f = UC.ROWS.find(q => d > q - 31 && d < q + 231);
+      if (!C.length && !S.length && !f) return null;
+      return x => { let h = f ? ucHeight(m, x, d, f) : 0; for (const b of C) if (Math.abs(x - b.x) < b.r * 1.2 + 16) h = Math.max(h, cragHeight(b, x, d)); for (const b of S) if (Math.abs(x - b.x) < b.r * 1.2) h = Math.max(h, tipHeight(b, x, d)); return h; };
+    },
+    top: ucTop(m), wall: ucRock,
+  });
+  if (d1 > UC.DOME - 40) yield* landRelief(c, P, { max: 400, near: () => true, at: d => (d > UC.DOME && d < UC.DOME + 1200 ? x => ucGreat(m, x, d) : null), top: ucTop(m), wall: ucRock });
+}
+const ucRock = (x, d, z, n, gr) => { const q = rockWall('grey', x, d, z, n, gr); return [q[0] * 1.34, q[1] * 1.32, q[2] * 1.26]; };
+const ucTop = m => (x, d, h, n, gr, g2) => {
+  if (m.tips.some(b => Math.abs(b.d - d) < b.r + 10 && blobInside(b, x, d) > -2)) return tipTop(x, d, h, n, gr);
+  const z = (gr - 0.5) * 18 + (n - 0.5) * 30, w = Noise.at(x / 2.2 + 11, d / 2.2 + 5), f = UC.ROWS.find(q => d > q + 60 && d < q + 232);
+  if (f && (d - f - 60) / 60 + w > 1.1 && !m.crags.some(b => blobInside(b, x, d) > -4)) return null;      // turf runs down behind the brow
+  return w > 0.42 && g2 < 0.5 ? (w > 0.6 ? [112 + z, 102 + z, 66 + z] : [98 + z, 102 + z, 62 + z]) : rockTop('grey', x, d, n, gr);
+};
+
+function paintUndercroft(g, c) {
+  const { m, d0, d1, near } = c;
+  if (near(m.rail1, 14)) drawBuffer(g, m.railX(m.rail1), m.rail1);
+  // the yard's markings: a painted lane to each bay, hazard lines round the dome
+  if (near(UC.DOME - 60, 260)) {
+    g.strokeStyle = 'rgba(199,154,46,0.7)'; g.lineWidth = 2.4; g.setLineDash([9, 6]);
+    for (const x of [160, 440]) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x + s * 24, -(UC.DOME - 250)); g.lineTo(x + s * 24, -(UC.DOME - 14)); g.stroke(); }
+    g.setLineDash([]);
   }
-  return null;
+  return g2 => Kit.paint(g2, m.props, d0, d1, 170);
 }
 
 const UC_PUMPS = [[120, UC.DOME - 70], [480, UC.DOME - 70], [205, UC.DOME - 175], [395, UC.DOME - 175]];
@@ -119,9 +214,8 @@ const UC_FUEL = [['fuel', -40, 0], ['fuel', 0, 22], ['fuel', 40, 0], ['gastank',
 // ---------------------------------------------------------------------------
 function placeUndercroft(m, seed) {
   const R = makeRng(seed ^ 0x0dc2a11);
-  const { add, reserve, place, finish } = groundPlacer(m);
+  const { add, reserve, digIn, finish } = groundPlacer(m);
   const radius = def => def.r || Math.max(def.rect[0], def.rect[1]);
-  const guns = L => L.forEach(([kind, x, d, opts]) => place(kind, x, d + R.range(-12, 12), opts || {}));
   const cluster = (T, cx, cd, tag) => {
     for (const [kind, dx, dd] of T) { add(kind, cx + dx, cd + dd, { tag }); reserve(cx + dx, cd + dd, radius(GROUND_TYPES[kind]) - 4); }
   };
@@ -129,31 +223,21 @@ function placeUndercroft(m, seed) {
   for (const [r, x, load] of UC_DOORS) {
     add('ucdoor', x, UC.ROWS[r] + 20, { load, tag: 'doors', ph: 'shut', cd: rand(0.6, 2.4), every: [6, 9], deck: true, slide: 0 });
   }
-
-  // (nothing that shoots comes on screen during the opening briefings: no
-  // guns below 2250; none from 4900 to 5450 or above 8700 but the Argus's own)
-  // --- the north slope
-  guns([['aa', 120, 2280], ['flak', 400, 2330], ['sam', 260, 2420]]);
-  guns([['flak', 90, 2750], ['ripsaw', 330, 2900], ['aa', 470, 3050], ['sam', 150, 3250], ['htank', 380, 3400, { rot: Math.PI }], ['aa', 230, 3550]]);
-  // --- the second terrace, then the halls
-  guns([['flak', 420, 3950], ['aa', 160, 4050], ['hailstorm', 300, 4200]]);
+  // the halls
   cluster(UC_POWER, 180, UC.HALLS0 + 260, null);
   cluster(UC_FUEL, 430, UC.HALLS0 + 820, null);
-  for (const [x, d] of [[440, UC.HALLS0 + 180], [90, UC.HALLS0 + 500], [330, UC.HALLS0 + 560], [150, UC.HALLS0 + 900], [520, UC.HALLS0 + 1100], [260, UC.HALLS0 + 1180]]) {
-    add('ucvent', x, d, { tag: 'vents' }); reserve(x, d, 22);
-  }
-  guns([['aa', 60, UC.HALLS0 + 380], ['flak', 520, UC.HALLS0 + 460]]);
-  guns([['aa', 120, 5480], ['flak', 460, 5560], ['sam', 300, 5700], ['ripsaw', 90, 5880]]);
-  // --- the upper terraces
-  guns([['flak', 430, 6350], ['aa', 230, 6450], ['htank', 100, 6600, { rot: Math.PI }], ['sam', 470, 6750], ['hailstorm', 300, 6950], ['aa', 60, 7100]]);
-  guns([['flak', 160, 7550], ['aa', 420, 7650], ['ripsaw', 290, 7800], ['sam', 100, 7950], ['flak', 480, 8050]]);
+  for (const [x, d] of UC_VENTS) { add('ucvent', x, d, { tag: 'vents' }); reserve(x, d, 22); }
+  for (const [k, x, d, opts] of m.guns) { add(k, x, d, opts); reserve(x, d, 18); }
+  // (nothing that shoots comes on screen during the opening briefings: no
+  // guns below 2250; none from 4900 to 5450 or above 8700 but the Argus's own)
+  for (const [k, x, d, opts] of UC_GUNS) digIn(k, x, d + R.range(-12, 12), opts || {});
 
   // --- the Argus and its coolant pumps
   const argus = add('argus', 300, UC.DOME, { tag: 'boss', deck: true, vstate: 'idle', mode: 'idle', st: 0, idle: 2.5, aim: Math.PI, iris: 0, fanT: 2, tick: 0, ph2: false });
   reserve(300, UC.DOME, 80);
   argus.pumps = UC_PUMPS.map(([x, d]) => { const q = add('ucpump', x, d, { tag: 'pumps', argus }); reserve(x, d, 28); return q; });
   argus.doors = [[160, 'jet'], [440, 'msl']].map(([x, load]) => add('ucdoor', x, UC.DOME + 52, { load, ph: 'shut', cd: rand(2, 4), every: [5, 7.5], deck: true, slide: 0, boss: true, hp: 150 }));
-  argus.towers = [[50, UC.DOME - 140], [550, UC.DOME - 140], [40, UC.DOME - 20], [560, UC.DOME - 20]].map(([x, d], i) => { const q = add(i < 2 ? 'flak' : 'aa', x, d, {}); reserve(x, d, 24); return q; });
+  argus.towers = [[50, UC.DOME - 140], [550, UC.DOME - 140], [40, UC.DOME - 20], [560, UC.DOME - 20]].map(([x, d], i) => { const q = add(i < 2 ? 'flak' : 'aa', x, d, {}); reserve(x, d, 24); m.clearSoft(x, d, 20); return q; });
   const out = finish();
   out.splice(out.indexOf(argus), 1); out.push(argus);
   return out;
@@ -290,8 +374,8 @@ function drawUcDoor(ctx, o) {
   }
   // two leaves sliding apart
   const off = s * 22;
-  for (const side of [-1, 1]) drawSpr(ctx, SPR.ucLeaf, o.sx + side * (12 + off), o.sy, 0, 1, 1, side);
-  if (o.flash > 0) for (const side of [-1, 1]) drawSpr(ctx, SPR.ucLeaf, o.sx + side * (12 + off), o.sy, 0, 1, 0.5, side, 'white');
+  for (const side of [-1, 1]) drawSpr(ctx, side < 0 ? SPR.ucLeafL : SPR.ucLeafR, o.sx + side * (12 + off), o.sy);
+  if (o.flash > 0) for (const side of [-1, 1]) drawSpr(ctx, side < 0 ? SPR.ucLeafL : SPR.ucLeafR, o.sx + side * (12 + off), o.sy, 0, 1, 0.5, 1, 'white');
   // warning lamps either side of the frame
   const lit = o.ph === 'warn' ? Math.floor(Game.t * 10) % 2 === 0 : o.ph === 'open';
   ctx.fillStyle = '#2b2c26'; ctx.fillRect(o.sx - 30, o.sy - 12, 4, 6); ctx.fillRect(o.sx + 26, o.sy - 12, 4, 6);
@@ -451,7 +535,7 @@ function argusDown(o) {
 }
 
 function drawUcPump(ctx, o) {
-  drawSpr(ctx, SPR.ucPump, o.sx + 3, o.sy + 4, 0, 1, 0.3, 1, 'shadow');
+  drawSpr(ctx, SPR.ucPump, o.sx, o.sy, 0, 1, 1, 1, 'cast');
   drawSpr(ctx, SPR.ucPump, o.sx, o.sy);
   drawSpr(ctx, SPR.ucFly, o.sx, o.sy - 2, o.spin || 0);
   if (o.flash > 0) drawSpr(ctx, SPR.ucPump, o.sx, o.sy, 0, 1, 0.6, 1, 'white');
@@ -486,6 +570,7 @@ function drawArgusIris(ctx, x, y, open) {
 
 function drawArgus(ctx, o) {
   const wreck = o.vstate === 'wreck';
+  drawSpr(ctx, SPR.argusDome, o.sx, o.sy, 0, 1, 1, 1, 'cast');
   drawSpr(ctx, wreck ? SPR.argusWreck : SPR.argusDome, o.sx, o.sy);
   if (wreck) return;
   const G = Game;

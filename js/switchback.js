@@ -154,7 +154,7 @@ function generateSwitchback(seed) {
   m.props.sort((a, b) => a.d - b.d);
   return m;
 }
-MAT.pineSnow = ramp('#141c16', '#22352c', '#4a5f58', '#a4b0ac', '#e4e2d6');
+MAT.pineSnow = ramp('#141c16', '#22352c', '#4a5f58', '#a3b6bc', '#e0e5e1');
 
 const SB_GORGE = 104;           // how deep the gorge is
 function* shadeSwitchback(c) {
@@ -186,7 +186,7 @@ function* shadeSwitchback(c) {
     const d = d1 - (j + 0.5) * U, rx = m.roadX(d), f = 1 / Math.hypot(1, m.roadDX(d));
     for (let i = Math.max(0, ((rx - 34 + CHUNK_PAD) * PX) | 0), e = Math.min(cw - 1, ((rx + 34 + CHUNK_PAD) * PX) | 0); i <= e; i++) {
       const u = Math.abs(X[i] - rx) * f, n = Noise.at(X[i] / 1.4, d / 1.4), s = m.snow(X[i], d);
-      if (d < m.road1 && s > 0.3 && u > 9.5 && u < 13 + n * 6) set((j * cw + i) * 4, u > 14 ? [186, 184, 176] : [222, 219, 206]);
+      if (d < m.road1 && s > 0.3 && u > 9.5 && u < 13 + n * 6) set((j * cw + i) * 4, u > 14 ? [172, 182, 184] : [224, 229, 225]);
     }
   }
   yield;
@@ -232,7 +232,7 @@ function* shadeSwitchback(c) {
       if (d > SZ.ESC0 - 320 && h < 34) return h < 5 ? null : [150 + z, 122 + z, 84 + z];
       return h < 9 ? [146 + z, 121 + z, 82 + z] : rockTop('tan', x, d, n, gr);
     },
-    wall: (x, d, z, n, gr) => { const q = rockWall(rock(d), x, d, z + 200, n, gr), k = z < 0 ? 0.62 + 0.4 * (1 + z / G) : 1; return z > 8 && d > SZ.SNOW && Noise.at(x / 1.2, z / 3) > 0.72 ? [206, 204, 192] : [q[0] * k, q[1] * k, q[2] * k]; },
+    wall: (x, d, z, n, gr) => { const q = rockWall(rock(d), x, d, z + 200, n, gr), k = z < 0 ? 0.62 + 0.4 * (1 + z / G) : 1; return z > 8 && d > SZ.SNOW && Noise.at(x / 1.2, z / 3) > 0.72 ? [200, 206, 204] : [q[0] * k, q[1] * k, q[2] * k]; },
   });
   yield;
 }
@@ -281,7 +281,7 @@ function paintSwitchback(g, c) {
   }
   return (g2, cd1, sc) => {
     if (txt) for (const [t, x, d] of txt) if (near(d, 10)) Font.draw(g2, t, (x + CHUNK_PAD) * sc, (cd1 - d) * sc - 7, PC.bone, { align: 'center', scale: 2, shadow: false });
-    Kit.paint(g2, m.props, d0, d1);
+    return Kit.paint(g2, m.props, d0, d1);
   };
 }
 

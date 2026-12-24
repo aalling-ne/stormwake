@@ -158,7 +158,7 @@ const CODEX_UNITS = [
   { kind: 'flakturm', also: [], group: 'airdef', name: 'Flakturm', des: 'FL-11', role: 'Flak fortress', hp: 340,
     attacks: [['Corner guns', 'A flak shell every 1.1 to 1.4 s: 10 on a direct hit, bursts into 8 fragments of 4'], ['Roof battery', 'Ring of 12 rounds, 6 each, every 5 to 6 s']],
     note: 'A concrete tower whose four corner guns take turns. It only fires while it is ahead of you.' },
-  { kind: 'ucdoor', also: [], parts: [['ucLeaf', -12, 0, -1], ['ucLeaf', 12, 0, 1]], group: 'airdef', name: 'Hatch', des: 'FL-12', role: 'Launch bay', hp: 60,
+  { kind: 'ucdoor', also: [], parts: [['ucLeafL', -12, 0], ['ucLeafR', 12, 0]], group: 'airdef', name: 'Hatch', des: 'FL-12', role: 'Launch bay', hp: 60,
     attacks: [['Missile bay', 'Pair of homing missiles, 16 each'], ['Hangar bay', 'Launches a Sabre'], ['Tank bay', 'Rolls out a heavy tank']],
     note: 'Armored while shut. Its lamps flash, then it opens for 3 s to launch: hit it then. The doors by the Argus have 150 HP.' },
   { kind: 'lance', also: [], group: 'airdef', name: 'Lance', des: 'FL-14', role: 'Laser battery', hp: 70,

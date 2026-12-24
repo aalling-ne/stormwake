@@ -7,39 +7,7 @@
 // ---------------------------------------------------------------------------
 
 function buildAct2Models() {
-  const M = (w, h, make, o) => new ModelSprite(w, h, make, o);
-  const OLV = MAT.oliveHi, HVY = MAT.heavy, REPB = MAT.slateRep, YEL = MAT.repYellow, RED = [RED_TIN, RED_TIN], AMB = [199, 154, 46], BLK = [27, 29, 26], GLS = [96, 132, 138];
-  const both2 = f => { f(-1); f(1); };
-  const stripes = (p = 7) => (u, v) => (((u + v + 700) % p) < p / 2 ? AMB : BLK);
-  const rivets = (px, py) => (u, v) => (((u + 900) % px) < 1 && ((v + 900) % py) < 1.4 ? 0.3 : 0);
-  // a slab with chamfered long sides: w wide, l long, z high, falling cz over the last cw each side
-  const slab = (r, x, y, w, l, z, cw, cz, mat, a = 0) => r.add((u, v) => (Math.abs(u) > w / 2 || Math.abs(v) > l / 2 ? -1 : z - Math.max(0, Math.abs(u) - w / 2 + cw) / cw * cz), Math.hypot(w, l) / 2 + 1, x, y, a, { hw: w / 2, hl: l / 2, ...mat });
-  // a solid with an outline of straight edges, given as points round it (convex); z high, bevelled `bev` in
-  const prism = (pts, z, bev = 0, drop = 0) => (x, y) => {
-    let q = 1e9;
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[i], b = pts[(i + 1) % pts.length], ex = b[0] - a[0], ey = b[1] - a[1], s = (ex * (y - a[1]) - ey * (x - a[0])) / Math.hypot(ex, ey);
-      if (s < 0) return -1;
-      q = Math.min(q, s);
-    }
-    return bev && q < bev ? z - drop * (1 - q / bev) : z;
-  };
-  const rad = pts => Math.max(...pts.map(p => Math.hypot(p[0], p[1]))) + 1;
-  const box2 = pts => ({ hw: Math.max(...pts.map(p => Math.abs(p[0]))), hl: Math.max(...pts.map(p => Math.abs(p[1]))) });
-  const poly = (r, pts, x, y, z, mat, bev = 0, drop = 0) => r.add(prism(pts, z, bev, drop), rad(pts), x, y, 0, { ...box2(pts), ...mat });
-  const bag = (r, x, y, a, z = 3, i = 0) => r.add((u, v) => { const q = (u / 4) ** 2 + (v / 2.9) ** 2; return q > 1 ? -1 : z + 2.4 * Math.sqrt(1 - q); }, 5, x, y, a, { top: MAT.sandbag, tone: () => (i % 3 - 1) * 0.07, round: 3 });
-  const pit = (r, n, rx, ry, gap) => {
-    r.cyl(0, 0, Math.min(rx, ry) - 1, 1.2, { top: MAT.soil, tone: speck(0.4) });
-    for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) {
-      const a = (i + k * 0.5) / n * TAU;
-      if (gap && Math.abs(angleDiff(a, gap[0])) < gap[1] - k * 0.12) continue;
-      bag(r, Math.sin(a) * (rx - k * 0.8), -Math.cos(a) * (ry - k * 0.8), a, 3 + k * 3, i);
-    }
-  };
-  const barrel = (r, x, y0, y1, w, z, o = {}) => {      // from y1 (muzzle) to y0 (breech), with a brake on the end
-    r.box(x, (y0 + y1) / 2, w, y0 - y1, z, { top: MAT.steel, wall: MAT.dark, tone: (u) => 0.1 - Math.abs(u) / w * 0.3 });
-    if (o.brake) r.box(x, y1 + o.brake / 2, w * 1.6, o.brake, z + 0.6, { top: MAT.dark });
-  };
+  const { M, OLV, HVY, REPB, YEL, RED, AMB, BLK, GLS, both2, stripes, rivets, slab, prism, poly, bag, pit, barrel, OCT, bogies, under, seams, camo } = modelParts();
 
   // ---- guns every act uses ----
   SPR.flakTurret = M(18, 42, r => {
@@ -48,7 +16,6 @@ function buildAct2Models() {
     slab(r, 0, 0.6, 15, 13, 16, 3, 3, { top: MAT.sandy, tone: speck(0.12) }); r.box(0, 2, 8, 6, 16.3, { top: MAT.dark, tone: (u, v) => (Math.abs(u) < 1.6 ? 0.3 : 0) });
     r.box(0, -4.6, 13, 1.8, 18, { top: MAT.sandy });
   }, { base: 9, lift: 2 });
-  const OCT = (a, b) => [[-b, -a], [b, -a], [a, -b], [a, b], [b, a], [-b, a], [-a, b], [-a, -b]];
   SPR.ftower = M(46, 46, r => {
     poly(r, OCT(21, 15), 0, 0, 22, { top: MAT.concrete, wall: MAT.concrete, tone: blotch(0.3), face: (u, z) => (z > 8 && z < 12 && Math.abs(((u + 60) % 12) - 6) < 2.4 ? -0.4 : Noise.at(u * 5 + 3, z * 0.8) > 0.72 ? -0.16 : 0) });
     r.add((x, y) => { const q = Math.max(Math.abs(x), Math.abs(y), (Math.abs(x) + Math.abs(y)) / 1.72); return q > 19.8 || q < 16.8 ? -1 : 25; }, 30, 0, 0, 0, { top: MAT.concrete, wall: MAT.concrete, hw: 21, hl: 21, tone: (u, v) => 0.08 + (((u + v + 90) % 9) < 1.2 ? -0.2 : 0) });
@@ -57,8 +24,6 @@ function buildAct2Models() {
   }, { lift: 5, room: 88 });
 
   // ---- rolling stock ----
-  const bogies = (r, y, w = 13) => { for (const s of [-1, 1]) for (const q of [-5, 3]) r.box(s * w, y + q + 1, 3, 5, 5, { top: MAT.dark, wall: MAT.dark }); };
-  const under = (r, l) => { r.box(0, 0, 20, l, 4, { top: MAT.dark }); bogies(r, -l * 0.34); bogies(r, l * 0.34); for (const s of [-1, 1]) r.box(0, s * (l / 2 + 2), 3, 4, 5, { top: MAT.steel }); };
   SPR.boxcar = M(28, 78, r => {
     under(r, 66);
     r.vault(0, 0, 22, 65, 15, 19, { top: MAT.redTin, wall: MAT.redTin, tone: (u, v) => (((v + 300) % 7) < 1.2 ? -0.18 : 0) + (Math.abs(u) < 1.4 ? 0.2 : 0) + blotch(0.24)(u, v), face: (u, z, s) => ((s === 1 || s === 3) && Math.abs(u) < 7 ? -0.2 : (((u + 90) % 4) < 1 ? -0.1 : 0)) });
@@ -143,7 +108,6 @@ function buildAct2Models() {
     both2(s => { r.box(s * 17, 0, 4, SB_SPAN, 12, { top: MAT.concrete, wall: MAT.stone, tone: (u, v) => (((v + 400) % 9) < 1.4 ? -0.3 : 0.05) }); for (const y of [-33, 33]) r.box(s * 17.4, y, 6, 6, 15, { top: MAT.concrete }); });
   }, { room: 96, fixed: true });
   // The Bastion: a curtain wall keyed into the cliffs, two casemates and the keep. Its face is south.
-  const seams = (p, q = 9) => (u, z) => (((u + 900) % p) < 1 || (z % q) < 0.9 ? -0.14 : 0) + (Noise.at(u * 4 + 9, z * 0.7) > 0.7 ? -0.12 : 0);
   SPR.bastion = M(640, 124, r => {
     const w = { top: MAT.concrete, wall: MAT.concrete, tone: blotch(0.3), face: seams(34) };
     // the wall, its walkway sunk behind a parapet with firing slots
@@ -217,7 +181,6 @@ function buildAct2Models() {
     r.add((x, y) => (Math.abs(x) > 11 || Math.abs(y) > 5 ? -1 : 14 - Math.abs(x) * 0.2 + Noise.at(x * 5, y * 5) * 1.6), 13, 0, -7, 0.1, { top: MAT.canvas, tone: speck(0.3), hw: 11, hl: 5 });
   });
   // The Ostara, barrel end south
-  const camo = (k, c1 = [92, 74, 52]) => (u, v) => (Noise.at(u * 1.5 + k, v * 1.5 + k * 3) > 0.6 ? c1.map(q => q + (Noise.grain(u + 90, v + 90) - 0.5) * 12) : (((v + 400) % 12) < 1 ? -0.22 : 0));
   SPR.ostara = M(104, 212, r => {
     for (const y of [-92, -64, 64, 92]) both2(s => { r.box(s * 21, y, 15, 24, 6, { top: MAT.dark, wall: MAT.dark }); for (const q of [-7, 1, 8]) r.box(s * 21, y + q, 16, 3, 7, { top: MAT.steel }); });
     poly(r, [[-30, -102], [30, -102], [34, -72], [34, 72], [30, 102], [-30, 102], [-34, 72], [-34, -72]], 0, 0, 17, { top: OLV, wall: MAT.dark, tone: camo(11) }, 5, 5);

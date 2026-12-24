@@ -43,280 +43,6 @@ const CRUCIBLE_STOPS = [
   [CZ.POWER1 + 600, [92, 90, 70]],
   [1e9, [92, 90, 70]],
 ];
-const CR_SCRUB = [['#2f3424', '#3f4630'], ['#343826', '#474c33'], ['#3b3426', '#4f4432'], ['#2a2f20', '#3b412c']];
-
-// ---------------------------------------------------------------------------
-function generateCrucible(seed) {
-  const R = makeRng(seed ^ 0x51ed270b);
-  const m = { seed, stops: CRUCIBLE_STOPS, paint: paintCrucible };
-  const p1 = R() * TAU, p2 = R() * TAU, p3 = R() * TAU;
-
-  // the Vossberg road up the east side, the main line up the west, and the
-  // gas main running beside the rails from the gasworks to the foundries
-  m.roadX = d => 484 + 16 * Math.sin(d * 0.0009 + p1) + 6 * Math.sin(d * 0.0031 + 1.1);
-  m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
-  m.road0 = -200; m.road1 = CZ.GEN_END;
-  m.onRoad = (x, d, r) => Math.abs(x - m.roadX(d)) < 16 + r;
-  m.railX = d => 90 + 10 * Math.sin(d * 0.0011 + p2);
-  m.pipeX = d => m.railX(d) + 32;
-  m.pipe0 = CZ.GAS0 + 60; m.pipe1 = CZ.FOUND1 - 40;
-  const onPipe = (x, d, r) => d > m.pipe0 && d < m.pipe1 && Math.abs(x - m.pipeX(d)) < 9 + r;
-  m.streets = CR_STREETS;
-  m.onWater = (x, d) => Math.abs(d - CZ.CANAL) < 34;
-  m.reserved = (x, d, r) =>
-    Math.abs(x - m.railX(d)) < 16 + r || onPipe(x, d, r) ||
-    m.streets.some(s => Math.abs(d - s) < 13 + r && x < m.roadX(d) + 10) ||
-    Math.abs(d - CZ.CANAL) < 44 + r;
-
-  // paved lots between the streets (gravel in the gasworks)
-  m.lots = CR_BLOCKS.map(([a, b, kind]) => {
-    let x0 = -1e9, x1 = 1e9;
-    for (let d = a; d <= b; d += 20) {
-      x0 = Math.max(x0, d > m.pipe0 && d < m.pipe1 ? m.pipeX(d) + 13 : m.railX(d) + 22);
-      x1 = Math.min(x1, m.roadX(d) - 22);
-    }
-    return { x0, x1, d0: a + 14, d1: b - 14, kind };
-  });
-  const inLot = (x, d, pad = 0) => m.lots.some(L => x > L.x0 - pad && x < L.x1 + pad && d > L.d0 - pad && d < L.d1 + pad);
-  // oil, soot and rust stains on the concrete
-  m.stains = [];
-  for (const L of m.lots) {
-    const n = Math.round((L.x1 - L.x0) * (L.d1 - L.d0) / 2600);
-    for (let i = 0; i < n; i++) m.stains.push({ x: R.range(L.x0, L.x1), d: R.range(L.d0, L.d1), r: R.range(8, 30), rust: R.chance(0.3) });
-  }
-  m.stains.sort((a, b) => a.d - b.d);
-
-  // slag heaps by the canal and out past the power station
-  m.heaps = [];
-  const heapOk = (x, d, r) => Math.abs(d - CZ.CANAL) > r + 90 && !m.heaps.some(h => dist2(h.x, h.d, x, d) < (h.r + r + 30) ** 2) &&
-    x - r > m.railX(d) + 50 && x + r < m.roadX(d) - 30;
-  for (const [a, b, n] of [[CZ.GAS1 + 250, CZ.FOUND0 - 200, 4], [CZ.POWER1 + 200, CZ.GEN_END, 40]]) {
-    for (let i = 0, tries = 0; i < n && tries < n * 20; tries++) {
-      const r = R.range(42, 74), x = R.range(170, 430), d = R.range(a, b);
-      if (heapOk(x, d, r)) { m.heaps.push(makeBlob(R, x, d, r, 14, 0.8)); i++; }
-    }
-  }
-
-  // workers' terraces: the outskirts and both banks of the canal
-  m.houses = [];
-  const houseFree = (x, d, w) => !m.heaps.some(h => Math.abs(h.d - d) < h.r + 14 && Math.abs(h.x - x) < h.r + w / 2 + 8);
-  const row = (d, xa, xb) => {
-    let x = xa + R.range(0, 18);
-    while (x < xb - 36) {
-      const w = Math.min(R.range(56, 130), xb - x);
-      if (w > 34 && houseFree(x + w / 2, d, w)) m.houses.push({ x: x + w / 2, d, w, h: R.range(16, 20), col: R.pick(ROOFS) });
-      x += w + R.range(14, 34);
-    }
-  };
-  for (const [a, b] of [[150, CZ.WORKS0 - 110], [CZ.GAS1 + 170, CZ.FOUND0 - 110]]) {
-    for (let d = a; d < b; d += R.range(50, 62)) {
-      if (Math.abs(d - CZ.CANAL) < 72 || R.chance(0.12)) continue;
-      row(d, d > m.pipe0 && d < m.pipe1 ? m.pipeX(d) + 18 : m.railX(d) + 26, m.roadX(d) - 26);
-      row(d, m.roadX(d) + 26, W + 30);
-    }
-  }
-  const inHouse = (x, d, r) => m.houses.some(h => Math.abs(h.d - d) < h.h / 2 + r && Math.abs(h.x - x) < h.w / 2 + r);
-
-  // power lines: south out of town, and north from the power station
-  m.pylons = [];
-  for (let d = -200; d < CZ.WORKS0 + 100; d += 230) m.pylons.push({ x: 40 + 4 * Math.sin(d), d, line: 0 });
-  for (let d = CZ.POWER1 + 40; d < CZ.GEN_END; d += 240) m.pylons.push({ x: 300 + 90 * Math.sin(d * 0.0011 + p3), d, line: 1 });
-
-  // scrub and weeds wherever nothing is built
-  const blocked = (x, d, r) =>
-    m.onRoad(x, d, r + 4) || m.reserved(x, d, r + 2) || inLot(x, d, r + 6) || inHouse(x, d, r + 3) ||
-    m.heaps.some(h => dist2(h.x, h.d, x, d) < (h.r + r) ** 2);
-  m.trees = [];
-  for (let d = 0; d < CZ.GEN_END; d += R.range(40, 80)) {
-    const works = (d > CZ.WORKS0 && d < CZ.GAS1) || (d > CZ.FOUND0 && d < CZ.POWER1);
-    if (works && R.chance(0.6)) continue;
-    const cx = R.range(-30, W + 30), rad = R.range(16, 46);
-    const n = Math.round(rad * 0.18);
-    for (let i = 0; i < n; i++) {
-      const a = R() * TAU, rr = Math.sqrt(R()) * rad;
-      const x = cx + Math.cos(a) * rr, dd = d + Math.sin(a) * rr, r = R.range(3, 6);
-      if (!blocked(x, dd, r)) m.trees.push({ x, d: dd, r, c: R.int(0, 3), o: R() * TAU });
-    }
-  }
-  m.trees.sort((a, b) => a.d - b.d);
-  return m;
-}
-
-// ---------------------------------------------------------------------------
-function paintCrucible(g, c) {
-  const { m, k, d0, d1, X0, X1, near } = c;
-  g.lineJoin = 'round';
-  const vline = (fx, a, b, step = 10) => {
-    const p = new Path2D(), lo = Math.max(a, d0 - 60), hi = Math.min(b, d1 + 60);
-    if (lo > hi) return null;
-    for (let d = lo, first = true; d <= hi + 0.01; d += step, first = false) {
-      const x = fx(Math.min(d, hi));
-      if (first) p.moveTo(x, -d); else p.lineTo(x, -d);
-    }
-    return p;
-  };
-
-  // paved lots
-  for (const L of m.lots) {
-    if (L.d1 < d0 - 10 || L.d0 > d1 + 10) continue;
-    const x = L.x0, y = -L.d1, w = L.x1 - L.x0, h = L.d1 - L.d0;
-    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x - 4, y - 4, w + 8, h + 8);
-    g.fillStyle = L.kind === 'g' ? '#4a4942' : '#5d5c55'; g.fillRect(x, y, w, h);
-    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-    if (L.kind === 'g') {
-      const r = makeRng(hashSeed(m.seed, k, 33));
-      const dots = new Path2D();
-      for (let i = 0; i < 500; i++) dots.rect(r.range(x, x + w), -r.range(d0, d1), 2, 2);
-      g.fillStyle = 'rgba(160,156,141,0.18)'; g.fill(dots);
-    } else {
-      g.strokeStyle = 'rgba(27,29,26,0.3)'; g.lineWidth = 1.2; g.beginPath();
-      for (let xx = x + 46; xx < x + w; xx += 46) { g.moveTo(xx, -Math.min(L.d1, d1 + 4)); g.lineTo(xx, -Math.max(L.d0, d0 - 4)); }
-      for (let dd = L.d0 + 46; dd < L.d1; dd += 46) if (near(dd, 2)) { g.moveTo(x, -dd); g.lineTo(x + w, -dd); }
-      g.stroke();
-    }
-    const i0 = lowerBound(m.stains, d0 - 32);
-    for (let i = i0; i < m.stains.length && m.stains[i].d < d1 + 32; i++) {
-      const s = m.stains[i];
-      const gr = g.createRadialGradient(s.x, -s.d, 0, s.x, -s.d, s.r);
-      gr.addColorStop(0, s.rust ? 'rgba(90,33,22,0.35)' : 'rgba(14,15,13,0.42)'); gr.addColorStop(1, 'rgba(14,15,13,0)');
-      g.fillStyle = gr; g.fillRect(s.x - s.r, -s.d - s.r, s.r * 2, s.r * 2);
-    }
-    g.restore();
-    g.strokeStyle = '#88867b'; g.lineWidth = 2; g.strokeRect(x, y, w, h);
-  }
-
-  // works streets, running east to the main road
-  for (const sd of m.streets) {
-    if (!near(sd, 20)) continue;
-    const xe = m.roadX(sd);
-    g.fillStyle = '#4f4e48'; g.fillRect(X0, -sd - 15, xe - X0, 30);
-    g.fillStyle = '#2f302b'; g.fillRect(X0, -sd - 11, xe - X0, 22);
-    g.save(); g.setLineDash([10, 10]); g.strokeStyle = 'rgba(160,156,141,0.5)'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(X0, -sd); g.lineTo(xe - 14, -sd); g.stroke(); g.restore();
-  }
-
-  // slag heaps
-  for (const h of m.heaps) {
-    if (!near(h.d, h.r * 1.3)) continue;
-    g.save(); g.translate(7, 9); blobPath(g, h, 1.0); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fill(); g.restore();
-    blobPath(g, h, 1.0); g.fillStyle = '#1b1d1a'; g.fill();
-    blobPath(g, h, 0.8); g.fillStyle = '#292b27'; g.fill();
-    blobPath(g, h, 0.55); g.fillStyle = '#383a35'; g.fill();
-    g.save(); g.translate(-h.r * 0.25, h.r * 0.2); blobPath(g, h, 0.35); g.fillStyle = 'rgba(90,33,22,0.5)'; g.fill(); g.restore();
-    g.save(); g.translate(-3, -3); blobPath(g, h, 0.55); g.strokeStyle = 'rgba(136,134,123,0.35)'; g.lineWidth = 2; g.stroke(); g.restore();
-  }
-
-  // the Mittel canal: stone banks, dark water, a couple of coal barges
-  const cd = CZ.CANAL;
-  if (near(cd, 60)) {
-    const top = -(cd + 34), h = 68;
-    g.fillStyle = '#5c5d55'; g.fillRect(X0, top - 9, X1 - X0, h + 18);
-    g.fillStyle = '#88867b'; g.fillRect(X0, top - 9, X1 - X0, 3); g.fillRect(X0, top + h + 6, X1 - X0, 3);
-    g.fillStyle = '#22353e'; g.fillRect(X0, top, X1 - X0, h);
-    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(X0, top, X1 - X0, 7);
-    const r = makeRng(hashSeed(m.seed, 41));
-    g.strokeStyle = 'rgba(123,149,140,0.3)'; g.lineWidth = 2;
-    for (let i = 0; i < 40; i++) {
-      const x = r.range(X0, X1), y = top + r.range(12, h - 6), len = r.range(8, 22);
-      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y - 3, x + len, y); g.stroke();
-    }
-    for (const bx of [r.range(170, 230), r.range(330, 400)]) {
-      const by = top + h - 22;
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(bx - 40, by + 3, 86, 18);
-      g.fillStyle = '#3b2d21'; g.fillRect(bx - 44, by - 2, 88, 20);
-      g.fillStyle = '#1b1d1a'; g.fillRect(bx - 38, by + 1, 76, 14);
-      g.fillStyle = '#292b27'; g.fillRect(bx - 32, by + 4, 22, 8); g.fillRect(bx + 4, by + 3, 26, 9);
-    }
-    // the bridges' shadows on the water
-    g.fillStyle = 'rgba(0,0,0,0.35)';
-    g.fillRect(m.roadX(cd) + 17, top, 9, h);
-    g.fillRect(m.railX(cd) + 12, top, 7, h);
-  }
-
-  // the main line
-  const rp = vline(m.railX, -200, CZ.GEN_END, 8);
-  if (rp) {
-    g.lineCap = 'butt';
-    g.strokeStyle = '#5c574e'; g.lineWidth = 17; g.stroke(rp);
-    g.save(); g.setLineDash([2, 4]); g.strokeStyle = '#3b2d21'; g.lineWidth = 12; g.stroke(rp); g.restore();
-    for (const off of [-4, 4]) { g.save(); g.translate(off, 0); g.strokeStyle = '#88867b'; g.lineWidth = 2; g.stroke(rp); g.restore(); }
-  }
-
-  // the Vossberg road
-  const road = vline(m.roadX, m.road0, m.road1, 16);
-  if (road) {
-    g.lineCap = 'butt';
-    g.strokeStyle = '#4f4e48'; g.lineWidth = 30; g.stroke(road);
-    g.strokeStyle = '#2f302b'; g.lineWidth = 24; g.stroke(road);
-    g.save(); g.setLineDash([12, 12]); g.strokeStyle = 'rgba(199,154,46,0.7)'; g.lineWidth = 2; g.stroke(road); g.restore();
-  }
-
-  // bridge railings and the rail bridge's girders
-  if (near(cd, 60)) {
-    const rx = m.roadX(cd), tx = m.railX(cd), top = -(cd + 44), h = 88;
-    g.fillStyle = '#a09c8d'; g.fillRect(rx - 17, top, 2, h); g.fillRect(rx + 15, top, 2, h);
-    g.strokeStyle = '#292b27'; g.lineWidth = 2.5;
-    g.beginPath();
-    for (const s of [-1, 1]) { g.moveTo(tx + s * 11, top); g.lineTo(tx + s * 11, top + h); }
-    for (let y = top; y < top + h - 1; y += 14) { g.moveTo(tx - 11, y); g.lineTo(tx + 11, y + 14); g.moveTo(tx + 11, y); g.lineTo(tx - 11, y + 14); }
-    g.stroke();
-  }
-
-  // the gas main: twin pipes on a rack beside the rails
-  const pp = vline(m.pipeX, m.pipe0, m.pipe1, 10);
-  if (pp) {
-    g.lineCap = 'butt';
-    g.save(); g.translate(5, 7); g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 14; g.stroke(pp); g.restore();
-    g.fillStyle = '#292b27';
-    for (let d = Math.ceil(Math.max(m.pipe0, d0 - 10) / 36) * 36; d < Math.min(m.pipe1, d1 + 10); d += 36) g.fillRect(m.pipeX(d) - 10, -d - 2, 20, 4);
-    for (const off of [-3.5, 3.5]) {
-      g.save(); g.translate(off, 0); g.strokeStyle = '#383a35'; g.lineWidth = 5; g.stroke(pp);
-      g.translate(-1, 0); g.strokeStyle = '#88867b'; g.lineWidth = 1.4; g.stroke(pp); g.restore();
-    }
-  }
-
-  // terraced houses
-  for (const h of m.houses) {
-    if (!near(h.d, 16)) continue;
-    const x = h.x - h.w / 2, y = -h.d - h.h / 2;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 4, y + 5, h.w, h.h);
-    g.fillStyle = h.col[0]; g.fillRect(x, y, h.w, h.h / 2);
-    g.fillStyle = h.col[1]; g.fillRect(x, y + h.h / 2, h.w, h.h / 2);
-    g.fillStyle = 'rgba(0,0,0,0.28)';
-    for (let i = 1; i < h.w / 15; i++) g.fillRect(x + i * 15, y, 1.5, h.h);
-    g.fillStyle = '#4f4e48';
-    for (let i = 1; i < h.w / 15; i++) g.fillRect(x + i * 15 - 2, -h.d - 3, 5, 5);
-    g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1.4; g.strokeRect(x, y, h.w, h.h);
-  }
-
-  // pylons and their wires
-  for (let i = 0; i < m.pylons.length; i++) {
-    const a = m.pylons[i], b = m.pylons[i + 1];
-    if (b && b.line === a.line && a.d < d1 + 20 && b.d > d0 - 20) {
-      for (const [ox, oy, col] of [[10, 13, 'rgba(0,0,0,0.2)'], [0, 0, 'rgba(27,29,26,0.75)']]) {
-        g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath();
-        for (const w of [-12, 0, 12]) { g.moveTo(a.x + w + ox, -a.d + oy); g.lineTo(b.x + w + ox, -b.d + oy); }
-        g.stroke();
-      }
-    }
-    if (!near(a.d, 24)) continue;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(a.x - 5 + 8, -a.d - 6 + 10, 12, 12);
-    g.strokeStyle = '#383a35'; g.lineWidth = 2;
-    g.strokeRect(a.x - 6, -a.d - 6, 12, 12);
-    g.beginPath(); g.moveTo(a.x - 6, -a.d - 6); g.lineTo(a.x + 6, -a.d + 6); g.moveTo(a.x + 6, -a.d - 6); g.lineTo(a.x - 6, -a.d + 6); g.stroke();
-    g.fillStyle = '#292b27'; g.fillRect(a.x - 15, -a.d - 1.5, 30, 3);
-  }
-
-  paintTrees(g, m.trees, d0, d1, CR_SCRUB);
-  return null;
-}
-
-// ---------------------------------------------------------------------------
-// Placement. The works are laid out as clusters (exact offsets, so the chain
-// reactions are reliable); garrison guns fill in around them. Nothing that
-// shoots scrolls into view while a briefing plays.
-// ---------------------------------------------------------------------------
-
 // [kind, dx, dd]: offsets from the cluster centre (mirrored when flipped)
 const CR_DEPOT = [   // warehouses, drums and a fuel farm: light the tanks and it all goes
   ['warehouse', -60, 30], ['warehouse', -60, -30],
@@ -346,47 +72,214 @@ const CR_TURBINES = [ // two turbine halls flanked by transformers
 const CR_TAGS = {
   gasometer: 'gas', factory: 'foundry', furnace: 'foundry', cooling: 'power', turbine: 'power',
 };
+// where they stand: [cluster, d, across the lot (from, to), options]
+const CR_CLUSTERS = [
+  [CR_DEPOT, 1720, 0.2, 0.45], [CR_HALL, 2070, 0.45, 0.7, { tag: null }], [CR_DEPOT, 2420, 0.55, 0.8, { flip: true }],
+  [CR_DEPOT, 2790, 0.2, 0.45], [CR_HALL, 3160, 0.35, 0.6, { tag: null, flip: 'maybe' }], [CR_DEPOT, 3480, 0.55, 0.8, { flip: true }],
+  [CR_HOLDERS, 4570, 0.4, 0.6], [CR_HOLDERS, 4960, 0.4, 0.6],
+  [CR_HALL, 8020, 0.3, 0.5], [CR_SMELTER, 8350, 0.4, 0.6], [CR_HALL, 8720, 0.5, 0.7, { flip: true }], [CR_DEPOT, 9060, 0.25, 0.45, { tag: null }],
+  [CR_HALL, 9410, 0.3, 0.5], [CR_SMELTER, 9740, 0.4, 0.6], [CR_HALL, 10130, 0.5, 0.7, { flip: true }],
+  [CR_COOLING, 11130, 0.35, 0.65], [CR_TURBINES, 11400, 0.35, 0.65], [CR_COOLING, 11710, 0.35, 0.65], [CR_TURBINES, 11920, 0.35, 0.65],
+];
+// the guns: [kind, x (or how far across the lot, under 1), d]
+const CR_GUNS = [
+  [['aa', 565, 1680], ['bunker', 0.9, 1930], ['flak', 38, 2160], ['htank', 0.08, 2320], ['sam', 565, 2480],
+    ['aa', 0.92, 2650], ['htank', 0.06, 2880], ['flak', 565, 3000], ['ftower', 0.1, 3300], ['aa', 38, 3420],
+    ['htank', 0.92, 3570], ['sam', 565, 3700], ['hailstorm', 38, 2560], ['hailstorm', 565, 3250],
+    ['flak', 38, 4480], ['aa', 565, 4640], ['ftower', 565, 4920], ['bunker', 38, 5060], ['hailstorm', 38, 4780]],
+  [['flak', 565, 7960], ['aa', 38, 8200], ['htank', 0.95, 8470], ['ftower', 38, 8660], ['flak', 565, 8900],
+    ['sam', 38, 9110], ['hailstorm', 565, 9310], ['htank', 0.05, 9580], ['ftower', 38, 9860], ['aa', 565, 10060],
+    ['bunker', 0.92, 10280], ['hailstorm', 38, 8380], ['sam', 565, 9700],
+    ['ftower', 38, 11040], ['sam', 565, 11200], ['aa', 38, 11460], ['ftower', 565, 11580], ['hailstorm', 38, 11800], ['aa', 565, 11900], ['flak', 565, 11300]],
+];
+
+// ---------------------------------------------------------------------------
+function generateCrucible(seed) {
+  const R = makeRng(seed ^ 0x51ed270b);
+  const m = { seed, stops: CRUCIBLE_STOPS, shadeGround: shadeCrucible, paint: paintCrucible };
+  const p1 = R() * TAU, p2 = R() * TAU, p3 = R() * TAU;
+  m.ox = R() * 200; m.oy = R() * 200;
+
+  // the Vossberg road up the east side, the main line up the west, and the
+  // gas main running beside the rails from the gasworks to the foundries
+  m.roadX = d => 484 + 16 * Math.sin(d * 0.0009 + p1) + 6 * Math.sin(d * 0.0031 + 1.1);
+  m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
+  m.road0 = -200; m.road1 = CZ.GEN_END;
+  m.roads = [{ x: m.roadX, d0: -200, d1: CZ.GEN_END, half: 11 }];
+  m.onRoad = (x, d, r) => Math.abs(x - m.roadX(d)) < 16 + r;
+  m.railX = d => 90 + 10 * Math.sin(d * 0.0011 + p2);
+  m.pipeX = d => m.railX(d) + 32;
+  m.pipe0 = CZ.GAS0 + 60; m.pipe1 = CZ.FOUND1 - 40;
+  const onPipe = (x, d, r) => d > m.pipe0 && d < m.pipe1 && Math.abs(x - m.pipeX(d)) < 9 + r;
+  m.streets = CR_STREETS;
+  m.onWater = (x, d) => Math.abs(d - CZ.CANAL) < 34;
+  m.roadGap = (x, d) => Math.abs(d - CZ.CANAL) < 37 && Math.abs(x - m.roadX(d)) < 24;
+  // sidings off the main line, each merging back into it
+  const siding = (a, b) => ({ x: d => m.railX(d) - 19 * smooth(a, a + 110, d) * (1 - smooth(b - 110, b, d)), d0: a, d1: b });
+  m.tracks = [{ x: m.railX, d0: -200, d1: CZ.GEN_END }, ...[[1600, 2110], [2600, 3380], [5240, 6080], [6330, 7000], [7940, 8330], [8700, 9070], [9900, 10900]].map(([a, b]) => siding(a, b))];
+  m.reserved = (x, d, r) =>
+    Math.abs(x - m.railX(d)) < 16 + r || onPipe(x, d, r) ||
+    m.streets.some(s => Math.abs(d - s) < 13 + r && x < m.roadX(d) + 10) ||
+    Math.abs(d - CZ.CANAL) < 44 + r;
+
+  // the lots between the streets (gravel in the gasworks)
+  m.lots = CR_BLOCKS.map(([a, b, kind]) => {
+    let x0 = -1e9, x1 = 1e9;
+    for (let d = a; d <= b; d += 20) {
+      x0 = Math.max(x0, d > m.pipe0 && d < m.pipe1 ? m.pipeX(d) + 13 : m.railX(d) + 22);
+      x1 = Math.min(x1, m.roadX(d) - 22);
+    }
+    return { x0, x1, d0: a + 14, d1: b - 14, kind };
+  });
+  const T = boxTools(m, landTools(m)), { prop, patch, link, isFree } = T;
+  for (const s of CR_STREETS) link('road', 20, -70, s, m.roadX(s), s);
+  m.crossings = CR_STREETS;
+
+  // ---- what there is to hit: the clusters and the guns stand here, everything else fits round them ----
+  const radius = k => { const def = GROUND_TYPES[k]; return def.r || Math.max(...def.rect); };
+  const lotAt = d => m.lots.find(L => d >= L.d0 - 20 && d <= L.d1 + 20);
+  const across = (d, f) => { if (f > 1) return f; const L = lotAt(d); return L ? lerp(L.x0 + 30, L.x1 - 30, f) : lerp(150, 430, f); };
+  m.clusters = CR_CLUSTERS.map(([kinds, d, f0, f1, o = {}]) => {
+    const s = (o.flip === 'maybe' ? R.chance(0.5) : o.flip) ? -1 : 1, L = lotAt(d);
+    let lo = Infinity, hi = -Infinity;
+    for (const [k, dx] of kinds) { const r = radius(k); lo = Math.min(lo, s * dx - r); hi = Math.max(hi, s * dx + r); }
+    const x = L ? clamp(across(d, R.range(f0, f1)), L.x0 + 6 - lo, L.x1 - 6 - hi) : across(d, R.range(f0, f1));
+    clusterPad(T, kinds, x, d, s, kinds === CR_HOLDERS ? 'gravel' : kinds === CR_COOLING ? 'cinder' : 'concrete', kinds === CR_HOLDERS || kinds === CR_COOLING ? { c: 20, n: 14 } : {});
+    return { kinds, x, d, s, tag: o.tag };
+  });
+  m.patches.sort((a, b) => (a.c > 25) - (b.c > 25));      // round pads go down last
+  m.guns = CR_GUNS.map(list => gunPads(m, T, R, list.map(([k, f, d]) => [k, across(d, f), d]), { jitter: 15, track: (x, d) => (x > m.roadX(d) ? m.roadX(d) : null) }));
+
+  // ---- the works round them ----
+  const off = (x, d, r) => m.reserved(x, d, r) || T.onLink(x, d, r - 2);
+  m.lots.forEach((L, i) => {
+    const gas = L.kind === 'g', mid = (L.x0 + L.x1) / 2, foundry = L.d0 > CZ.FOUND0 && L.d1 < CZ.POWER0, power = L.d0 > CZ.POWER0;
+    const gate = [['s', lerp(L.x0, L.x1, R.range(0.3, 0.7))], ['n', lerp(L.x0, L.x1, R.range(0.3, 0.7))], ['e', lerp(L.d0, L.d1, R.range(0.3, 0.45))], ['e', lerp(L.d0, L.d1, R.range(0.6, 0.8))]];
+    wallLot(m, T, L, L.kind === 'g' ? 'sn' : 'sne', gate);
+    for (const g of gate.slice(2)) { const x1 = L.x1 - R.range(40, 90); patch('setts', x1, m.roadX(g[1]) - 8, g[1] - 9, g[1] + 9, { c: 3, n: 2 }); }
+    const more = (x, d, r) => off(x, d, r);
+    if (gas) fillLot(m, R, T, L, ['works', 'coke', 'office', 'heap', 'works', 'stack'], ['drum', 'hut', 'crates', 'lorry', 'mast', 'tower'], 9, 14, more);
+    else if (power) fillLot(m, R, T, L, ['bay', 'heap', 'stack', 'bay', 'office'], ['drum', 'crates', 'lorry', 'mast', 'hut', 'drum'], 7, 14, more);
+    else if (foundry) fillLot(m, R, T, L, ['coke', 'longshed', 'conveyor', 'stack', 'crane', 'heap', 'stack', 'factory'], ['crates', 'lorry', 'mast', 'drum', 'heap', 'wagon', 'tower'], 13, 20, more);
+    else fillLot(m, R, T, L, ['longshed', 'factory', 'goods', 'stack', 'crane', 'office', 'works'], ['crates', 'lorry', 'mast', 'drum', 'hut', 'car', 'tower', 'shed'], 13, 22, more);
+    L.mid = mid;
+  });
+  // railway land: wagons on the sidings, signal boxes, coal, huts
+  const west = (x, d, r) => x > m.railX(d) - 30 - r || m.streets.some(s => Math.abs(d - s) < 14 + r) || Math.abs(d - CZ.CANAL) < 52 + r;
+  for (const t of m.tracks.slice(1)) for (let d = t.d0 + 140; d < t.d1 - 130; d += 37) if (R.chance(0.72) && !m.streets.some(s => Math.abs(d - s) < 34)) prop('wagon', R.int(0, 3), 0, t.x(d), d);
+  for (const s of m.streets) if (R.chance(0.45)) T.build('signalbox', 0, 0, 40, s + 36, 11, 13, 0, west);
+  for (let d = 80; d < CZ.POWER1 + 100; d += R.range(56, 104)) { const [k, vs, w, l] = PLANT[R.pick(['heap', 'hut', 'goods', 'shed', 'crates', 'drum', 'office', 'lorry', 'heap', 'hut', 'tower'])]; T.build(k, R.int(0, vs - 1), 0, R.range(12, 44), d, w, l, 2, west); }
+  // east of the road: yards and small firms down to the edge of the map
+  const east = (x, d, r) => x < m.roadX(d) + 22 + r || Math.abs(d - CZ.CANAL) < 52 + r || T.onLink(x, d, r);
+  for (const [a, b, big] of [[CZ.WORKS0 - 40, CZ.WORKS1 + 60, ['block', 'office', 'goods', 'hut']], [CZ.GAS0, CZ.GAS1 + 120, ['works', 'office', 'heap']], [CZ.FOUND0 - 60, CZ.FOUND1 + 60, ['stack', 'office', 'heap', 'goods', 'works']], [CZ.POWER0, CZ.POWER1 + 60, ['bay', 'office', 'heap', 'stack']]])
+    for (let d = a; d < b; d += R.range(40, 76)) { const [k, vs, w, l] = PLANT[R.chance(0.6) ? R.pick(big) : R.pick(['crates', 'lorry', 'drum', 'mast', 'shed', 'tower'])]; T.build(k, R.int(0, vs - 1), 0, R.range(m.roadX(d) + 30 + w, 600), d, w, l, 2, east); }
+
+  // ---- the gas main; the canal's bridges, barges and cranes ----
+  for (let d = m.pipe0; d < m.pipe1; d += 72) prop('piperack', 72, 0, m.pipeX(d + 36), d + 36);
+  const CD = CZ.CANAL;
+  prop('roadbridge', 92, 0, m.roadX(CD), CD); prop('railbridge', 96, 0, m.railX(CD), CD);
+  for (const [f, side, v] of [[0.15, 1, 0], [0.55, -1, 1], [0.86, 1, 1]]) prop('barge', v, Math.PI / 2 + R.range(-0.03, 0.03), lerp(170, 440, f), CD + side * 19);
+  prop('barge', 0, Math.PI / 2, 566, CD - 17);
+  for (const x of [R.range(210, 260), R.range(340, 400)]) { prop('crane', 0, 0, x, CD + 58, 16); prop('crates', R.int(0, 8), 0, x + 26, CD + 56, 10); }
+  for (const [x, dd] of [[R.range(160, 190), -72], [R.range(280, 330), -72], [R.range(390, 420), -72], [560, 74]]) T.build('goodsshed', R.int(0, 5), Math.PI / 2, x, CD + dd, 18, 46, -2);
+
+  // ---- workers' streets: south of the works and both banks of the canal ----
+  const homes = (x, d, r) => m.reserved(x, d, r + 6) || (d > CZ.CANAL - 100 && d < CZ.CANAL + 92);
+  const west0 = d => (d > m.pipe0 && d < m.pipe1 ? m.pipeX(d) + 20 : m.railX(d) + 30);
+  for (const [a, b] of [[-60, CZ.WORKS0 - 40], [CZ.GAS1 + 60, CZ.CANAL - 60], [CZ.CANAL + 70, 7000]]) {
+    terraceStreets(m, R, T, { d0: a, d1: b, xa: west0, xb: d => m.roadX(d) - 20, join: 'b', more: homes });
+    terraceStreets(m, R, T, { d0: a, d1: b, xa: d => m.roadX(d) + 20, xb: () => W + 50, join: 'a', more: homes });
+  }
+
+  // ---- slag tips: north of the canal, and out past the power station ----
+  m.tips = [];
+  const tipOk = (x, d, r) => x - r > west0(d) + 6 && x + r < m.roadX(d) - 30 && isFree(x, d, r) && !m.tips.some(h => dist2(h.x, h.d, x, d) < (h.r + r + 8) ** 2) && !m.streets.some(s => Math.abs(d - s) < r + 20);
+  for (const [a, b, n] of [[7080, CZ.FOUND0 - 100, 5], [CZ.POWER1 + 200, 14000, 7], [14000, CZ.GEN_END, 40]])
+    for (let i = 0, t = 0; i < n && t < n * 20; t++) { const r = R.range(44, 86), x = R.range(150, 430), d = R.range(a, b); if (tipOk(x, d, r)) { m.tips.push(Object.assign(landBlob(R, x, d, r, 0.86), { h: r * R.range(0.42, 0.6) })); i++; } }
+  m.onTip = (x, d, r) => m.tips.some(o => Math.abs(o.d - d) < o.r + r && blobInside(o, x, d) > -r);
+  for (const t of m.tips) if (t.r > 60 && R.chance(0.6)) { const x = t.x - t.r - 20; if (isFree(x, t.d - 20, 14) && x > west0(t.d) + 16) prop('conveyor', R.int(0, 1), 0.6, x, t.d - 20, 16); }
+
+  // power lines: south out of town, and north from the power station
+  m.pylons = [];
+  for (let d = -200; d < CZ.WORKS0 + 100; d += 230) m.pylons.push({ x: 36 + 4 * Math.sin(d), d, line: 0 });
+  for (let d = CZ.POWER1 + 100; d < CZ.GEN_END; d += 240) m.pylons.push({ x: 300 + 90 * Math.sin(d * 0.0011 + p3), d, line: 1 });
+
+  // ---- what grows: weeds and thorn round the works, copses beyond ----
+  m.grids = [];
+  const blocked = (x, d, r) => m.onRoad(x, d, r + 2) || m.reserved(x, d, r) || !isFree(x, d, r) || T.onLink(x, d, r) || m.onTip(x, d, r + 4) || m.pylons.some(p => Math.abs(p.d - d) < 14 && Math.abs(p.x - x) < 14);
+  m.openness = d => smooth(CZ.POWER1 + 60, CZ.POWER1 + 420, d) + smooth(6960, 7060, d) * (1 - smooth(CZ.FOUND0 - 180, CZ.FOUND0 - 60, d)) * 0.7;
+  m.wood = (x, d) => Noise.at(x / 4 + m.ox, d / 4.6 + m.oy) * 0.7 + Noise.at(x / 1.7 + m.oy, d / 1.7) * 0.3 - 0.62 - (1 - Math.min(1, m.openness(d))) * 0.3;
+  for (let d = -20; d < CZ.GEN_END; d += 16) {
+    const op = m.openness(d);
+    for (let x = -12; x < W + 14; x += 16) {
+      const X = x + R.range(-6, 6), D = d + R.range(-6, 6);
+      if (op > 0.3 && m.wood(X, D) > 0) { const r = R.range(6, 10.5); if (!blocked(X, D, r - 2)) landTree(m, R, X, D, r, 0.3); }
+      else if (R.chance(op > 0.3 ? 0.1 : 0.05) && Noise.at(X / 2.2 + 9, D / 2.2) > 0.5 && !blocked(X, D, 6)) m.props.push({ k: 'oak', r: R.range(3.4, 5.8), v: R.int(0, 3), m: R.pick(['sage', 'dryleaf', 'thorn', 'leafC']), x: X, d: D });
+    }
+  }
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 1) || !isFree(x, d, r), road: (x, d) => m.roadX(d) });
+  m.onPlace = (kind, x, d, r) => m.clearSoft(x, d, r);
+  m.props.sort((a, b) => a.d - b.d);
+  return m;
+}
+
+function* shadeCrucible(c) {
+  const { m, d0, d1, cw, ch } = c, U = 1 / PX, P = landPainter(c), { X, tint } = P;
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), op = Math.min(1, m.openness(d)), v = d - CZ.CANAL, canal = Math.abs(v) < 60;
+    const lot = m.lots.find(L => d > L.d0 && d < L.d1), rx = m.roadX(d), wx = m.railX(d);
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      if (canal && canalAcross(P, o, v, 34, x, d, n, gr)) continue;
+      if (op > 0.02) heathGround(P, m, o, x, d, n, gr, m.wood(x, d) + 0.5, 0.4);
+      if (op < 1) worksGround(P, o, x, d, n, gr, 1 - op);
+      // inside the walls: old setts and patched concrete under the dirt
+      if (lot && x > lot.x0 && x < lot.x1) {
+        const k = Noise.at(x / 4.4 + 33, d / 4.4 + m.oy) + (n - 0.5) * 0.2;
+        if (lot.kind === 'c' ? k > 0.5 : k > 0.64) P.set(o, patchColor(k > 0.64 ? 'setts' : 'cinder', x, d, -9, n, gr));
+      } else if (op < 0.4 && Math.abs(x - wx) < 30) { const z = (gr - 0.5) * 26 + (n - 0.5) * 18; tint(o, 96 + z, 89 + z, 76 + z, 0.6); }
+    }
+  }
+  yield;
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  yield;
+  landRails(c, P);
+  yield;
+  if (m.tips.some(t => t.d + t.r + 40 > d0 && t.d - t.r - 40 < d1)) yield* landRelief(c, P, {
+    max: 52, near: () => true,
+    at(d) { const M = m.tips.filter(b => Math.abs(b.d - d) < b.r + 4); return M.length ? x => { let h = 0; for (const b of M) if (Math.abs(x - b.x) < b.r * 1.3) h = Math.max(h, tipHeight(b, x, d)); return h; } : null; },
+    top: tipTop, wall: (x, d, z, n, gr) => tipTop(x, d, z, n, gr),
+  });
+}
+
+function paintCrucible(g, c) {
+  const { m, d0, d1 } = c;
+  roadDashes(g, c, m.roadX, m.road0, m.road1, d => m.streets.some(s => Math.abs(d - s) < 24) || Math.abs(d - CZ.CANAL) < 52);
+  // the streets into the works
+  g.strokeStyle = 'rgba(160,156,141,0.45)'; g.lineWidth = 2; g.setLineDash([10, 12]);
+  for (const s of m.streets) if (c.near(s, 20)) { g.beginPath(); g.moveTo(-40, -s); g.lineTo(m.roadX(s) - 22, -s); g.stroke(); }
+  g.setLineDash([]);
+  powerLine(g, c, m.pylons);
+  return g2 => Kit.paint(g2, m.props, d0, d1, 160);
+}
+
+// ---------------------------------------------------------------------------
+// Placement. The map lays the works out as clusters (exact offsets, so the
+// chain reactions are reliable) with the garrison's guns on pads around them. Nothing that
+// shoots scrolls into view while a briefing plays.
+// ---------------------------------------------------------------------------
 
 function placeCrucible(m, seed) {
   const R = makeRng(seed ^ 0x2545f491);
   const { add, reserve, place, finish } = groundPlacer(m);
-  const lotAt = d => m.lots.find(L => d >= L.d0 - 20 && d <= L.d1 + 20);
-  // a fraction across the lot at d (or an absolute x when > 1)
-  const X = (d, f) => {
-    if (f > 1) return f;
-    const L = lotAt(d);
-    return L ? lerp(L.x0 + 30, L.x1 - 30, f) : lerp(150, 430, f);
-  };
-  const radius = def => def.r || Math.max(def.rect[0], def.rect[1]);
-  const cluster = (T, cx, cd, opts = {}) => {
-    const s = opts.flip ? -1 : 1;
-    // keep the whole cluster on its lot
-    const L = lotAt(cd);
-    if (L) {
-      let lo = Infinity, hi = -Infinity;
-      for (const [kind, dx] of T) { const r = radius(GROUND_TYPES[kind]); lo = Math.min(lo, s * dx - r); hi = Math.max(hi, s * dx + r); }
-      cx = clamp(cx, L.x0 + 6 - lo, L.x1 - 6 - hi);
-    }
-    for (const [kind, dx, dd] of T) {
-      const x = cx + s * dx, d = cd + dd;
-      add(kind, x, d, { tag: opts.tag !== undefined ? opts.tag : CR_TAGS[kind] || null });
-      reserve(x, d, radius(GROUND_TYPES[kind]) - 4);
-    }
-  };
-  const guns = (list, tag) => list.forEach(([kind, f, d]) => place(kind, X(d, f), d + R.range(-15, 15), { tag }));
-
-  // --- the outer works
-  cluster(CR_DEPOT, X(1720, R.range(0.2, 0.45)), 1720);
-  cluster(CR_HALL, X(2060, R.range(0.45, 0.7)), 2070, { tag: null });
-  cluster(CR_DEPOT, X(2420, R.range(0.55, 0.8)), 2420, { flip: true });
-  cluster(CR_DEPOT, X(2790, R.range(0.2, 0.45)), 2790);
-  cluster(CR_HALL, X(3160, R.range(0.35, 0.6)), 3160, { tag: null, flip: R.chance(0.5) });
-  cluster(CR_DEPOT, X(3480, R.range(0.55, 0.8)), 3480, { flip: true });
-  guns([
-    ['aa', 565, 1680], ['bunker', 0.9, 1930], ['flak', 38, 2160], ['htank', 0.08, 2320], ['sam', 565, 2480],
-    ['aa', 0.92, 2650], ['htank', 0.06, 2880], ['flak', 565, 3000], ['ftower', 0.1, 3300], ['aa', 38, 3420],
-    ['htank', 0.92, 3570], ['sam', 565, 3700], ['hailstorm', 38, 2560], ['hailstorm', 565, 3250],
-  ], 'garrison');
+  for (const k of m.clusters) for (const [kind, dx, dd] of k.kinds) {
+    const x = k.x + k.s * dx, d = k.d + dd, r = GROUND_TYPES[kind].r || Math.max(...GROUND_TYPES[kind].rect);
+    add(kind, x, d, { tag: k.tag !== undefined ? k.tag : CR_TAGS[kind] || null }); reserve(x, d, r - 4);
+  }
+  m.guns.forEach((list, i) => list.forEach(([kind, x, d]) => place(kind, x, d, { tag: i ? null : 'garrison' })));
   // armor on the Vossberg road, coming out to meet you
   const column = (d0, kinds) => kinds.forEach((k, i) =>
     add(k, 0, d0 + i * 50, { road: true, dir: -1, speed: 13, lane: i % 2 ? 5 : -5, tag: k === 'truck' ? null : 'garrison' }));
@@ -394,31 +287,6 @@ function placeCrucible(m, seed) {
   column(2750, ['tank', 'hailstorm', 'flak']);
   column(3350, ['htank', 'truck', 'htank']);
 
-  // --- the gasworks
-  cluster(CR_HOLDERS, X(4560, 0.5) + R.range(-30, 30), 4570);
-  cluster(CR_HOLDERS, X(4960, 0.5) + R.range(-30, 30), 4960);
-  guns([['flak', 38, 4480], ['aa', 565, 4640], ['ftower', 565, 4920], ['bunker', 38, 5060], ['hailstorm', 38, 4780]], 'garrison');
-
-  // --- the foundry district
-  cluster(CR_HALL, X(8010, R.range(0.3, 0.5)), 8020);
-  cluster(CR_SMELTER, X(8350, R.range(0.4, 0.6)), 8350);
-  cluster(CR_HALL, X(8720, R.range(0.5, 0.7)), 8720, { flip: true });
-  cluster(CR_DEPOT, X(9050, R.range(0.25, 0.45)), 9060, { tag: null });
-  cluster(CR_HALL, X(9400, R.range(0.3, 0.5)), 9410);
-  cluster(CR_SMELTER, X(9740, R.range(0.4, 0.6)), 9740);
-  cluster(CR_HALL, X(10130, R.range(0.5, 0.7)), 10130, { flip: true });
-  guns([
-    ['flak', 565, 7960], ['aa', 38, 8200], ['htank', 0.95, 8470], ['ftower', 38, 8660], ['flak', 565, 8900],
-    ['sam', 38, 9110], ['hailstorm', 565, 9310], ['htank', 0.05, 9580], ['ftower', 38, 9860], ['aa', 565, 10060],
-    ['bunker', 0.92, 10280], ['hailstorm', 38, 8380], ['sam', 565, 9700],
-  ], null);
-
-  // --- the power station
-  cluster(CR_COOLING, X(11130, R.range(0.35, 0.65)), 11130);
-  cluster(CR_TURBINES, X(11400, R.range(0.35, 0.65)), 11400);
-  cluster(CR_COOLING, X(11700, R.range(0.35, 0.65)), 11710);
-  cluster(CR_TURBINES, X(11920, R.range(0.35, 0.65)), 11920);
-  guns([['ftower', 38, 11040], ['sam', 565, 11200], ['aa', 38, 11460], ['ftower', 565, 11580], ['hailstorm', 38, 11800], ['aa', 565, 11900], ['flak', 565, 11300]], null);
   return finish();
 }
 

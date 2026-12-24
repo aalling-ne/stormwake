@@ -220,6 +220,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/terrain.js` | Chunked terrain renderer (painted in slices ahead of the screen), decals, and shared painting helpers |
 | `js/land.js` | The land toolkit the mission maps share: hedged fields, farms, villages, woods, roads that join up, craters, airfields, and finding open ground for guns |
 | `js/scrub.js` | The same for wilder ground: raised terrain (mesas, crags, ridges, gorges) with cliffs and shadows, dry country, heath, snow, battlefield mud, trenches and wire, railway track, and their scenery |
+| `js/works.js` | The same for built-up ground: works yards, cobbled terraces, walled lots, canals between stone quays, city blocks and landmarks, pipe racks, bridges and power lines |
 | `js/saltline.js` | The Saltline map: channel, coast, hedged farmland, villages, river, depot, airfield and woods |
 | `js/fx.js` | Particles: explosions, smoke, sparks, wakes, score pops. Ground-layer effects (wakes, dust) may fill at most 65% of the 1,800-particle cap, so explosions always have room; ship wakes spawn at a fixed rate per second, not per frame, so high-refresh screens don't flood the list |
 | `js/entities.js` | Player, enemy bullets and missiles, air enemies, ground targets, boss, pickups |
@@ -231,6 +232,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/act1art.js` | Flat sprites for Act I: parachutes, the wingman's Shrike, the transports, the *Dominion*'s deck jets, the Condor |
 | `js/act1models.js` | Act I's ground units and ships as 3D models: Republic tanks, trucks and guns, howitzers, pontoons, gunboats, the *Bulwark*, corvettes, freighters, dumps, the *Dominion* |
 | `js/act2models.js` | Act II's ground units and bosses as 3D models: the *Juggernaut*, the *Bastion*, railway guns, the Velmar dam fort, radar and rocket trucks, the crossing's vehicles, the *Warden* and its batteries, turbine halls and transformers |
+| `js/act3models.js` | Act III's ground units and bosses as 3D models: furnaces and fuel works, flak towers, lock gates and barges, the rescue helicopter, blast doors, the *Cauldron*, *Ironside*, *Behemoth*, *Argus* and *Citadel* |
 | `js/night.js` | The night layer (darkness with light cut out of it, including the map's own lamps) and searchlights |
 | `js/holloway.js` | Operation Holloway: river map (fields, ruined village, blown bridge, trench line), east-bank friendlies, howitzers, bridges, boats, script, and the *Bulwark* |
 | `js/undertow.js` | Operation Undertow: sea map (skerries, breakwaters, buoyed channel) and Merrow Spit (beach, dunes, pines, depot, hamlet, lighthouse), corvettes, freighters, dumps, script, and the *Dominion* |
@@ -243,15 +245,15 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/thunderhead.js` | Operation Thunderhead: cloud deck (a lit height field with holes down to the country below; Cloudbreak uses it too), the Thunderhead heavy bomber, the bomber stream and its counter, air-burst bombs, script, objectives, and the *Colossus* |
 | `js/tripwire.js` | Operation Tripwire: old front, heath, Tarnholt and Kessel river map, Marrick's column and the obstacles that stop it, demolition trucks and boats, mortar pits, the bridge, script, objectives, HUD overlay, and the *Thresher* |
 | `js/breakthrough.js` | Operation Breakthrough: Kessel belt, Halden, Grau airfield and heights map, the armor's formation, anti-tank guns, the Mammoth and aim-spoiling, script, objectives, and the *Warden* |
-| `js/crucible.js` | Operation Crucible: map generator and painter (works, canal, terraces), cluster placement, script, objectives, and Gyrfalcon (flybys, edge warning, VTOL duel) |
+| `js/crucible.js` | Operation Crucible: works-belt map (foundries, coal, terraces, canal, power station), cluster placement, script, objectives, and Gyrfalcon (flybys, edge warning, VTOL duel) |
 | `js/act3.js` | The Act III kit the missions share: a terrain generator and painter driven by a spec, marked impact zones (`addMark`), the Sabre interceptor (bigger than a Dart, brown-grey, with an oxblood wing band and a missile on each wingtip), Ripsaw rocket trucks, flak towers, barges, `loopWaves` for boss escorts |
-| `js/smokestack.js` | Operation Smokestack: the Ostbahn yards and Leuna plant at night, and the *Cauldron* |
-| `js/eyrie.js` | Operation Eyrie: the Hagen valley and the Eyrie, the Sabre scramble, and Gyrfalcon's full duel, wingmen and ejection |
-| `js/lockstep.js` | Operation Lockstep: the Mittel locks, draining pounds, barges, and the *Ironside* |
-| `js/irontide.js` | Operation Iron Tide: the Orlen plain, the armor columns, the *Behemoth* and Tinker's shoot-down |
-| `js/lifeline.js` | Operation Lifeline: the Ammer woods, Dustoff One, flak traps, the clearing hold with hunter tanks and mortars |
-| `js/undercroft.js` | Operation Undercroft: the terraced hillside, blast doors, air shafts, and the *Argus* laser |
-| `js/vossberg.js` | Operation Vossberg Falls: the city, Gyrfalcon's last passes, Dr. Sand's staff car, and the *Citadel* |
+| `js/smokestack.js` | Operation Smokestack: the Ostbahn yards and Leuna plant at night (sidings, turntables, stills, pipe racks), and the *Cauldron* |
+| `js/eyrie.js` | Operation Eyrie: the snowed-in Hagen valley (chalets, iced river, airfield, rock shelters, the hangar in the mountain), the Sabre scramble, and Gyrfalcon's full duel, wingmen and ejection |
+| `js/lockstep.js` | Operation Lockstep: the Mittel canal and its lake (stone locks, wharves, islands, seaplane station), draining pounds, barges, and the *Ironside* |
+| `js/irontide.js` | Operation Iron Tide: the Orlen plain (farms, shelterbelts, overrun trenches, tank ruts, the river and Grenz), the armor columns, the *Behemoth* and Tinker's shoot-down |
+| `js/lifeline.js` | Operation Lifeline: the Ammer woods (rides, log stacks, a burnt-out village, the crash clearing), Dustoff One, flak traps, the clearing hold with hunter tanks and mortars |
+| `js/undercroft.js` | Operation Undercroft: the terraced hillside (rock faces, bulkheads, rail tunnels, walled halls), blast doors, air shafts, and the *Argus* laser |
+| `js/vossberg.js` | Operation Vossberg Falls: the city (tenement blocks, tram avenue, parks and landmarks, the star fort), Gyrfalcon's last passes, Dr. Sand's staff car, and the *Citadel* |
 | `js/act4.js` | The Act IV kit the missions share: the Nordmark terrain, wards and ward projectors, lances and their beams (`drawBeam`, `burnLine`), mite swarm drones and kite laser fighters |
 | `js/act5.js` | The Act V heavies: Mammoth lines abreast (`armorLine`, `placeMammoth`, some warded) and Tinker's call-out for them |
 | `js/blackarchive.js` | Operation Black Archive: the Grauwald valley road, the convoy, and the *Furies* |

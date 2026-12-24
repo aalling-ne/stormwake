@@ -22,44 +22,113 @@ const LF = {
   WRECK: [150, 7400],          // Tinker's Shrike, in the clearing (world x, d)
   CHUTE: [96, 7490],           // her parachute, caught in a tree
 };
-const LF_TREES = [['#1f2b1a', '#3c5230'], ['#24321d', '#4a5f34'], ['#1c2c22', '#3c573e'], ['#28361f', '#566a38']];
 const LF_STOPS = [[-1e9, [82, 90, 58]], [LF.RIVER, [78, 86, 56]], [LF.VILL0, [92, 90, 64]], [LF.VILL1 + 200, [76, 86, 54]], [1e9, [76, 86, 54]]];
+const LF_GLADE = [300, LF.BOSS + 440];                 // the middle of the clearing
+const LF_FURROW = [[318, 7622], [262, 7534], [214, 7470], [176, 7428], [154, 7404]];   // where her jet came in
 
 function generateLifeline(seed) {
-  const m = act3Map(seed, {
-    salt: 0x11fe11e5, stops: LF_STOPS, end: LF.GEN_END,
-    road: { x: 470, amp: 34, to: LF.BOSS - 200 },
-    rivers: [{ d: LF.RIVER, hw: 40 }],
-    fields: [[LF.VILL0 - 450, LF.VILL1 + 320]],
-    houses: [[LF.VILL0, LF.VILL1]], ruin: true,
-    craters: [[LF.VILL0 - 200, LF.VILL1 + 200, 40], [LF.BOSS + 150, LF.BOSS + 900, 22]],
-    trees: { step: 18, dense: 0.95, cols: LF_TREES, skip: [[LF.RIVER - 70, LF.RIVER + 70, 0.9], [LF.VILL0 - 450, LF.VILL1 + 320, 0.75]] },
-  });
-  m.paintExtra = paintLifelineExtra;
-  // the clearing
-  m.reserve = (x, d, r) => ((x - 300) / (175 + r)) ** 2 + ((d - (LF.BOSS + 440)) / (230 + r)) ** 2 < 1;
+  const R = makeRng(seed ^ 0x11fe11e5), m = { seed, stops: LF_STOPS, shadeGround: shadeLifeline, paint: paintLifeline, end: LF.GEN_END };
+  const p1 = R() * TAU, p2 = R() * TAU, p3 = R() * TAU, V0 = LF.VILL0, V1 = LF.VILL1;
+  m.ox = R() * 200; m.oy = R() * 200;
+  // a forest road; it leaves to the east before the clearing
+  m.roadX = d => 470 + 34 * Math.sin(d * 0.0009 + p1) + 6 * Math.sin(d * 0.0031 + 1.1) + 260 * smooth01(6480, 7150, d);
+  m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
+  m.road0 = -200; m.road1 = 7300;
+  m.roads = [{ x: m.roadX, d0: -200, d1: m.road1, half: 11, arc: true }];
+  m.onRoad = (x, d, r) => d < m.road1 + r && Math.abs(x - m.roadX(d)) < 16 + r;
+  const roadA = d => Math.atan2(m.roadDX(d), 1);
+  const wob = x => 11 * Math.sin(x * 0.012 + p2) + 6 * Math.sin(x * 0.037 + p3);
+  m.riverS = x => LF.RIVER - 40 + wob(x); m.riverN = x => LF.RIVER + 40 + wob(x + 40) * 0.9;
+  const bank = (x, d) => Math.max(m.riverS(x) - d, d - m.riverN(x));
+  m.ponds = [landBlob(R, 150, 1240, 74, 0.8), landBlob(R, 224, 6460, 60, 0.9)];
+  m.onWater = (x, d) => bank(x, d) < 2 || m.ponds.some(b => blobInside(b, x, d) > -4);
+  m.inGlade = (x, d, r) => ((x - LF_GLADE[0]) / (175 + r)) ** 2 + ((d - LF_GLADE[1]) / (230 + r)) ** 2 < 1;
+  m.reserve = m.inGlade;
+
+  const T = boxTools(m, landTools(m)), { prop, patch, link, isFree } = T;
+  const bx = m.roadX(LF.RIVER); prop('roadbridge', 106, 0, bx, (m.riverS(bx) + m.riverN(bx)) / 2);
+
+  // ---- forest rides, timber stacked where they meet the road, a forester's house ----
+  for (const [d, s, dy] of [[620, -1, 60], [1660, -1, -70], [1980, 1, 40], [2620, -1, 90], [3420, -1, -40], [5230, -1, 70], [5600, 1, -30], [5820, -1, -60], [6240, -1, 40]]) {
+    const x0 = m.roadX(d), x1 = s > 0 ? 640 : 250 + R.range(-40, 40), y1 = d + dy * 0.6; link('dirt', 9, x0, d, x1, y1); if (s < 0) link('dirt', 9, x1, y1, -40, d + dy + R.range(-50, 50));
+    for (let i = 0; i < 3; i++) { const x = x0 + s * (44 + i * 34), q = d + dy * 0.6 * (44 + i * 34) / Math.abs(x1 - x0) + (i % 2 ? 24 : -24); if (x > 10 && x < 590 && isFree(x, q, 16) && !m.onRoad(x, q, 14) && bank(x, q) > 26) { prop('logs', R.int(0, 5), R.range(-0.15, 0.15), x, q, 18); patch('earth', x - 22, x + 22, q - 16, q + 16, { c: 8, n: 9 }); } }
+  }
+  prop('house', 5, 0, m.roadX(900) - 62, 900, 24); prop('shedbox', 1, 0.1, m.roadX(900) - 96, 884, 10); patch('lawn', m.roadX(900) - 116, m.roadX(900) - 34, 862, 940, { c: 12, n: 8 }); link('dirt', 8, m.roadX(894), 894, m.roadX(900) - 44, 894);
+  for (const [x, d] of [[210, 420], [90, 1980], [330, 3560], [120, 5320], [330, 6320]]) if (isFree(x, d, 12)) prop('hide', 0, R.range(-0.5, 0.5), x, d, 9);
+
+  // ---- Ammerdorf, burnt out, in fields gone wild ----
+  const wild = ['rough', 'pasture', 'rough', 'hay', 'stubble', 'pasture'], type = (v, col) => wild[Math.abs(v * 7 + col * 3 | 0) % 6];
+  m.grids = [-1, 1].map(s => parcelGrid(R, { x: m.roadX, s, d0: V0 - 440, d1: V1 + 310, n: s < 0 ? 3 : 1, gaps: [[V0 - 20, V1 + 20]], type }));
+  landVillage(m, R, T, { x: m.roadX, a: roadA, v0: V0 - 20, v1: V1 + 20, ruin: 0.72, big: 0.1, church: { s: -1, v: V0 + 380, k: 0, ruin: true }, fits: (x, d, r) => x > 8 && x < W - 8 });
+  m.craters = [];
+  for (let i = 0; i < 46; i++) { const x = R.range(0, W), d = R.range(V0 - 260, V1 + 240), r = R.range(5, 14); if (!m.onRoad(x, d, r) && isFree(x, d, r)) m.craters.push({ x, d, r, wet: R.chance(0.3) }); }
+  for (let i = 0; i < 8; i++) { const x = R.range(30, 440), d = R.range(V0 - 200, V1 + 200); if (isFree(x, d, 22) && !m.onRoad(x, d, 22)) prop('wreck', R.int(0, 11), R() * TAU, x, d, 20); }
+
+  m.reserved = (x, d, r) => bank(x, d) < 22 + r || m.ponds.some(b => blobInside(b, x, d) > -14 - r) || m.reserve(x, d, r) || !isFree(x, d, r + 2);
+  const blocked = (x, d, r) => m.onRoad(x, d, r + 1) || bank(x, d) < 8 + r || m.ponds.some(b => blobInside(b, x, d) > -8 - r) || !isFree(x, d, r) || T.onLink(x, d, r);
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 1) || T.onLink(x, d, r), road: (x, d) => m.roadX(d) });
+  dressParcels(m, R, m.grids, blocked);
+
+  // ---- the Ammer woods: beech and oak in the south, pine in the north; glades; and the clearing ----
+  const swath = { ax: 318, ad: 7622, bx: 470, bd: 7920 };      // the trees she took the tops off, coming in
+  m.wood = (x, d) => {
+    const f = 1 - smooth(V0 - 500, V0 - 430, d) * (1 - smooth(V1 + 300, V1 + 370, d)); if (f < 0.05) return -1;
+    const e = Math.hypot((x - LF_GLADE[0]) / 182, (d - LF_GLADE[1]) / 238), g = Noise.at(x / 9 + m.oy, d / 11 + m.ox);
+    return Noise.at(x / 5 + m.ox, d / 5 + m.oy) * 0.6 + Noise.at(x / 1.7 + m.oy, d / 1.7) * 0.3 + 0.2 - (1 - f) - 0.55 * (1 - smooth(18, 42, Math.abs(x - m.roadX(d)))) - 0.5 * smooth(0.6, 0.68, g) - 0.6 * (1 - smooth(20, 60, bank(x, d))) + 0.3 * smooth(6900, 7100, d) - 3 * (1 - smooth(0.94, 1.12, e));
+  };
+  for (let d = -80; d < LF.GEN_END; d += 15) for (let x = -10; x < W + 12; x += 15) {
+    const X = x + R.range(-6, 6), D = d + R.range(-6, 6), f = m.wood(X, D), r = R.range(6.5, 12);
+    if (f < 0.42) { if (f > 0.16 && R.chance(0.12) && !blocked(X, D, 5) && !m.inGlade(X, D, 0)) m.props.push({ k: 'bush', v: R.int(0, 5), a: 0, x: X, d: D }); continue; }
+    if (blocked(X, D, r - 3)) continue;
+    if (segDist(swath, X, D) < 24) { if (R.chance(0.5)) prop('stump', R.int(0, 11), 0, X, D); continue; }
+    landTree(m, R, X, D, r, D < LF.RIVER ? 0.3 : D < V0 ? 0.45 : 0.78);
+  }
+  for (const [x, d, r] of [[LF.CHUTE[0], LF.CHUTE[1] - 6, 13], [LF.CHUTE[0] - 22, LF.CHUTE[1] + 12, 11], [LF.CHUTE[0] + 14, LF.CHUTE[1] + 20, 12]]) m.props.push({ k: 'pine', r, v: 1, m: 'pine', x, d });
+  for (let i = 0; i < 26; i++) { const a = R() * TAU, q = R.range(0.55, 0.96), x = LF_GLADE[0] + Math.cos(a) * 175 * q, d = LF_GLADE[1] + Math.sin(a) * 230 * q; if (dist2(x, d, 300, LF.BOSS + 330) > 84 ** 2 && dist2(x, d, ...LF.WRECK) > 56 ** 2 && LF_FURROW.every(p => dist2(x, d, ...p) > 40 ** 2)) m.props.push(R.chance(0.6) ? { k: 'bush', v: R.int(0, 5), a: 0, x, d } : { k: 'stump', v: R.int(0, 11), a: 0, x, d }); }
+  for (let x = -14; x < W + 14; x += 10) for (const [e, s] of [[m.riverS(x), -1], [m.riverN(x), 1]]) { const r = R.range(6, 10), d = e + s * R.range(15, 24); if (Math.abs(x - bx) > 44 && Noise.at(x / 4 + s * 50 + m.ox, 44) > 0.45 && isFree(x, d, r)) landTree(m, R, x, d, r, 0); }
+  m.props.sort((q, w) => q.d - w.d);
   return m;
 }
 
-// the clearing, the furrow her jet ploughed, and its burn scar
-function paintLifelineExtra(g, c) {
-  const { d0, d1 } = c, cd = LF.BOSS + 440;
-  if (d1 < cd - 320 || d0 > cd + 320) return null;
-  g.fillStyle = 'rgba(96,112,62,0.35)';
-  g.beginPath(); g.ellipse(300, -cd, 200, 250, 0, 0, TAU); g.fill();
-  g.fillStyle = 'rgba(118,128,76,0.25)';
-  g.beginPath(); g.ellipse(310, -cd + 20, 150, 190, 0.2, 0, TAU); g.fill();
-  const [wx, wd] = LF.WRECK;
-  // the furrow: from the north-east, ending at the wreck
-  g.strokeStyle = 'rgba(40,30,18,0.55)'; g.lineWidth = 14; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(wx + 150, -(wd + 190)); g.quadraticCurveTo(wx + 60, -(wd + 60), wx + 6, -(wd + 8)); g.stroke();
-  g.strokeStyle = 'rgba(20,16,10,0.45)'; g.lineWidth = 5;
-  g.beginPath(); g.moveTo(wx + 146, -(wd + 186)); g.quadraticCurveTo(wx + 58, -(wd + 58), wx + 6, -(wd + 8)); g.stroke();
-  g.fillStyle = 'rgba(14,12,8,0.5)'; g.beginPath(); g.ellipse(wx, -wd, 40, 34, 0.5, 0, TAU); g.fill();
-  g.fillStyle = 'rgba(14,12,8,0.4)'; g.beginPath(); g.ellipse(wx - 10, -wd + 12, 26, 20, 0, 0, TAU); g.fill();
-  // the landing spot: flattened grass
-  g.fillStyle = 'rgba(170,166,110,0.25)'; g.beginPath(); g.arc(300, -(LF.BOSS + 330), 52, 0, TAU); g.fill();
-  return null;
+function* shadeLifeline(c) {
+  const { m, d1, cw, ch } = c, U = 1 / PX, P = landPainter(c), { X, tint, set } = P, [gx, gd] = LF_GLADE, [wx, wd] = LF.WRECK, ld = LF.BOSS + 330;
+  const S = Array.from(X, x => m.riverS(x)), N = Array.from(X, x => m.riverN(x));
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 40 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), rows = P.rows(m.grids, d), wet = Math.abs(d - LF.RIVER) < 110, ponds = m.ponds.filter(b => Math.abs(b.d - d) < b.r + 20), glade = Math.abs(d - gd) < 290;
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      if (wet && P.river(o, Math.max(S[i] - d, d - N[i]) + (n - 0.5) * 5, x, d - (S[i] + N[i]) / 2, x, d, n, gr)) continue;
+      if (ponds.length && P.lake(o, Math.max(...ponds.map(b => blobInside(b, x, d))) + (n - 0.5) * 8, x, d, n, gr)) continue;
+      if (P.fields(o, rows, x, d, n, gr)) continue;
+      const w = m.wood(x, d), z = (gr - 0.5) * 14 + (n - 0.5) * 26;
+      if (w < 0.42) tint(o, 92 + z, 104 + z, 54 + z, 0.6);
+      heathGround(P, m, o, x, d, n, gr, w + 0.06);
+      if (!glade) continue;
+      const e = Math.hypot((x - gx) / 180, (d - gd) / 236) + (n - 0.5) * 0.1; if (e > 1.06) continue;
+      // long grass, gone to seed
+      const k = 1 - smooth(0.86, 1.06, e), t = Noise.at(x / 1.2 + d / 7, d / 3.4), y = (t - 0.5) * 44 + (gr - 0.5) * 16; tint(o, 112 + y, 122 + y, 66 + y * 0.8, 0.86 * k); if (gr > 0.988 && t > 0.5) tint(o, 190, 178, 104, 0.55 * k); else if (gr < 0.006) tint(o, 186, 180, 166, 0.5 * k);
+      // laid flat in a whorl under the helicopter
+      const lq = Math.hypot(x - 300, d - ld); if (lq < 58 + n * 10) { const a = Math.atan2(d - ld, x - 300), v = Math.sin(a * 13 + lq * 0.13 + n * 11) * 3.5 + (n - 0.5) * 26 + (gr - 0.5) * 12; tint(o, 132 + v, 132 + v, 80 + v, 0.75 * (1 - smooth(34, 62, lq + (n - 0.5) * 24))); }
+      // the furrow, earth thrown up along it, and the burnt ground round the wreck
+      if (d > 7380 && d < 7650) {
+        const f = distToPolyline(x, d, LF_FURROW) + (n - 0.5) * 7;
+        if (f < 11) { const v = (gr - 0.5) * 24 + (n - 0.5) * 34 - (f < 5 ? 14 : 0); set(o, [90 + v, 77 + v, 54 + v]); } else if (f < 18) { const v = (gr - 0.5) * 24 + (n - 0.5) * 20; tint(o, 132 + v, 112 + v, 78 + v, 0.85); }
+      }
+      const b = Math.hypot(x - wx, (d - wd) * 1.1) + (n - 0.5) * 26 + (Noise.at(x / 2, d / 2) - 0.5) * 22; if (b < 50) { const v = (gr - 0.5) * 14 + (n - 0.5) * 16; tint(o, 42 + v, 38 + v, 32 + v, 0.9 * (1 - smooth(30, 50, b))); }
+    }
+  }
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  landCraters(c, P);
+  yield;
+}
+
+function paintLifeline(g, c) {
+  const { m, d0, d1 } = c;
+  roadDashes(g, c, m.roadX, m.road0, m.road1, d => Math.abs(d - LF.RIVER) < 60 || Math.sin(d * 0.013) > 0.6, 'rgba(199,154,46,0.6)');
+  return g2 => Kit.paint(g2, m.props, d0, d1, 130);
 }
 
 // A flak gun whose crew lays it on Dustoff One as it passes: kill it while
@@ -82,9 +151,9 @@ function updateLfTrap(o, dt) {
 // ---------------------------------------------------------------------------
 function placeLifeline(m, seed) {
   const R = makeRng(seed ^ 0x11fe5eed);
-  const { add, place, finish } = groundPlacer(m);
-  const guns = L => L.forEach(([kind, x, d, opts]) => place(kind, x, d + R.range(-14, 14), opts || {}));
-  const trap = (x, d) => place('flak', x, d, { def: LF_TRAP, tag: 'traps' });
+  const { add, digIn, finish } = groundPlacer(m);
+  const guns = L => L.forEach(([kind, x, d, opts]) => digIn(kind, x, d + R.range(-14, 14), opts || {}));
+  const trap = (x, d) => digIn('flak', x, d, { def: LF_TRAP, tag: 'traps' });
   const column = (d0, kinds, speed = 16) => kinds.forEach((k, i) => add(k, 0, d0 + i * 54, { road: true, dir: -1, speed, lane: i % 2 ? 6 : -6 }));
 
   // (nothing that shoots comes on screen until the two opening briefings are

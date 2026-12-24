@@ -456,8 +456,9 @@ const Kit = {
     return true;
   },
   // props sorted by d, south first; reach: how far a stamp can stick out
-  paint(g, props, d0, d1, reach = 130) {
-    let i = lowerBound(props, d1 + reach) - 1;
-    for (; i >= 0 && props[i].d > d0 - reach; i--) Stamps.put(g, this.of(props[i]), props[i].x, props[i].d, d1);
+  // (a generator: a deep forest is a lot of trees for one frame)
+  *paint(g, props, d0, d1, reach = 130) {
+    let i = lowerBound(props, d1 + reach) - 1, n = 0;
+    for (; i >= 0 && props[i].d > d0 - reach; i--) { Stamps.put(g, this.of(props[i]), props[i].x, props[i].d, d1); if (++n % 260 === 0) yield; }
   },
 };

@@ -80,6 +80,8 @@ class Relief {
   // w, h: ground footprint in units, centred on the model's origin. Leave
   // room at the lower right for the shadow. px: units per output pixel.
   constructor(w, h, opt = {}) {
+    // turned scenery needs room for its long side whichever way it lies
+    if (opt.rot && !opt.split && !opt.base) { const c = Math.abs(Math.cos(opt.rot)), s = Math.abs(Math.sin(opt.rot)), w0 = w; w = Math.max(w, w * c + h * s); h = Math.max(h, w0 * s + h * c); }
     this.px = opt.px || 1 / PX;
     this.ss = opt.ss || 4;                      // samples per output pixel
     this.cell = this.px / this.ss;

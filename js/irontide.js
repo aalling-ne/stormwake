@@ -24,79 +24,201 @@ const IT = {
 };
 const IT_STOPS = [[-1e9, [96, 92, 66]], [IT.TIDE0, [90, 86, 62]], [IT.GRENZ0, [86, 84, 64]], [IT.GRENZ1 + 400, [92, 86, 64]], [1e9, [92, 86, 64]]];
 
+// tanks deployed in the open, nose south: [x, d, kinds], three abreast
+const IT_HERDS = [
+  [220, 2600, ['tank', 'tank', 'tank']], [250, 4400, ['tank', 'htank', 'tank']],
+  [200, IT.TIDE0 + 500, ['htank', 'tank', 'htank', 'tank']], [240, IT.TIDE0 + 2700, ['htank', 'tank', 'tank', 'htank']], [220, IT.TIDE0 + 4700, ['tank', 'htank', 'tank', 'tank']],
+  [200, IT.GRENZ1 + 400, ['htank', 'htank', 'tank', 'tank']],
+];
+const ARTY = { tag: 'arty' };
+const IT_GUNS = [
+  // the Orlen plain
+  ['aa', 130, 1950], ['aa', 360, 2000], ['flak', 90, 2150], ['sam', 380, 2400], ['ripsaw', 160, 2800, ARTY],
+  ['aa', 330, 3200], ['flak', 120, 3600], ['hailstorm', 360, 4000, ARTY], ['sam', 80, 4300], ['aa', 380, 4700],
+  // the Tarn crossing
+  ['flak', 80, IT.RIVER1 + 600], ['aa', 380, IT.RIVER1 + 640], ['ripsaw', 150, IT.RIVER1 + 800, ARTY],
+  // the tide
+  ['hailstorm', 110, IT.TIDE0 + 800, ARTY], ['flak', 370, IT.TIDE0 + 900], ['sam', 60, IT.TIDE0 + 1150],
+  ['ripsaw', 150, IT.TIDE0 + 1900, ARTY], ['ripsaw', 330, IT.TIDE0 + 2050, ARTY], ['aa', 90, IT.TIDE0 + 2300], ['ftower', 370, IT.TIDE0 + 2500],
+  ['hailstorm', 130, IT.TIDE0 + 3500, ARTY], ['flak', 370, IT.TIDE0 + 3700], ['sam', 80, IT.TIDE0 + 3950], ['ripsaw', 330, IT.TIDE0 + 4300, ARTY], ['aa', 110, IT.TIDE0 + 4500],
+  ['hailstorm', 340, IT.TIDE0 + 5400, ARTY], ['flak', 90, IT.TIDE0 + 5600],
+  // in the Behemoth's wake
+  ['ripsaw', 380, IT.GRENZ1 + 1250, ARTY], ['flak', 80, IT.GRENZ1 + 1300], ['sam', 400, IT.GRENZ1 + 1500], ['hailstorm', 120, IT.GRENZ1 + 1800, ARTY],
+];
+// the garrison of Grenz stands in yards and squares cleared for it
+const IT_GARRISON = [
+  ['aa', 90, IT.GRENZ0 + 900], ['flak', 380, IT.GRENZ0 + 1100], ['sam', 120, IT.GRENZ0 + 1400], ['ripsaw', 360, IT.GRENZ0 + 1700, ARTY],
+  ['hailstorm', 370, IT.GRENZ0 + 2300, ARTY], ['flak', 110, IT.GRENZ0 + 2600],
+];
+const IT_TOWER = [160, IT.GRENZ0 + 3300];
+
 function generateIronTide(seed) {
-  const m = act3Map(seed, {
-    salt: 0x170e71de, stops: IT_STOPS, end: IT.GEN_END,
-    road: { x: 470, amp: 26, to: IT.BOSS + 200 },
-    rivers: [{ d: IT.RIVER1, hw: 46 }, { d: IT.RIVER2, hw: 36 }],
-    fields: [[200, IT.RIVER1 - 120], [IT.RIVER1 + 140, IT.TIDE1], [IT.GRENZ1 + 200, IT.BOSS + 100]],
-    houses: [[1600, 2100], [IT.GRENZ0, IT.GRENZ1]], ruin: false,
-    craters: [[IT.TIDE0, IT.TIDE1, 70], [IT.GRENZ1, IT.BOSS + 600, 90]],
-    trees: { step: 70, dense: 0.18, skip: [[IT.BOSS - 400, IT.BOSS + 900, 0.92]] },
-  });
-  m.paintExtra = paintIronTideExtra;
+  const R = makeRng(seed ^ 0x170e71de), m = { seed, stops: IT_STOPS, shadeGround: shadeIronTide, paint: paintIronTide, end: IT.GEN_END };
+  const p1 = R() * TAU, p2 = R() * TAU, p3 = R() * TAU;
+  m.ox = R() * 200; m.oy = R() * 200;
+  m.roadX = d => 470 + 26 * Math.sin(d * 0.0009 + p1) + 6 * Math.sin(d * 0.0031 + 1.1);
+  m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
+  m.road0 = -200; m.road1 = IT.GEN_END;
+  m.roads = [{ x: m.roadX, d0: -200, d1: m.road1, half: 11 }];
+  m.onRoad = (x, d, r) => Math.abs(x - m.roadX(d)) < 16 + r;
+  const roadA = d => Math.atan2(m.roadDX(d), 1);
+  // the Tarn winds between willows; in Grenz the Orl runs between stone quays
+  const wob = x => 9 * Math.sin(x * 0.012 + p2) + 5 * Math.sin(x * 0.037 + p3);
+  m.riverS = x => IT.RIVER1 - 46 + wob(x); m.riverN = x => IT.RIVER1 + 46 + wob(x + 40) * 0.9;
+  const bank = (x, d) => Math.min(Math.max(m.riverS(x) - d, d - m.riverN(x)), Math.abs(d - IT.RIVER2) - 36);
+  m.onWater = (x, d) => bank(x, d) < 2;
   m.reserve = (x, d, r) => d > IT.BOSS + 100 && Math.abs(x - 300) < 200 + r;
+
+  const T = boxTools(m, landTools(m)), { prop, patch, link, isFree } = T;
+  prop('roadbridge', 118, 0, m.roadX(IT.RIVER1), IT.RIVER1 + (m.riverS(m.roadX(IT.RIVER1)) + m.riverN(m.roadX(IT.RIVER1))) / 2 - IT.RIVER1); prop('roadbridge', 84, 0, m.roadX(IT.RIVER2), IT.RIVER2);
+
+  // the old outpost lines the tide has rolled over
+  const zig = (d0, ph) => { const pts = []; for (let x = -50, i = 0; x <= 650; x += 42, i++) pts.push([x, d0 + (i % 2 ? 12 : -12) + 6 * Math.sin(x * 0.03 + ph)]); return pts; };
+  m.trenches = [{ pts: zig(IT.TIDE0 - 70, p2), ours: true }, { pts: zig(IT.TIDE0 + 3300, p3), ours: true }];
+  m.wire = m.trenches.map(t => t.pts.map(([x, d]) => [x, d + 42]));
+
+  // ---- the tanks in the open, and everything their tracks have crossed ----
+  m.herds = []; m.ruts = [];
+  const rut = (x, a, b, k) => m.ruts.push({ x, d0: a, d1: b, a: R.range(2, 16), p: R() * TAU, k });
+  for (const [cx, cd, kinds] of IT_HERDS) kinds.forEach((k, i) => {
+    const x = cx + (i % 3 - 1) * 60 + R.range(-10, 10), d = cd + Math.floor(i / 3) * 60 + R.range(-8, 8), u = { a: R.range(1, 6), p: R() * TAU };
+    m.herds.push([k, x, d]); T.solid(x, d, 24);
+    m.ruts.push(Object.assign(u, { x: x - u.a * Math.sin(d / 170 + u.p) - u.a * 0.3 * Math.sin(d / 61 + u.p * 2), d0: d, d1: d + R.range(320, 560), k: 1 }));
+  });
+  for (let i = 0; i < 44; i++) { const d = R.range(IT.TIDE0 - 200, IT.TIDE1 - 100); rut(R.range(20, 420), d, d + R.range(240, 760), R.range(0.45, 0.95)); }
+  for (let i = 0; i < 9; i++) { const d = R.range(IT.TIDE0, IT.TIDE1 - 300); rut(R.range(530, 590), d, d + R.range(240, 700), 0.7); }
+  for (let i = 0; i < 16; i++) { const d = R.range(IT.GRENZ1 + 100, IT.BOSS + 400); rut(R.range(20, 420), d, d + R.range(240, 700), R.range(0.4, 0.8)); }
+  const inTrench = (x, d, r) => m.trenches.some(t => Math.abs(d - t.pts[0][1]) < 60 && distToPolyline(x, d, t.pts) < 11 + r);
+  m.digs = trenchGaps(m.trenches, (x, d) => Math.abs(x - m.roadX(d)) < 27 || m.ruts.some(u => d > u.d0 && d < u.d1 && u.k > 0.8 && Math.abs(x - u.x) < 24));
+
+  // ---- Grenz: cobbled streets, a square with its church, the garrison's yards ----
+  const G0 = IT.GRENZ0, G1 = IT.GRENZ1, CH = G0 + 1300;
+  m.reserved = () => false;
+  T.solid(...IT_TOWER, 60); patch('concrete', IT_TOWER[0] - 62, IT_TOWER[0] + 62, IT_TOWER[1] - 60, IT_TOWER[1] + 60, { c: 5, n: 2, seed: 3 }); link('dirt', 12, IT_TOWER[0], IT_TOWER[1] - 40, m.roadX(IT_TOWER[1] - 40), IT_TOWER[1] - 40);
+  m.guns = gunPads(m, T, R, IT_GARRISON, { mat: 'earth', jitter: 14, clear: (x, d, r) => bank(x, d) > 40 + r && Math.abs(x - m.roadX(d)) > 34 + r });
+  const town = (x, d, r) => bank(x, d) < 30 + r || m.guns.some(g => dist2(g[1], g[2], x, d) < (r + 24) ** 2);
+  const west = d => m.roadX(d) - 22, streets = [[G0 + 60, G0 + 790], [G0 + 2640, G0 + 3240]];
+  for (const [a, b] of streets) terraceStreets(m, R, T, { d0: a, d1: b, xa: () => 6, xb: west, join: 'b', more: town });
+  const fits = (x, d, r) => x > -14 && x < W + 14 && !town(x, d, r - 6);
+  landVillage(m, R, T, { x: m.roadX, a: roadA, v0: G0 + 40, v1: IT.RIVER2 - 74, sides: [1], fits, big: 0.4 });
+  landVillage(m, R, T, { x: m.roadX, a: roadA, v0: G0 + 850, v1: IT.RIVER2 - 74, sides: [-1], fits, big: 0.3, church: { s: -1, v: CH, k: 0 } });
+  landVillage(m, R, T, { x: m.roadX, a: roadA, v0: IT.RIVER2 + 74, v1: G1 - 30, sides: [1], fits, big: 0.4 });
+  landVillage(m, R, T, { x: m.roadX, a: roadA, v0: IT.RIVER2 + 74, v1: G0 + 2600, sides: [-1], fits, big: 0.3 });
+  landVillage(m, R, T, { x: m.roadX, a: roadA, v0: G0 + 3380, v1: G1 - 30, sides: [-1], fits, big: 0.2 });
+  // the quays: warehouses and moored barges
+  for (const [k, vs, a, x, d, w, l] of [['goodsshed', 6, 1, 90, -82, 18, 54], ['goodsshed', 6, 1, 236, -82, 18, 54], ['crane', 1, 0, 166, -62, 11, 11], ['goodsshed', 6, 1, 130, 84, 18, 54], ['coalheap', 9, 0, 252, 78, 26, 20]]) T.build(k, R.int(0, vs - 1), a * Math.PI / 2, x, IT.RIVER2 + d, w, l, 0, (px, pd, r) => m.guns.some(g => dist2(g[1], g[2], px, pd) < (r + 22) ** 2));
+  for (const [x, dd] of [[60, -22], [210, 22], [330, -22]]) prop('barge', R.int(0, 5), Math.PI / 2, x, IT.RIVER2 + dd);
+
+  // ---- the plain: long fields between shelterbelts; torn to pieces where the tide went through ----
+  const HAM = [1560, 2140], torn = ['rough', 'stubble', 'pasture', 'rough', 'hay', 'stubble'];
+  const war = v => (v > IT.TIDE0 - 120 && v < IT.TIDE1 + 120) || v > G1, type = (v, col) => (war(v) ? torn[Math.abs(v * 7 + col * 3 | 0) % 6] : 0);
+  const belts = [880, 2900, 4180, 5860, 17420], S0 = [[-100, IT.RIVER1 - 78], [IT.RIVER1 + 78, G0 - 30], [G1 + 30, IT.GEN_END]], runs = [];
+  for (const [a, b] of S0) { let q = a; for (const t of belts) if (t > a && t < b) { runs.push([q, t - 15]); q = t + 15; } runs.push([q, b]); }
+  m.grids = [];
+  for (const [a, b] of runs) {
+    const gaps = HAM[0] > a && HAM[1] < b ? [HAM] : null;
+    for (const s of [-1, 1]) m.grids.push(parcelGrid(R, { x: m.roadX, s, d0: a, d1: b, n: s < 0 ? 3 : 1, gaps, type, long: [180, 300], wide: [120, 170] }));
+  }
+  for (const [a, b] of [[G0 + 850, IT.RIVER2 - 110], [IT.RIVER2 + 150, G0 + 2620], [G0 + 3400, G1 - 20]]) m.grids.push(parcelGrid(R, { x: m.roadX, s: -1, d0: a, d1: b, u0: 136, n: 2, long: [150, 220] }));
+  landVillage(m, R, T, { x: m.roadX, a: roadA, v0: HAM[0], v1: HAM[1], fits: (x, d, r) => isFree(x, d, r - 6), big: 0.1 });
+  m.reserved = (x, d, r) => bank(x, d) < 14 + r || inTrench(x, d, r) || m.reserve(x, d, r) || !isFree(x, d, r + 2);
+  // farms; the ones in its way are gutted
+  let last = -1e9;
+  for (const G of m.grids) if (G.s < 0 && G.u0 < 100) for (const p of G.cols[0].ps) {
+    const vc = (p.v0 + p.v1) / 2; if (p.type === 'village' || p.v1 - p.v0 < 124 || vc - last < 620 || vc > IT.BOSS - 300 || !isFree(m.roadX(vc) - 84, vc, 62) || inTrench(m.roadX(vc) - 84, vc, 80)) continue; last = vc;
+    if (!war(vc)) { landFarm(m, R, T, G, p, roadA); continue; }
+    p.type = 'farm'; const X = m.roadX(vc) - 84; patch('burnt', X - 46, X + 46, vc - 48, vc + 48, { c: 16, n: 22 });
+    prop('ruin', R.int(0, 9), 0, X - 20, vc + 14, 30); prop('ruin', R.int(0, 9), Math.PI / 2, X + 22, vc + 30, 22); prop('ruin', R.int(0, 9), Math.PI / 2, X + 8, vc - 34, 26); link('dirt', 10, m.roadX(vc - 6), vc - 6, X + 14, vc - 6);
+  }
+
+  // ---- wrecks and shell holes ----
+  for (let i = 0; i < 26; i++) { const x = R.range(24, 576), d = i < 18 ? R.range(IT.TIDE0 - 60, IT.TIDE1) : R.range(G1 + 100, IT.BOSS + 300); if (!m.onRoad(x, d, 20) && !m.reserved(x, d, 22) && !T.onLink(x, d, 20)) prop('wreck', R.int(0, 11), R() * TAU, x, d, 20); }
+  m.craters = [];
+  const crater = (x, d, r) => { if (!m.onRoad(x, d, r) && !m.reserved(x, d, r) && m.craters.every(k => dist2(k.x, k.d, x, d) > (k.r + r) ** 2 * 0.6)) m.craters.push({ x, d, r, wet: R.chance(0.25) }); };
+  for (let i = 0; i < 120; i++) crater(R.range(-10, 610), R.range(IT.TIDE0 - 160, IT.TIDE1), R.range(5, 16));
+  for (let i = 0; i < 95; i++) crater(R.range(-10, 610), R.range(G1, IT.BOSS + 700), R.range(5, 16));
+
+  const blocked = (x, d, r) => m.onRoad(x, d, r + 1) || bank(x, d) < 10 + r || inTrench(x, d, r) || !isFree(x, d, r) || T.onLink(x, d, r);
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 1) || T.onLink(x, d, r), road: (x, d) => m.roadX(d) });
+  dressParcels(m, R, m.grids, blocked);
+  // half the trees in the way of the tanks are down
+  const crushed = p => m.ruts.some(u => p.d > u.d0 - 6 && p.d < u.d1 + 6 && Math.abs(p.x - u.x) < 15 + (p.r || 4)) || (p.d > G1 + 280 && Math.abs(p.x - 300) < 132) || (war(p.d) && R.chance(0.42));
+  m.props = m.props.filter(p => !(TREE_KINDS[p.k] || p.k === 'bush' || p.k === 'cow' || p.k === 'bale') || !crushed(p));
+  for (const b of belts) for (const row of [-6, 7]) for (let x = -12; x < W + 14; x += 15) { const X = x + R.range(-2, 2) + row, D = b + row; if (!blocked(X, D, 5) && Noise.at(x / 20, b) > 0.3 && !(b > G1 && (R.chance(0.4) || Math.abs(X - 300) < 136))) m.props.push({ k: 'poplar', r: R.range(5.6, 7.2), v: R.int(0, 3), m: R.pick(['leaf', 'leafB', 'leafC']), x: X, d: D }); }
+  for (let i = 0; i < 70; i++) { const x = R.range(0, W), d = R.chance(0.6) ? R.range(IT.TIDE0 - 60, IT.TIDE1) : R.range(G1, IT.BOSS + 600); if (!blocked(x, d, 5)) prop('stump', R.int(0, 11), 0, x, d); }
+  for (let x = -14; x < W + 14; x += 10) for (const [e, s] of [[m.riverS(x), -1], [m.riverN(x), 1]]) {
+    if (Math.abs(x - m.roadX(e)) < 46 || Noise.at(x / 4 + s * 50 + m.ox, 44) < 0.45) continue;
+    const r = R.range(6, 10), d = e + s * R.range(15, 26); if (isFree(x, d, r)) landTree(m, R, x, d, r, 0);
+  }
+  for (let d = 200; d < IT.TIDE0 - 300; d += 28) for (const s of [-1, 1]) { const x = m.roadX(d) + s * 22, e = d + R.range(-3, 3); if (Noise.at(d / 9, 5) > 0.5 && !blocked(x, e, 3) && !T.onLane(x, e, 6)) m.props.push({ k: 'poplar', r: R.range(5.4, 7), v: R.int(0, 3), m: 'leafC', x, d: e }); }
+  m.props.sort((q, w2) => q.d - w2.d);
   return m;
 }
 
-// the Behemoth's track marks, ploughed down the plain ahead of the boss
-function paintIronTideExtra(g, c) {
-  const { d0, d1 } = c, a = Math.max(IT.GRENZ1 + 300, d0 - 20), b = Math.min(IT.BOSS + 1200, d1 + 20);
-  if (a < b) {
-    for (const s of [-1, 1]) {
-      g.fillStyle = 'rgba(30,24,16,0.5)'; g.fillRect(300 + s * 112 - 12, -b, 24, b - a);
-      g.fillStyle = 'rgba(14,12,8,0.4)';
-      for (let d = Math.ceil(a / 10) * 10; d < b; d += 10) g.fillRect(300 + s * 112 - 12, -d, 24, 3);
+function* shadeIronTide(c) {
+  const { m, d1, cw, ch } = c, U = 1 / PX, P = landPainter(c), { X, tint, set } = P;
+  const S = Array.from(X, x => m.riverS(x)), N = Array.from(X, x => m.riverN(x));
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), rows = P.rows(m.grids, d), wet = Math.abs(d - IT.RIVER1) < 110, quay = Math.abs(d - IT.RIVER2) < 60;
+    const war = Math.max(smooth(IT.TIDE0 - 300, IT.TIDE0 + 200, d) * (1 - smooth(IT.TIDE1 - 200, IT.TIDE1 + 200, d)), smooth(IT.GRENZ1 + 60, IT.GRENZ1 + 400, d)) * 0.62, town = smooth(IT.GRENZ0 - 30, IT.GRENZ0 + 10, d) * (1 - smooth(IT.GRENZ1 - 10, IT.GRENZ1 + 30, d));
+    const track = smooth(IT.GRENZ1 + 260, IT.GRENZ1 + 420, d) * (1 - smooth(IT.BOSS + 1200, IT.BOSS + 1320, d));
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox);
+      if (wet && P.river(o, Math.max(S[i] - d, d - N[i]) + (n - 0.5) * 5, x, d - (S[i] + N[i]) / 2, x, d, n, gr)) continue;
+      if (quay && canalAcross(P, o, d - IT.RIVER2, 36, x, d, n, gr)) continue;
+      if (!P.fields(o, rows, x, d, n, gr)) { if (town > 0.02) worksGround(P, o, x, d, n, gr, town * 0.9); else heathGround(P, m, o, x, d, n, gr, 0); }
+      if (war > 0) battleGround(P, m, o, x, d, n, gr, war, war * 0.5);
+      // the ground the Behemoth has been over: two trenches of pressed earth, spoil thrown up beside them
+      if (track > 0) {
+        const u = Math.abs(x - 300), v = u - 112, a = Math.abs(v) + (n - 0.5) * 3, z = (gr - 0.5) * 18 + (n - 0.5) * 22; if (gr > track + 0.05) continue;
+        if (a < 13) { const b = ((d % 10) + 10) % 10, q = b < 3 ? -20 : b < 5 ? 12 : 0, sh = (x < 300 ? v > 8 : v < -8) ? 0.66 : 1; set(o, [(84 + z + q) * sh, (69 + z + q) * sh, (48 + z + q) * sh]); }
+        else if (a < 19) { const h = (x > 300) === (v > 0) ? -14 : 20; set(o, [126 + z + h, 108 + z + h, 76 + z + h]); }
+        else if (u < 100) tint(o, 112 + z, 98 + z, 66 + z, 0.55);
+      }
     }
   }
-  return null;
+  landRuts(c, P, m.ruts);
+  yield;
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  landCraters(c, P);
+  yield;
+  landTrenches(c, P, m.digs);
+}
+
+function paintIronTide(g, c) {
+  const { m, d0, d1 } = c;
+  roadDashes(g, c, m.roadX, m.road0, m.road1, d => Math.abs(d - IT.RIVER1) < 66 || Math.abs(d - IT.RIVER2) < 50 || (d > IT.TIDE0 && d < IT.TIDE1 && Math.sin(d) > 0.2));
+  for (const w of m.wire) drawWire(g, c, w, (x, d) => Math.abs(x - m.roadX(d)) < 27 || m.ruts.some(u => d > u.d0 && d < u.d1 && u.k > 0.7 && Math.abs(x - u.x) < 18));
+  return g2 => Kit.paint(g2, m.props, d0, d1, 160);
 }
 
 // ---------------------------------------------------------------------------
 function placeIronTide(m, seed) {
   const R = makeRng(seed ^ 0x17ad1de5);
-  const { list, add, reserve, place, finish } = groundPlacer(m);
-  const guns = L => L.forEach(([kind, x, d, opts]) => place(kind, x, d + R.range(-14, 14), opts || {}));
+  const { add, reserve, place, digIn, finish } = groundPlacer(m);
   // a column on the road, heading south at you
   const column = (d0, kinds, speed = 18) => kinds.forEach((k, i) =>
     add(k, 0, d0 + i * 54, { road: true, dir: -1, speed, lane: i % 2 ? 6 : -6, tag: ['tank', 'htank'].includes(k) ? 'armor' : null }));
-  // tanks deployed in the open, nose south
-  const herd = (cx, cd, kinds) => kinds.forEach((k, i) => place(k, cx + (i % 3 - 1) * 60 + R.range(-10, 10), cd + Math.floor(i / 3) * 60, { rot: Math.PI, tag: 'armor' }));
+  for (const [k, x, d] of m.herds) { add(k, x, d, { rot: Math.PI, tag: 'armor' }); reserve(x, d, 20); }
+  add('flakturm', ...IT_TOWER, { fast: 0.7 }); reserve(...IT_TOWER, 50);
+  for (const [k, x, d, opts] of m.guns) { add(k, x, d, opts); reserve(x, d, 20); m.clearSoft(x, d, 20); }
+  for (const [k, x, d, opts] of IT_GUNS) digIn(k, x, d + R.range(-14, 14), opts || {});
 
   // --- the Orlen plain
-  guns([['aa', 130, 1950], ['aa', 360, 2000], ['flak', 90, 2150], ['sam', 380, 2400], ['ripsaw', 160, 2800, { tag: 'arty' }],
-    ['aa', 330, 3200], ['flak', 120, 3600], ['hailstorm', 360, 4000, { tag: 'arty' }], ['sam', 80, 4300], ['aa', 380, 4700]]);
   column(2050, ['tank', 'truck', 'tank', 'truck', 'tank']);
-  herd(220, 2600, ['tank', 'tank', 'tank']);
   column(3300, ['htank', 'tank', 'truck', 'tank', 'htank']);
-  herd(250, 4400, ['tank', 'htank', 'tank']);
-
-  // --- the Tarn crossing (the river at RIVER1)
-  guns([['flak', 80, IT.RIVER1 + 600], ['aa', 380, IT.RIVER1 + 640], ['ripsaw', 150, IT.RIVER1 + 800, { tag: 'arty' }]]);
-
   // --- the iron tide
   column(IT.TIDE0 + 100, ['htank', 'htank', 'scarrier', 'tank', 'htank', 'tank']);
-  herd(200, IT.TIDE0 + 500, ['htank', 'tank', 'htank', 'tank']);
-  guns([['hailstorm', 110, IT.TIDE0 + 800, { tag: 'arty' }], ['flak', 370, IT.TIDE0 + 900], ['sam', 60, IT.TIDE0 + 1150]]);
   column(IT.TIDE0 + 1500, ['tank', 'htank', 'truck', 'htank', 'tank']);
-  guns([['ripsaw', 150, IT.TIDE0 + 1900, { tag: 'arty' }], ['ripsaw', 330, IT.TIDE0 + 2050, { tag: 'arty' }], ['aa', 90, IT.TIDE0 + 2300], ['ftower', 370, IT.TIDE0 + 2500]]);
-  herd(240, IT.TIDE0 + 2700, ['htank', 'tank', 'tank', 'htank']);
   column(IT.TIDE0 + 3200, ['htank', 'truck', 'htank', 'tank', 'htank']);
-  guns([['hailstorm', 130, IT.TIDE0 + 3500, { tag: 'arty' }], ['flak', 370, IT.TIDE0 + 3700], ['sam', 80, IT.TIDE0 + 3950],
-    ['ripsaw', 330, IT.TIDE0 + 4300, { tag: 'arty' }], ['aa', 110, IT.TIDE0 + 4500]]);
-  herd(220, IT.TIDE0 + 4700, ['tank', 'htank', 'tank', 'tank']);
   column(IT.TIDE0 + 5100, ['htank', 'tank', 'truck', 'htank', 'tank']);
-  guns([['hailstorm', 340, IT.TIDE0 + 5400, { tag: 'arty' }], ['flak', 90, IT.TIDE0 + 5600]]);
-
-  // --- Grenz: the village and its garrison
-  guns([['aa', 90, IT.GRENZ0 + 900], ['flak', 380, IT.GRENZ0 + 1100], ['sam', 120, IT.GRENZ0 + 1400], ['ripsaw', 360, IT.GRENZ0 + 1700, { tag: 'arty' }],
-    ['hailstorm', 370, IT.GRENZ0 + 2300, { tag: 'arty' }], ['flak', 110, IT.GRENZ0 + 2600]]);
-  add('flakturm', 160, IT.GRENZ0 + 3300, { fast: 0.7 }); reserve(160, IT.GRENZ0 + 3300, 50);
+  // --- Grenz: the town and its garrison
   column(IT.GRENZ0 + 1200, ['tank', 'htank', 'scarrier', 'htank']);
   column(IT.GRENZ0 + 2500, ['htank', 'tank', 'truck', 'htank']);
   // --- in the Behemoth's wake
-  herd(200, IT.GRENZ1 + 400, ['htank', 'htank', 'tank', 'tank']);
-  guns([['ripsaw', 380, IT.GRENZ1 + 1250, { tag: 'arty' }], ['flak', 80, IT.GRENZ1 + 1300], ['sam', 400, IT.GRENZ1 + 1500], ['hailstorm', 120, IT.GRENZ1 + 1800, { tag: 'arty' }]]);
   column(IT.GRENZ1 + 1400, ['htank', 'truck', 'htank', 'truck']);
 
   // --- the Behemoth (it creeps in from above when the fight starts)
@@ -573,10 +695,10 @@ function drawBrailSpr(g) {
   g.fillStyle = '#e0782c'; g.fillRect(-1.5, -29, 3, 3);
   g.beginPath(); g.arc(0, 0, 4, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 0.8);
 }
+const BWRECK = { bmain: 'bmainDead', bsec: 'bsecDead', bmsl: 'bmslDead' };
 function drawBpart(ctx, o) {
-  const s = o.kind === 'bmain' ? SPR.bmainSpr : o.kind === 'bsec' ? SPR.bsecSpr : SPR.bmslSpr;
+  const s = o.kind === 'bmain' ? SPR.bmainSpr : o.kind === 'bsec' ? SPR.bsecSpr : SPR.bmslSpr;   // (their stumps, once dead, are drawn with the hull)
   const rot = o.kind === 'bmsl' ? 0 : o.trot;
-  drawSpr(ctx, s, o.sx + 2, o.sy + 3, rot, 1, 0.3, 1, 'shadow');
   drawSpr(ctx, s, o.sx, o.sy, rot);
   if (o.flash > 0) drawSpr(ctx, s, o.sx, o.sy, rot, 1, 0.6, 1, 'white');
   if (o.muzzle > 0) {
@@ -608,7 +730,7 @@ function ironTideDrawUnder(ctx, G) {
   const o = G.behemoth || G.ground.find(q => q.kind === 'behemoth');
   if (!o || o.dead || o.sy < -260 || o.sy > H + 260) return;
   const spr = o.vstate === 'wreck' ? SPR.behemothWreck : SPR.behemoth;
-  drawSpr(ctx, spr, o.sx + 10, o.sy + 14, 0, 1, 0.34, 1, 'shadow');
+  drawSpr(ctx, spr, o.sx, o.sy, 0, 1, 1, 1, 'cast');
   drawSpr(ctx, spr, o.sx, o.sy);
   if (o.flash > 0) drawSpr(ctx, spr, o.sx, o.sy, 0, 1, 0.18, 1, 'white');
   // the treads crawl while she rolls
@@ -617,11 +739,12 @@ function ironTideDrawUnder(ctx, G) {
     const ph = (G.t * 40) % 9;
     for (const s of [-1, 1]) for (let y = -156 + ph; y < 156; y += 9) ctx.fillRect(o.sx + s * 112 - 13, o.sy + y, 26, 2);
   }
-  for (const q of o.tracks) if (q.dead) { ctx.fillStyle = 'rgba(14,15,13,0.85)'; ctx.fillRect(q.sx - 15, q.sy - 50, 30, 100); }
+  // knocked-out treads and mounts
+  for (const q of o.tracks) if (q.dead) drawSpr(ctx, SPR.btrackDead, q.sx, q.sy);
+  if (o.vstate !== 'wreck') for (const q of [...o.mains, ...o.secs, o.battery]) if (q.dead) drawSpr(ctx, SPR[BWRECK[q.kind]], q.sx, q.sy);
   // the railguns
   if (o.vstate !== 'wreck') for (const r of o.rails) {
     const x = o.sx + r.ox, y = o.sy + r.oy;
-    drawSpr(ctx, SPR.brailSpr, x + 2, y + 3, r.ang, 1, 0.3, 1, 'shadow');
     drawSpr(ctx, SPR.brailSpr, x, y, r.ang);
   }
 }

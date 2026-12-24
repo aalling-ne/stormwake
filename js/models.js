@@ -79,6 +79,63 @@ const hullShape = (pts, lift = 0) => (x, y) => {
   return Math.abs(x) <= w - lift ? 1 : -1;
 };
 
+// What the acts' model files build with: paints, slabs and prisms, sandbags,
+// gun barrels, running gear.
+function modelParts() {
+  const M = (w, h, make, o) => new ModelSprite(w, h, make, o);
+  const OLV = MAT.oliveHi, HVY = MAT.heavy, REPB = MAT.slateRep, YEL = MAT.repYellow, RED = [RED_TIN, RED_TIN], AMB = [199, 154, 46], BLK = [27, 29, 26], GLS = [96, 132, 138];
+  const both2 = f => { f(-1); f(1); };
+  const stripes = (p = 7) => (u, v) => (((u + v + 700) % p) < p / 2 ? AMB : BLK);
+  const rivets = (px, py) => (u, v) => (((u + 900) % px) < 1 && ((v + 900) % py) < 1.4 ? 0.3 : 0);
+  // a slab with chamfered long sides: w wide, l long, z high, falling cz over the last cw each side
+  const slab = (r, x, y, w, l, z, cw, cz, mat, a = 0) => r.add((u, v) => (Math.abs(u) > w / 2 || Math.abs(v) > l / 2 ? -1 : z - Math.max(0, Math.abs(u) - w / 2 + cw) / cw * cz), Math.hypot(w, l) / 2 + 1, x, y, a, { hw: w / 2, hl: l / 2, ...mat });
+  // a solid with an outline of straight edges, given as points round it (convex); z high, bevelled `bev` in
+  const prism = (pts, z, bev = 0, drop = 0) => (x, y) => {
+    let q = 1e9;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], ex = b[0] - a[0], ey = b[1] - a[1], s = (ex * (y - a[1]) - ey * (x - a[0])) / Math.hypot(ex, ey);
+      if (s < 0) return -1;
+      q = Math.min(q, s);
+    }
+    return bev && q < bev ? z - drop * (1 - q / bev) : z;
+  };
+  const rad = pts => Math.max(...pts.map(p => Math.hypot(p[0], p[1]))) + 1;
+  const box2 = pts => ({ hw: Math.max(...pts.map(p => Math.abs(p[0]))), hl: Math.max(...pts.map(p => Math.abs(p[1]))) });
+  const poly = (r, pts, x, y, z, mat, bev = 0, drop = 0) => r.add(prism(pts, z, bev, drop), rad(pts), x, y, 0, { ...box2(pts), ...mat });
+  const bag = (r, x, y, a, z = 3, i = 0) => r.add((u, v) => { const q = (u / 4) ** 2 + (v / 2.9) ** 2; return q > 1 ? -1 : z + 2.4 * Math.sqrt(1 - q); }, 5, x, y, a, { top: MAT.sandbag, tone: () => (i % 3 - 1) * 0.07, round: 3 });
+  const pit = (r, n, rx, ry, gap) => {
+    r.cyl(0, 0, Math.min(rx, ry) - 1, 1.2, { top: MAT.soil, tone: speck(0.4) });
+    for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) {
+      const a = (i + k * 0.5) / n * TAU;
+      if (gap && Math.abs(angleDiff(a, gap[0])) < gap[1] - k * 0.12) continue;
+      bag(r, Math.sin(a) * (rx - k * 0.8), -Math.cos(a) * (ry - k * 0.8), a, 3 + k * 3, i);
+    }
+  };
+  const barrel = (r, x, y0, y1, w, z, o = {}) => {      // from y1 (muzzle) to y0 (breech), with a brake on the end
+    r.box(x, (y0 + y1) / 2, w, y0 - y1, z, { top: MAT.steel, wall: MAT.dark, tone: (u) => 0.1 - Math.abs(u) / w * 0.3 });
+    if (o.brake) r.box(x, y1 + o.brake / 2, w * 1.6, o.brake, z + 0.6, { top: MAT.dark });
+  };
+  // eight points: a and b are where its long and short edges reach
+  const OCT = (a, b) => [[-b, -a], [b, -a], [a, -b], [a, b], [b, a], [-b, a], [-a, b], [-a, -b]];
+  // a railway car's running gear
+  const bogies = (r, y, w = 13) => { for (const s of [-1, 1]) for (const q of [-5, 3]) r.box(s * w, y + q + 1, 3, 5, 5, { top: MAT.dark, wall: MAT.dark }); };
+  const under = (r, l) => { r.box(0, 0, 20, l, 4, { top: MAT.dark }); bogies(r, -l * 0.34); bogies(r, l * 0.34); for (const s of [-1, 1]) r.box(0, s * (l / 2 + 2), 3, 4, 5, { top: MAT.steel }); };
+  // shuttering lines and stains down a concrete wall; paint blotched over plate
+  const seams = (p, q = 9) => (u, z) => (((u + 900) % p) < 1 || (z % q) < 0.9 ? -0.14 : 0) + (Noise.at(u * 4 + 9, z * 0.7) > 0.7 ? -0.12 : 0);
+  const camo = (k, c1 = [92, 74, 52]) => (u, v) => (Noise.at(u * 1.5 + k, v * 1.5 + k * 3) > 0.6 ? c1.map(q => q + (Noise.grain(u + 90, v + 90) - 0.5) * 12) : (((v + 400) % 12) < 1 ? -0.22 : 0));
+  // a burnt-out copy of whatever is built through it: blackened, rusting, bitten into
+  const burnt = r => {
+    const q = Object.create(r), k = r.parts.length * 7;
+    q.add = (f, rad, x, y, a, mat, opt) => {
+      r.add((u, v) => { const h = f(u, v); if (h < 3) return h; const n = Noise.at((u + x) * 1.7 + 40 + k, (v + y) * 1.7 + 90); return n > 0.7 ? h * 0.42 : n > 0.62 ? h * 0.78 : h; }, rad, x, y, a,
+        { ...mat, top: MAT.tar, wall: MAT.coal, face: undefined, tone: (u, v) => { const n = Noise.at((u + x) * 2.4 + 7, (v + y) * 2.4 + 31), t = mat.tone && mat.tone(u, v, 9); return n > 0.68 ? [104, 62, 38] : (typeof t === 'number' ? t * 0.7 : 0) + (n - 0.5) * 0.5; } }, opt);
+      return q;
+    };
+    return q;
+  };
+  return { M, OLV, HVY, REPB, YEL, RED, AMB, BLK, GLS, both2, stripes, rivets, slab, prism, poly, bag, pit, barrel, OCT, bogies, under, seams, camo, burnt };
+}
+
 function buildModels() {
   const M = (w, h, make, o) => new ModelSprite(w, h, make, o);
   const OLV = MAT.oliveHi, HVY = MAT.heavy, TAN = MAT.sandy;
@@ -213,7 +270,7 @@ function buildModels() {
 // frame in play. Whatever isn't ready by then is built when it's first drawn.
 function warmModels() {
   const jobs = [];
-  for (const s of Object.values(SPR)) {
+  for (const s of Object.values(SPR).flat()) {
     if (!s || !s.model) continue;
     const N = s.steps, big = Math.max(s.w, s.h) > 90;            // ships only ever lean a little off north or south
     const { fixed, swing } = s.opt;                              // never turns; or turns only so far either side of a heading

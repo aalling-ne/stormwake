@@ -17,53 +17,165 @@ const EY = {
 };
 const EY_STOPS = [[-1e9, [172, 174, 166]], [EY.FIELD0 - 200, [162, 165, 158]], [EY.FIELD1 + 300, [166, 168, 160]], [1e9, [176, 178, 170]]];
 
+// the shelters, each dug into the foot of its own bluff; and the taxi track
+// that winds up between them from the runway to Gyrfalcon's hangar
+const EY_SHELTERS = [[120, 6250], [300, 6420], [470, 6600], [180, 6900], [400, 7150], [110, 7450], [320, 7650], [480, 7900], [200, 8150]];
+const EY_TRACK = [[300, 5560], [300, 6130], [212, 6250], [212, 6530], [296, 6710], [290, 7040], [268, 7310], [224, 7540], [226, 7760], [330, 8010], [330, 8620], [300, 9330]];
+const eyTrackX = d => { const i = Math.max(1, EY_TRACK.findIndex(q => q[1] >= d)), [ax, ad] = EY_TRACK[i - 1], [bx, bd] = EY_TRACK[i]; return lerp(ax, bx, clamp((d - ad) / (bd - ad), 0, 1)); };
+const EY_FUEL = [EY.RW0 + 320, EY.RW0 + 1200, EY.RW0 + 2100];
+const EY_TOP = EY.BOSS + 640;       // the cliff at the head of the valley
+
 function generateEyrie(seed) {
-  const m = act3Map(seed, {
-    salt: 0x0e1e1e15, stops: EY_STOPS, end: EY.GEN_END, snow: true,
-    road: { x: 520, amp: 18, to: EY.FIELD1 + 200 },
-    runway: { x: 300, d0: EY.RW0, d1: EY.RW1, hw: 34 },
-    lots: [[EY.RW0 + 40, EY.RW1 - 40, 70, 222, 's'], [EY.RW0 + 200, EY.RW1 - 200, 378, 470, 's'], [EY.SHELT0 + 60, EY.SHELT1 - 60, 60, 480, 's']],
-    rocks: [[200, EY.FIELD0 - 150, 16, 30, 70], [EY.FIELD1 + 100, EY.SHELT0 - 40, 4, 30, 50], [EY.SHELT1 + 80, EY.BOSS + 200, 6, 30, 60],
-      [EY.BOSS + 200, EY.GEN_END, 10, 40, 80]],
-    trees: { step: 40, dense: 0.26, skip: [[EY.FIELD0, EY.SHELT1, 0.8]] },
-  });
-  m.paintExtra = paintEyrieExtra;
+  const R = makeRng(seed ^ 0x0e1e1e15);
+  const m = { seed, stops: EY_STOPS, shadeGround: shadeEyrie, paint: paintEyrie, end: EY.GEN_END };
+  const p1 = R() * TAU, p2 = R() * TAU, p3 = R() * TAU;
+  m.ox = R() * 200; m.oy = R() * 200;
+  m.roadX = d => 520 + 14 * Math.sin(d * 0.0009 + p1) * (1 - 0.6 * smooth(2300, 2700, d)) + 5 * Math.sin(d * 0.0031 + 1.1);
+  m.roadDX = d => (m.roadX(d + 1) - m.roadX(d - 1)) / 2;
+  m.road0 = -200; m.road1 = EY.FIELD1 + 200;
+  m.roads = [{ x: m.roadX, d0: -200, d1: m.road1, half: 11 }];
+  m.onRoad = (x, d, r) => d < m.road1 + r && Math.abs(x - m.roadX(d)) < 16 + r;
+  // the valley's sides: close at the mouth, open round the field, closing in again under the cliff
+  const shut = d => 1 - smooth(1900, 2650, d) + smooth(EY.SHELT1 - 150, EY.BOSS + 100, d) * 1.6;
+  m.wallL = d => -46 + shut(d) * (76 + 22 * Math.sin(d * 0.004 + p1) + 10 * Math.sin(d * 0.013));
+  m.wallR = d => W + 50 - shut(d) * (66 + 20 * Math.sin(d * 0.0037 + p2) + 9 * Math.sin(d * 0.011 + 1)) * (d < 3000 ? 0.55 : 1);
+  m.inCliff = (x, d, pad = 0) => x < m.wallL(d) + pad || x > m.wallR(d) - pad;
+  // a frozen beck down the west side of the valley, out of the hills below the field
+  m.beckX = d => 176 + 46 * Math.sin(d * 0.0031 + p3) + 16 * Math.sin(d * 0.0088 + p1) - 320 * smooth(1850, 2420, d);
+  m.onWater = (x, d) => d < 2500 && Math.abs(x - m.beckX(d)) < 15;
+  const rw = m.runway = { x: 300, d0: EY.RW0, d1: EY.RW1, hw: 34 };
+  m.air = { runway: rw }; m.taxi = 240;
+  m.cross = []; for (let d = EY.RW0 + 200; d < EY.RW1 - 100; d += 520) m.cross.push(d);
+
+  // bluffs behind the shelters; crags up the valley and beyond the shelters
+  m.bluffs = EY_SHELTERS.map(([x, d]) => Object.assign(landBlob(R, x, d + 60, 62, 0.72), { h: R.range(38, 52) }));
+  m.crags = [];
+  const T = boxTools(m, landTools(m)), { prop, patch, link, isFree } = T;
+  const onRunway = (x, d, r) => d > rw.d0 - 30 - r && d < rw.d1 + 30 + r && x > 60 - r && x < 474 + r;
+  const track = [...EY_TRACK.slice(1).map((q, i) => ({ ax: EY_TRACK[i][0], ad: EY_TRACK[i][1], bx: q[0], bd: q[1], w: 20 })), ...EY_SHELTERS.map(([x, d]) => ({ ax: eyTrackX(d - 46), ad: d - 46, bx: x, bd: d - 46, w: 20 }))];
+  const onTrack = (x, d, r) => track.some(l => segDist(l, x, d) < 10 + r);
+  const strew = (a, b, step, size, xs) => { for (let d = a; d < b; d += R.range(...step)) for (let t = 0; t < 12; t++) {
+    const r = R.range(...size), x = R.chance(0.5) ? R.range(-30, xs) : R.range(W - xs, W + 30);
+    if ([-r, 0, r].every(q => !m.onRoad(x, d + q, r + 14) && Math.abs(x - m.beckX(d + q)) > r + 34) && !onRunway(x, d, r + 20) && !onTrack(x, d, r + 16) && m.bluffs.concat(m.crags).every(o => dist2(o.x, o.d, x, d) > (o.r + r + 14) ** 2)) { m.crags.push(Object.assign(landBlob(R, x, d, r, 0.8), { h: r * R.range(0.55, 0.85) })); break; }
+  } };
+  strew(160, 2350, [110, 200], [32, 66], 330); strew(EY.FIELD1 + 160, EY.SHELT0 - 60, [80, 140], [30, 46], 220); strew(EY.SHELT0 + 60, EY.SHELT1, [150, 240], [26, 44], 250); strew(EY.SHELT1 + 140, EY_TOP - 160, [120, 200], [30, 60], 190);
+  m.onRock = (x, d, r) => m.crags.concat(m.bluffs).some(b => Math.abs(b.d - d) < b.r + r + 20 && blobInside(b, x, d) > -8 - r);
+  m.ridgeS = x => EY_TOP + 12 * Math.sin(x * 0.03 + p1) + 7 * Math.sin(x * 0.08 + p2) - 34 * smooth(120, 290, Math.abs(x - 300)); m.ridgeN = x => EY_TOP + 380 + 24 * Math.sin(x * 0.012 + p2);
+  // how deep the snow lies
+  m.snow = (x, d) => 0.86 - 0.62 * Noise.at(x / 4.4 + m.ox, d / 4.4 + m.oy) * (1 - 0.35 * smooth(6000, 8800, d)) + 0.2 * (Noise.at(x / 1.5, d / 1.5 + m.oy) - 0.5);
+
   m.reserve = (x, d, r) => d > EY.BOSS + 380 && d < EY.BOSS + 760 && Math.abs(x - 300) < 200 + r;
+  m.reserved = (x, d, r) => onRunway(x, d, r - 10) && Math.abs(x - 300) < 78 + r || onTrack(x, d, r) || m.onRock(x, d, r) || m.inCliff(x, d, r + 8) || m.reserve(x, d, r);
+
+  // ---- the field: runway, taxiway, aprons either side ----
+  link('runway', 68, 300, rw.d0 + 20, 300, rw.d1 - 20);
+  link('taxi', 20, m.taxi, rw.d0 + 60, m.taxi, rw.d1 - 60);
+  for (const d of [...m.cross, rw.d0 + 70, rw.d1 - 70]) link('taxi', 20, m.taxi, d, 300, d);
+  for (const d of m.cross) link('taxi', 20, 300, d, 384, d);
+  patch('concrete', 66, 228, rw.d0 + 40, rw.d1 - 40, { c: 3, n: 1, seed: 3 }); patch('concrete', 376, 472, rw.d0 + 200, rw.d1 - 200, { c: 3, n: 1, seed: 8 });
+  for (const d of [rw.d0 + 480, rw.d0 + 1500, rw.d1 - 420]) link('road', 14, 468, d, m.roadX(d), d);
+  for (let d = EY.RW0 + 120; d < EY.RW1 - 100; d += 300) { T.solid(130, d, 40); T.solid(196, d + 85, 44); }
+  for (const d of EY_FUEL) T.solid(424, d + 8, 40);
+  T.solid(440, EY.RW0 + 760, 24); T.solid(440, EY.RW0 + 1650, 24);
+  for (const [k, v, x, d, w, l] of [['office', 1, 398, 660, 14, 27], ['hut', 0, 450, 560, 13, 22], ['hut', 0, 420, 560, 13, 22], ['bowser', 1, 400, 420, 6, 14], ['watertower', 0, 452, 980, 13, 13], ['hut', 1, 400, 1010, 13, 22], ['hut', 1, 400, 1066, 13, 22], ['crates', 2, 440, 1080, 10, 10], ['bowser', 0, 398, 1320, 6, 14], ['longshed', 0, 424, 1480, 30, 40], ['crates', 5, 400, 1700, 10, 10], ['lorry', 2, 404, 1760, 6, 13], ['tent', 2, 440, 1840, 14, 24], ['tent', 0, 400, 1900, 14, 14], ['tent', 0, 440, 1930, 14, 14], ['bowser', 1, 396, 2090, 6, 14], ['office', 0, 440, 2320, 14, 27], ['crates', 7, 400, 2300, 10, 10], ['hut', 2, 400, 2390, 13, 22], ['hut', 2, 440, 2430, 13, 22]]) T.build(k, v, 0, x, EY.RW0 + d, w, l);
+  for (let d = EY.RW0 + 270; d < EY.RW1 - 120; d += 300) { T.build(R.pick(['crates', 'bowser', 'lorry', 'hut']), R.int(0, 5), 0, 92, d, 10, 14); T.build(R.pick(['crates', 'shedbox', 'lorry']), R.int(0, 3), 0, 134, d + 4, 9, 10); }
+  for (let d = EY.RW0 + 100; d < EY.RW1; d += 300) prop('lampmast', 0, 0, 226, d + 20);
+
+  // ---- the shelters ----
+  for (const l of track) link('taxi', l.w, l.ax, l.ad, l.bx, l.bd);
+  EY_SHELTERS.forEach(([x, d], i) => { T.solid(x, d, 34); patch('concrete', x - 32, x + 32, d - 62, d - 22, { c: 4, n: 2, seed: i }); if (i % 2) prop('bowser', i, 0.2, x + 40, d - 50, 9); else prop('crates', i, 0, x - 40, d - 44, 9); });
+  patch('concrete', 232, 368, EY_TOP - 150, EY_TOP + 12, { c: 6, n: 2, seed: 2 });
+  prop('portal', 1, 0, 300, m.ridgeS(300) + 5);
+
+  // ---- the village at the mouth of the valley, and farms along the road ----
+  const open = (x, d, r) => !m.onRoad(x, d, r + 6) && !m.onWater(x + r, d) && !m.onWater(x - r, d) && !m.onWater(x, d) && !m.onRock(x, d, r) && !m.inCliff(x, d, r + 6) && isFree(x, d, r + 3);
+  const house = (k, v, x, d, a, r = 24) => { for (let t = 0; t < 30; t++) { const q = Math.sqrt(t) * 13, px = clamp(x + Math.cos(t * 2.4) * q, 30, W - 30), pd = d + Math.sin(t * 2.4) * q; if (open(px, pd, r)) { prop(k, v, a, px, pd, r); patch('earth', px - r + 4, px + r - 4, pd - r, pd + r - 8, { c: 12, n: 14 }); return [px, pd]; } } };
+  for (let i = 0; i < 13; i++) house('chalet', R.int(0, 5), 330 + (i % 4) * 44 + R.range(-8, 8), 420 + (i >> 2) * 74 + R.range(-10, 10), R.pick([0, 0, Math.PI / 2]));
+  { const q = house('church', 1, 300, 560, 0, 40); if (q) link('dirt', 9, q[0], q[1] - 46, m.roadX(q[1] - 46), q[1] - 46); }
+  for (const s of [484, 632]) link('dirt', 10, 316, s, m.roadX(s), s);
+  for (const [x, d] of [[440, 1080], [430, 1500], [300, 1300], [420, 1850], [90, 900]]) { const q = house('chalet', R.int(0, 5), x, d, R.range(-0.4, 0.4)); if (q && R.chance(0.7)) house('shedbox', R.int(0, 3), q[0] + 34, q[1] + 8, 0, 12); }
+  prop('span', 44, Math.PI / 2, m.beckX(790), 790, 20); link('dirt', 9, m.beckX(790) + 22, 790, m.roadX(790), 790); link('dirt', 9, m.beckX(790) - 22, 790, Math.max(62, m.beckX(790) - 80), 850);
+  for (let d = 60; d < m.road1; d += 62) { const x = m.roadX(d) + 25; if (x < m.wallR(d) - 6 && isFree(x, d, 5)) prop('telepole', 0, Math.atan2(m.roadDX(d), 1), x, d, 4); }
+
+  // ---- firs, rocks ----
+  m.grids = [];
+  const blocked = (x, d, r) => m.onRoad(x, d, r + 2) || m.reserved(x, d, r) || !isFree(x, d, r) || T.onLink(x, d, r + 4) || (d < 2500 && Math.abs(x - m.beckX(d)) < 20 + r) || (onRunway(x, d, r) && x < 474);
+  landSites(m, T, { blocked: (x, d, r) => m.reserved(x, d, r + 2) || !isFree(x, d, r) || T.onLink(x, d, r), road: (x, d) => (d < EY.FIELD0 ? m.roadX(d) : 1e4) });
+  const fir = (X, D) => Noise.at(X / 5 + m.oy, D / 5 + 31) * 0.7 + Noise.at(X / 1.8, D / 1.8) * 0.3;
+  for (let d = -20; d < EY.GEN_END; d += 15) for (let x = -10; x < W + 12; x += 15) {
+    const X = x + R.range(-6, 6), D = d + R.range(-6, 6), r = R.range(5.5, 10.5), high = D > EY.FIELD0 && D < EY.FIELD1;
+    if (fir(X, D) < (high ? 0.5 : 0.53) || R() < 0.2 || blocked(X, D, r)) continue;
+    m.props.push({ k: 'pine', r, v: R.int(0, 3), m: R.chance(0.8) ? 'pineSnow' : 'pine', x: X, d: D });
+  }
+  for (let d = 0; d < EY.GEN_END; d += R.range(22, 56)) { const x = R.range(0, W); if (!blocked(x, d, 9)) m.props.push({ k: R.chance(0.3) ? 'boulder' : 'rock', v: R.int(9, 17), a: 0, x, d }); }
+  m.props.sort((a, b) => a.d - b.d);
   return m;
 }
 
-// taxiways off the runway, and the cliff with Gyrfalcon's hangar cut into it
-function paintEyrieExtra(g, c) {
-  const { d0, d1, near } = c;
-  for (let d = EY.RW0 + 200; d < EY.RW1 - 100; d += 520) {
-    if (!near(d, 20)) continue;
-    g.fillStyle = '#6a6c67'; g.fillRect(222, -d - 9, 44, 18); g.fillRect(334, -d - 9, 44, 18);
-    g.fillStyle = PC.yellow; g.fillRect(222, -d - 1, 44, 2); g.fillRect(334, -d - 1, 44, 2);
-  }
-  const top = EY.BOSS + 640;
-  if (top + 140 > d0 && top - 40 < d1) {
-    // a rock face across the head of the valley
-    g.fillStyle = '#383a35'; g.beginPath(); g.moveTo(-20, -top + 40);
-    for (let x = -20; x <= W + 20; x += 20) g.lineTo(x, -top + 20 + Math.sin(x * 0.07) * 10 + Math.sin(x * 0.19) * 5);
-    g.lineTo(W + 20, -top - 160); g.lineTo(-20, -top - 160); g.closePath(); g.fill();
-    // boulders and ledges, snow lying on their tops
-    const r = makeRng(0x5eed15);
-    for (let i = 0; i < 46; i++) {
-      const x = r.range(-20, W + 20), y = -top - r.range(-10, 150), rr = r.range(12, 30);
-      g.fillStyle = '#4f4e48'; g.beginPath(); g.ellipse(x, y, rr, rr * 0.7, 0, 0, TAU); g.fill();
-      g.fillStyle = '#717068'; g.beginPath(); g.ellipse(x - rr * 0.2, y - rr * 0.15, rr * 0.7, rr * 0.45, 0, 0, TAU); g.fill();
-      g.fillStyle = '#ebe9e0'; g.beginPath(); g.ellipse(x - rr * 0.25, y - rr * 0.3, rr * 0.55, rr * 0.25, 0, 0, TAU); g.fill();
+function* shadeEyrie(c) {
+  const { m, d0, d1, cw, ch } = c, U = 1 / PX, P = landPainter(c), { X, tint, set } = P, rw = m.runway;
+  for (let j = 0; j < ch; j++) {
+    if (j && j % 50 === 0) yield;
+    const d = d1 - (j + 0.5) * U, gj = Math.floor(d * PX), bx = m.beckX(d), beck = d < 2500, f = P.lean(m.beckX, d);
+    for (let i = 0, o = j * cw * 4; i < cw; i++, o += 4) {
+      const x = X[i], gr = Noise.grain(i + 71, gj + 13), n = Noise.at(x / 1.6 + m.oy, d / 1.6 + m.ox), z = (gr - 0.5) * 16 + (n - 0.5) * 26;
+      if (beck) {      // ice over dark water, drifts along both banks
+        const e = Math.abs(x - bx) * f - 10 + (n - 0.5) * 6;
+        if (e < 0) { const w = Noise.at(x / 3.4, d / 3.4), q = (w > 0.6 ? 0 : w > 0.52 ? -14 : -30) + (gr - 0.5) * 8 + (Math.abs(Noise.at(x / 2.2 + 50, d / 2.2) - 0.5) < 0.02 ? 26 : 0); set(o, [150 + q, 168 + q, 170 + q]); continue; }
+        if (e < 5) { set(o, e < 2 ? [122, 134, 138] : [226, 231, 227]); continue; }
+      }
+      const w = Noise.at(x / 4 + m.oy, d / 4 + m.ox) + (n - 0.5) * 0.3;
+      set(o, w > 0.52 ? [126 + z, 120 + z, 104 + z] : [98 + z, 98 + z, 78 + z]);
+      const s = m.snow(x, d) + (n - 0.5) * 0.14;
+      if (s > 0.38) tint(o, ...snowTone(x, d, n, gr), Math.min(0.95, (s - 0.38) * 9));
     }
-    // the hangar mouth
-    g.fillStyle = '#1b1d1a'; g.fillRect(230, -top - 10, 140, 34);
-    g.fillStyle = '#3d3e39'; g.fillRect(226, -top - 14, 148, 6);
-    g.fillStyle = EN_RED; g.fillRect(226, -top - 8, 148, 2);
-    g.fillStyle = PC.yellow; for (let x = 236; x < 370; x += 16) g.fillRect(x, -top + 22, 8, 3);
-    // the apron below it
-    g.fillStyle = '#6a6c67'; g.fillRect(240, -top + 24, 120, 120);
-    g.fillStyle = '#d3cbb4'; g.fillRect(298, -top + 30, 4, 110);
   }
-  return null;
+  landPatches(c, P);
+  yield;
+  landRoads(c, X);
+  yield;
+  { const slabs = m.patches.filter(p => p.mat === 'concrete'); snowBanks(c, P, m.links.filter(l => l.kind !== 'dirt'), (x, d) => m.onRoad(x, d, -3) || slabs.some(p => x > p.x0 && x < p.x1 && d > p.d0 && d < p.d1)); }
+  yield;
+  // banks beside the road, drifts over the concrete
+  for (let j = 0; j < ch; j++) {
+    const d = d1 - (j + 0.5) * U; if (d > m.road1) continue; const rx = m.roadX(d);
+    for (let i = Math.max(0, ((rx - 30 + CHUNK_PAD) * PX) | 0), e = Math.min(cw - 1, ((rx + 30 + CHUNK_PAD) * PX) | 0); i <= e; i++) { const u = Math.abs(X[i] - rx), n = Noise.at(X[i] / 1.4, d / 1.4); if (u > 10 && u < 13 + n * 7 && !m.links.some(l => l.kind !== 'runway' && Math.abs(l.ad - d) < 40 && segDist(l, X[i], d) < l.w / 2)) set((j * cw + i) * 4, u > 15 ? [172, 182, 184] : [226, 231, 227]); }
+  }
+  if (d1 > rw.d0 && d0 < rw.d1) snowDrifts(c, P, (x, d) => (d < rw.d0 + 30 || d > rw.d1 - 30 ? 0 : x > 62 && x < 230 ? 0.72 - 0.2 * smooth(150, 200, x) : x > 374 && x < 474 ? 0.76 : Math.abs(x - 300) < 34 ? 0.34 + 0.34 * smooth(14, 32, Math.abs(x - 300)) : 0));
+  else if (d1 > EY.SHELT0 - 100) snowDrifts(c, P, (x, d) => (d > EY.SHELT0 - 100 ? 0.5 : 0));
+  yield;
+  const at0 = d => { const L = m.wallL(d), Q = m.wallR(d); return x => { const s = Math.max(L - x, x - Q) + (Noise.at(x / 3 + m.ox, d / 3) - 0.5) * 30 + (Noise.at(x / 1.1, d / 1.1) - 0.5) * 8; return s < -10 ? 0 : 88 * (0.1 * smooth(-10, 0, s) + 0.36 * smooth(0, 4, s) + 0.3 * smooth(20, 25, s) + 0.24 * smooth(46, 84, s) * (0.5 + Noise.at(x / 3, d / 3))); }; };
+  yield* landRelief(c, P, {
+    max: 116, near: () => true,
+    at(d) {
+      const C = m.crags.concat(m.bluffs).filter(b => Math.abs(b.d - d) < b.r * 1.1 + 20), K = at0(d), Q = d > EY_TOP - 60 && d < EY_TOP + 430;
+      return x => { let h = K(x); for (const b of C) if (Math.abs(x - b.x) < b.r * 1.2 + 16) h = Math.max(h, cragHeight(b, x, d)); return Q ? Math.max(h, ridgeHeight(m, x, d, 108, 0)) : h; };
+    },
+    top(x, d, h, n, gr, g2) { const z = (gr - 0.5) * 18 + (n - 0.5) * 30, s = m.snow(x, d) + (Noise.at(x / 1.7 + 50, d / 3) - 0.5) * 0.4 - g2 * 0.5 + 0.02 - (m.inCliff(x, d, 4) ? 0.12 : 0); return s > 0.42 ? snowTone(x, d, n, gr) : [128 + z, 122 + z, 106 + z]; },
+    wall: (x, d, z, n, gr) => (z > 8 && Noise.at(x / 1.2, z / 3) > 0.7 ? [200, 206, 204] : rockWall('grey', x, d, z, n, gr)),
+  });
+  yield;
+}
+
+function paintEyrie(g, c) {
+  const { m, d0, d1, near } = c, rw = m.runway, YEL = 'rgba(199,154,46,0.8)', WHT = 'rgba(211,203,180,0.8)';
+  const line = (col, w, pts, dash) => { g.save(); if (dash) g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, d], i) => (i ? g.lineTo(x, -d) : g.moveTo(x, -d))); g.stroke(); g.restore(); };
+  roadDashes(g, c, m.roadX, m.road0, m.road1 - 20);
+  let txt = null;
+  if (d1 > rw.d0 - 40 && d0 < rw.d1 + 40) {
+    line(YEL, 2, [[m.taxi, rw.d0 + 64], [m.taxi, rw.d1 - 64]]);
+    for (const d of m.cross) { line(YEL, 2, [[m.taxi, d], [257, d]]); line(YEL, 2, [[343, d], [384, d]]); for (const x of [257, 343]) line(YEL, 1.6, [[x, d - 9], [x, d + 9]]); }
+    for (let d = EY.RW0 + 120; d < EY.RW1 - 100; d += 300) for (const q of [60, 110]) line(YEL, 1.8, [[m.taxi - 10, d + q], [198, d + q]]);
+    for (const s of [-1, 1]) line(WHT, 2, [[300 + s * 30, rw.d0 + 4], [300 + s * 30, rw.d1 - 4]]);
+    line(WHT, 2.4, [[300, rw.d0 + 90], [300, rw.d1 - 90]], [22, 16]);
+    g.fillStyle = WHT;
+    for (const [e, s] of [[rw.d0, 1], [rw.d1, -1]]) for (let i = 0; i < 8; i++) g.fillRect(300 - 26 + i * 6.4 + (i > 3 ? 3 : 0), -(e + s * 24) - 13, 3.2, 26);
+    for (let d = rw.d0; d <= rw.d1; d += 62) for (const s of [-1, 1]) { g.fillStyle = '#efb055'; g.fillRect(300 + s * 38 - 1, -d - 1, 2, 2); }
+    txt = [['36', 300, rw.d0 + 58], ['18', 300, rw.d1 - 60]];
+  }
+  EY_TRACK.slice(1).forEach((q, i) => line('rgba(199,154,46,0.6)', 1.8, [EY_TRACK[i], q]));
+  if (near(EY_TOP - 60, 120)) { line(WHT, 2, [[300, EY_TOP - 140], [300, EY_TOP - 20]], [14, 8]); for (const s of [-1, 1]) line(YEL, 2, [[300 + s * 56, EY_TOP - 140], [300 + s * 56, EY_TOP - 16]]); }
+  return (g2, cd1, s) => { letterRunway(g2, c, txt, cd1, s); return Kit.paint(g2, m.props, d0, d1, 180); };
 }
 
 // hardened aircraft shelters: a concrete arch, door facing down the valley
@@ -135,8 +247,8 @@ function shelterDown(o) {
 // ---------------------------------------------------------------------------
 function placeEyrie(m, seed) {
   const R = makeRng(seed ^ 0x3e7e1e15);
-  const { add, reserve, place, finish } = groundPlacer(m);
-  const guns = list => list.forEach(([kind, x, d, opts]) => place(kind, x, d + R.range(-12, 12), opts || {}));
+  const { add, reserve, digIn, finish } = groundPlacer(m);
+  const guns = list => list.forEach(([kind, x, d, opts]) => digIn(kind, x, d + R.range(-12, 12), opts || {}));
 
   // --- up the valley
   guns([
@@ -153,7 +265,7 @@ function placeEyrie(m, seed) {
     add('jet', 196, d + 60, { tag: 'field', rot: Math.PI * 0.5 }); add('jet', 196, d + 110, { tag: 'field', rot: Math.PI * 0.5 });
     reserve(196, d + 85, 40);
   }
-  for (const d of [EY.RW0 + 320, EY.RW0 + 1200, EY.RW0 + 2100]) {
+  for (const d of EY_FUEL) {
     for (const [dx, dd] of [[-16, 0], [16, 0], [0, 26]]) { add('fuel', 424 + dx, d + dd, { tag: 'field' }); reserve(424 + dx, d + dd, 16); }
   }
   add('tower', 440, EY.RW0 + 760, { tag: 'field' }); reserve(440, EY.RW0 + 760, 20);
@@ -164,7 +276,7 @@ function placeEyrie(m, seed) {
   ]);
 
   // --- the shelters dug into the mountainside
-  for (const [x, d] of [[120, 6250], [300, 6420], [470, 6600], [180, 6900], [400, 7150], [110, 7450], [320, 7650], [480, 7900], [200, 8150]]) {
+  for (const [x, d] of EY_SHELTERS) {
     add('shelter', x, d, { tag: 'shelters' }); reserve(x, d, 34);
   }
   guns([
