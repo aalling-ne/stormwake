@@ -652,12 +652,12 @@ function ovDrawFlight(ctx, G, shadows) {
   if (!L) return;
   for (const f of L) {
     if (f.state === 'gone' || f.y > H + 80) continue;
-    const sx = 1 - Math.abs(f.bank) * 0.3;
-    if (shadows) { drawSpr(ctx, SPR[f.spr], f.x + 22, f.y + 36, 0, 0.82, 0.3, sx, 'shadow'); continue; }
+    const sx = 1 - Math.abs(f.bank) * 0.2, roll = bankSx(f.bank);
+    if (shadows) { drawSpr(ctx, SPR[f.spr], f.x + 22, f.y + 36, 0, 0.82, 0.3, roll, 'shadow'); continue; }
     const v = f.state === 'form' || f.state === 'duel' ? G.vtol || 0 : 0;
     drawShrikeThrust(ctx, f.x, f.y, sx, v, true, departBoost(f));
     if (f.muzzle > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(SPR.glowY.img, f.x - 7, f.y - 45, 14, 14); ctx.globalCompositeOperation = 'source-over'; }
-    drawSpr(ctx, SPR[f.spr], f.x, f.y, 0, 1, 1, sx);
+    drawSpr(ctx, SPR[f.spr], f.x, f.y, 0, 1, 1, roll);
     drawShrikeRcs(ctx, f.x, f.y, sx, v);
   }
 }
@@ -1225,7 +1225,7 @@ function falconDraw(ctx, e) {
   ctx.drawImage(SPR.glowO.img, tx - 11 * f, ty - 11 * f, 22 * f, 22 * f);
   ctx.drawImage(SPR.glowY.img, tx - 5, ty - 5, 10, 10);
   ctx.globalCompositeOperation = 'source-over';
-  const sx = 1 - Math.abs(e.bank || 0) * 0.3;
+  const sx = airBank(e);
   drawSpr(ctx, s, e.x, e.y, e.rot, 1, 1, sx);
   if (e.flash > 0) drawSpr(ctx, s, e.x, e.y, e.rot, 1, 0.75, sx, 'white');
 }

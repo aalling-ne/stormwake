@@ -1030,7 +1030,7 @@ function cbDrawFall(ctx, G) {
   const fl = rand(0.8, 1.2) * f.sc * clamp((CB_FALL - f.t) / 1.4, 0, 1);
   ctx.drawImage(SPR.glowO.img, f.x - 16 * fl, f.y - 16 * fl, 32 * fl, 32 * fl);
   ctx.globalCompositeOperation = 'source-over';
-  drawSpr(ctx, SPR.k4, f.x, f.y, f.rot, f.sc, clamp((CB_FALL - f.t) / 1.4, 0, 1), 1 - Math.abs(Math.sin(f.t * 3.6)) * 0.4);
+  drawSpr(ctx, SPR.k4, f.x, f.y, f.rot, f.sc, clamp((CB_FALL - f.t) / 1.4, 0, 1), 1 + Math.sin(f.t * 3.6) * 0.3);
 }
 
 // during the boss: what comes in to keep the racks full, and to bother you

@@ -24,6 +24,7 @@ const App = {
     buildAct3Sprites(); buildSmokestackSprites(); buildEyrieSprites(); buildLockstepSprites(); buildIronTideSprites(); buildLifelineSprites(); buildUndercroftSprites(); buildVossbergSprites(); buildAct3Models(); buildAct4Sprites(); buildArchiveSprites(); buildThinIceSprites(); buildNorthlightSprites(); buildLighthouseSprites(); buildHiveSprites(); buildShieldwallSprites(); buildPrototypeSprites(); buildAuroraSprites(); buildAct4Models(); buildOvertureSprites(); buildSeawallSprites(); buildCloudbreakSprites(); buildLastLightSprites(); buildAct5Models(); buildNgpSprites();
   buildStormwakeSprites();
   buildRepublicSprites();
+    buildAirModels(); buildAirBosses();
     buildPortraits();
     warmModels();
     this.canvas = $('game-canvas');
@@ -145,6 +146,7 @@ const App = {
 
   frame(now) {
     requestAnimationFrame(t => this.frame(t));
+    this.tick = (this.tick || 0) + 1;
     const dt = Math.min(1 / 30, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     Input.pollPad();

@@ -510,17 +510,16 @@ function tickPilotChute(c, dt) {
   return c.y < H + 40 && c.y > -60 && c.x > -40 && c.x < W + 40;
 }
 function drawPilotChute(ctx, c) {
-  const open = clamp((c.t - 0.5) / 0.5, 0, 1), sway = Math.sin(c.t * 2.2) * 0.25 * open;
-  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(sway);
+  const open = clamp((c.t - 0.5) / 0.5, 0, 1), sway = Math.sin(c.t * 2.2) * 0.25 * open, x = c.x + Math.sin(sway) * 26 * open, y = c.y - 26 * open;
   if (open > 0) {
-    const w = 22 * open;
-    ctx.strokeStyle = 'rgba(40,40,36,0.8)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(-w, -20 * open); ctx.lineTo(0, 0); ctx.lineTo(w, -20 * open); ctx.stroke();
-    ctx.fillStyle = '#d3cbb4'; ctx.beginPath(); ctx.ellipse(0, -22 * open, w, 10 * open, 0, Math.PI, TAU); ctx.fill();
-    ctx.fillStyle = EN_RED; ctx.fillRect(-w * 0.2, -32 * open, w * 0.4, 10 * open);
+    // the lines run up under the canopy's near edge
+    ctx.strokeStyle = 'rgba(40,40,36,0.8)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (const k of [-0.8, -0.3, 0.3, 0.8]) { ctx.moveTo(x + 20 * k * open, y + 12 * open); ctx.lineTo(c.x, c.y); }
+    ctx.stroke();
+    drawSpr(ctx, SPR.pilotChute, x, y, sway, open);
   }
-  ctx.fillStyle = '#2f302b'; ctx.fillRect(-2, -3, 4, 7);
-  ctx.restore();
+  ctx.fillStyle = '#1b1d1a'; ctx.fillRect(c.x - 3, c.y - 4, 6, 9);
+  ctx.fillStyle = '#525e36'; ctx.fillRect(c.x - 2, c.y - 1, 4, 4); ctx.fillStyle = '#d3cbb4'; ctx.fillRect(c.x - 1, c.y - 4, 2, 2);
 }
 
 // ---------------------------------------------------------------------------

@@ -37,9 +37,12 @@ class ModelSprite {
       const cv = document.createElement('canvas'); cv.width = img.width; cv.height = hh * 2;
       cv.getContext('2d').drawImage(img, 0, hh - m.ay + lift); return trimEven(cv);
     };
-    return { img: c(m.img), cast: c(m.cast) };
+    return { img: c(m.img), cast: c(m.cast), rot: a };
   }
-  variant(v, kind) { return PSprite.prototype.variant.call(this, v, kind); }
+  variant(v, kind) {
+    if (kind === 'elite' && !v.elite) v.elite = eliteTrim(eliteRecolor(v.img), v.rot, ELITE_TRIM[this.name || (this.name = Object.keys(SPR).find(n => SPR[n] === this))], this.opt);
+    return PSprite.prototype.variant.call(this, v, kind);
+  }
 }
 
 // cut the empty margin off, keeping the centre where it is
@@ -268,20 +271,33 @@ function buildModels() {
 // Each heading of a model takes a few milliseconds to build, a carrier's tens.
 // Do it in the menus' spare moments, so a tank's first turn never costs a
 // frame in play. Whatever isn't ready by then is built when it's first drawn.
+// In play it carries on only when a frame has more than enough time left over,
+// starting with the views an aircraft was drawn without (AirModel.queue).
 function warmModels() {
   const jobs = [];
-  for (const s of Object.values(SPR).flat()) {
+  for (const s of new Set(Object.values(SPR).flat())) {
     if (!s || !s.model) continue;
-    const N = s.steps, big = Math.max(s.w, s.h) > 90;            // ships only ever lean a little off north or south
+    const N = s.steps, big = Math.max(s.w, s.h) > 90 && !s.air;            // ships only ever lean a little off north or south
     const { fixed, swing } = s.opt;                              // never turns; or turns only so far either side of a heading
-    for (let k = 0; k < N; k++) if (fixed ? k === 0 : swing ? Math.abs(angleDiff(k * TAU / N, swing[0])) <= swing[1] : !big || Math.min(k, N - k) <= 3 || k === N / 2) jobs.push([big ? 0 : 1, s, k * TAU / N]);
+    for (let k = 0; k < N; k++) if (fixed ? k === 0 : swing ? Math.abs(angleDiff(k * TAU / N, swing[0])) <= swing[1] : !big || Math.min(k, N - k) <= 3 || k === N / 2) {
+      const a = k * TAU / N, ns = Math.min(k % (N / 2), N / 2 - k % (N / 2));
+      jobs.push([big || s.air && ns < 2 ? 0 : s.air ? 1 : 2, s, a, 1]);
+      if (s.air && s.opt.bank) for (const q of [-0.15, 0.15]) jobs.push([ns < 5 ? 2 : 3, s, a, 1 + q]);
+    }
+    for (const a of s.opt.rolls || []) for (let q = -AIR_ROLLS; q <= AIR_ROLLS; q++) if (q) jobs.push([1, s, a, 1 + q / AIR_ROLLS * 0.3]);
   }
   jobs.sort((a, b) => a[0] - b[0]);
   const idle = window.requestIdleCallback ? f => requestIdleCallback(f) : f => setTimeout(() => f({ timeRemaining: () => 8 }), 60);
   const run = dl => {
-    if (Game.state === 'play') { setTimeout(() => idle(run), 1500); return; }
-    do { const [, s, a] = jobs.shift(); s.get(a); } while (jobs.length && dl.timeRemaining() > 8);
-    if (jobs.length) idle(run);
+    const Q = AirModel.queue;
+    while (Q.length && Q[0][0].has(Q[0][1], Q[0][2])) Q.shift();
+    if (Game.state === 'play') {
+      const j = Q[0] || jobs[0] && jobs[0].slice(1);
+      if (j && dl.timeRemaining() > (j[0].ms || 9) * 1.5) { (Q.length ? Q : jobs).shift(); j[0].build ? j[0].build(j[1], j[2]) : j[0].get(j[1]); }
+      setTimeout(() => idle(run), Q.length || jobs.length ? 40 : 400); return;
+    }
+    if (Q.length || jobs.length) do { const j = Q.length ? Q.shift() : jobs.shift().slice(1); j[0].build ? j[0].build(j[1], j[2]) : j[0].get(j[1]); } while ((Q.length || jobs.length) && dl.timeRemaining() > 8);
+    if (Q.length || jobs.length) idle(run); else setTimeout(() => idle(run), 1500);
   };
   if (jobs.length) idle(run);
 }

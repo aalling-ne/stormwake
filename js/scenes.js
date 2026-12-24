@@ -2700,53 +2700,70 @@ const SETTINGS = {
 
 // Harrow Field from above, for the epilogue's flyover: the runway up the
 // middle, the apron and hangars on the right with the crowd out in front.
+// The ground is painted pixel by pixel; what stands on it is modelled (kit.js).
 function paintHarrow(g) {
-  // grass, mown in stripes, with darker patches
-  g.fillStyle = '#3c4a2c'; g.fillRect(0, 0, SCENE_W, SCENE_H);
-  g.fillStyle = '#435233';
-  for (let x = 0; x < SCENE_W; x += 24) g.fillRect(x, 0, 12, SCENE_H);
-  for (let i = 0; i < 90; i++) {
-    g.fillStyle = shash(i, 1) < 0.5 ? '#34402a' : '#4c5433';
-    g.fillRect(Math.floor(shash(i, 2) * SCENE_W), Math.floor(shash(i, 3) * SCENE_H), 3 + Math.floor(shash(i, 4) * 8), 2 + Math.floor(shash(i, 5) * 4));
+  const GRASS = ramp('#28331d', '#3a482a', '#4c5a34', '#636e40'), TAR = ramp('#292b27', '#3e3f3a', '#4f504a', '#66665e'), SLAB = ramp('#494b44', '#5f5f57', '#77756b', '#949082'), DIRT = ramp('#3b2d21', '#5c4a36', '#7a6648', '#968260');
+  const im = g.createImageData(SCENE_W, SCENE_H), D = im.data, N = (x, y, k, o = 0) => Noise.at(x / k + o, y / k + o * 1.7);
+  const taxi = (x, y) => (x >= 252 && x < 266) || (x >= 228 && x < 252 && ((y >= 30 && y < 40) || (y >= 196 && y < 206))) || (x >= 266 && x < 284 && ((y >= 60 && y < 70) || (y >= 160 && y < 170)));
+  for (let y = 0; y < SCENE_H; y++) for (let x = 0; x < SCENE_W; x++) {
+    const fine = Noise.grain(x, y) - 0.5, wide = N(x, y, 9), mid = N(x, y, 2.6, 40);
+    let c;
+    if (x >= 172 && x < 228) {
+      const m = Math.abs(x - 199.5), wear = N(x * 3, y * 0.4, 5, 9);
+      const line = ((x === 175 || x === 224) || (m < 1.2 && (y + 18) % 22 < 11)) && wear < 0.8;
+      c = line ? [196 + fine * 40, 188 + fine * 40, 164 + fine * 40] : rampAt(TAR, 0.42 + (mid - 0.5) * 0.3 + fine * 0.16 - 0.22 * Math.exp(-((m - 9) ** 2) / 30) * (0.4 + wear) - ((y + 6) % 60 < 1 ? 0.2 : 0) - (x === 172 || x === 227 ? 0.2 : 0));
+    } else if (taxi(x, y)) {
+      c = x >= 258 && x < 259 && y % 8 < 4 ? [188, 146, 52] : rampAt(TAR, 0.56 + (mid - 0.5) * 0.3 + fine * 0.16 - (y % 28 < 1 ? 0.14 : 0));
+    } else if (x >= 284 && y >= 36 && y < 204) {
+      const u = x - 284, v = y - 36, sl = shash(Math.floor(u / 14), Math.floor(v / 14) + 3), oil = smooth(0.7, 0.95, N(x, y, 5, 77));
+      c = rampAt(SLAB, 0.5 + (sl - 0.5) * 0.16 + (mid - 0.5) * 0.16 + fine * 0.1 - (u % 14 === 0 || v % 14 === 0 ? 0.24 : 0) - oil * 0.4);
+    } else {
+      const road = Math.abs(x - 105.5 - (N(3, y, 30, 5) - 0.5) * 2), edge = Math.min(Math.abs(x - 171), Math.abs(x - 228), x > 240 && x < 284 ? Math.min(Math.abs(x - 251), Math.abs(x - 266)) : 99);
+      const worn = Math.max(smooth(4, 0, edge) * 0.75, smooth(6, 2.4, road) * 0.8, smooth(0.72, 0.9, wide) * 0.5, x > 266 && (y < 60 || y > 180) ? 0.12 : 0);
+      if (road < 2.6) c = rampAt(DIRT, 0.62 + (mid - 0.5) * 0.4 + fine * 0.2 - (Math.abs(road - 1.3) < 0.6 ? 0.16 : 0));
+      else {
+        c = rampAt(GRASS, 0.4 + (wide - 0.5) * 0.5 + (mid - 0.5) * 0.24 + fine * 0.2 + (x > 110 ? (Math.floor(x / 12) % 2 ? 0.05 : -0.05) : -0.06));
+        if (N(x, y, 1.8, 90) < worn) { const d = rampAt(DIRT, 0.5 + fine * 0.3); c = [lerp(c[0], d[0], 0.6), lerp(c[1], d[1], 0.6), lerp(c[2], d[2], 0.6)]; }
+      }
+    }
+    const o = (y * SCENE_W + x) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255;
   }
-  // trees and the perimeter road on the left
-  g.fillStyle = '#5a5a52'; g.fillRect(104, 0, 4, SCENE_H);
-  for (let i = 0; i < 26; i++) {
-    const x = 6 + Math.floor(shash(i, 6) * 80), y = Math.floor(shash(i, 7) * SCENE_H);
-    g.fillStyle = '#1e2a1c'; g.fillRect(x + 2, y + 3, 11, 9);
-    g.fillStyle = '#2e3d24'; g.fillRect(x, y, 11, 9);
-    g.fillStyle = '#3c4a2c'; g.fillRect(x + 2, y + 1, 4, 3);
+  g.putImageData(im, 0, 0);
+  // a third jet's empty stand
+  g.fillStyle = '#c79a2e'; g.fillRect(300, 184, 24, 1); g.fillRect(300, 184, 1, 16); g.fillRect(323, 184, 1, 16);
+  // what stands on it, north to south
+  const put = [], add = (y, s, x) => put.push([y, s, x]), R = makeRng(1947);
+  for (let i = 0; i < 74; i++) {      // the wood on the left, thinning toward the road
+    const x = R.range(-4, 92), y = R.range(-6, SCENE_H + 8); if (Math.hypot(x - 63, y - 58) < 20 || N(x, y, 22, 3) < 0.34 + x * 0.0022) continue;
+    add(y, Kit.tree(R() < 0.3 ? 'pine' : 'oak', R.range(8, 15), i % 4, ['leaf', 'leafB', 'leafC'][i % 3]), x);
   }
-  // the windsock's mast
-  g.fillStyle = '#88867b'; g.fillRect(62, 56, 2, 8);
-  // the runway, with its edge lines and centre dashes
-  g.fillStyle = '#4a4a44'; g.fillRect(172, 0, 56, SCENE_H);
-  g.fillStyle = '#3e3e39';
-  for (let i = 0; i < 40; i++) g.fillRect(172 + Math.floor(shash(i, 8) * 52), Math.floor(shash(i, 9) * SCENE_H), 4, 2);
-  g.fillStyle = '#a09c8d'; g.fillRect(175, 0, 1, SCENE_H); g.fillRect(224, 0, 1, SCENE_H);
-  g.fillStyle = '#d3cbb4';
-  for (let y = 4; y < SCENE_H; y += 22) g.fillRect(199, y, 2, 11);
-  // the taxiway and its links to the apron
-  g.fillStyle = '#4f4f48'; g.fillRect(252, 0, 14, SCENE_H);
-  g.fillStyle = '#c79a2e'; for (let y = 0; y < SCENE_H; y += 8) g.fillRect(258, y, 1, 4);
-  g.fillStyle = '#4f4f48'; g.fillRect(228, 30, 24, 10); g.fillRect(228, 196, 24, 10); g.fillRect(266, 60, 18, 10); g.fillRect(266, 160, 18, 10);
-  // the apron and the hangars
-  g.fillStyle = '#5f5f57'; g.fillRect(284, 36, 116, 168);
-  g.fillStyle = '#56564f'; for (let y = 36; y < 204; y += 14) g.fillRect(284, y, 116, 1);
-  for (const [y, h] of [[48, 56], [120, 56]]) {
-    g.fillStyle = '#1b1d1a'; g.fillRect(338, y + 4, 62, h);
-    g.fillStyle = '#664c34'; g.fillRect(334, y, 62, h);
-    g.fillStyle = '#7a5c40'; for (let x = 338; x < 396; x += 6) g.fillRect(x, y, 2, h);
-    g.fillStyle = '#2a2018'; g.fillRect(334, y + h - 3, 4, 3); g.fillRect(334, y, 4, 3);
-  }
-  // a third jet's empty stand, and the fuel bowser beside it
-  g.fillStyle = '#c79a2e'; g.fillRect(300, 186, 22, 1); g.fillRect(300, 186, 1, 12); g.fillRect(321, 186, 1, 12);
-  g.fillStyle = '#1b1d1a'; g.fillRect(306, 26, 14, 14); g.fillStyle = '#a09c8d'; g.fillRect(304, 24, 14, 14); g.fillStyle = '#8fb8c9'; g.fillRect(306, 26, 10, 3);
+  for (let i = 0; i < 26; i++) add(i * 10 - 4 + R.range(-3, 3), Kit.stamp('bush', i % 7), 117 + R.range(-2, 2));
+  const hangar = v => {
+    const r = new Relief(150, 150);
+    r.box(0, 0, 122, 104, 15, { top: MAT.tar, wall: MAT.brick });
+    r.add((u, w) => (Math.abs(u) > 60 || Math.abs(w) > 51 ? -1 : 15 + 21 * Math.sqrt(1 - (w / 51.5) ** 2)), 82, 0, 0, 0, { top: MAT.hangar, wall: MAT.timber, hw: 60, hl: 51, tone: (u, w) => (((u + 600) % 10) < 1.4 ? -0.14 : 0) + (Noise.at(u / 5 + v * 9, w / 5) - 0.5) * 0.3 + (Math.abs(w) < 5 && ((u + 603) % 30) < 14 ? 0.24 : 0) + (u < -56 ? 0.16 : 0) });
+    for (const u of [-34, 0, 34]) r.box(u, 0, 5, 5, 40, { top: MAT.steel });
+    r.box(-62, 0, 4, 84, 13, { top: MAT.timber, wall: MAT.tar });
+    return r.render();
+  };
+  add(76, hangar(0), 366); add(148, hangar(1), 366);
+  const tower = new Relief(70, 90);   // the control tower
+  tower.box(0, 4, 26, 24, 20, { top: MAT.concrete, wall: MAT.plaster }); tower.box(0, 2, 17, 16, 30, { top: MAT.concrete, wall: MAT.plaster }); tower.box(0, 2, 21, 19, 40, { top: MAT.slate, wall: ramp('#24404f', '#5d8aa0', '#8fb8c9') }); tower.box(4, 0, 1.6, 1.6, 56, { top: MAT.steel });
+  add(24, tower.render(), 312);
+  add(14, Kit.stamp('hut', 0, Math.PI / 2), 350); add(16, Kit.stamp('hut', 1, Math.PI / 2), 384);
+  add(178, Kit.stamp('bowser', 0, 0.2), 338); add(222, Kit.stamp('office', 0), 344); add(216, Kit.stamp('lorry', 0, 1.6), 300); add(228, Kit.stamp('lorry', 1, 1.5), 316);
+  for (let i = 0; i < 4; i++) add(220 + (i % 2) * 6, Kit.tree('oak', 10 + i, i, 'leaf'), 374 + i * 8);
+  put.sort((a, b) => a[0] - b[0]);
+  for (const [y, m, x] of put) g.drawImage(m.img, Math.round(x - m.ax), Math.round(y - m.ay));
+  // two Wrens parked by the second hangar, and the windsock's mast
+  for (const [x, y] of [[318, 112], [318, 142]]) { const v = SPR.wren.get(-Math.PI / 2); g.globalAlpha = 0.34; g.drawImage(SPR.wren.variant(v, 'shadow'), Math.round(x - v.img.width / 2 + 2), Math.round(y - v.img.height / 2 + 3)); g.globalAlpha = 1; g.drawImage(v.img, Math.round(x - v.img.width / 2), Math.round(y - v.img.height / 2)); }
+  g.fillStyle = 'rgba(10,14,12,0.45)'; g.fillRect(64, 63, 7, 2); g.fillStyle = '#88867b'; g.fillRect(62, 56, 2, 8);
   // the crowd along the apron's edge
   const coats = ['#a09c8d', '#664c34', '#38545a', '#8e2b26', '#4c5433', '#d3cbb4', '#c79a2e'];
   for (let i = 0; i < 150; i++) {
-    g.fillStyle = coats[Math.floor(shash(i, 12) * coats.length)];
-    g.fillRect(285 + Math.floor(shash(i, 10) * 10), 44 + Math.floor(shash(i, 11) * 150), 2, 2);
+    const x = 285 + Math.floor(shash(i, 10) * 10), y = 44 + Math.floor(shash(i, 11) * 150);
+    g.fillStyle = 'rgba(10,14,12,0.5)'; g.fillRect(x + 1, y + 1, 3, 2);
+    g.fillStyle = coats[Math.floor(shash(i, 12) * coats.length)]; g.fillRect(x, y, 2, 2);
   }
 }
 

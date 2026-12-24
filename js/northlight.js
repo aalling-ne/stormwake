@@ -589,7 +589,7 @@ function wraithDown(e) {
 }
 
 function drawWraith(ctx, e) {
-  const a = cloakAlpha(e), s = SPR.wraith, sx = 1 - Math.abs(e.bank) * 0.15;
+  const a = cloakAlpha(e), s = SPR.wraith, sx = bankSx(e.bank * 0.7, e.rot);
   drawSpr(ctx, s, e.x, e.y, e.rot, 1, a, sx);
   if (e.flash > 0) drawSpr(ctx, s, e.x, e.y, e.rot, 1, 0.5, sx, 'white');
   if (a > 0.25) {

@@ -565,7 +565,7 @@ function mk1Retreat(e) {
 function mk1Draw(ctx, e) {
   const s = SPR.mk1, vtol = e.duel && e.state !== 'retreat';
   for (const g of e.ghosts || []) {
-    drawSpr(ctx, s, g.x, g.y, g.rot, 1, 0.35 * (1 - g.t / 0.35), 1 - Math.abs(g.bank || 0) * 0.3, 'white');
+    drawSpr(ctx, s, g.x, g.y, g.rot, 1, 0.35 * (1 - g.t / 0.35), bankSx(g.bank, g.rot), 'white');
   }
   ctx.globalCompositeOperation = 'lighter';
   const f = rand(0.8, 1.15);
@@ -587,7 +587,7 @@ function mk1Draw(ctx, e) {
   ctx.drawImage(SPR.glowC.img, ex - 9, ey - 9, 18, 18);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-  const sx = 1 - Math.abs(e.bank || 0) * 0.3;
+  const sx = airBank(e);
   drawSpr(ctx, s, e.x, e.y, e.rot, 1, 1, sx);
   if (e.flash > 0) drawSpr(ctx, s, e.x, e.y, e.rot, 1, 0.75, sx, 'white');
 }

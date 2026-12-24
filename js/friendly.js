@@ -686,12 +686,12 @@ function wingCollide() {
 function drawWingShadow(ctx) {
   const w = Game.wing;
   if (!w || w.state === 'gone') return;
-  drawSpr(ctx, SPR.wing, w.x + 22, w.y + 36, 0, 0.82, 0.3, 1 - Math.abs(w.bank) * 0.3, 'shadow');
+  drawSpr(ctx, SPR.wing, w.x + 22, w.y + 36, 0, 0.82, 0.3, bankSx(w.bank), 'shadow');
 }
 function drawWing(ctx) {
   const w = Game.wing;
   if (!w || w.state === 'gone') return;
-  const sx = 1 - Math.abs(w.bank) * 0.3, v = w.state === 'form' ? Game.vtol || 0 : 0;
+  const sx = 1 - Math.abs(w.bank) * 0.2, roll = bankSx(w.bank), v = w.state === 'form' ? Game.vtol || 0 : 0;
   // same airframe as yours, so the same hover jets (entities.js)
   drawShrikeThrust(ctx, w.x, w.y, sx, v, true, departBoost(w));
   if (w.muzzle > 0) {
@@ -699,8 +699,8 @@ function drawWing(ctx) {
     ctx.drawImage(SPR.glowY.img, w.x - 7, w.y - 45, 14, 14);
     ctx.globalCompositeOperation = 'source-over';
   }
-  drawSpr(ctx, SPR.wing, w.x, w.y, 0, 1, 1, sx);
-  if (w.flash > 0) drawSpr(ctx, SPR.wing, w.x, w.y, 0, 1, 0.8, sx, 'white');
+  drawSpr(ctx, SPR.wing, w.x, w.y, 0, 1, 1, roll);
+  if (w.flash > 0) drawSpr(ctx, SPR.wing, w.x, w.y, 0, 1, 0.8, roll, 'white');
   drawShrikeRcs(ctx, w.x, w.y, sx, v);
 }
 

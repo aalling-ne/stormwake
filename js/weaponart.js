@@ -305,24 +305,6 @@ const SPECIAL_STORES = {
   strike: g => vBeaconPod(g, 0, 8),
 };
 
-// st: how many stores are still on the jet ({ main: 0..2, special: 0..2 }),
-// or null for a full load. aim: a turret gun's barrel angle, or null to leave
-// the barrel off (in flight it's drawn on its own, see drawPlayer).
-function drawShrikeLoaded(g, l, st, aim = 0) {
-  drawShrike(g);
-  drawGunMount(g, l.gun, aim);
-  const mainN = st ? st.main : 2, specN = st ? st.special : 2;
-  MAIN_STORES[l.main](g, mainN);
-  if (specN) SPECIAL_STORES[l.special](g, specN);
-  if (l.flares) both(s => { g.beginPath(); g.roundRect(4.6 * s - 1.4, 21.5, 2.8, 4.6, 1); fillStroke(g, '#5c5d55', '#1b1d1a', 0.4); });
-  if (l.ecm) both(s => vEcmPod(g, 28.4 * s, 13));
-  if (l.pdl) {
-    // the point-defence turret on the spine
-    g.beginPath(); g.arc(0, 15, 2.6, 0, TAU); fillStroke(g, '#5c5d55', '#1b1d1a', 0.5);
-    g.fillStyle = '#b8483a'; g.fillRect(-0.7, 12.4, 1.4, 1.6);
-  }
-}
-
 const LOADED_SPR = new Map();
 function playerSprite(p) {
   const l = p.loadout;
@@ -332,8 +314,34 @@ function playerSprite(p) {
   const specN = s.def.recharge ? 2 : s.def.stores === 'each' || s.def.kind === 'napalm' || s.def.kind === 'bomb' && !s.def.moab ? Math.min(2, s.ammo) : s.ammo > 0 ? 2 : 0;
   const key = `${l.gun}|${l.main}|${l.special}|${mainN}|${specN}|${!!l.flares}|${!!l.pdl}|${!!l.ecm}`;
   let spr = LOADED_SPR.get(key);
-  if (!spr) { spr = new PSprite(60, 82, g => drawShrikeLoaded(g, l, { main: mainN, special: specN }, null)); LOADED_SPR.set(key, spr); }
+  if (!spr) { spr = new AirModel(62, 84, r => shrikeLoaded(r, l, mainN, specN), { zref: 5 }); LOADED_SPR.set(key, spr); }
   return spr;
+}
+// every angle of bank she'll be drawn at, ready before the sortie starts
+function warmPlayer(p) {
+  const s = playerSprite(p);
+  for (let q = -AIR_ROLLS; q <= AIR_ROLLS; q++) s.build(0, 1 + q / AIR_ROLLS * 0.3);
+}
+// Your jet as a model, with what's hung on it: the nose gun, a store under each
+// wing (mainN of them left), the special on the belly or the inner racks. Each is
+// its flat drawing below, made solid. g's origin stays the jet's centre.
+const BELLY = { moab: 1, hammer: 1, emp: 1, scythe: 1, strike: 1 };
+function shrikeLoaded(r, l, mainN, specN) {
+  const K = shrikeAir(r, 'you');
+  const part = (key, x, y, w, h, draw, o) => K.solid(key, w, h, g => { g.translate(-x, -y); draw(g); }, { x, y, K: 6, ...o });
+  const twin = l.gun === 'auto' && typeof NGP !== 'undefined' && NGP.gear ? '2' : '';
+  part('gun ' + l.gun + twin, 0, -30, 12, 34, g => drawGunMount(g, l.gun, null), { z: l.gun === 'double' ? 7 : 6, t: 1.6, round: 1.2 });
+  for (const s of [-1, 1]) part(`main ${l.main} ${mainN} ${s}`, 19.5 * s, 11, 13, 36, g => MAIN_STORES[l.main](g, mainN), { z: 6, t: 2.4, round: 1.8 });
+  if (specN) {
+    if (BELLY[l.special]) part(`spec ${l.special} ${specN}`, 0, 7, 20, 38, g => SPECIAL_STORES[l.special](g, specN), { z: 10.6, t: 3, round: 2.4 });
+    else for (const s of [-1, 1]) part(`spec ${l.special} ${specN} ${s}`, 11.5 * s, 6, 10, 32, g => SPECIAL_STORES[l.special](g, specN), { z: 6.6, t: 2.4, round: 1.6 });
+  }
+  if (l.flares) both(s => K.slab(4.6 * s, 23.8, 2.8, 4.6, 9.4, { tone: (u, v) => (Math.abs(v) < 0.5 || Math.abs(v - 1.6) < 0.3 ? [27, 29, 26] : [104, 105, 96]) }));
+  if (l.ecm) for (const s of [-1, 1]) part('ecm ' + s, 28.4 * s, 13, 8, 24, g => vEcmPod(g, 28.4 * s, 13), { z: 4.6, t: 2, round: 1.4 });
+  if (l.pdl) {
+    K.disc(0, 15, 2.6, 10.6, { tone: () => [104, 105, 96], shine: 0.4 }, { dome: 1.6 });
+    K.slab(0, 13.2, 1.4, 1.8, 12.6, { tone: () => [214, 78, 60], glow: 0.6 });
+  }
 }
 
 function buildWeaponSprites() {
@@ -651,6 +659,7 @@ function drawWeaponIcon(c, id) {
 // The jet on the hangar floor with the chosen loadout bolted on.
 // aim: a turret gun's barrel angle (it follows the pointer in the bay)
 let HANGAR_BAY = null;
+const HANGAR_JET = { key: '', m: null };
 const HANGAR_JET_Y = 99;   // the jet's centre on the bay canvas, drawn at 2x
 function drawHangarJet(c, l, aim = 0) {
   const w = 150, h = 190;
@@ -663,10 +672,23 @@ function drawHangarJet(c, l, aim = 0) {
   const j = document.createElement('canvas');
   j.width = w; j.height = h;
   const jg = j.getContext('2d', { willReadFrequently: true });
-  jg.translate(w / 2, HANGAR_JET_Y); jg.scale(2, 2);
-  jg.lineJoin = 'round'; jg.lineCap = 'round';
-  drawShrikeLoaded(jg, l, null, aim);
-  pixelize(jg, w, h, { alpha: 110, dither: 8, outline: PC.ink });
+  // the model she flies as, four times the size; kept until the loadout changes
+  const key = [l.gun, l.main, l.special, !!l.flares, !!l.ecm, !!l.pdl, typeof NGP !== 'undefined' && !!NGP.gear].join('|');
+  if (HANGAR_JET.key !== key) {
+    const r = new AirRelief(76, 92, { px: 0.5, ss: 3, outline: PC.ink });
+    shrikeLoaded(r, l, 2, 2);
+    HANGAR_JET.key = key; HANGAR_JET.m = r.render();
+  }
+  const M = HANGAR_JET.m, T = gunTurret(weaponDef('gun', l.gun, l));
+  jg.drawImage(M.img, Math.round(w / 2 - M.ax), Math.round(HANGAR_JET_Y - M.ay));
+  if (T) {
+    const b = document.createElement('canvas'); b.width = w; b.height = h;
+    const bg = b.getContext('2d', { willReadFrequently: true });
+    bg.translate(w / 2, HANGAR_JET_Y - 2); bg.scale(2, 2);
+    for (const ox of l.gun === 'auto' && typeof NGP !== 'undefined' && NGP.gear ? [-2.5, 2.5] : [0]) { bg.save(); bg.translate(ox, T.y); bg.rotate(aim); drawGunBarrel(bg, l.gun); bg.restore(); }
+    pixelize(bg, w, h, { alpha: 110, dither: 0, outline: PC.ink });
+    jg.drawImage(b, 0, 0);
+  }
   g.globalAlpha = 0.5; g.drawImage(silhouette(j, '#000000'), 5, 7); g.globalAlpha = 1;
   g.drawImage(j, 0, 0);
 }

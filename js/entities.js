@@ -221,13 +221,13 @@ function damagePlayer(p, dmg) {
 
 function drawPlayerShadow(ctx, p) {
   if (!p.alive) return;
-  drawSpr(ctx, playerSprite(p), p.x + 22, p.y + 36, 0, 0.82, 0.3, 1 - Math.abs(p.bank) * 0.3, 'shadow');
+  drawSpr(ctx, playerSprite(p), p.x + 22, p.y + 36, 0, 0.82, 0.3, bankSx(p.bank), 'shadow');
 }
 
 function drawPlayer(ctx, p) {
   if (!p.alive) return;
   const spr = playerSprite(p);
-  const sx = 1 - Math.abs(p.bank) * 0.3;
+  const sx = 1 - Math.abs(p.bank) * 0.2, roll = bankSx(p.bank);   // (how far in the wingtips come; the view she's drawn from)
   const blink = p.invuln > 0 && p.invuln < 50 && Math.floor(p.invuln * 12) % 2 === 0;
   const v = Game.vtol || 0;
   drawShrikeThrust(ctx, p.x, p.y, sx, v, false, departBoost(p));
@@ -239,10 +239,10 @@ function drawPlayer(ctx, p) {
   // (the NG+ twin auto-gun: two barrels side by side, each on its own aim)
   const bars = !barrel ? [] : p.gun.twin ? [[p.gun.barrels[0], p.gunAng], [p.gun.barrels[1], p.gunAng2 || 0]] : [[0, p.gunAng]];
   if (!blink) {
-    drawSpr(ctx, spr, p.x, p.y, 0, 1, 1, sx);
+    drawSpr(ctx, spr, p.x, p.y, 0, 1, 1, roll);
     for (const [ox, a] of bars) drawSpr(ctx, barrel, p.x + ox, p.y + T.y, a);
     if (p.flash > 0) {
-      drawSpr(ctx, spr, p.x, p.y, 0, 1, 0.8, sx, 'white');
+      drawSpr(ctx, spr, p.x, p.y, 0, 1, 0.8, roll, 'white');
       for (const [ox, a] of bars) drawSpr(ctx, barrel, p.x + ox, p.y + T.y, a, 1, 0.8, 1, 'white');
     }
   }
@@ -561,7 +561,7 @@ function updateAir(e, dt) {
 
 function drawAirShadow(ctx, e) {
   const s = SPR[e.spr || e.def.spr], o = e.shadowOff || [20, 34];   // lower fliers cast nearer shadows
-  drawSpr(ctx, s, e.x + o[0], e.y + o[1], e.rot, 0.8, 0.28, 1, 'shadow');
+  drawSpr(ctx, s, e.x + o[0], e.y + o[1], e.rot, 0.8, 0.28, e.lean ? e.lean.sx : 1, 'shadow');
 }
 function drawAir(ctx, e) {
   if (e.elite) { Render.elite = true; drawAirBody(ctx, e); Render.elite = false; } else drawAirBody(ctx, e);
@@ -574,8 +574,9 @@ function drawAirBody(ctx, e) {
   const gs = e.def.noGlow ? 0 : rand(9, 12);
   if (gs) ctx.drawImage(SPR.glowO.img, tx - gs / 2, ty - gs / 2, gs, gs);
   ctx.globalCompositeOperation = 'source-over';
-  drawSpr(ctx, s, e.x, e.y, e.rot);
-  if (e.flash > 0) drawSpr(ctx, s, e.x, e.y, e.rot, 1, 0.75, 1, 'white');
+  const sx = s.opt && s.opt.bank ? airBank(e, 0.15) : 1;
+  drawSpr(ctx, s, e.x, e.y, e.rot, 1, 1, sx);
+  if (e.flash > 0) drawSpr(ctx, s, e.x, e.y, e.rot, 1, 0.75, sx, 'white');
   // the transport's tail beacon blinks so it reads at a glance
   if (e.kind === 'hauler' && Math.floor(e.t * 2.5) % 2 === 0) {
     ctx.globalCompositeOperation = 'lighter';

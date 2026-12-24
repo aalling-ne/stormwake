@@ -60,6 +60,7 @@ const Game = {
     this.orbs = []; this.scythes = []; this.airStrikes = [];
     this.empT = 0; this.empFlash = 0;
     this.player = makePlayer(this.loadout);
+    warmPlayer(this.player);
     this.smokers = []; this.timers = []; this.heldWaves = [];
     this.boss = null; this.setPiece = null;
     // a boss can't be hurt (and holds its fire) until its fight begins: see

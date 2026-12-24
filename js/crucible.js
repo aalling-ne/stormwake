@@ -811,7 +811,7 @@ function aceDraw(ctx, e) {
     ctx.drawImage(SPR.glowY.img, tx - 7 * f, ty - 7 * f, 14 * f, 14 * f);
   }
   ctx.globalCompositeOperation = 'source-over';
-  const sx = 1 - Math.abs(e.bank || 0) * 0.3;
+  const sx = airBank(e);
   drawSpr(ctx, s, e.x, e.y, e.rot, 1, 1, sx);
   if (e.flash > 0) drawSpr(ctx, s, e.x, e.y, e.rot, 1, 0.75, sx, 'white');
 }

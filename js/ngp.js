@@ -377,6 +377,40 @@ function eliteRecolor(img) {
   return c;
 }
 
+// Gold paint for the ground elites (an aircraft's is in its livery, airmodels.js).
+// By sprite, in the model's own axes, nose up: [x, y, width, length, height] is a
+// band, { r: [inner, outer], n, z } a ring in n dashes. ±x is written once.
+const ELITE_TRIM = {
+  tank: [[0, -12.5, 15, 2.6, 8.6], [0, 13.6, 15, 2.6, 10]], tankTurret: [[0, 3.4, 2.4, 10, 15]],
+  htank: [[0, -17.6, 24, 2.8, 10]], htankTurret: [[0, 4, 2.8, 11, 19]],
+  mammoth: [[0, -28, 40, 3.4, 12], [20, 0, 3, 26, 12]], mammothTurret: [[9, 2, 3, 16, 24]],
+  aaBase: [{ r: [13, 19], n: 4, z: 4 }], aaTurret: [[4.6, 3, 2.4, 9, 11]], bunker: [[15.4, 0, 3.4, 14, 9]],
+  samBase: [[13, -15.4, 7, 3, 4], [13, 15.4, 7, 3, 4]], samLauncher: [[0, 12, 14, 2.6, 8]],
+  flak: [[0, -15, 20, 2.8, 8], [0, 15.4, 20, 2.8, 8]], flakTurret: [[5.4, 4, 2.4, 10, 16]],
+  ftower: [[17.6, 0, 3.2, 18, 12]], rsamBase: [{ r: [12, 18], n: 4, z: 4 }], howBase: [{ r: [13, 19], n: 4, z: 4 }], howGun: [[0, 6, 9, 2.6, 10]],
+  spg: [[0, -17, 22, 2.8, 9]], howler: [[0, -21, 16, 2.8, 9]], mortarPit: [{ r: [10, 15], n: 4, z: 4 }], atPit: [{ r: [10, 15], n: 4, z: 4 }],
+  hailBase: [[0, -19, 16, 2.8, 9]], ripsaw: [[0, -23, 20, 2.8, 9]], ripsawRack: [[0, 12, 16, 2.6, 16], [0, -12, 16, 2.6, 16]],
+  boat: [[0, -17, 9, 3, 6], [0, 21, 13, 2.8, 5]], aboat: [[0, -9, 8, 2.4, 5]], corvette: [[0, -45, 16, 4, 8], [0, 46, 22, 4, 8]], lgunboat: [[0, -19, 14, 3, 6]], ltBoat: [[0, -14, 11, 2.8, 6]],
+};
+function eliteTrim(c, rot, trims, opt) {
+  if (!trims || !c.width || !c.height) return c;
+  const g = c.getContext('2d'), w = c.width, h = c.height, id = g.getImageData(0, 0, w, h), D = id.data, ca = Math.cos(rot), sa = Math.sin(rot), lift = opt.lift || 0, base = opt.base || 0;
+  for (const T of trims) {
+    const ring = T.r, z = (ring ? T.z : T[4]) - base;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4; if (D[o + 3] < 128) continue;
+      const wx = (x + 0.5 - w / 2) / PX, wy = (y + 0.5 - h / 2) / PX + z * TILT - lift, u = wx * ca + wy * sa, v = -wx * sa + wy * ca;
+      if (ring) { const q = Math.hypot(u, v), a = (Math.atan2(v, u) / TAU + 1.125) * T.n; if (q < ring[0] || q > ring[1] || a % 1 > 0.42) continue; }
+      else if (Math.abs(Math.abs(u) - T[0]) > T[2] / 2 || Math.abs(v - T[1]) > T[3] / 2) continue;
+      const l = (D[o] + D[o + 1] + D[o + 2]) / 3; if (l < 32) continue;         // (ink and black gaps stay)
+      const q = l < 52 ? ELITE_GOLD_DK : l < 84 ? ELITE_GOLD_LO : ELITE_GOLD_HI;
+      D[o] = q[0]; D[o + 1] = q[1]; D[o + 2] = q[2];
+    }
+  }
+  g.putImageData(id, 0, 0);
+  return c;
+}
+
 // ---------------------------------------------------------------------------
 // Escorts: an air wave in NG+ may bring company from later in the war, a
 // second or two behind it. By act: what can come.

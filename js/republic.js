@@ -272,7 +272,7 @@ function drawFlights(ctx, low) {
   }
   for (const f of G.flights) {
     if (!!f.low !== low || f.y > H + 90 || f.y < -90) continue;
-    const sx = 1 - Math.abs(f.bank) * 0.3, l = (RP_LEN[f.spr] || 22) * f.sc;
+    const sx = bankSx(f.bank, f.rot), l = (RP_LEN[f.spr] || 22) * f.sc;
     const tx = f.x - Math.sin(f.rot) * l, ty = f.y + Math.cos(f.rot) * l;
     ctx.globalAlpha = f.al;
     ctx.globalCompositeOperation = 'lighter';
@@ -288,7 +288,7 @@ function drawFlights(ctx, low) {
 function drawFlightShadows(ctx) {
   for (const f of Game.flights) {
     if (f.low || f.y > H + 90 || f.y < -90) continue;
-    drawSpr(ctx, SPR[f.spr], f.x + 22, f.y + 36, f.rot, 0.82 * f.sc, 0.3, 1 - Math.abs(f.bank) * 0.3, 'shadow');
+    drawSpr(ctx, SPR[f.spr], f.x + 22, f.y + 36, f.rot, 0.82 * f.sc, 0.3, bankSx(f.bank, f.rot), 'shadow');
   }
 }
 

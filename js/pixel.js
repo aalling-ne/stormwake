@@ -322,4 +322,5 @@ function drawSpr(ctx, spr, x, y, rot = 0, scale = 1, alpha = 1, sx = 1, kind) {
   ctx.drawImage(img, Math.round(x * PX - iw / 2), Math.round(y * PX - ih / 2), iw, ih);
   if (alpha !== 1) ctx.globalAlpha = 1;
   ctx.setTransform(PX, 0, 0, PX, Render.ox, Render.oy);
+  if (spr.props && !kind) drawProps(ctx, spr.props, x, y, rot, scale, alpha);
 }

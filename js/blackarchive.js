@@ -581,7 +581,7 @@ function drawFury(ctx, e) {
     ctx.drawImage(SPR.glowO.img, x - 7 * f, y - 7 * f, 14 * f, 14 * f);
   }
   ctx.globalCompositeOperation = 'source-over';
-  const sx = 1 - Math.abs(e.bank || 0) * 0.3;
+  const sx = airBank(e);
   drawSpr(ctx, s, e.x, e.y, e.rot, sc, 1, sx);
   if (e.flash > 0) drawSpr(ctx, s, e.x, e.y, e.rot, sc, 0.75, sx, 'white');
   // its eye: brighter as it aims

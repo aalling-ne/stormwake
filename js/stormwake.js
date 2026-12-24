@@ -1030,7 +1030,7 @@ function stwDrawBeams(ctx, G) {
 function mk2Draw(ctx, e) {
   if (e.state === 'away') return;
   const s = SPR.mk2, hover = e.duel && (e.state === 'fight' || e.state === 'enter') && e.ai !== eyrieCrashAI;
-  for (const g of e.ghosts || []) drawSpr(ctx, s, g.x, g.y, g.rot, 1, 0.35 * (1 - g.t / 0.35), 1 - Math.abs(g.bank || 0) * 0.3, 'white');
+  for (const g of e.ghosts || []) drawSpr(ctx, s, g.x, g.y, g.rot, 1, 0.35 * (1 - g.t / 0.35), bankSx(g.bank, g.rot), 'white');
   ctx.globalCompositeOperation = 'lighter';
   const f = rand(0.8, 1.15);
   if (!hover) {
@@ -1052,7 +1052,7 @@ function mk2Draw(ctx, e) {
   for (const k of [-1, 1]) { const [tx, ty] = mk2Tip(e, k); ctx.drawImage(SPR.glowC.img, tx - 7, ty - 7, 14, 14); }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-  const sx = 1 - Math.abs(e.bank || 0) * 0.3;
+  const sx = airBank(e);
   drawSpr(ctx, s, e.x, e.y, e.rot, 1, 1, sx);
   if (e.flash > 0) drawSpr(ctx, s, e.x, e.y, e.rot, 1, 0.75, sx, 'white');
 }
