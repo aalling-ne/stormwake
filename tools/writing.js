@@ -427,6 +427,7 @@ function classify(src, toks, k, t, text, stack, C, cast) {
     if (who && cast[who]) return { who, kind: null, d: null, key: 'lines' };
   }
   const callee = top && top.v === '(' ? top.callee || '' : '';
+  if (/^(rgba?|hsla?)\([\d\s.,%]+\)$|^#[0-9a-fA-F]{3,8}$/.test(text)) return null;   // a colour
   if (key && CODE_KEYS.has(key)) return null;
   if (callee && CODE_CALLS.test(callee) && !SHOW_CALLS.test(callee)) return null;
   if (key && TEXT_KEYS.has(key)) return { key };

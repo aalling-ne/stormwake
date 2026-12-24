@@ -1279,49 +1279,6 @@ function drawEdgeWarns(ctx, G, warns) {
 }
 
 // ---------------------------------------------------------------------------
-// Sprites
-// ---------------------------------------------------------------------------
-// Falcon Wing's jets: Gyrfalcon's airframe in the squadron's slate and gold.
-// Saker's has a red spine and red-edged wingtips.
-function drawFalconSpr(g, lead) {
-  const metal = linGrad(g, 0, -6, 0, 22, ['#5a5c58', '#2a2c28']);
-  const tip = lead ? '#e3c24e' : '#c79a2e', edge = lead ? '#8e2b26' : '#3b2d21';
-  both(s => {
-    polyS(g, [[4, -5], [24, 7], [29, 12], [29, 19], [22, 20], [5, 15]], s); fillStroke(g, metal, '#0b0c0a');
-    polyS(g, [[4, 16], [14, 24], [15, 30], [3, 28]], s); fillStroke(g, metal, '#0b0c0a');
-    polyS(g, [[3.2, -23], [10, -16.5], [10, -14.5], [3.2, -16.5]], s); fillStroke(g, metal, '#0b0c0a', 0.6);
-    polyS(g, [[23.5, 6.5], [29, 12], [29, 19], [25.5, 19.4]], s); fillStroke(g, tip, edge, 0.6);
-    polyS(g, [[12, 6], [17, 9.5], [12, 9], [8, 9.5]], s); g.fillStyle = tip; g.fill();
-  });
-  symPath(g, [[0, -35], [2.4, -29], [4.6, -20], [5.6, -7], [6.6, 5], [6.6, 20], [5.2, 28.5], [0, 29.5]]);
-  fillStroke(g, linGrad(g, -7, 0, 7, 0, ['#1a1b18', '#43453f', '#6e706a', '#3a3c37', '#141512']), '#050605', 0.9);
-  both(s => { polyS(g, [[5.3, -7], [8.2, -4.5], [8.2, 6], [6.6, 6]], s); fillStroke(g, '#0e0f0d', '#050605', 0.4); });
-  both(s => {
-    g.beginPath(); g.moveTo(3.5 * s, 13); g.lineTo(8 * s, 27); g.strokeStyle = '#1e201c'; g.lineWidth = 2.6; g.stroke();
-    g.beginPath(); g.moveTo(7 * s, 24.5); g.lineTo(8 * s, 27); g.strokeStyle = tip; g.lineWidth = 2.6; g.stroke();
-  });
-  g.fillStyle = lead ? '#b8483a' : tip; g.fillRect(-0.9, -30, 1.8, 58);
-  canopy(g, 0, -17, 3.1, 7.4, ['#efb055', '#5a2116']);
-  both(s => { g.beginPath(); g.arc(2.7 * s, 28.3, 2.2, 0, TAU); fillStroke(g, '#0e0f0d', '#050605', 0.5); });
-}
-// Kestrel Three and Four: Shrikes in the element's colours
-function drawKestrelShrike(g, col, dark) {
-  drawShrike(g);
-  both(s => {
-    polyS(g, [[21.5, 7.6], [27, 11], [28, 18], [24.5, 18.4]], s); fillStroke(g, col, dark, 0.5);
-    g.beginPath(); g.arc(15 * s, 11.5, 1.4, 0, TAU); g.fillStyle = col; g.fill();
-  });
-  polyS(g, [[-3.2, 21], [3.2, 21], [3.6, 23.6], [-3.6, 23.6]]); g.fillStyle = col; g.fill();
-}
-function buildOvertureSprites() {
-  const P = (w, h, fn) => new PSprite(w, h, fn);
-  SPR.falcon = P(62, 70, g => drawFalconSpr(g, false));
-  SPR.falconLead = P(62, 70, g => drawFalconSpr(g, true));
-  SPR.k3 = P(60, 68, g => drawKestrelShrike(g, '#8fb8c9', '#2c444c'));
-  SPR.k4 = P(60, 68, g => drawKestrelShrike(g, '#e3c24e', '#5c4330'));
-}
-
-// ---------------------------------------------------------------------------
 // Mission hooks
 // ---------------------------------------------------------------------------
 function overtureInit(G) {

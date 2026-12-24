@@ -861,61 +861,6 @@ function drawTiSinkers(ctx, G) {
 }
 
 // --- art ----------------------------------------------------------------------
-function drawTiBatterySpr(g) {
-  // a concrete casemate dug into the bank, snow on its roof
-  g.beginPath(); g.roundRect(-21, -18, 42, 36, 5); fillStroke(g, linGrad(g, 0, -18, 0, 18, ['#8a8a80', '#4c4c46']), '#0e0f0d', 1);
-  g.fillStyle = '#383a35'; g.fillRect(-15, -12, 30, 22);
-  g.fillStyle = 'rgba(235,233,224,0.8)'; g.fillRect(-21, -18, 42, 5); g.fillRect(-19, 13, 12, 4); g.fillRect(8, 14, 10, 3);
-  g.fillStyle = EN_RED; g.fillRect(-21, 10, 42, 2);
-  g.beginPath(); g.arc(0, -1, 9, 0, TAU); fillStroke(g, '#2b2c26', '#0e0f0d', 0.8);
-}
-function drawTiBatGunSpr(g) {
-  // a long single barrel on its trunnion, pointing up the sprite
-  g.fillStyle = '#4a4b44'; g.fillRect(-3, -30, 6, 26);
-  g.fillStyle = '#2b2c26'; g.fillRect(-4, -32, 8, 5);
-  g.beginPath(); g.arc(0, 0, 8, 0, TAU); fillStroke(g, linGrad(g, -8, 0, 8, 0, ['#3d3e38', '#6f7067', '#3d3e38']), '#0e0f0d', 0.8);
-  g.fillStyle = EN_RED; g.fillRect(-2, -3, 4, 3);
-}
-function drawNarwhalSpr(g, wreck = false) {
-  // a long dark hull with a tusk of an ice-breaker at the bow (up), a low sail,
-  // planes, and the Directorate stripe; snow and ice still on the deck
-  g.fillStyle = '#c9d3d2'; g.beginPath(); g.moveTo(-2, -100); g.lineTo(0, -116); g.lineTo(2, -100); g.closePath(); g.fill();
-  g.strokeStyle = '#0e0f0d'; g.lineWidth = 0.8; g.stroke();
-  g.fillStyle = '#8a9a9c'; g.fillRect(-3, -102, 6, 10);
-  symPath(g, [[0, -98], [12, -82], [20, -50], [22, 0], [21, 60], [17, 90], [9, 104], [0, 108]]);
-  fillStroke(g, linGrad(g, -22, 0, 22, 0, ['#1f262b', '#4b5862', '#2a333a', '#1f262b']), '#0e0f0d', 1.2);
-  g.fillStyle = 'rgba(14,15,13,0.35)'; for (let y = -70; y < 96; y += 14) g.fillRect(-18, y, 36, 1);
-  // planes at the stern
-  both(s => { polyS(g, [[14, 78], [30, 92], [28, 100], [12, 96]], s); fillStroke(g, '#2a333a', '#0e0f0d', 0.8); });
-  // the sail
-  g.beginPath(); g.roundRect(-9, 14, 18, 34, 6); fillStroke(g, linGrad(g, -9, 0, 9, 0, ['#2a333a', '#5d6a72', '#2a333a']), '#0e0f0d', 1);
-  both(s => { polyS(g, [[8, 26], [22, 28], [22, 32], [8, 32]], s); fillStroke(g, '#2a333a', '#0e0f0d', 0.6); });
-  g.fillStyle = EN_RED; g.fillRect(-9, 40, 18, 3);
-  // ice and snow on the deck
-  g.fillStyle = wreck ? 'rgba(40,40,36,0.6)' : 'rgba(225,230,226,0.75)';
-  for (const [x, y, w, h] of [[-12, -84, 9, 4], [5, -60, 10, 3], [-15, -30, 7, 5], [9, 6, 8, 4], [-14, 60, 9, 3], [6, 82, 7, 4], [-4, -96, 6, 3]]) g.fillRect(x, y, w, h);
-  g.fillStyle = 'rgba(140,165,170,0.6)'; for (const [x, y] of [[-17, -10], [16, 40], [-16, 78]]) g.fillRect(x, y, 3, 8);
-}
-function drawNwGunSpr(g) {
-  // a twin deck gun, barrels up the sprite
-  for (const s of [-1, 1]) { g.fillStyle = '#3d4248'; g.fillRect(s * 4 - 1.5, -22, 3, 16); }
-  g.beginPath(); g.arc(0, 0, 12, 0, TAU); fillStroke(g, linGrad(g, -12, 0, 12, 0, ['#252b30', '#5d6a72', '#252b30']), '#0e0f0d', 1);
-  g.fillStyle = '#1b1f23'; g.fillRect(-5, -4, 10, 6);
-  g.fillStyle = EN_RED; g.fillRect(-2, 4, 4, 3);
-}
-function drawNwVlsSpr(g) {
-  // the missile deck: six hatches in two rows
-  g.beginPath(); g.roundRect(-13, -17, 26, 34, 3); fillStroke(g, '#2a333a', '#0e0f0d', 1);
-  for (const x of [-6, 6]) for (const y of [-11, 0, 11]) { g.beginPath(); g.arc(x, y, 3.6, 0, TAU); fillStroke(g, '#4b5862', '#0e0f0d', 0.6); g.fillStyle = EN_RED; g.fillRect(x - 1, y - 1, 2, 2); }
-}
-function buildThinIceSprites() {
-  SPR.tiBattery = new PSprite(48, 42, drawTiBatterySpr);
-  SPR.tiBatGun = new PSprite(20, 70, drawTiBatGunSpr);
-  SPR.narwhal = new PSprite(70, 240, g => drawNarwhalSpr(g));
-  SPR.nwGun = new PSprite(30, 48, drawNwGunSpr);
-  SPR.nwVls = new PSprite(30, 38, drawNwVlsSpr);
-}
-
 // ---------------------------------------------------------------------------
 // Mission hooks
 // ---------------------------------------------------------------------------

@@ -638,63 +638,6 @@ function decalTreads(g, x, y) {
 }
 
 // --- art ----------------------------------------------------------------------
-function drawBehemothHull(g, wreck = false) {
-  // bow down: the hull between two track assemblies
-  for (const s of [-1, 1]) {
-    g.beginPath(); g.roundRect(s * 112 - 15, -160, 30, 320, 8); fillStroke(g, '#1b1d1a', '#0e0f0d', 1.2);
-    g.fillStyle = '#383a35'; for (let y = -156; y < 156; y += 9) g.fillRect(s * 112 - 13, y, 26, 4);
-    g.beginPath(); g.roundRect(s * 112 - 18, -150, 8 * (s < 0 ? 1 : 1), 300, 3); g.fillStyle = '#2b2c26'; g.fill();
-  }
-  polyS(g, [[0, 168], [60, 150], [96, 110], [100, -140], [84, -160], [-84, -160], [-100, -140], [-96, 110], [-60, 150]]);
-  fillStroke(g, linGrad(g, -100, 0, 100, 0, wreck ? ['#2b2c26', '#3d3e37', '#2b2c26'] : ['#2f3424', '#5d6440', '#2f3424']), '#0e0f0d', 1.6);
-  g.fillStyle = 'rgba(0,0,0,0.2)';
-  for (let y = -150; y < 150; y += 16) g.fillRect(-92, y, 184, 1.5);
-  for (let x = -80; x <= 80; x += 40) g.fillRect(x, -156, 1.5, 300);
-  // citadel and bridge
-  g.beginPath(); g.roundRect(-34, -22, 68, 60, 6); fillStroke(g, linGrad(g, 0, -22, 0, 38, wreck ? ['#3d3e37', '#1b1d1a'] : ['#717068', '#3d3e37']), '#0e0f0d', 1.2);
-  g.beginPath(); g.roundRect(-20, -6, 40, 28, 4); fillStroke(g, '#4f4e48', '#0e0f0d', 1);
-  g.fillStyle = wreck ? '#5a2116' : '#2c444c'; g.fillRect(-16, 14, 32, 4);
-  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 22, -16, 7, 9, 0, 0, TAU); fillStroke(g, '#2b2c26', '#0e0f0d', 1); g.fillStyle = '#121310'; g.beginPath(); g.ellipse(s * 22, -16, 4, 5, 0, 0, TAU); g.fill(); }
-  g.fillStyle = EN_RED; g.fillRect(-100, 60, 200, 4); g.fillRect(-6, 120, 12, 30);
-  if (wreck) { g.fillStyle = 'rgba(90,33,22,0.6)'; for (let i = 0; i < 16; i++) g.fillRect(-80 + (i * 37) % 160, -140 + (i * 53) % 280, 14, 10); }
-}
-function drawBmainSpr(g) {
-  g.beginPath(); g.arc(0, 0, 22, 0, TAU); fillStroke(g, linGrad(g, -22, 0, 22, 0, ['#2f3424', '#6b7349', '#2f3424']), '#0e0f0d', 1.2);
-  g.fillStyle = '#121310'; for (const x of [-9, -1.5, 6]) g.fillRect(x, -46, 3.5, 30);
-  g.fillStyle = '#3d4230'; g.fillRect(-14, -18, 28, 8);
-  g.fillStyle = EN_RED; g.fillRect(-4, 8, 8, 6);
-}
-function drawBsecSpr(g) {
-  g.beginPath(); g.arc(0, 0, 12, 0, TAU); fillStroke(g, linGrad(g, -12, 0, 12, 0, ['#2f3424', '#6b7349', '#2f3424']), '#0e0f0d', 1);
-  g.fillStyle = '#121310'; g.fillRect(-4.5, -24, 3, 15); g.fillRect(1.5, -24, 3, 15);
-}
-function drawBmslSpr(g) {
-  g.beginPath(); g.roundRect(-26, -18, 52, 36, 4); fillStroke(g, linGrad(g, 0, -18, 0, 18, ['#4c5433', '#2f3424']), '#0e0f0d', 1.2);
-  g.fillStyle = '#121310';
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) { g.beginPath(); g.arc(-19 + c * 7.6, -9 + r * 9, 2.4, 0, TAU); g.fill(); }
-  g.fillStyle = EN_RED; g.fillRect(-26, 15, 52, 2);
-}
-function buildIronTideSprites() {
-  SPR.behemoth = new PSprite(240, 340, g => drawBehemothHull(g));
-  SPR.behemothWreck = new PSprite(240, 340, g => drawBehemothHull(g, true));
-  SPR.bmainSpr = new PSprite(48, 96, drawBmainSpr);
-  SPR.bsecSpr = new PSprite(28, 52, drawBsecSpr);
-  SPR.bmslSpr = new PSprite(56, 40, drawBmslSpr);
-  SPR.brailSpr = new PSprite(26, 60, drawBrailSpr);
-}
-// a railgun: a squat armored mount, twin rails and an emitter lens. Dark
-// steel with hazard banding and no enemy red: it isn't a target
-function drawBrailSpr(g) {
-  g.beginPath(); g.arc(0, 0, 10, 0, TAU); fillStroke(g, linGrad(g, -10, 0, 10, 0, ['#1b1d1a', '#4f4e48', '#1b1d1a']), '#0e0f0d', 1.2);
-  for (let k = 0; k < 8; k++) {
-    g.fillStyle = k % 2 ? '#c8a23a' : '#121310';
-    g.beginPath(); g.arc(0, 0, 10, (k / 8) * TAU, ((k + 1) / 8) * TAU); g.arc(0, 0, 7, ((k + 1) / 8) * TAU, (k / 8) * TAU, true); g.fill();
-  }
-  g.fillStyle = '#121310'; g.fillRect(-4, -28, 2.5, 24); g.fillRect(1.5, -28, 2.5, 24);
-  g.fillStyle = '#717068'; g.fillRect(-4.5, -12, 9, 3); g.fillRect(-4.5, -22, 9, 2);
-  g.fillStyle = '#e0782c'; g.fillRect(-1.5, -29, 3, 3);
-  g.beginPath(); g.arc(0, 0, 4, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 0.8);
-}
 const BWRECK = { bmain: 'bmainDead', bsec: 'bsecDead', bmsl: 'bmslDead' };
 function drawBpart(ctx, o) {
   const s = o.kind === 'bmain' ? SPR.bmainSpr : o.kind === 'bsec' ? SPR.bsecSpr : SPR.bmslSpr;   // (their stumps, once dead, are drawn with the hull)

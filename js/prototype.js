@@ -713,70 +713,11 @@ function prototypeDrawAir(ctx, G) {
 }
 
 // --- art ----------------------------------------------------------------------
-function drawPtPylonSpr(g) {
-  // a lattice pylon from above: the square base, the cross-arm, insulators
-  g.strokeStyle = '#2b2c26'; g.lineWidth = 1.4;
-  g.strokeRect(-7, -7, 14, 14);
-  g.beginPath(); g.moveTo(-7, -7); g.lineTo(7, 7); g.moveTo(7, -7); g.lineTo(-7, 7); g.stroke();
-  g.fillStyle = '#4a4942'; g.fillRect(-13, -2, 26, 4);
-  g.strokeStyle = '#0e0f0d'; g.lineWidth = 0.6; g.strokeRect(-13, -2, 26, 4);
-  g.fillStyle = '#8fb8c9'; for (const x of [-12, 0, 12]) g.fillRect(x - 1, -3, 2, 6);
-}
-function drawPtSubSpr(g) {
-  // the main substation: a fenced concrete yard, three big transformers,
-  // busbars running north, the control house
-  g.fillStyle = '#5c5d55'; g.fillRect(-64, -46, 128, 92);
-  g.strokeStyle = '#2b2c26'; g.lineWidth = 1.2; g.setLineDash([3, 2]); g.strokeRect(-62, -44, 124, 88); g.setLineDash([]);
-  g.strokeStyle = '#88867b'; g.lineWidth = 1.2;
-  for (const x of [-40, 0, 40]) { g.beginPath(); g.moveTo(x, -44); g.lineTo(x, 10); g.stroke(); }
-  g.beginPath(); g.moveTo(-50, -30); g.lineTo(50, -30); g.stroke();
-  for (const x of [-40, 0, 40]) {
-    g.beginPath(); g.roundRect(x - 13, -4, 26, 30, 3); fillStroke(g, linGrad(g, x - 13, 0, x + 13, 0, ['#383a35', '#717068', '#383a35']), '#0e0f0d', 1);
-    g.fillStyle = '#2b2c26'; for (let y = 0; y < 24; y += 4) g.fillRect(x - 15, y, 2, 2), g.fillRect(x + 13, y, 2, 2);
-    g.fillStyle = '#8fb8c9'; for (const dx of [-6, 0, 6]) g.fillRect(x + dx - 1, -8, 2, 5);
-  }
-  g.beginPath(); g.rect(-24, 30, 48, 14); fillStroke(g, '#4a3b2c', '#0e0f0d', 1);
-  g.fillStyle = EN_RED; g.fillRect(-24, 42, 48, 2);
-}
-function drawMk1Spr(g) {
-  // the Aurora Mk1: forward-swept wings, a long chined nose with the lens in
-  // it, canards, glowing lines along the wings. Gyrfalcon's colours: a
-  // crimson spine and bone-white wingtips edged in red.
-  const metal = linGrad(g, 0, -10, 0, 26, ['#4a4c46', '#1d1f1b']);
-  both(s => {
-    // forward-swept wing
-    polyS(g, [[5, 6], [27, -4], [31, 0], [30, 6], [7, 20]], s); fillStroke(g, metal, '#0b0c0a');
-    polyS(g, [[26, -3.5], [31, 0], [30, 6], [27, 5]], s); fillStroke(g, '#d3cbb4', '#5a2116', 0.6);
-    // the energy line along the wing
-    g.beginPath(); g.moveTo(8 * s, 12); g.lineTo(25 * s, 1); g.strokeStyle = '#8fb8c9'; g.lineWidth = 1.4; g.stroke();
-    // tail planes
-    polyS(g, [[4, 20], [15, 27], [15, 31], [4, 29]], s); fillStroke(g, metal, '#0b0c0a');
-    // canards
-    polyS(g, [[3.4, -20], [12, -14], [12, -12], [3.4, -14]], s); fillStroke(g, metal, '#0b0c0a', 0.6);
-    // vector nozzles at the wing roots
-    g.beginPath(); g.arc(13 * s, 14, 3.2, 0, TAU); fillStroke(g, '#1b1d1a', '#050605', 0.6);
-    g.fillStyle = '#5d8aa0'; g.fillRect(13 * s - 1.2, 12.8, 2.4, 2.4);
-  });
-  symPath(g, [[0, -38], [2.2, -32], [4.6, -22], [6, -8], [7, 6], [7, 22], [5, 30], [0, 31]]);
-  fillStroke(g, linGrad(g, -7, 0, 7, 0, ['#141512', '#3a3c35', '#64665d', '#34362f', '#10110e']), '#050605', 0.9);
-  // the chines along the nose
-  both(s => { polyS(g, [[2.2, -32], [6.4, -14], [6, -8], [4.6, -22]], s); fillStroke(g, '#25271f', '#050605', 0.4); });
-  // the lens
-  g.beginPath(); g.arc(0, -33, 2.2, 0, TAU); fillStroke(g, '#8fb8c9', '#050605', 0.5);
-  g.fillStyle = '#b8483a'; g.fillRect(-0.9, -27, 1.8, 55);
-  canopy(g, 0, -15, 3, 7, ['#8fb8c9', '#2c444c']);
-  both(s => { g.beginPath(); g.arc(2.8 * s, 30, 2.2, 0, TAU); fillStroke(g, '#0e0f0d', '#050605', 0.5); });
-  // his mark
-  both(s => { polyS(g, [[15, 4], [19, 7], [15, 6.6], [11, 7]], s); g.fillStyle = '#ebe2c8'; g.fill(); });
-}
 function drawPtOrbSpr(g) {
   g.beginPath(); g.arc(0, 0, 6, 0, TAU); fillStroke(g, '#9a7aa6', '#3b2a44', 1);
   g.beginPath(); g.arc(-1.5, -1.5, 2.6, 0, TAU); g.fillStyle = '#ebe2c8'; g.fill();
 }
 function buildPrototypeSprites() {
   const P = (w, h, fn) => new PSprite(w, h, fn);
-  SPR.ptPylon = P(30, 18, drawPtPylonSpr);
-  SPR.ptSub = P(132, 96, drawPtSubSpr);
-  SPR.mk1 = P(66, 74, drawMk1Spr);
   SPR.ptOrb = P(16, 16, drawPtOrbSpr);
 }

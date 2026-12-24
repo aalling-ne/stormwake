@@ -247,66 +247,8 @@ function paintLantern(g, c) {
 // ---------------------------------------------------------------------------
 // Art: the Owl night fighter, the Lamplighter, its dish, a parachute flare
 // ---------------------------------------------------------------------------
-function drawOwl(g) {
-  const skin = linGrad(g, -26, 0, 26, 0, ['#1b1d1a', '#383a35', '#494b44', '#383a35', '#1b1d1a']);
-  both(s => {
-    polyS(g, [[5, -6], [29, 7], [30, 13], [22, 14], [6, 10]], s); fillStroke(g, skin, '#0b0c0a', 0.9);
-    polyS(g, [[4, 19], [13, 24], [13, 28], [4, 27]], s); fillStroke(g, skin, '#0b0c0a', 0.8);
-    g.beginPath(); g.roundRect(s * 12 - 3.5, -8, 7, 21, 3); fillStroke(g, '#292b27', '#0b0c0a', 0.7);
-    g.fillStyle = EN_RED; g.fillRect(s > 0 ? 25 : -29, 9, 4, 3);
-    // the antler aerials on the nose: the radar that finds you
-    g.strokeStyle = '#a09c8d'; g.lineWidth = 0.9;
-    for (const [bx, len] of [[2.5, 9], [5.5, 6]]) {
-      g.beginPath(); g.moveTo(s * bx, -24); g.lineTo(s * bx, -24 - len);
-      g.moveTo(s * (bx - 2), -24 - len); g.lineTo(s * (bx + 2), -24 - len); g.stroke();
-    }
-  });
-  symPath(g, [[0, -27], [4, -24], [5.5, -14], [5.5, 20], [3, 29], [0, 29]]);
-  fillStroke(g, skin, '#0b0c0a', 1);
-  g.beginPath(); g.ellipse(0, -23, 4.5, 4, 0, 0, TAU); fillStroke(g, '#5c5d55', '#0b0c0a', 0.6);
-  // two canopy panes, like a pair of eyes
-  both(s => { g.beginPath(); g.ellipse(s * 2.3, -13, 1.9, 3.3, 0, 0, TAU); fillStroke(g, '#8fb8c9', '#0b0c0a', 0.5); });
-  g.fillStyle = EN_RED; g.fillRect(-5.5, 8, 11, 2);
-  g.fillStyle = 'rgba(160,156,141,0.2)';
-  for (const [x, y] of [[-14, 6], [16, 4], [-3, 0], [2, 14], [20, 10], [-22, 10]]) g.fillRect(x, y, 3, 2);
-}
 
 const LAMP_ENGINES = [-84, -44, 44, 84];
-function drawLamplighter(g) {
-  const skin = linGrad(g, 0, -20, 0, 26, ['#494b44', '#1b1d1a']);
-  both(s => {
-    polyS(g, [[14, -14], [112, -4], [114, 6], [104, 10], [14, 12]], s); fillStroke(g, skin, '#0b0c0a', 1.2);
-    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(s > 0 ? 14 : -112, 6, 98, 4);
-    // nacelles with their props
-    for (const ex of [44, 84]) {
-      g.beginPath(); g.roundRect(s * ex - 6, -26, 12, 40, 4); fillStroke(g, linGrad(g, s * ex - 6, 0, s * ex + 6, 0, ['#1b1d1a', '#5c5d55', '#1b1d1a']), '#0b0c0a', 0.9);
-      g.fillStyle = '#717068'; g.beginPath(); g.ellipse(s * ex, -27, 15, 2.4, 0, 0, TAU); g.fill();
-    }
-    // the H-tail
-    polyS(g, [[6, 56], [44, 60], [44, 68], [6, 68]], s); fillStroke(g, skin, '#0b0c0a', 1);
-    g.beginPath(); g.roundRect(s * 44 - 3, 50, 6, 24, 2); fillStroke(g, '#383a35', '#0b0c0a', 0.8);
-    // wingtip lamps
-    g.fillStyle = s > 0 ? '#5f8f4a' : EN_RED; g.fillRect(s > 0 ? 108 : -112, -2, 4, 4);
-  });
-  symPath(g, [[0, -74], [8, -66], [15, -44], [16, 44], [11, 66], [5, 76], [0, 77]]);
-  fillStroke(g, linGrad(g, -16, 0, 16, 0, ['#1b1d1a', '#494b44', '#5c5d55', '#383a35', '#0e0f0d']), '#0b0c0a', 1.3);
-  g.fillStyle = '#2c444c'; g.fillRect(-7, -64, 14, 6);
-  g.fillStyle = '#8fb8c9'; g.fillRect(-5, -63, 3, 2);
-  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1.2;
-  for (let y = -46; y < 60; y += 14) { g.beginPath(); g.moveTo(-14, y); g.lineTo(14, y); g.stroke(); }
-  // the dish's pylon, and the flare chutes either side of it
-  g.fillStyle = '#292b27'; g.fillRect(-4, -4, 8, 22);
-  for (const s of [-1, 1]) { g.fillStyle = '#0e0f0d'; g.fillRect(s * 9 - 3, 36, 6, 8); g.fillStyle = '#e3c24e'; g.fillRect(s * 9 - 3, 36, 6, 1.5); }
-  g.fillStyle = EN_RED; g.fillRect(-16, 24, 32, 3);
-  // aerials along the spine
-  g.fillStyle = '#a09c8d'; for (const y of [-40, -28, 50]) g.fillRect(-0.5, y, 1, 6);
-}
-function drawRotodome(g) {
-  g.beginPath(); g.ellipse(0, 0, 26, 26, 0, 0, TAU); fillStroke(g, linGrad(g, -26, 0, 26, 0, ['#383a35', '#88867b', '#5c5d55', '#292b27']), '#0b0c0a', 1);
-  g.beginPath(); g.ellipse(0, 0, 19, 19, 0, 0, TAU); g.strokeStyle = 'rgba(14,15,13,0.5)'; g.lineWidth = 1; g.stroke();
-  g.fillStyle = EN_RED; g.fillRect(-26, -3, 52, 6);
-  g.fillStyle = '#d3cbb4'; g.fillRect(-26, -1, 8, 2); g.fillRect(18, -1, 8, 2);
-}
 function drawFlareChute(g) {
   g.beginPath(); g.arc(0, -4, 6, Math.PI, TAU); fillStroke(g, '#d3cbb4', '#5c5d55', 0.6);
   g.strokeStyle = '#a09c8d'; g.lineWidth = 0.6;
@@ -316,9 +258,6 @@ function drawFlareChute(g) {
 
 function buildLanternSprites() {
   const P = (w, h, fn, o) => new PSprite(w, h, fn, o);
-  SPR.owl = P(64, 72, drawOwl);
-  SPR.lamplighter = P(236, 160, drawLamplighter);
-  SPR.rotodome = P(56, 56, drawRotodome);
   SPR.flareChute = P(16, 16, drawFlareChute);
 }
 

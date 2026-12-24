@@ -606,35 +606,6 @@ function drawFuryLines(ctx, G) {
 }
 
 // --- art ----------------------------------------------------------------------
-function drawFurySpr(g) {
-  // a pilotless interceptor: swept blades, twin engines, a lens for a nose
-  const metal = linGrad(g, 0, -10, 0, 20, ['#4a4552', '#1e1c22']);
-  both(s => {
-    polyS(g, [[5, -14], [28, 2], [28, 7], [12, 8]], s); fillStroke(g, metal, '#0e0f0d');
-    polyS(g, [[22, 1], [28, 2], [28, 7], [23, 7]], s); g.fillStyle = EN_RED; g.fill();
-    polyS(g, [[5, 6], [10, 20], [6, 21]], s); fillStroke(g, '#2b2930', '#0e0f0d', 0.6);
-    g.beginPath(); g.arc(7 * s, 14, 3, 0, TAU); fillStroke(g, '#1b1a1e', '#0e0f0d', 0.6);
-  });
-  symPath(g, [[0, -28], [3, -22], [6, -10], [6, 8], [4, 18], [0, 19]]);
-  fillStroke(g, linGrad(g, -6, 0, 6, 0, ['#232127', '#6a6474', '#232127']), '#0e0f0d');
-  g.fillStyle = '#9a7aa6'; g.fillRect(-1, -12, 2, 18);
-  g.beginPath(); g.arc(0, -22, 2.6, 0, TAU); fillStroke(g, '#c2577a', '#0e0f0d', 0.6);
-}
-function drawBaSandTruck(g) {
-  // a Republic staff truck: olive canvas over the bed, a yellow stripe
-  g.beginPath(); g.roundRect(-9, -20, 18, 40, 3); fillStroke(g, linGrad(g, -9, 0, 9, 0, ['#3d4329', '#6b7448', '#3d4329']), '#0e0f0d', 1);
-  g.fillStyle = '#4c5433'; g.fillRect(-7, -18, 14, 9);
-  g.fillStyle = '#5d8aa0'; g.fillRect(-6, -17, 12, 3);
-  g.fillStyle = '#5c5f4a'; g.fillRect(-8, -6, 16, 24);
-  g.fillStyle = 'rgba(14,15,13,0.35)'; for (let y = -3; y < 18; y += 5) g.fillRect(-8, y, 16, 1.2);
-  g.fillStyle = PC.yellow; g.fillRect(-8, 4, 16, 2);
-  g.fillStyle = '#1b1d1a'; for (const s of [-1, 1]) for (const y of [-12, 4, 13]) g.fillRect(s * 9 - 1.5, y, 3, 6);
-}
-function buildArchiveSprites() {
-  SPR.fury = new PSprite(64, 64, drawFurySpr);
-  SPR.baSandTruck = new PSprite(22, 44, drawBaSandTruck);
-}
-
 // ---------------------------------------------------------------------------
 // Mission hooks
 // ---------------------------------------------------------------------------

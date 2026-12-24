@@ -212,38 +212,6 @@ function drawWisps(ctx, G) {
 // screen; the Thunderhead is drawn nose-up and turned, the Colossus as is)
 // ---------------------------------------------------------------------------
 const TH_ENG = [24, 48];
-function drawThunder(g) {
-  const hull = linGrad(g, -9, 0, 9, 0, ['#2a2d22', '#5c6640', '#3d4329']);
-  // wings: leading edge swept a little back
-  symPath(g, [[0, -14], [76, 0], [78, 6], [76, 11], [0, 16]]);
-  fillStroke(g, linGrad(g, 0, -12, 0, 16, ['#4c5433', '#3d4329', '#2a2d22']), '#0b0c0a', 1);
-  g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 0.8;
-  for (const x of [34, 58]) both(s => { g.beginPath(); g.moveTo(s * x, -6 + x * 0.14); g.lineTo(s * x, 13); g.stroke(); });
-  // engines and nacelles, forward of the leading edge
-  for (const ex of TH_ENG) both(s => {
-    const x = s * ex, y = -12 + ex * 0.16;
-    g.beginPath(); g.roundRect(x - 5, y - 10, 10, 26, 3); fillStroke(g, linGrad(g, x - 5, 0, x + 5, 0, ['#1b1d1a', '#4a4c46', '#1b1d1a']), '#0b0c0a', 0.7);
-    g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(x, y - 9, 6, 2.4, 0, 0, TAU); g.fill();
-    g.fillStyle = 'rgba(160,156,141,0.6)'; g.fillRect(x - 6, y - 10, 12, 1);
-  });
-  // tailplane and fin
-  symPath(g, [[0, 38], [30, 44], [30, 51], [0, 50]]);
-  fillStroke(g, '#3d4329', '#0b0c0a', 0.8);
-  // fuselage
-  g.beginPath(); g.moveTo(0, -56); g.quadraticCurveTo(10, -46, 9, -26); g.lineTo(8, 46); g.quadraticCurveTo(4, 56, 0, 57);
-  g.quadraticCurveTo(-4, 56, -8, 46); g.lineTo(-9, -26); g.quadraticCurveTo(-10, -46, 0, -56); g.closePath();
-  fillStroke(g, hull, '#0b0c0a', 1);
-  g.fillStyle = '#5c6640'; g.fillRect(-1, 30, 2, 22);
-  // glazed nose, dorsal turret, tail turret
-  g.fillStyle = '#2c444c'; g.beginPath(); g.ellipse(0, -48, 5, 6, 0, 0, TAU); g.fill();
-  g.fillStyle = 'rgba(143,184,201,0.6)'; g.fillRect(-2, -52, 2, 4);
-  g.fillStyle = '#383a35'; g.beginPath(); g.arc(0, -4, 5, 0, TAU); g.fill();
-  g.fillStyle = '#1b1d1a'; g.fillRect(-1, -12, 2, 8);
-  g.fillStyle = '#2c444c'; g.beginPath(); g.arc(0, 52, 4, 0, TAU); g.fill();
-  // the Directorate band and wing markings
-  g.fillStyle = EN_RED; g.fillRect(-9, 20, 18, 3);
-  both(s => { g.fillStyle = EN_RED; g.fillRect(s * 64 - 3, 0, 6, 8); g.fillStyle = '#d3cbb4'; g.fillRect(s * 64 - 1, 2, 2, 4); });
-}
 
 // Colossus geometry, in screen space with the nose toward +y
 const COL = {
@@ -254,48 +222,6 @@ const COL = {
   engX: [-150, -108, -60, 60, 108, 150],
   turX: [-30, 30],
 };
-function drawColossus(g) {
-  // wings, swept back toward the tail (-y)
-  g.beginPath();
-  g.moveTo(-22, 32); g.lineTo(-COL.SPAN, 4); g.lineTo(-COL.SPAN - 2, -4); g.lineTo(-COL.SPAN, -10); g.lineTo(-22, -14);
-  g.lineTo(22, -14); g.lineTo(COL.SPAN, -10); g.lineTo(COL.SPAN + 2, -4); g.lineTo(COL.SPAN, 4); g.lineTo(22, 32); g.closePath();
-  fillStroke(g, linGrad(g, 0, 30, 0, -14, ['#5c6640', '#3d4329', '#232519']), '#0b0c0a', 1.2);
-  g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 1;
-  for (const x of [40, 84, 130, 164]) both(s => { g.beginPath(); g.moveTo(s * x, COL.lead(x) - 2); g.lineTo(s * x, COL.trail(x) + 1); g.stroke(); });
-  g.fillStyle = 'rgba(102,76,52,0.5)';
-  for (const [x, y, rx, ry] of [[-120, 6, 26, 6], [70, 10, 22, 7], [150, 0, 14, 5], [-40, 14, 12, 8]]) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }
-  // tailplane
-  g.beginPath(); g.moveTo(-10, -62); g.lineTo(-66, -72); g.lineTo(-66, -82); g.lineTo(66, -82); g.lineTo(66, -72); g.lineTo(10, -62); g.closePath();
-  fillStroke(g, linGrad(g, 0, -62, 0, -82, ['#4c5433', '#2a2d22']), '#0b0c0a', 1);
-  // fuselage
-  g.beginPath(); g.moveTo(0, 80); g.quadraticCurveTo(19, 66, 18, 30); g.lineTo(16, -70); g.quadraticCurveTo(10, -88, 0, -90);
-  g.quadraticCurveTo(-10, -88, -16, -70); g.lineTo(-18, 30); g.quadraticCurveTo(-19, 66, 0, 80); g.closePath();
-  fillStroke(g, linGrad(g, -18, 0, 18, 0, ['#232519', '#4c5433', '#6a7445', '#3d4329', '#1b1d1a']), '#0b0c0a', 1.2);
-  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1;
-  for (let y = -60; y < 60; y += 14) { g.beginPath(); g.moveTo(-15, y); g.lineTo(15, y); g.stroke(); }
-  // the flight deck glazing near the nose
-  g.fillStyle = '#2c444c'; g.beginPath(); g.ellipse(0, 54, 10, 7, 0, 0, TAU); g.fill();
-  g.fillStyle = 'rgba(143,184,201,0.55)'; for (const x of [-6, -2, 2]) g.fillRect(x, 50, 2, 5);
-  // bands and markings
-  g.fillStyle = EN_RED; g.fillRect(-18, -40, 36, 5);
-  both(s => {
-    g.fillStyle = EN_RED; g.beginPath(); g.arc(s * 140, -3, 7, 0, TAU); g.fill();
-    g.fillStyle = '#d3cbb4'; g.beginPath(); g.arc(s * 140, -3, 3, 0, TAU); g.fill();
-  });
-}
-function drawColEngine(g) {
-  g.beginPath(); g.roundRect(-7, -16, 14, 30, 4); fillStroke(g, linGrad(g, -7, 0, 7, 0, ['#1b1d1a', '#5c5d55', '#1b1d1a']), '#0b0c0a', 0.8);
-  g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(0, 13, 7, 3, 0, 0, TAU); g.fill();
-  g.fillStyle = 'rgba(160,156,141,0.7)'; g.fillRect(-7, 11, 14, 1.2);
-  g.fillStyle = '#383a35'; g.fillRect(-5, -14, 10, 4);
-}
-
-function buildThunderheadSprites() {
-  const P = (w, h, fn, o) => new PSprite(w, h, fn, o);
-  SPR.thunder = P(162, 118, drawThunder);
-  SPR.colossus = P(372, 184, drawColossus);
-  SPR.colEngine = P(18, 36, drawColEngine);
-}
 
 // ---------------------------------------------------------------------------
 // The Thunderhead: down the screen and out, nose gun ahead, tail gun behind

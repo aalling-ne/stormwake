@@ -1208,56 +1208,6 @@ function swBayTick(G, dt) {
 }
 
 // ---------------------------------------------------------------------------
-// Sprites
-// ---------------------------------------------------------------------------
-// The Lindwurm, nose up: long slab-sided hull, stubby wings aft, canards up
-// front carrying the turbofans, a big tail with a T-plane
-function drawLindwurmSpr(g) {
-  const hull = linGrad(g, -20, 0, 20, 0, ['#2e302b', '#5c5e58', '#7a7c74', '#4a4c46', '#24261f']);
-  const wing = linGrad(g, 0, 12, 0, 48, ['#5a5c56', '#33352f']);
-  both(s => {
-    polyS(g, [[16, 14], [60, 24], [64, 34], [62, 44], [18, 40]], s); fillStroke(g, wing, '#0b0c0a', 1);
-    polyS(g, [[56, 26], [64, 34], [62, 44], [57, 43]], s); fillStroke(g, '#8e2b26', '#3a1512', 0.6);
-    // endplate float
-    polyS(g, [[58, 22], [66, 24], [66, 48], [58, 48]], s); fillStroke(g, '#3a3c36', '#0b0c0a', 0.7);
-    // canard
-    polyS(g, [[14, -48], [40, -40], [42, -32], [16, -30]], s); fillStroke(g, wing, '#0b0c0a', 0.9);
-    // T-tail plane
-    polyS(g, [[3, 62], [30, 70], [30, 76], [3, 74]], s); fillStroke(g, wing, '#0b0c0a', 0.8);
-  });
-  symPath(g, [[0, -80], [8, -74], [15, -60], [19, -40], [20, 0], [19, 40], [14, 62], [8, 76], [0, 80]]);
-  fillStroke(g, hull, '#050605', 1.1);
-  // chine line, windows along the flight deck, the red band
-  both(s => { g.fillStyle = 'rgba(14,15,13,0.45)'; g.fillRect(s > 0 ? 15 : -17, -50, 2, 100); });
-  canopy(g, 0, -60, 7, 8, ['#efb055', '#5a2116']);
-  g.fillStyle = '#b8483a'; g.fillRect(-19, -22, 38, 4);
-  g.fillStyle = '#d3cbb4'; for (let y = -40; y < 30; y += 7) { g.fillRect(-15, y, 2, 3); g.fillRect(13, y, 2, 3); }
-  // the spine fairing and the tail fin seen from above
-  g.fillStyle = '#383a35'; g.fillRect(-4, 24, 8, 54);
-  g.fillStyle = '#6b6a62'; g.fillRect(-2, 26, 4, 50);
-  g.fillStyle = '#8e2b26'; g.fillRect(-2, 66, 4, 8);
-}
-function drawLwEngineSpr(g) {
-  g.fillStyle = '#2a2c28'; g.fillRect(-9, -14, 18, 30);
-  g.fillStyle = linGrad(g, -9, 0, 9, 0, ['#3d3f39', '#7a7c74', '#3d3f39']); g.fillRect(-8, -13, 16, 28);
-  g.fillStyle = '#0e0f0d'; g.beginPath(); g.ellipse(0, -12, 7, 3, 0, 0, TAU); g.fill();
-  g.strokeStyle = '#5c5d55'; g.lineWidth = 1; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(k * 3, -14); g.lineTo(k * 3.5, -10); g.stroke(); }
-  g.fillStyle = '#1b1d1a'; g.fillRect(-6, 13, 12, 3);
-}
-function drawLwRackSpr(g) {
-  g.fillStyle = '#292b27'; g.fillRect(-8, -12, 16, 24);
-  g.fillStyle = '#5c5d55'; g.fillRect(-7, -11, 14, 22);
-  g.fillStyle = '#0e0f0d'; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.beginPath(); g.arc(-3.5 + j * 7, -6 + i * 6, 2.2, 0, TAU); g.fill(); }
-  g.fillStyle = '#b8483a'; g.fillRect(-7, 9, 14, 2);
-}
-function buildSeawallSprites() {
-  const P = (w, h, fn) => new PSprite(w, h, fn);
-  SPR.lindwurm = P(140, 166, drawLindwurmSpr);
-  SPR.lwEngine = P(22, 34, drawLwEngineSpr);
-  SPR.lwRack = P(18, 26, drawLwRackSpr);
-}
-
-// ---------------------------------------------------------------------------
 // Mission hooks
 // ---------------------------------------------------------------------------
 function seawallInit(G) {

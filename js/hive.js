@@ -972,50 +972,6 @@ function hiveDrawAir(ctx, G) {
 }
 
 // --- art ----------------------------------------------------------------------
-function drawHvFuelSpr(g) {
-  // two fuel tanks on a concrete pad, a catwalk between them
-  g.fillStyle = '#5c5d55'; g.fillRect(-26, -16, 52, 32);
-  for (const x of [-12, 12]) {
-    g.beginPath(); g.arc(x, 0, 12, 0, TAU); fillStroke(g, linGrad(g, x - 12, -12, x + 12, 12, ['#b5b6ae', '#717068']), '#0e0f0d', 1);
-    g.strokeStyle = 'rgba(14,15,13,0.4)'; g.lineWidth = 0.8; g.beginPath(); g.arc(x, 0, 8, 0, TAU); g.stroke();
-    g.fillStyle = REP.id; g.fillRect(x - 3, -1, 6, 2);
-  }
-  g.fillStyle = '#383a35'; g.fillRect(-2, -2, 4, 4);
-}
-function drawHvShedSpr(g) {
-  // an engine shed: a long roof over three tracks, smoke vents along the ridge
-  g.beginPath(); g.rect(-23, -34, 46, 68); fillStroke(g, linGrad(g, -23, 0, 23, 0, ['#4a3b2c', '#6b5640', '#4a3b2c']), '#0e0f0d', 1);
-  g.fillStyle = 'rgba(14,15,13,0.3)'; for (let y = -30; y < 34; y += 6) g.fillRect(-23, y, 46, 1);
-  g.fillStyle = '#2b2c26'; for (const y of [-22, -6, 10, 26]) g.fillRect(-4, y - 3, 8, 6);
-  g.fillStyle = '#1b1d1a'; for (const x of [-15, 0, 15]) g.fillRect(x - 5, 32, 10, 3);
-  g.fillStyle = REP.id; g.fillRect(-23, -36, 46, 2);
-}
-function drawHvAmmoSpr(g) {
-  // three boxcars of shells on a siding, yellow ammunition stripes
-  for (const y of [-30, 0, 30]) {
-    g.beginPath(); g.roundRect(-8, y - 13, 16, 26, 2); fillStroke(g, linGrad(g, -8, 0, 8, 0, [REP.hull, REP.mid, REP.hull]), '#0e0f0d', 0.8);
-    g.fillStyle = REP.id; g.fillRect(-8, y - 2, 16, 2.4);
-    g.fillStyle = '#88867b'; g.fillRect(-1, y - 14, 2, 2);
-  }
-}
-function drawHvTowerSpr(g) {
-  // a water tower: the tank on four legs, seen from above
-  for (const [x, y] of [[-10, -10], [10, -10], [-10, 10], [10, 10]]) { g.fillStyle = '#383a35'; g.fillRect(x - 1.5, y - 1.5, 3, 3); }
-  g.beginPath(); g.arc(0, 0, 11, 0, TAU); fillStroke(g, linGrad(g, -11, -11, 11, 11, ['#88867b', '#4a4942']), '#0e0f0d', 1);
-  g.beginPath(); g.arc(0, 0, 4, 0, TAU); fillStroke(g, '#5c5d55', '#0e0f0d', 0.6);
-  g.fillStyle = REP.id; g.fillRect(-2, 6, 4, 2);
-}
-function drawHvRoundSpr(g) {
-  // the roundhouse: a half ring of stalls facing the turntable (south)
-  g.save();
-  g.beginPath(); g.arc(0, 30, 56, Math.PI, TAU); g.arc(0, 30, 26, TAU, Math.PI, true); g.closePath();
-  fillStroke(g, linGrad(g, 0, -26, 0, 30, ['#6b5640', '#4a3b2c']), '#0e0f0d', 1.2);
-  g.strokeStyle = 'rgba(14,15,13,0.5)'; g.lineWidth = 1;
-  for (let k = 0; k <= 10; k++) { const a = Math.PI + (k / 10) * Math.PI; g.beginPath(); g.moveTo(Math.cos(a) * 26, 30 + Math.sin(a) * 26); g.lineTo(Math.cos(a) * 56, 30 + Math.sin(a) * 56); g.stroke(); }
-  g.fillStyle = '#2b2c26'; for (let k = 0; k < 10; k++) { const a = Math.PI + ((k + 0.5) / 10) * Math.PI; g.fillRect(Math.cos(a) * 41 - 2, 30 + Math.sin(a) * 41 - 2, 4, 4); }
-  g.fillStyle = REP.id; g.fillRect(-20, -24, 40, 2);
-  g.restore();
-}
 function drawHvSappersSpr(g) {
   // three men on foot in field grey, one carrying the charge
   for (const [x, y] of [[0, -5], [-5, 4], [5, 4]]) {
@@ -1025,83 +981,12 @@ function drawHvSappersSpr(g) {
   }
   g.fillStyle = '#a3421f'; g.fillRect(-1.6, -9.5, 3.2, 3);
 }
-function drawHvChuteSpr(g) {
-  g.beginPath(); g.ellipse(0, -6, 12, 7, 0, Math.PI, TAU); fillStroke(g, '#a09c8d', '#383a35', 0.8);
-  g.strokeStyle = '#383a35'; g.lineWidth = 0.5;
-  for (const x of [-11, -4, 4, 11]) { g.beginPath(); g.moveTo(x, -6); g.lineTo(0, 7); g.stroke(); }
-  g.beginPath(); g.arc(0, 8, 2.4, 0, TAU); fillStroke(g, '#5c5d55', '#0e0f0d', 0.6);
-}
-function drawHvDroverSpr(g) {
-  // a fat-bodied carrier, high wing, the drone hatch under the belly (red)
-  const metal = linGrad(g, 0, -10, 0, 20, ['#5d5c55', '#2b2c26']);
-  both(s => { polyS(g, [[10, -2], [44, 6], [44, 13], [10, 12]], s); fillStroke(g, metal, '#0e0f0d', 0.9); polyS(g, [[38, 6], [44, 6], [44, 13], [38, 12.6]], s); g.fillStyle = EN_RED; g.fill(); });
-  both(s => { g.beginPath(); g.ellipse(s * 24, 3, 4, 7, 0, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 0.6); });
-  symPath(g, [[0, -30], [8, -22], [12, -4], [12, 18], [8, 26], [0, 28]]);
-  fillStroke(g, linGrad(g, -12, 0, 12, 0, ['#383a35', '#717068', '#383a35']), '#0e0f0d', 1);
-  g.beginPath(); g.roundRect(-6, -2, 12, 18, 3); fillStroke(g, '#2b2c26', '#0e0f0d', 0.7);
-  g.fillStyle = '#c2577a'; for (const y of [2, 8, 14]) g.fillRect(-3, y, 6, 2);
-  canopy(g, 0, -20, 3, 4, ['#8fb8c9', '#2c444c']);
-  both(s => { polyS(g, [[4, 22], [14, 30], [4, 30]], s); fillStroke(g, '#383a35', '#0e0f0d', 0.6); });
-}
-function drawHvHiveSpr(g) {
-  // the Hive from above: a long rigid airship, nose down the screen, its
-  // envelope in armored panels, red bands, fins at the tail (top)
-  symPath(g, [[0, -158], [22, -148], [44, -118], [58, -70], [62, -10], [60, 50], [52, 100], [36, 136], [16, 154], [0, 158]]);
-  fillStroke(g, linGrad(g, -62, 0, 62, 0, ['#232521', '#4a4942', '#717068', '#4a4942', '#232521']), '#0e0f0d', 1.4);
-  // armored panels
-  g.strokeStyle = 'rgba(14,15,13,0.45)'; g.lineWidth = 1;
-  for (let y = -130; y < 150; y += 22) { const w = 60 * Math.sqrt(Math.max(0, 1 - (y / 160) ** 2)); g.beginPath(); g.moveTo(-w, y); g.lineTo(w, y); g.stroke(); }
-  for (const x of [-34, 0, 34]) { g.beginPath(); g.moveTo(x, -140 + Math.abs(x) * 0.8); g.lineTo(x, 140 - Math.abs(x) * 0.8); g.stroke(); }
-  // the spine walkway and its honeycomb plating round the core
-  g.fillStyle = '#383a35'; g.fillRect(-5, -150, 10, 290);
-  g.fillStyle = 'rgba(194,87,122,0.25)';
-  for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU; g.beginPath(); g.arc(Math.cos(a) * 30, -10 + Math.sin(a) * 30, 8, 0, TAU); g.fill(); }
-  // red bands
-  g.fillStyle = EN_RED; for (const y of [-112, 118]) { const w = 60 * Math.sqrt(Math.max(0, 1 - (y / 160) ** 2)); g.fillRect(-w, y, w * 2, 4); }
-  // tail fins (up the screen) and engine pods
-  both(s => {
-    polyS(g, [[30, -128], [66, -150], [62, -138], [36, -112]], s); fillStroke(g, '#383a35', '#0e0f0d', 0.9);
-    g.beginPath(); g.ellipse(s * 66, 26, 8, 16, 0, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 0.9);
-    g.fillStyle = '#1b1d1a'; g.beginPath(); g.ellipse(s * 66, 26, 6, 3, 0, 0, TAU); g.fill();
-  });
-}
-function drawHvBaySpr(g) {
-  g.beginPath(); g.roundRect(-13, -15, 26, 30, 4); fillStroke(g, '#2b2c26', '#0e0f0d', 1);
-  g.fillStyle = '#1b1d1a'; g.fillRect(-9, -11, 18, 22);
-  g.fillStyle = EN_RED; g.fillRect(-13, 13, 26, 2);
-}
 function drawHvBayDoorSpr(g) {
   g.beginPath(); g.rect(-4.5, -11, 9, 22); fillStroke(g, linGrad(g, -4.5, 0, 4.5, 0, ['#5c5d55', '#383a35']), '#0e0f0d', 0.6);
   g.fillStyle = '#c2577a'; g.fillRect(-1, -2, 2, 4);
 }
-function drawHvPodSpr(g) {
-  // a ground-targeting pod: a teardrop gondola, its sensor ball looking down
-  g.beginPath(); g.ellipse(0, -2, 9, 12, 0, 0, TAU); fillStroke(g, linGrad(g, -9, 0, 9, 0, ['#2b2c26', '#5c5d55', '#2b2c26']), '#0e0f0d', 1);
-  g.fillStyle = EN_RED; g.fillRect(-8, -8, 16, 2);
-  g.beginPath(); g.arc(0, 6, 6, 0, TAU); fillStroke(g, '#1b1d1a', '#0e0f0d', 0.8);
-}
-function drawHvCoreSpr(g) {
-  g.beginPath(); g.arc(0, 0, 20, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 1.2);
-  for (let k = 0; k < 6; k++) {
-    g.save(); g.rotate((k / 6) * TAU);
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(-7, -17); g.lineTo(7, -17); g.closePath(); fillStroke(g, '#5c5d55', '#0e0f0d', 0.6);
-    g.restore();
-  }
-  g.beginPath(); g.arc(0, 0, 6, 0, TAU); fillStroke(g, '#c2577a', '#0e0f0d', 0.8);
-}
 function buildHiveSprites() {
   const P = (w, h, fn) => new PSprite(w, h, fn);
-  SPR.hvFuel = P(56, 36, drawHvFuelSpr);
-  SPR.hvShed = P(50, 76, drawHvShedSpr);
-  SPR.hvAmmo = P(20, 92, drawHvAmmoSpr);
-  SPR.hvTower = P(28, 28, drawHvTowerSpr);
-  SPR.hvRound = P(120, 100, drawHvRoundSpr);
   SPR.hvSappers = P(16, 22, drawHvSappersSpr);
-  SPR.hvChute = P(28, 24, drawHvChuteSpr);
-  SPR.hvDrover = P(92, 62, drawHvDroverSpr);
-  SPR.hvHive = P(150, 322, drawHvHiveSpr);
-  SPR.hvBay = P(30, 34, drawHvBaySpr);
   SPR.hvBayDoor = P(12, 26, drawHvBayDoorSpr);
-  SPR.hvPod = P(24, 30, drawHvPodSpr);
-  SPR.hvCore = P(44, 44, drawHvCoreSpr);
 }

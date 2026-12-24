@@ -623,57 +623,6 @@ function drawWraithLines(ctx, G) {
 }
 
 // --- art ----------------------------------------------------------------------
-function drawNlStationSpr(g) {
-  // a squat radar block on the rocks: concrete, snow on the roof, a red stripe
-  g.beginPath(); g.roundRect(-22, -20, 44, 40, 4); fillStroke(g, linGrad(g, 0, -20, 0, 20, ['#77786f', '#3f403b']), '#0e0f0d', 1);
-  g.fillStyle = 'rgba(235,233,224,0.75)'; g.fillRect(-22, -20, 44, 6);
-  g.fillStyle = '#2b2c26'; g.fillRect(-14, -10, 28, 20);
-  g.beginPath(); g.arc(0, -6, 8, 0, TAU); fillStroke(g, '#4c4d46', '#0e0f0d', 0.8);
-  g.fillStyle = EN_RED; g.fillRect(-22, 12, 44, 3);
-  for (const x of [-17, 17]) { g.fillStyle = '#1b1d1a'; g.fillRect(x - 1, 2, 2, 10); }
-}
-function drawNlDishSpr(g) {
-  // a long bar antenna on a mast
-  g.beginPath(); g.roundRect(-19, -4, 38, 7, 2); fillStroke(g, linGrad(g, 0, -4, 0, 4, ['#8a8a80', '#4c4c46']), '#0e0f0d', 0.8);
-  g.fillStyle = '#2b2c26'; for (let x = -16; x < 17; x += 4) g.fillRect(x, -2, 2, 3);
-  g.beginPath(); g.arc(0, 1, 3, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 0.6);
-  g.fillStyle = PC.redHi; g.fillRect(17, -3, 2, 2);
-}
-function drawGhostSpr(g) {
-  // a faceted night fighter, nose up: flat angles, no curves
-  both(s => {
-    polyS(g, [[0, -24], [7, -8], [22, 8], [21, 12], [8, 9], [9, 18], [0, 16]], s);
-    fillStroke(g, linGrad(g, 0, -24, 0, 18, ['#3e3a46', '#1a181e']), '#0e0f0d', 0.8);
-    polyS(g, [[7, -8], [22, 8], [12, 6]], s); g.fillStyle = 'rgba(120,110,140,0.25)'; g.fill();
-    polyS(g, [[5, 10], [9, 18], [6, 18]], s); fillStroke(g, '#24222a', '#0e0f0d', 0.5);
-  });
-  g.fillStyle = '#5a4f66'; g.beginPath(); g.moveTo(0, -18); g.lineTo(3, -9); g.lineTo(-3, -9); g.closePath(); g.fill();
-  g.fillStyle = EN_RED; g.fillRect(-1, 2, 2, 6);
-}
-function drawWraithSpr(g) {
-  // a flying wing, nose up: saw-tooth trailing edge, engines buried on top
-  symPath(g, [[0, -44], [30, -22], [118, 18], [118, 28], [86, 26], [62, 40], [30, 30], [0, 42]]);
-  fillStroke(g, linGrad(g, 0, -44, 0, 42, ['#3a3642', '#1c1a20', '#121115']), '#0e0f0d', 1.2);
-  // facets: a ridge down the middle and panel lines out along each wing
-  g.strokeStyle = 'rgba(120,110,140,0.35)'; g.lineWidth = 1;
-  g.beginPath(); g.moveTo(0, -40); g.lineTo(0, 38); g.stroke();
-  both(s => {
-    g.beginPath(); g.moveTo(10 * s, -26); g.lineTo(100 * s, 20); g.stroke();
-    g.beginPath(); g.moveTo(18 * s, 6); g.lineTo(80 * s, 22); g.stroke();
-    // intakes and exhaust slots on top
-    polyS(g, [[14, -8], [28, -2], [28, 4], [14, 0]], s); fillStroke(g, '#0e0f0d', '#0e0f0d', 0.5);
-    polyS(g, [[8, 26], [26, 22], [28, 28], [10, 32]], s); fillStroke(g, '#2a1e30', '#0e0f0d', 0.5);
-  });
-  g.fillStyle = '#6a5c78'; g.beginPath(); g.moveTo(0, -36); g.lineTo(6, -24); g.lineTo(-6, -24); g.closePath(); g.fill();
-  g.fillStyle = EN_RED; g.fillRect(-2, -4, 4, 14);
-}
-function buildNorthlightSprites() {
-  SPR.nlStation = new PSprite(48, 44, drawNlStationSpr);
-  SPR.nlDish = new PSprite(42, 12, drawNlDishSpr);
-  SPR.ghost = new PSprite(50, 46, drawGhostSpr);
-  SPR.wraith = new PSprite(242, 92, drawWraithSpr);
-}
-
 // ---------------------------------------------------------------------------
 // Mission hooks
 // ---------------------------------------------------------------------------

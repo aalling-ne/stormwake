@@ -178,20 +178,6 @@ function paintEyrie(g, c) {
   return (g2, cd1, s) => { letterRunway(g2, c, txt, cd1, s); return Kit.paint(g2, m.props, d0, d1, 180); };
 }
 
-// hardened aircraft shelters: a concrete arch, door facing down the valley
-function drawShelter(g, wreck = false) {
-  g.beginPath(); g.moveTo(-26, 30); g.lineTo(-26, -6); g.quadraticCurveTo(-26, -30, 0, -30); g.quadraticCurveTo(26, -30, 26, -6); g.lineTo(26, 30); g.closePath();
-  fillStroke(g, linGrad(g, -26, 0, 26, 0, wreck ? ['#3d3e39', '#292b27'] : ['#5c5d55', '#a09c8d', '#5c5d55']), '#1b1d1a', 1.2);
-  g.fillStyle = 'rgba(0,0,0,0.18)'; for (let x = -20; x < 26; x += 8) g.fillRect(x, -24, 1.5, 54);
-  if (!wreck) { g.fillStyle = 'rgba(235,233,224,0.8)'; g.beginPath(); g.ellipse(0, -14, 20, 13, 0, 0, TAU); g.fill(); }
-  g.fillStyle = wreck ? '#5a2116' : '#1b1d1a'; g.fillRect(-18, 18, 36, 12);
-  g.fillStyle = EN_RED; g.fillRect(-26, 28, 52, 2);
-}
-
-function buildEyrieSprites() {
-  SPR.shelter = new PSprite(56, 64, g => drawShelter(g));
-}
-
 // ---------------------------------------------------------------------------
 // Sabres on the runway: they sit until you're close, then roll. Kill one
 // rolling and it never flies; let it go and it comes back round at you.

@@ -198,7 +198,7 @@ The editor reads `tools/writing-data.js`. `node tools/writing.js extract` rebuil
 - **Guns hit both air and ground targets.** Repair and credit pickups drop from some targets. (The old gun-upgrade pickups are gone; firepower now comes from the loadout.)
 - **Story and progression:** radio chatter with portraits (Harrow Control, Maj. Varga, Tinker, Chief Bram, Capt. Holm, Lt. Dunmore, Capt. Marrick, WO Pike of Dustoff One, Dr. Mirela Sand, Gyrfalcon, and intercepted enemy radio), five mission objectives plus a hidden one, and a debrief with combat pay and objective bonuses that carry over to the hub. Each ally has a distinct look: Varga's red officer's cap and grey streak, Tinker's headset, rust scarf and bandaged brow (she was shot down before the story opens and works the radar until Bram builds her a new Shrike for Greywater), Bram's beard and welding goggles, Control's round glasses.
 - **90s pixel look:** the game renders to a 300×400 frame that is scaled up with hard pixels. Sprites, terrain and portraits are dithered into a 57-colour grimy palette, the whole frame is snapped to that palette, and text uses a bitmap font. An optional scanline and vignette overlay adds a CRT feel.
-- **All art and audio are procedural:** sprites are drawn with canvas paths at startup and pixelated, and sound effects and music are synthesized with Web Audio. There are no asset files.
+- **All art and audio are procedural:** vehicles, ships, aircraft and buildings are small 3D models lit and shrunk to pixel art in the browser, effects are drawn with canvas paths, and sound effects and music are synthesized with Web Audio. There are no asset files.
 - **Music:** every mission has its own score in `js/tracks.js`, written as chord progressions, drum patterns and melodies in note names, plus a faster, fuller boss version (the hub, debrief, Virtual sortie and fallback tracks stay in `js/audio.js`). Gyrfalcon has his own theme: a slow flute version opens Crucible, the full theme cuts in on the next bar line at his first flyby, and a duel version plays in the Crucible and Eyrie fights. His passes over Vossberg switch to his theme and back. A mission without a score of its own falls back to the generic mission and boss tracks.
 
 ## Code layout
@@ -212,7 +212,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/audio.js` | Synth sound effects, instrument voices, a step-sequencer, and the parser that turns scores into songs |
 | `js/tracks.js` | One score per mission (tempo, chords, drums, melody, boss changes) and Gyrfalcon's themes |
 | `js/input.js` | Keyboard, mouse, touch, gamepad |
-| `js/sprites.js` | Procedural sprite art (jets, tanks, ships, buildings, boss, glows) |
+| `js/sprites.js` | Path-drawn sprites: enemy rounds, glows, smoke, damage marks |
 | `js/cast.js` | The cast and their portraits: one drawing per character used at 28, 48 and 200 px, with talking and blinking frames for scenes |
 | `js/relief.js` | A small 3D modeller for pixel art: solid parts on a height field, lit by one sun with real shadows, averaged down to game pixels and snapped to the palette. Also the noise fields used to paint ground |
 | `js/kit.js` | Scenery models built with it: houses, terraces, churches, barns, silos, factories, wagons, cranes, boats, crags, trees and more |
@@ -227,11 +227,13 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/fx.js` | Particles: explosions, smoke, sparks, wakes, score pops. Ground-layer effects (wakes, dust) may fill at most 65% of the 1,800-particle cap, so explosions always have room; ship wakes spawn at a fixed rate per second, not per frame, so high-refresh screens don't flood the list |
 | `js/entities.js` | Player, enemy bullets and missiles, air enemies, ground targets, boss, pickups |
 | `js/weapons.js` | Weapon data and loadout, gun heat, every weapon's firing and flight (guns, rail, airburst shells, missiles, splitters, flak, micro-missiles, arc, drones, plasma orbs, bombs, rockets, JDAMs, Hammerfall, napalm, the scythe, air strikes, EMP), the systems in flight, and the stats shown in the hangar |
-| `js/weaponart.js` | Weapon art: stores on the jet, projectile sprites, and the hangar icons and jet drawing |
+| `js/weaponart.js` | Weapon art: the Shrike with the gun and stores it's carrying (modelled, in flight and in the hangar), projectile sprites, and the hangar icons |
 | `js/level.js` | Saltline script (radio and waves by distance), wave types, ground placement helper, objectives |
 | `js/friendly.js` | Friendly ground units, escorted transports, strikes and their markers, the wingman |
 | `js/republic.js` | The Republic's own aircraft (Wren trainer, Gannet fighter), scripted friendly flights with their guns, rockets and flares, and `radioCue` for lines played in turn |
-| `js/act1art.js` | Flat sprites for Act I: parachutes, the wingman's Shrike, the transports, the *Dominion*'s deck jets, the Condor |
+| `js/airframe.js` | Aircraft as 3D models: lofted fuselages, wings, canopies, intakes and nozzles on top of `relief.js`, drawn for the heading and bank an aircraft has right now. Views are built in idle time, a sortie's own aircraft first |
+| `js/airmodels.js` | Every ordinary aircraft built with it: the Shrike, the Republic's aircraft, Directorate and Falcon fighters, bombers, gunships, drones and transports, plus missiles, bombs, parachutes, supply crates and boss part wreckage |
+| `js/airbosses.js` | The flying bosses built with it: the *Vigil*, *Lamplighter*, *Condor*, *Colossus*, *Thresher*, *Wraith*, *Lindwurm*, *Hive* and *Zenith*, with the engines, pods and turrets that come off them |
 | `js/act1models.js` | Act I's ground units and ships as 3D models: Republic tanks, trucks and guns, howitzers, pontoons, gunboats, the *Bulwark*, corvettes, freighters, dumps, the *Dominion* |
 | `js/act2models.js` | Act II's ground units and bosses as 3D models: the *Juggernaut*, the *Bastion*, railway guns, the Velmar dam fort, radar and rocket trucks, the crossing's vehicles, the *Warden* and its batteries, turbine halls and transformers |
 | `js/act3models.js` | Act III's ground units and bosses as 3D models: furnaces and fuel works, flak towers, lock gates and barges, the rescue helicopter, blast doors, the *Cauldron*, *Ironside*, *Behemoth*, *Argus* and *Citadel* |
@@ -287,7 +289,7 @@ Classic `<script>` files that share globals, so the game runs from `file://`.
 | `js/checkpoint.js` | Restart from checkpoint: rolling snapshots of the sortie on the approach to a boss (the last 1,800 px before the mission's `end`), picking the one before the boss is in view, and restoring it in place |
 | `js/ngp2.js` | NG+ by hand (Stage 2, Acts I-II): each mission's extra waves, ground units and boss attacks (`NGP2`), how they're kept out of briefing lulls, and the boss attack patterns |
 | `js/ngp3.js` | NG+ by hand (Stage 3, Acts III-V): the same for the later missions, plus where each custom boss fires from (`core`) and when its extras hold (`quiet`) |
-| `js/ngp.js` | NG+: the tier switch at sortie start (`ngpBegin`, which also scales boss armor from `NGP_BOSS` and puts it back afterwards), the NG+ weapon changes (`NGP_GEAR`), elites (`NGP_ELITE`, their attacks, the plasma orb and the Falcon livery recolor), and the escort waves. Everything is off unless the pilot is flying NG+ |
+| `js/ngp.js` | NG+: the tier switch at sortie start (`ngpBegin`, which also scales boss armor from `NGP_BOSS` and puts it back afterwards), the NG+ weapon changes (`NGP_GEAR`), elites (`NGP_ELITE`, their attacks, the plasma orb, and the Falcon livery: a gunmetal recolor plus the gold bands each ground elite wears, `ELITE_TRIM`), and the escort waves. Everything is off unless the pilot is flying NG+ |
 | `js/codex.js` | Intelligence: the enemy catalog data (`CODEX_UNITS`), kill records per pilot file, and the Enemy forces screen |
 | `js/ui.js` | Hub (campaign and freeplay), hangar, Quartermaster, side panels, pause, debrief |
 | `js/hubart.js` | Hub backdrop: the Shrike on a floodlit apron, modelled and lit with `relief.js` |

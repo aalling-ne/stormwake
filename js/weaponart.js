@@ -376,7 +376,6 @@ function buildWeaponSprites() {
   SPR.ironBomb = P(16, 32, g => vIronBomb(g, 0, 0, 1.1));
   SPR.moabBomb = P(22, 40, g => vMoab(g, 0, -1, 1.15));
   SPR.canister = P(18, 36, g => vCanister(g, 0, 0, 1.1));
-  SPR.drone = P(26, 22, g => vDrone(g, 0, 0, 1.1));
   SPR.pVolley = P(10, 20, g => {
     g.beginPath(); g.roundRect(-1.4, -8, 2.8, 16, 1.4); fillStroke(g, '#ebe2c8', '#5c5d55', 0.4);
     g.fillStyle = '#b8483a'; g.fillRect(-1.4, -5.4, 2.8, 1.2);
@@ -392,7 +391,6 @@ function buildWeaponSprites() {
     g.fillStyle = '#fff6d6'; g.fillRect(-1.5, -8, 3, 3);
   }, { dither: 0 });
   SPR.pSplit = P(14, 30, g => vSplitter(g, 0, 0, 1.15));
-  SPR.rBomber = P(108, 74, drawRBomberSpr);
 }
 
 // ---- hangar art --------------------------------------------------------------

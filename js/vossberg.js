@@ -679,14 +679,6 @@ function drawVfKeep(ctx, o) {
 }
 
 // --- art ----------------------------------------------------------------------
-function drawVfCarSpr(g) {
-  // a grey Directorate staff car, nose up, white cloth on the aerial
-  g.beginPath(); g.roundRect(-8, -16, 16, 32, 5); fillStroke(g, linGrad(g, -8, 0, 8, 0, ['#4a4942', '#88867b', '#4a4942']), '#0e0f0d', 1);
-  g.fillStyle = '#2b2c26'; g.fillRect(-6, -7, 12, 6); g.fillRect(-6, 6, 12, 4);
-  g.fillStyle = '#5d8aa0'; g.fillRect(-5, -6, 10, 4);
-  g.fillStyle = '#1b1d1a'; for (const s of [-1, 1]) { g.fillRect(s * 8 - 1.5, -12, 3, 6); g.fillRect(s * 8 - 1.5, 7, 3, 6); }
-  g.fillStyle = '#e3c24e'; g.fillRect(-6, -16, 3, 2); g.fillRect(3, -16, 3, 2);
-}
 function drawVfCar(ctx, e) {
   drawSpr(ctx, SPR.vfCar, e.x, e.y, e.rot);
   if (e.flash > 0) drawSpr(ctx, SPR.vfCar, e.x, e.y, e.rot, 1, 0.7, 1, 'white');
@@ -696,43 +688,6 @@ function drawVfCar(ctx, e) {
   ctx.fillStyle = '#ebe9e0';
   ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + bx * 12 + by * w, ay + by * 12 - bx * w); ctx.lineTo(ax + bx * 10 + by * (w + 5), ay + by * 10 - bx * (w + 5)); ctx.lineTo(ax + by * 5, ay - bx * 5); ctx.closePath(); ctx.fill();
 }
-function drawVfKeepSpr(g, wreck = false) {
-  // a square flak keep: thick walls, four roof gun pits, a fire-control top
-  g.beginPath(); g.rect(-62, -54, 124, 108);
-  fillStroke(g, wreck ? '#2b2c26' : linGrad(g, -62, -54, 62, 54, ['#88867b', '#5d5c55', '#383a35']), '#0e0f0d', 2);
-  g.fillStyle = 'rgba(14,15,13,0.35)'; for (let y = -46; y < 54; y += 12) g.fillRect(-60, y, 120, 1.5);
-  for (const [x, y] of [[-30, -24], [30, -24], [-30, 24], [30, 24]]) {
-    g.beginPath(); g.rect(x - 13, y - 13, 26, 26); fillStroke(g, wreck ? '#1b1d1a' : '#4a4942', '#0e0f0d', 1.2);
-    if (!wreck) { g.fillStyle = '#717068'; g.fillRect(x - 10, y - 10, 20, 20); g.fillStyle = '#5d5c55'; for (let k = -8; k < 10; k += 4) g.fillRect(x - 10, y + k, 20, 1); }
-  }
-  g.beginPath(); g.rect(-14, -14, 28, 28); fillStroke(g, wreck ? '#5a2116' : '#3d3e37', '#0e0f0d', 1.2);
-  g.fillStyle = EN_RED; g.fillRect(-62, 50, 124, 4);
-  if (wreck) { g.fillStyle = 'rgba(90,33,22,0.7)'; for (let i = 0; i < 14; i++) g.fillRect(-56 + (i * 31) % 110, -48 + (i * 43) % 96, 12, 9); }
-}
-function drawVfTowerSpr(g) {
-  g.beginPath(); g.rect(-26, -26, 52, 52); fillStroke(g, linGrad(g, -26, -26, 26, 26, ['#717068', '#4a4942']), '#0e0f0d', 1.6);
-  g.fillStyle = '#383a35'; for (const [x, y] of [[-20, -20], [20, -20], [-20, 20], [20, 20]]) g.fillRect(x - 4, y - 4, 8, 8);
-  g.fillStyle = EN_RED; g.fillRect(-26, 22, 52, 3);
-}
-function drawVfTowerGun(g) {
-  g.beginPath(); g.arc(0, 0, 13, 0, TAU); fillStroke(g, '#4f4e48', '#0e0f0d', 1.2);
-  g.fillStyle = '#121310'; g.fillRect(-6, -32, 4, 22); g.fillRect(2, -32, 4, 22);
-  g.fillStyle = '#717068'; g.fillRect(-8, -12, 16, 6);
-}
-function drawVfRadarBase(g) {
-  g.beginPath(); g.arc(0, 0, 18, 0, TAU); fillStroke(g, '#5d5c55', '#0e0f0d', 1.2);
-  g.fillStyle = '#383a35'; g.fillRect(-3, -3, 6, 6);
-  g.strokeStyle = '#1b1d1a'; g.lineWidth = 1; for (const a of [0.6, 2.2, 3.9, 5.4]) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 16, Math.sin(a) * 16); g.stroke(); }
-}
-function buildVossbergSprites() {
-  SPR.vfCar = new PSprite(24, 40, drawVfCarSpr);
-  SPR.vfKeep = new PSprite(136, 120, g => drawVfKeepSpr(g));
-  SPR.vfKeepWreck = new PSprite(136, 120, g => drawVfKeepSpr(g, true));
-  SPR.vfTower = new PSprite(60, 60, drawVfTowerSpr);
-  SPR.vfTowerGun = new PSprite(30, 70, drawVfTowerGun);
-  SPR.vfRadarBase = new PSprite(40, 40, drawVfRadarBase);
-}
-
 // ---------------------------------------------------------------------------
 // Mission hooks
 // ---------------------------------------------------------------------------

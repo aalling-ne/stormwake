@@ -718,69 +718,6 @@ function shieldwallDrawAir(ctx, G) {
 }
 
 // --- art ----------------------------------------------------------------------
-function drawSwGenSpr(g) {
-  // a squat generator: a concrete pad, a drum, a glowing coil on top
-  g.beginPath(); g.rect(-15, -15, 30, 30); fillStroke(g, '#5c5d55', '#0e0f0d', 1);
-  g.fillStyle = '#383a35'; for (const [x, y] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) g.fillRect(x - 2, y - 2, 4, 4);
-  g.beginPath(); g.arc(0, 0, 10, 0, TAU); fillStroke(g, linGrad(g, -10, -10, 10, 10, ['#88867b', '#383a35']), '#0e0f0d', 1);
-  g.strokeStyle = '#8fb8c9'; g.lineWidth = 1.5;
-  for (const r of [7, 4.5]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
-  g.fillStyle = '#ebe2c8'; g.beginPath(); g.arc(0, 0, 2, 0, TAU); g.fill();
-  g.fillStyle = EN_RED; g.fillRect(-15, 13, 30, 2);
-}
-function drawSwCoreSpr(g) {
-  // the core: a sphere on a ring of clamps
-  for (let k = 0; k < 8; k++) {
-    g.save(); g.rotate(k * TAU / 8);
-    g.beginPath(); g.rect(-4, -30, 8, 9); fillStroke(g, '#4a4942', '#0e0f0d', 0.8);
-    g.restore();
-  }
-  g.beginPath(); g.arc(0, 0, 22, 0, TAU); fillStroke(g, '#2b2c26', '#0e0f0d', 1.2);
-  const gr = g.createRadialGradient(-6, -7, 2, 0, 0, 19);
-  gr.addColorStop(0, '#ebe2c8'); gr.addColorStop(0.35, '#8fb8c9'); gr.addColorStop(1, '#2c444c');
-  g.beginPath(); g.arc(0, 0, 18, 0, TAU); g.fillStyle = gr; g.fill();
-  g.strokeStyle = 'rgba(14,15,13,0.5)'; g.lineWidth = 1;
-  g.beginPath(); g.ellipse(0, 0, 18, 6, 0, 0, TAU); g.stroke();
-  g.beginPath(); g.ellipse(0, 0, 6, 18, 0, 0, TAU); g.stroke();
-}
-function drawSwNodeSpr(g) {
-  g.beginPath(); g.rect(-6, -7, 12, 14); fillStroke(g, linGrad(g, -6, 0, 6, 0, ['#383a35', '#717068', '#383a35']), '#0e0f0d', 0.8);
-  g.fillStyle = '#8fb8c9'; g.fillRect(-2, -5, 4, 10);
-  g.fillStyle = EN_RED; g.fillRect(-6, 5, 12, 2);
-}
-function drawSwNodeDeadSpr(g) {
-  // a burnt-out emitter: the housing scorched and split, its lens in shards
-  g.beginPath(); g.moveTo(-6, -7); g.lineTo(4, -7); g.lineTo(6, -3); g.lineTo(5, 7); g.lineTo(-6, 7); g.closePath();
-  fillStroke(g, linGrad(g, -6, 0, 6, 0, ['#2b2c26', '#5c5d55', '#2b2c26']), '#0e0f0d', 0.8);
-  g.fillStyle = '#0e0f0d'; g.fillRect(-2, -5, 4, 10);
-  g.fillStyle = '#8fb8c9'; g.fillRect(-2, -4, 1, 3); g.fillRect(1, 1, 1, 2); g.fillRect(-1, 3, 1, 1);
-  g.fillStyle = '#e0823a'; g.fillRect(0, -2, 1, 1);
-  g.fillStyle = '#5a2116'; g.fillRect(-6, 5, 12, 2);
-  g.fillStyle = 'rgba(14,15,13,0.5)'; g.beginPath(); g.arc(3, -4, 2.5, 0, TAU); g.fill();
-  g.strokeStyle = '#0e0f0d'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-6, -1); g.lineTo(-2, 1); g.lineTo(1, -2); g.lineTo(6, 0); g.stroke();
-}
-function drawSwBastionSpr(g) {
-  // the bastion from above: an octagonal concrete floor, gun pads at its
-  // shoulders, a road coming in from the south
-  const oct = (r) => { g.beginPath(); for (let k = 0; k < 8; k++) { const a = (k + 0.5) * TAU / 8; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (k) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); };
-  g.fillStyle = '#5c574e'; g.fillRect(-12, 120, 24, 60);
-  oct(176); fillStroke(g, '#4a4942', '#0e0f0d', 1.4);
-  oct(166); fillStroke(g, '#6f6d64', '#383a35', 1);
-  g.strokeStyle = 'rgba(14,15,13,0.25)'; g.lineWidth = 1;
-  for (const r of [60, 100, 140]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
-  for (let k = 0; k < 8; k++) { const a = k * TAU / 8; g.beginPath(); g.moveTo(Math.cos(a) * 34, Math.sin(a) * 34); g.lineTo(Math.cos(a) * 160, Math.sin(a) * 160); g.stroke(); }
-  // gun pads (at ±205, +40: just outside the floor)
-  both(s => { g.beginPath(); g.arc(s * 205, 40, 24, 0, TAU); fillStroke(g, '#5c5d55', '#0e0f0d', 1); g.fillStyle = '#383a35'; g.beginPath(); g.arc(s * 205, 40, 15, 0, TAU); g.fill(); });
-  // hazard bands round the core well
-  g.beginPath(); g.arc(0, 0, 36, 0, TAU); fillStroke(g, '#2b2c26', '#0e0f0d', 1);
-  g.fillStyle = '#c79a2e'; for (let k = 0; k < 12; k += 2) { g.beginPath(); g.arc(0, 0, 36, k * TAU / 12, (k + 1) * TAU / 12); g.arc(0, 0, 31, (k + 1) * TAU / 12, k * TAU / 12, true); g.closePath(); g.fill(); }
-}
 function buildShieldwallSprites() {
-  const P = (w, h, fn) => new PSprite(w, h, fn);
-  SPR.swGen = P(36, 36, drawSwGenSpr);
-  SPR.swCore = P(66, 66, drawSwCoreSpr);
-  SPR.swNode = P(16, 18, drawSwNodeSpr);
-  SPR.swNodeDead = P(16, 18, drawSwNodeDeadSpr);
-  SPR.swBastion = P(470, 380, drawSwBastionSpr);
   SPR.swBolt = ballSprite('#5d8aa0', '#ebe2c8', 5.2);
 }

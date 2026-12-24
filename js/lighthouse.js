@@ -879,123 +879,16 @@ function lighthouseDrawAir(ctx, G) {
 }
 
 // --- art ----------------------------------------------------------------------
-function drawRDestroyerSpr(g) {
-  // a long slate hull, bow up: a gun fore and aft (drawn on top), the bridge,
-  // a funnel, and the yellow recognition panel on the foredeck
-  symPath(g, [[0, -76], [9, -60], [17, -30], [19, 10], [18, 52], [14, 68], [8, 74], [0, 75]]);
-  fillStroke(g, linGrad(g, -19, 0, 19, 0, [REP.dark, REP.hull, REP.mid, REP.hull, REP.dark]), '#0e0f0d', 1.1);
-  g.fillStyle = '#34464a'; g.fillRect(-13, -50, 26, 112);
-  g.fillStyle = 'rgba(14,15,13,0.25)'; for (let y = -46; y < 60; y += 10) g.fillRect(-13, y, 26, 1);
-  g.fillStyle = REP.id; g.fillRect(-7, -60, 14, 3);
-  g.beginPath(); g.roundRect(-10, -30, 20, 20, 3); fillStroke(g, linGrad(g, -10, 0, 10, 0, ['#5d7470', REP.light, '#5d7470']), '#0e0f0d', 0.9);
-  g.fillStyle = '#1a2830'; g.fillRect(-8, -29, 16, 3);
-  g.fillStyle = '#88867b'; g.fillRect(-1, -38, 2, 9);
-  g.beginPath(); g.ellipse(0, 2, 6, 8, 0, 0, TAU); fillStroke(g, '#292b27', '#0e0f0d', 0.8);
-  g.fillStyle = REP.id; g.fillRect(-6, -2, 12, 2);
-  g.beginPath(); g.roundRect(-9, 16, 18, 16, 2); fillStroke(g, REP.mid, '#0e0f0d', 0.8);
-  // AA tubs and depth-charge rails astern
-  both(s => { g.beginPath(); g.arc(s * 13, -12, 3.5, 0, TAU); fillStroke(g, '#2c444c', '#0e0f0d', 0.6); g.fillStyle = '#5c5d55'; g.fillRect(s * 10 - 1, 62, 2, 8); });
-}
-function drawRNavalGunSpr(g) {
-  for (const s of [-1, 1]) { g.fillStyle = '#3d4248'; g.fillRect(s * 2.5 - 1, -16, 2, 11); }
-  g.beginPath(); g.roundRect(-7, -7, 14, 13, 4); fillStroke(g, linGrad(g, -7, 0, 7, 0, [REP.hull, REP.light, REP.hull]), '#0e0f0d', 0.8);
-  g.fillStyle = REP.id; g.fillRect(-2, 2, 4, 2);
-}
-function drawRTroopshipSpr(g) {
-  // a broad liner hull in grey, landing craft slung along both sides, the
-  // bridge and two funnels aft, recognition panel across the bow
-  symPath(g, [[0, -86], [12, -72], [24, -40], [27, 0], [27, 60], [23, 78], [13, 85], [0, 86]]);
-  fillStroke(g, linGrad(g, -27, 0, 27, 0, ['#232b2d', '#4b5655', '#5f6b68', '#4b5655', '#232b2d']), '#0e0f0d', 1.2);
-  g.fillStyle = '#414b49'; g.fillRect(-19, -60, 38, 132);
-  g.fillStyle = REP.id; g.fillRect(-10, -70, 20, 3.5);
-  for (const y of [-54, -32, -10, 12, 34]) both(s => {
-    g.beginPath(); g.roundRect(s * 21 - 4, y, 8, 18, 2); fillStroke(g, '#5c6a52', '#0e0f0d', 0.6);
-    g.fillStyle = '#3b4434'; g.fillRect(s * 21 - 2.5, y + 3, 5, 12);
-  });
-  g.beginPath(); g.roundRect(-15, 18, 30, 44, 4); fillStroke(g, linGrad(g, -15, 0, 15, 0, ['#8a948c', '#b9c0b4', '#8a948c']), '#0e0f0d', 0.9);
-  g.fillStyle = '#22353e'; for (const y of [22, 30]) g.fillRect(-12, y, 24, 2.5);
-  for (const y of [40, 54]) { g.beginPath(); g.ellipse(0, y, 6, 7, 0, 0, TAU); fillStroke(g, '#292b27', '#0e0f0d', 0.8); g.fillStyle = REP.id; g.fillRect(-6, y - 3, 12, 2); }
-  g.fillStyle = '#88867b'; for (const y of [-40, 0]) { g.fillRect(-1, y, 2, 16); g.fillRect(-12, y + 8, 24, 1.4); }
-}
-function drawLtBoatSpr(g) {
-  // a Directorate torpedo boat: a narrow grey hull, a tube each side, red stripe
-  symPath(g, [[0, -24], [5, -16], [8, -2], [8, 16], [6, 22], [0, 23]]);
-  fillStroke(g, linGrad(g, -8, 0, 8, 0, ['#383a35', '#717068', '#383a35']), '#0e0f0d', 0.9);
-  both(s => { g.fillStyle = '#2b2c26'; g.fillRect(s * 5.5 - 1.6, -2, 3.2, 18); g.fillStyle = '#88867b'; g.fillRect(s * 5.5 - 1, -3, 2, 2); });
-  g.beginPath(); g.roundRect(-4, -9, 8, 10, 2); fillStroke(g, '#88867b', '#0e0f0d', 0.6);
-  g.fillStyle = '#22353e'; g.fillRect(-3, -8, 6, 2);
-  g.fillStyle = EN_RED; g.fillRect(-6, 14, 12, 2);
-}
 function drawLtTorpSpr(g) {
   g.fillStyle = '#1b1d1a'; g.beginPath(); g.ellipse(0, 0, 1.8, 6, 0, 0, TAU); g.fill();
   g.fillStyle = 'rgba(235,233,224,0.8)'; g.fillRect(-0.8, -6, 1.6, 2);
-}
-function drawLhRockSpr(g) {
-  // a dark rock in the narrows, snow in its hollows; a concrete apron round
-  // the tower, two gun pads, a jetty on the south side
-  const R = makeRng(4024);
-  g.beginPath();
-  for (let i = 0; i <= 28; i++) { const a = (i / 28) * TAU, r = (i % 28 === 0 ? 1 : R.range(0.86, 1.08)); const x = Math.cos(a) * 112 * r, y = Math.sin(a) * 76 * r; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
-  g.closePath(); fillStroke(g, linGrad(g, -60, -60, 60, 60, ['#5c5d55', '#383a35']), '#0e0f0d', 1.4);
-  g.fillStyle = 'rgba(235,233,224,0.7)';
-  for (const [x, y, rx, ry] of [[-70, -30, 18, 8], [64, -36, 14, 6], [-40, 40, 16, 6], [76, 30, 12, 5], [-90, 6, 8, 4], [20, -56, 14, 5]]) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }
-  g.beginPath(); g.arc(0, 0, 44, 0, TAU); fillStroke(g, '#717068', '#383a35', 1);
-  both(s => { g.beginPath(); g.arc(s * 72, 34, 18, 0, TAU); fillStroke(g, '#5d5c55', '#2b2c26', 1); });
-  g.fillStyle = '#4a4942'; g.fillRect(-6, 40, 12, 40);
-  g.fillStyle = EN_RED; g.fillRect(-30, 46, 60, 2.5);
-}
-function drawLhTowerSpr(g) {
-  // the tower from above: a white-and-red banded drum, the gallery rail, the
-  // lamp room's glass and, on top, the emitter (drawn turning, separately)
-  for (let k = 0; k < 12; k++) {
-    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 30, (k / 12) * TAU, ((k + 1) / 12) * TAU); g.closePath();
-    g.fillStyle = k % 2 ? '#d3cbb4' : EN_RED; g.fill();
-  }
-  g.strokeStyle = '#0e0f0d'; g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, 30, 0, TAU); g.stroke();
-  g.beginPath(); g.arc(0, 0, 24, 0, TAU); fillStroke(g, '#292b27', '#0e0f0d', 1);
-  g.strokeStyle = '#88867b'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 21, 0, TAU); g.stroke();
-  for (let k = 0; k < 16; k++) { const a = (k / 16) * TAU; g.fillStyle = '#88867b'; g.fillRect(Math.cos(a) * 21 - 0.6, Math.sin(a) * 21 - 0.6, 1.2, 1.2); }
-  g.beginPath(); g.arc(0, 0, 16, 0, TAU); fillStroke(g, '#3d5a64', '#0e0f0d', 0.8);
-  g.fillStyle = 'rgba(143,184,201,0.5)'; for (let k = 0; k < 8; k++) { g.save(); g.rotate((k / 8) * TAU); g.fillRect(-0.6, -16, 1.2, 9); g.restore(); }
-}
-function drawLhLensSpr(g) {
-  // the emitter: a squat housing with its lens up the sprite
-  g.beginPath(); g.roundRect(-9, -8, 18, 18, 4); fillStroke(g, linGrad(g, -9, 0, 9, 0, ['#383a35', '#88867b', '#383a35']), '#0e0f0d', 1);
-  g.beginPath(); g.moveTo(-7, -8); g.lineTo(-5, -18); g.lineTo(5, -18); g.lineTo(7, -8); g.closePath(); fillStroke(g, '#2b2c26', '#0e0f0d', 0.8);
-  g.fillStyle = '#efb055'; g.fillRect(-4, -19, 8, 3);
-  g.fillStyle = '#5c5d55'; g.fillRect(-7, 4, 14, 3);
 }
 function drawLhShadowSpr(g) {
   // the tower's long shadow down the rock and onto the water
   g.beginPath(); g.moveTo(-34, -46); g.lineTo(-10, -66); g.lineTo(40, 50); g.lineTo(18, 66); g.closePath(); g.fillStyle = '#000'; g.fill();
 }
-function drawLhStumpSpr(g) {
-  g.beginPath(); g.arc(0, 0, 30, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 1.2);
-  g.beginPath(); g.arc(0, 0, 22, 0, TAU); g.fillStyle = '#1b1d1a'; g.fill();
-  g.fillStyle = '#5c5d55'; for (const [x, y, s] of [[-12, -8, 6], [8, 6, 7], [10, -12, 4], [-6, 12, 5]]) g.fillRect(x, y, s, s * 0.7);
-  g.fillStyle = EN_RED; for (const a of [0.4, 2.1, 3.9]) g.fillRect(Math.cos(a) * 27 - 2, Math.sin(a) * 27 - 2, 4, 4);
-}
-function drawLhBuoySpr(g) {
-  // a moored float: red and dark bands, a lamp-glass ring for the mirror
-  g.beginPath(); g.arc(0, 0, 12, 0, TAU); fillStroke(g, '#2b2c26', '#0e0f0d', 1);
-  g.strokeStyle = EN_RED; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 9.5, 0, TAU); g.stroke();
-  g.beginPath(); g.arc(0, 0, 6, 0, TAU); fillStroke(g, '#5c5d55', '#0e0f0d', 0.6);
-}
-function drawLhMirrorSpr(g) {
-  g.beginPath(); g.roundRect(-9, -2.5, 18, 5, 1); fillStroke(g, linGrad(g, -9, 0, 9, 0, ['#8fb8c9', '#fff6d6', '#8fb8c9']), '#0e0f0d', 0.6);
-}
 function buildLighthouseSprites() {
   const P = (w, h, fn) => new PSprite(w, h, fn);
-  SPR.rDestroyer = P(44, 156, drawRDestroyerSpr);
-  SPR.rNavalGun = P(18, 36, drawRNavalGunSpr);
-  SPR.rTroopship = P(60, 176, drawRTroopshipSpr);
-  SPR.ltBoat = P(20, 50, drawLtBoatSpr);
   SPR.ltTorp = P(6, 14, drawLtTorpSpr);
-  SPR.lhRock = P(236, 164, drawLhRockSpr);
-  SPR.lhTower = P(64, 64, drawLhTowerSpr);
-  SPR.lhLens = P(22, 40, drawLhLensSpr);
   SPR.lhShadow = P(80, 136, drawLhShadowSpr);
-  SPR.lhStump = P(64, 64, drawLhStumpSpr);
-  SPR.lhBuoy = P(28, 28, drawLhBuoySpr);
-  SPR.lhMirror = P(22, 8, drawLhMirrorSpr);
 }

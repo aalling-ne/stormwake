@@ -512,58 +512,6 @@ function lifelineDrawGround(ctx, G) {
 }
 
 // --- art ----------------------------------------------------------------------
-// rescue colours: pale grey with yellow bands and red crosses, to be seen
-const HELI = { dark: '#5c5d55', mid: '#a09c8d', light: '#d3cbb4', band: '#e3c24e' };
-function drawRHeli(g) {
-  g.scale(0.78, 0.78);   // (about the length of a Shrike in the air)
-  // tail boom, fin and tail rotor housing (nose up)
-  g.beginPath(); g.roundRect(-3.2, 8, 6.4, 44, 3); fillStroke(g, HELI.mid, '#0e0f0d', 1);
-  g.beginPath(); g.roundRect(-11, 46, 22, 5, 2); fillStroke(g, HELI.dark, '#0e0f0d', 0.8);
-  g.fillStyle = HELI.band; g.fillRect(-3.2, 30, 6.4, 4);
-  // skids
-  g.fillStyle = '#1b1d1a'; for (const s of [-1, 1]) g.fillRect(s * 15 - 1.5, -22, 3, 34);
-  // fuselage
-  g.beginPath(); g.ellipse(0, -6, 13.5, 24, 0, 0, TAU);
-  fillStroke(g, linGrad(g, -13, 0, 13, 0, [HELI.dark, HELI.light, HELI.mid]), '#0e0f0d', 1.2);
-  g.fillStyle = HELI.band; g.fillRect(-13, 12, 26, 3);
-  // canopy
-  g.beginPath(); g.ellipse(0, -21, 9.5, 8.5, 0, Math.PI, TAU); g.lineTo(9.5, -18); g.lineTo(-9.5, -18); g.closePath();
-  fillStroke(g, linGrad(g, 0, -30, 0, -18, ['#8fb8c9', '#2c444c']), '#0e0f0d', 0.8);
-  g.fillStyle = 'rgba(235,233,224,0.5)'; g.fillRect(-6, -27, 4, 2);
-  // engine deck
-  g.beginPath(); g.roundRect(-6, -10, 12, 22, 3); fillStroke(g, HELI.dark, '#0e0f0d', 0.8);
-  g.fillStyle = '#1b1d1a'; g.fillRect(-4, 8, 3, 3); g.fillRect(1, 8, 3, 3);
-  // rescue markings: a white panel with a red cross either side
-  for (const s of [-1, 1]) {
-    g.fillStyle = '#d3cbb4'; g.fillRect(s * 9.5 - 3.5, -4, 7, 7);
-    g.fillStyle = '#b8483a'; g.fillRect(s * 9.5 - 0.9, -3, 1.8, 5); g.fillRect(s * 9.5 - 2.5, -1.4, 5, 1.8);
-  }
-}
-function drawLfWreck(g) {
-  // her Shrike on its belly, the right wing torn off and blackened
-  const dark = '#1b1d1a', burnt = '#2b2c26';
-  polyS(g, [[0, -30], [5, -14], [6, 14], [0, 22], [-6, 14], [-5, -14]]); fillStroke(g, linGrad(g, -6, 0, 6, 0, ['#383a35', '#5c5d55', burnt]), dark, 1);
-  polyS(g, [[-5, -2], [-30, 10], [-30, 16], [-5, 12]]); fillStroke(g, '#4a4c46', dark, 1);
-  polyS(g, [[5, -2], [14, 3], [11, 9], [5, 10]]); fillStroke(g, burnt, dark, 1);
-  g.fillStyle = 'rgba(14,15,13,0.7)'; g.beginPath(); g.ellipse(2, 4, 7, 12, 0.2, 0, TAU); g.fill();
-  g.fillStyle = '#1b1d1a'; g.fillRect(-2.5, -20, 5, 7);   // the empty cockpit
-  g.fillStyle = '#c75b26'; g.fillRect(-26, 11, 4, 3);
-  // the torn-off wing, further back
-  polyS(g, [[18, 24], [36, 30], [34, 36], [18, 32]]); fillStroke(g, '#383a35', dark, 0.8);
-}
-function drawLfChute(g) {
-  // a canopy caught in the treetops, cords trailing
-  g.beginPath(); g.ellipse(0, 0, 16, 10, 0, 0, TAU); fillStroke(g, linGrad(g, -16, 0, 16, 0, ['#d3cbb4', '#a09c8d']), '#3b2d21', 1);
-  g.strokeStyle = '#88867b'; g.lineWidth = 0.6;
-  for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(k * 4, 0); g.lineTo(k * 1.5, 14); g.stroke(); }
-  g.fillStyle = '#c75b26'; g.fillRect(-16, -1, 32, 2);
-}
-function buildLifelineSprites() {
-  SPR.rheli = new PSprite(32, 88, drawRHeli);
-  SPR.lfWreck = new PSprite(80, 80, drawLfWreck);
-  SPR.lfChute = new PSprite(40, 32, drawLfChute);
-}
-
 function drawDustoff(ctx, e) {
   // (smaller on the ground, further from the eye: its shadow uses this too)
   const s = e.drawS = 0.8 + 0.2 * e.lift;

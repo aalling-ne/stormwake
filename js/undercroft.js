@@ -634,88 +634,8 @@ function drawUcLeaf(g) {
   g.fillStyle = PC.yellow; for (let x = -10; x < 12; x += 6) { g.beginPath(); g.moveTo(x, 10); g.lineTo(x + 3, 10); g.lineTo(x + 6, 6); g.lineTo(x + 3, 6); g.closePath(); g.fill(); }
   g.fillStyle = EN_RED; g.fillRect(10, -10, 2, 20);
 }
-function drawUcVent(g) {
-  g.beginPath(); g.arc(0, 0, 16, 0, TAU); fillStroke(g, '#5d5c55', '#0e0f0d', 1.2);
-  g.beginPath(); g.arc(0, 0, 12, 0, TAU); g.fillStyle = '#1b1d1a'; g.fill();
-  g.fillStyle = '#717068'; for (let x = -10; x <= 10; x += 4) g.fillRect(x - 0.8, -11, 1.6, 22);
-  g.fillStyle = '#2b2c26'; g.fillRect(-12, -1, 24, 2);
-}
-function drawUcPumpSpr(g) {
-  g.beginPath(); g.roundRect(-20, -18, 40, 36, 5); fillStroke(g, linGrad(g, 0, -18, 0, 18, ['#4a6769', '#2c444c']), '#0e0f0d', 1.2);
-  g.fillStyle = '#1a2830'; g.fillRect(-16, 12, 32, 4);
-  g.beginPath(); g.arc(0, -2, 13, 0, TAU); fillStroke(g, '#383a35', '#0e0f0d', 1);
-  for (const s of [-1, 1]) { g.fillStyle = '#7b958c'; g.fillRect(s * 20 - (s > 0 ? 0 : 6), 2, 6, 6); }
-  g.fillStyle = EN_RED; g.fillRect(-20, -18, 40, 2);
-}
-function drawUcFly(g) {
-  g.strokeStyle = '#88867b'; g.lineWidth = 2;
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 10, Math.sin(a) * 10); g.stroke(); }
-  g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.stroke();
-  g.fillStyle = '#c79a2e'; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill();
-}
-function drawArgusDome(g, wreck = false) {
-  // the armored dome in segmented plates, lit from the upper left
-  g.beginPath(); g.arc(0, 0, 58, 0, TAU);
-  fillStroke(g, wreck ? '#2b2c26' : linGrad(g, -52, -52, 52, 52, ['#88867b', '#4f4e48', '#2b2c26']), '#0e0f0d', 1.6);
-  g.strokeStyle = 'rgba(14,15,13,0.6)'; g.lineWidth = 1.2;
-  for (let k = 0; k < 16; k++) { const a = k * TAU / 16; g.beginPath(); g.moveTo(Math.cos(a) * 38, Math.sin(a) * 38); g.lineTo(Math.cos(a) * 58, Math.sin(a) * 58); g.stroke(); }
-  g.beginPath(); g.arc(0, 0, 47, 0, TAU); g.stroke();
-  if (!wreck) {
-    // four heat vents between the plates
-    for (let k = 0; k < 4; k++) {
-      const a = Math.PI / 4 + k * Math.PI / 2;
-      g.save(); g.translate(Math.cos(a) * 49, Math.sin(a) * 49); g.rotate(a);
-      g.beginPath(); g.roundRect(-4, -8, 8, 16, 2); fillStroke(g, '#1b1d1a', '#0e0f0d', 1);
-      g.fillStyle = '#4f4e48'; for (let y = -6; y < 7; y += 3) g.fillRect(-3, y, 6, 1);
-      g.restore();
-    }
-  }
-  // the race the turret collar turns on, and the iris's seat in the middle
-  g.beginPath(); g.arc(0, 0, 37, 0, TAU); fillStroke(g, '#232420', '#0e0f0d', 1.2);
-  g.fillStyle = '#4a4942'; for (let k = 0; k < 24; k++) { const a = k * TAU / 24; g.fillRect(Math.cos(a) * 35.5 - 0.8, Math.sin(a) * 35.5 - 0.8, 1.6, 1.6); }
-  g.beginPath(); g.arc(0, 0, 21, 0, TAU); g.fillStyle = '#121310'; g.fill();
-  if (wreck) {
-    g.beginPath(); g.arc(0, 0, 21, 0, TAU); g.fillStyle = '#5a2116'; g.fill();
-    g.fillStyle = 'rgba(90,33,22,0.7)'; for (let i = 0; i < 12; i++) g.fillRect(-46 + (i * 23) % 88, -46 + (i * 37) % 88, 11, 9);
-    g.strokeStyle = '#0e0f0d'; g.lineWidth = 2; g.beginPath(); g.moveTo(-50, -20); g.lineTo(-8, 4); g.lineTo(30, -6); g.lineTo(54, 18); g.stroke();
-  }
-  g.fillStyle = EN_RED; g.fillRect(-40, 50, 80, 3);
-}
-function drawArgusHead(g) {
-  // the turret (nose up): a collar round the iris, turning on the dome's race,
-  // with the gun built onto its front and a counterweight at its back
-  g.beginPath(); g.arc(0, 0, 34, 0, TAU); g.arc(0, 0, 21, 0, TAU, true);
-  fillStroke(g, linGrad(g, -34, -34, 34, 34, ['#7c7a70', '#4f4e48', '#2b2c26']), '#0e0f0d', 1.2);
-  g.strokeStyle = 'rgba(14,15,13,0.5)'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 27.5, 0, TAU); g.stroke();
-  g.fillStyle = '#232420'; for (let k = 0; k < 12; k++) { const a = k * TAU / 12 + 0.26; g.fillRect(Math.cos(a) * 31 - 1, Math.sin(a) * 31 - 1, 2, 2); }
-  // the counterweight
-  g.beginPath(); g.roundRect(-17, 27, 34, 13, 3); fillStroke(g, linGrad(g, 0, 27, 0, 40, ['#4f4e48', '#2b2c26']), '#0e0f0d', 1);
-  g.fillStyle = EN_RED; g.fillRect(-17, 36, 34, 2);
-  // the mantlet: the gun's housing, bolted to the front of the collar
-  g.beginPath(); g.moveTo(-19, -23); g.lineTo(19, -23); g.lineTo(13, -48); g.lineTo(-13, -48); g.closePath();
-  fillStroke(g, linGrad(g, -19, 0, 19, 0, ['#5d5c55', '#8f8c80', '#45443e']), '#0e0f0d', 1.2);
-  g.fillStyle = '#383a35'; g.fillRect(-14, -30, 28, 2); g.fillRect(-12, -40, 24, 2);
-  // coolant lines from the collar into the barrel
-  for (const [col, w, o] of [['#1e2f35', 3.4, 0], ['#4a6769', 1.2, -0.8]]) {
-    g.strokeStyle = col; g.lineWidth = w;
-    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 30, -12 + o); g.quadraticCurveTo(s * 25, -50 + o, s * 8.5, -60 + o); g.stroke(); }
-  }
-  // the barrel: a long prism with focusing rings
-  g.beginPath(); g.roundRect(-7, -88, 14, 42, 2); fillStroke(g, linGrad(g, -7, 0, 7, 0, ['#4a4942', '#a09c8d', '#383a35']), '#0e0f0d', 1);
-  g.fillStyle = '#2b2c26'; for (let y = -86; y < -48; y += 4) g.fillRect(-7, y, 14, 1);
-  for (const y of [-82, -70, -58]) { g.beginPath(); g.roundRect(-10, y, 20, 5, 1.5); fillStroke(g, '#5d5c55', '#0e0f0d', 1); }
-  // the lens
-  g.beginPath(); g.arc(0, -89, 6, 0, TAU); fillStroke(g, '#c75b26', '#0e0f0d', 1);
-  g.fillStyle = '#efb055'; g.fillRect(-2, -91, 4, 3);
-}
 function buildUndercroftSprites() {
   SPR.ucLeaf = new PSprite(28, 24, drawUcLeaf);
-  SPR.ucVent = new PSprite(36, 36, drawUcVent);
-  SPR.ucPump = new PSprite(48, 40, drawUcPumpSpr);
-  SPR.ucFly = new PSprite(24, 24, drawUcFly);
-  SPR.argusDome = new PSprite(124, 124, g => drawArgusDome(g));
-  SPR.argusWreck = new PSprite(124, 124, g => drawArgusDome(g, true));
-  SPR.argusHead = new PSprite(76, 200, drawArgusHead);
 }
 
 // ---------------------------------------------------------------------------

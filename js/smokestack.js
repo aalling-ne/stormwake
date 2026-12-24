@@ -572,34 +572,6 @@ function drawCauldronJet(ctx, j) {
 }
 
 // --- art ----------------------------------------------------------------------
-function drawCauldron(g, wreck = false) {
-  g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(-100, -40, 210, 96);
-  // the block: a long concrete hall, reactor vessels either side of the furnace
-  g.beginPath(); g.rect(-98, -44, 196, 88); fillStroke(g, linGrad(g, 0, -44, 0, 44, wreck ? ['#3d3e39', '#292b27'] : ['#88867b', '#5c5d55', '#3d3e39']), '#1b1d1a', 1.4);
-  g.fillStyle = 'rgba(0,0,0,0.2)'; for (let x = -90; x < 98; x += 18) g.fillRect(x, -44, 2, 88);
-  for (const x of [-76, -50, 50, 76]) {
-    g.beginPath(); g.ellipse(x, -4, 11, 26, 0, 0, TAU); fillStroke(g, wreck ? '#1b1d1a' : linGrad(g, x - 11, 0, x + 11, 0, ['#4f4e48', '#a09c8d', '#4f4e48']), '#1b1d1a', 1);
-    g.fillStyle = wreck ? '#5a2116' : '#383a35'; g.fillRect(x - 11, 6, 22, 3);
-  }
-  // the furnace mouth: an armored collar round a deep pit
-  const my = CAUL.AP_Y;
-  g.beginPath();
-  for (let k = 0; k < 8; k++) { const a = ((k + 0.5) / 8) * TAU; g.lineTo(Math.cos(a) * 34, my + Math.sin(a) * 34); }
-  g.closePath();
-  fillStroke(g, wreck ? '#2b2c28' : linGrad(g, -30, my - 34, 30, my + 34, ['#a09c8d', '#5c5d55', '#33342f']), '#1b1d1a', 1.4);
-  g.beginPath(); g.arc(0, my, 27, 0, TAU); fillStroke(g, wreck ? '#1b1d1a' : '#2a2b27', '#0e0f0d', 1);
-  if (!wreck) {
-    g.fillStyle = '#c9a23a';
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * TAU;
-      g.save(); g.translate(Math.cos(a) * 30.5, my + Math.sin(a) * 30.5); g.rotate(a); g.fillRect(-1.5, -3, 3, 6); g.restore();
-    }
-  }
-  g.beginPath(); g.arc(0, my, 22, 0, TAU); g.fillStyle = wreck ? '#3a1a10' : '#0e0f0d'; g.fill();
-  g.fillStyle = wreck ? '#1b1d1a' : '#2f302b'; g.fillRect(-98, 30, 196, 14);
-  g.fillStyle = EN_RED; g.fillRect(-98, 26, 196, 3);
-  if (wreck) { g.fillStyle = 'rgba(90,33,22,0.6)'; for (let i = 0; i < 10; i++) g.fillRect(-90 + i * 19, -30 + (i % 3) * 18, 10, 8); }
-}
 
 // The furnace iris: six blades that swing back from the middle. open: 0..1
 function drawCauldronIris(g, open) {
@@ -620,45 +592,8 @@ function drawCauldronIris(g, open) {
   }
 }
 
-// An ignition tower from above: a lattice on four legs, a turntable on top.
-function drawCtower(g, wreck = false) {
-  const s = 15;
-  const beam = (x0, y0, x1, y1, w, c) => {
-    g.lineCap = 'square';
-    g.strokeStyle = '#1b1d1a'; g.lineWidth = w + 1.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-    g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-  };
-  if (wreck) {
-    g.fillStyle = 'rgba(20,18,16,0.7)'; g.beginPath(); g.arc(0, 0, 16, 0, TAU); g.fill();
-    beam(-s, -s, s, -s + 6, 2.4, '#3d3e39'); beam(s, s, -4, -2, 2.4, '#3d3e39'); beam(-s, s, 6, 10, 2.4, '#5a2116'); beam(-s, -s, -s + 3, s, 2.4, '#3d3e39');
-    for (const [x, y] of [[-s, -s], [s, -s], [s, s], [-s, s]]) { g.beginPath(); g.rect(x - 3, y - 3, 6, 6); fillStroke(g, '#2b2c28', '#0e0f0d', 1); }
-    return;
-  }
-  for (const [x0, y0, x1, y1] of [[-s, -s, s, -s], [s, -s, s, s], [s, s, -s, s], [-s, s, -s, -s]]) beam(x0, y0, x1, y1, 2.6, '#6e6c63');
-  beam(-s, -s, s, s, 2, '#55554e'); beam(s, -s, -s, s, 2, '#55554e');
-  for (const [x, y] of [[-s, -s], [s, -s], [s, s], [-s, s]]) { g.beginPath(); g.rect(x - 3.5, y - 3.5, 7, 7); fillStroke(g, '#4a4b45', '#1b1d1a', 1); }
-  g.beginPath(); g.arc(0, 0, 11, 0, TAU); fillStroke(g, linGrad(g, -11, -11, 11, 11, ['#8a877b', '#4f4e48']), '#1b1d1a', 1.2);
-  g.fillStyle = '#c9a23a';
-  for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; g.fillRect(Math.cos(a) * 9 - 1, Math.sin(a) * 9 - 1, 2, 2); }
-}
-
-// the nozzle on its turntable, pointing down the sprite
-function drawCnozzle(g) {
-  g.beginPath(); g.moveTo(-5, 2); g.lineTo(5, 2); g.lineTo(3.6, 19); g.lineTo(-3.6, 19); g.closePath();
-  fillStroke(g, linGrad(g, -5, 0, 5, 0, ['#3d3e39', '#8a877b', '#3d3e39']), '#1b1d1a', 1);
-  g.beginPath(); g.rect(-5.5, 18, 11, 5); fillStroke(g, '#2f302b', '#0e0f0d', 1);
-  g.fillStyle = '#c75b26'; g.fillRect(-4.5, 10, 9, 2.5);
-  g.beginPath(); g.arc(0, 0, 7.5, 0, TAU); fillStroke(g, linGrad(g, -7, -7, 7, 7, ['#9a978a', '#55554e']), '#1b1d1a', 1);
-  g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fillStyle = '#2f302b'; g.fill();
-}
-
 function buildSmokestackSprites() {
-  SPR.cauldron = new PSprite(212, 100, g => drawCauldron(g));
-  SPR.cauldronWreck = new PSprite(212, 100, g => drawCauldron(g, true));
   SPR.cIris = [0, 1, 2, 3, 4, 5, 6].map(k => new PSprite(56, 56, g => drawCauldronIris(g, k / 6)));
-  SPR.cstack = new PSprite(44, 44, g => drawCtower(g));
-  SPR.ctowerWreck = new PSprite(44, 44, g => drawCtower(g, true));
-  SPR.cnozzle = new PSprite(30, 52, drawCnozzle, { steps: 128 });
 }
 
 // ---------------------------------------------------------------------------
